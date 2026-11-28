@@ -482,7 +482,7 @@ spec: [0027](../specs/0027-product-analytics-posthog/index.md) · code in `frapp
   - [x] Control site: `providers/posthog.py`, `queue_event` after commit, every lifecycle event and the daily date job (AC-12 to AC-16)
   - [ ] Funnel and rollout: the Books Signup field, the Worker cookie read, the privacy line and the config keys (AC-17 to AC-19)
 - [ ] Verify it: `/check verify product analytics with PostHog`
-- [ ] Test it: `/test product analytics with PostHog`
+- [x] Test it: `/test product analytics with PostHog`
 - [ ] Review it (fresh model): `/check review product analytics with PostHog`
 - [ ] Document it: `/document product analytics with PostHog`
 

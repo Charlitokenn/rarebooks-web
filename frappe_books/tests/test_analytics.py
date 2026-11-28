@@ -72,6 +72,21 @@ class IntegrationTestAnalytics(IntegrationTestCase):
 			with self.subTest(user=user):
 				self.assertIsNone(self.block_for(user))
 
+	# covers: AC-1 (value sourcing: roles are the Books roles only, sorted)
+	def test_roles_are_the_books_roles_sorted(self):
+		user = make_user("analytics-two-roles@books.test", "Books User")
+		frappe.get_doc("User", user).add_roles("Books Manager", "System Manager")
+		self.assertEqual(self.block_for(user)["roles"], ["Books Manager", "Books User"])
+
+	# covers: AC-1 (value sourcing: language and country code as Frappe gives them)
+	def test_language_and_country_come_from_frappe(self):
+		with (
+			patch.object(frappe.local, "lang", "sw"),
+			patch("frappe_books.analytics.regional_code", return_value="in"),
+		):
+			block = self.block_for(CASHIER)
+		self.assertEqual((block["language"], block["country_code"]), ("sw", "in"))
+
 	# covers: AC-10
 	def test_off_when_the_shop_turned_it_off(self):
 		frappe.db.set_single_value(SETTINGS, "share_usage_analytics", 0)
