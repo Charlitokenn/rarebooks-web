@@ -23,6 +23,9 @@ On a hosted test site with `books_control_url`, `books_posthog_key` and `books_p
 - [ ] Sign up with the `ph_*_posthog` cookie deleted → the sign up works, `site_requested` arrives as `signup:<name>` → AC-17
 - [x] `/privacy` shows the "PostHog (EU cloud), inside RareBooks" line and keeps the marketing line → AC-18
 
+- [ ] Set `document.title` to a customer's name from the console, then navigate → the `$pageview` has no `title` and no `$title` property → AC-6
+- [ ] Set `window.onerror` before `/books` loads (an init script), then cause a stored server error (a 500 on a delete) → exactly one `$exception` for it, not two → AC-9
+
 ## Commands
 
 - [x] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_analytics` → 8 pass → AC-1, AC-2, AC-10, AC-19
