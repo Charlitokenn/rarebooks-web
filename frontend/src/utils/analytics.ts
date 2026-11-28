@@ -35,8 +35,9 @@ export const UI_HOST = 'https://eu.posthog.com';
 export const QUEUE_LIMIT = 50;
 const BOOKS_BASE = '/books';
 // Properties posthog-js adds that can hold a URL, a page title or a referrer.
+// It sends the page title as a plain `title` on a pageview, beside `$title`.
 const DROPPED_KEY =
-  /^\$(title|referrer|referring_domain|initial_|session_entry_|prev_pageview_)/;
+  /^(\$(title|referrer|referring_domain|initial_|session_entry_|prev_pageview_)|title$)/;
 const URL_KEYS = new Set(['$current_url', '$pathname']);
 
 let boot: AnalyticsBoot | null | undefined;
@@ -334,23 +335,33 @@ function turnOff(error: unknown) {
 
 /**
  * posthog-js wraps `window.onerror` and `window.onunhandledrejection`. These
- * listeners are added first, so they run before those handlers and stop an
- * error `captureError` already sent from being sent again (AC-9).
+ * listeners stop an error `captureError` already sent from being sent again
+ * (AC-9). They listen in the capture phase, which runs before any attribute
+ * handler at the window, whoever set `window.onerror` first.
  */
 function listenForCapturedErrors() {
   if (typeof window.addEventListener !== 'function') {
     return;
   }
-  window.addEventListener('error', (event) => {
-    if (isCaptured(event.error)) {
-      event.stopImmediatePropagation();
-    }
-  });
-  window.addEventListener('unhandledrejection', (event) => {
-    if (isCaptured(event.reason)) {
-      event.stopImmediatePropagation();
-    }
-  });
+  const options = { capture: true };
+  window.addEventListener(
+    'error',
+    (event) => {
+      if (isCaptured(event.error)) {
+        event.stopImmediatePropagation();
+      }
+    },
+    options
+  );
+  window.addEventListener(
+    'unhandledrejection',
+    (event) => {
+      if (isCaptured(event.reason)) {
+        event.stopImmediatePropagation();
+      }
+    },
+    options
+  );
 }
 
 function isCaptured(error: unknown): boolean {

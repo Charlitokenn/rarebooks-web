@@ -1,10 +1,6 @@
 import { t } from 'fyo';
 import type { FrappeDoc } from 'src/frappe/document';
-import {
-  BaseError,
-  ConflictError,
-  ValidationError,
-} from 'fyo/utils/errors';
+import { BaseError, ConflictError, ValidationError } from 'fyo/utils/errors';
 import { captureError } from 'src/utils/analytics';
 import { showDialog } from 'src/utils/interactive';
 import { fyo } from './initFyo';
