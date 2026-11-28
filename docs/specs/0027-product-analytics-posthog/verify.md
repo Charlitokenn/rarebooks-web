@@ -13,7 +13,7 @@ On a hosted test site with `books_control_url`, `books_posthog_key` and `books_p
 - [x] Read those `$pageview` events through the connector → `$current_url` is `<origin>/books/edit/:schemaName/:name`, no `$title`, no referrer, and no property holds the customer's name → AC-6
 - [x] Create, submit and cancel a Sales Invoice → exactly one `doc_created`, `doc_submitted`, `doc_cancelled`, each with only `schema_name=SalesInvoice`; saving Settings sends none → AC-7
 - [ ] Complete a POS sale with two tenders → `pos_sale_completed` with `payment_method_count=2` plus `doc_submitted` → AC-7
-- [ ] Import 3 rows with 1 bad one in the Import Wizard → `import_finished` with `row_count=3`, `failed_count=1` → AC-7
+- [x] Import 3 rows with 1 bad one in the Import Wizard → `import_finished` with `row_count=3`, `failed_count=1` → AC-7
 - [ ] Open a print view, then print → `print_opened` twice, `schema_name` only → AC-7
 - [x] Throw a `TypeError` from the console, and cause a server error whose message names a customer → both reach PostHog as `$exception`, the server one with `exc_type` and status and no message; a missing mandatory field sends nothing → AC-9
 - [x] As a Books Manager, turn off "Share usage analytics with RareBooks" in Settings, reload as another user → no PostHog chunk, no PostHog request → AC-10
@@ -25,14 +25,14 @@ On a hosted test site with `books_control_url`, `books_posthog_key` and `books_p
 
 ## Commands
 
-- [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_analytics` → 8 pass → AC-1, AC-2, AC-10, AC-19
-- [ ] `cd frontend && node --test tests/analytics.test.mjs` → 12 pass → AC-3 to AC-9, AC-11
-- [ ] `bench --site <control site> run-tests --app rarebooks_control --module rarebooks_control.tests.test_analytics` → 22 pass → AC-12 to AC-17, AC-19
-- [ ] `cd rarebooks-site && node --test tests/onboarding/posthog-id.test.ts` → 3 pass → AC-17
+- [x] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_analytics` → 8 pass → AC-1, AC-2, AC-10, AC-19
+- [x] `cd frontend && node --test tests/analytics.test.mjs` → 12 pass → AC-3 to AC-9, AC-11
+- [x] `bench --site <control site> run-tests --app rarebooks_control --module rarebooks_control.tests.test_analytics` → 22 pass → AC-12 to AC-17, AC-19
+- [x] `cd rarebooks-site && node --test tests/onboarding/posthog-id.test.ts` → 3 pass → AC-17
 - [ ] Every suite with no PostHog keys set → no new failures → AC-19
 
-- [ ] Send a real control batch (for example from `apply_clickpesa`) to `https://eu.i.posthog.com/i/v1/analytics/events` with a well formed token that matches no project → HTTP 200 with `"result":"ok"` per event, and no `missing_required_headers` (PostHog stores nothing for that token) → AC-12
-- [ ] With `frappe.logger("rarebooks_control.analytics")` at ERROR, as Frappe sets it in production, send an event PostHog refuses (a number as `distinct_id`) → exactly one `PostHog send of … answered HTTP 400` line in `logs/rarebooks_control.analytics.log`, with no key in it → AC-13
+- [x] Send a real control batch (for example from `apply_clickpesa`) to `https://eu.i.posthog.com/i/v1/analytics/events` with a well formed token that matches no project → HTTP 200 with `"result":"ok"` per event, and no `missing_required_headers` (PostHog stores nothing for that token) → AC-12
+- [x] With `frappe.logger("rarebooks_control.analytics")` at ERROR, as Frappe sets it in production, send an event PostHog refuses (a number as `distinct_id`) → exactly one `PostHog send of … answered HTTP 400` line in `logs/rarebooks_control.analytics.log`, with no key in it → AC-13
 
 ## Value sourcing (one step per source)
 
