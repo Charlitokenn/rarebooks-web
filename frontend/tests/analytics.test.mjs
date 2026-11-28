@@ -44,6 +44,12 @@ const entryMeta = {
   permissions: [],
   fields: [{ fieldname: 'party', fieldtype: 'Data', label: 'Party' }],
 };
+const rowMeta = {
+  name: 'Books Entry Row',
+  istable: 1,
+  permissions: [],
+  fields: [{ fieldname: 'note', fieldtype: 'Data', label: 'Note' }],
+};
 const settingsMeta = {
   name: 'Books Entry Settings',
   issingle: 1,
@@ -54,13 +60,17 @@ class Entry extends FrappeDoc {
   static doctype = 'Books Entry';
   static presentation = { label: 'Entry' };
 }
+class EntryRow extends FrappeDoc {
+  static doctype = 'Books Entry Row';
+  static presentation = { label: 'Entry Row' };
+}
 class EntrySettings extends FrappeDoc {
   static doctype = 'Books Entry Settings';
   static presentation = { label: 'Entry Settings' };
 }
-registerFrappeModels({ Entry, EntrySettings });
+registerFrappeModels({ Entry, EntryRow, EntrySettings });
 stubFrappe(() => ({
-  message: { metas: [entryMeta, settingsMeta], placements: {} },
+  message: { metas: [entryMeta, rowMeta, settingsMeta], placements: {} },
 }));
 await loadFrappeDocTypes();
 
@@ -404,4 +414,130 @@ test('a failed save and a settings single send nothing', async () => {
   await settings.sync();
 
   assert.deepEqual(posthog.captured(), []);
+});
+
+// covers: AC-6
+test('before_send drops the plain title posthog-js adds beside $title, even after document.title changed', () => {
+  const event = scrubEvent(
+    {
+      uuid: '4',
+      event: '$pageview',
+      properties: {
+        route_template: '/edit/:schemaName/:name',
+        title: CUSTOMER,
+        $title: CUSTOMER,
+      },
+      $set: { title: CUSTOMER },
+    },
+    ORIGIN
+  );
+
+  assert.equal('title' in event.properties, false);
+  assert.equal('$title' in event.properties, false);
+  assert.equal(JSON.stringify(event).includes(CUSTOMER), false);
+});
+
+// covers: AC-6
+test('before_send passes a null event through untouched', () => {
+  assert.equal(scrubEvent(null, ORIGIN), null);
+});
+
+// covers: AC-9
+test('a 403 PermissionError keeps its type and status but never its message', () => {
+  const message = `No permission for ${CUSTOMER}`;
+  const event = scrubEvent(
+    {
+      uuid: '5',
+      event: '$exception',
+      properties: {
+        exc_type: 'PermissionError',
+        status: 403,
+        $exception_list: [{ type: 'Error', value: message }],
+        $exception_message: message,
+        $exception_type: 'Error',
+      },
+    },
+    ORIGIN
+  );
+
+  assert.equal(
+    event.properties.$exception_list[0].value,
+    'Error (PermissionError, 403)'
+  );
+  assert.equal(
+    event.properties.$exception_message,
+    'Error (PermissionError, 403)'
+  );
+  assert.equal(JSON.stringify(event).includes(CUSTOMER), false);
+});
+
+// covers: AC-9
+test('a browser error with no server details keeps only its type', () => {
+  const event = scrubEvent(
+    {
+      uuid: '6',
+      event: '$exception',
+      properties: {
+        $exception_list: [
+          { type: 'TypeError', value: `${CUSTOMER} is undefined` },
+        ],
+      },
+    },
+    ORIGIN
+  );
+
+  assert.equal(event.properties.$exception_list[0].value, 'TypeError');
+});
+
+// covers: AC-9
+test('an error captureError already sent never reaches a window.onerror set before /books loaded', async () => {
+  const target = new EventTarget();
+  window.addEventListener = target.addEventListener.bind(target);
+  try {
+    await startAnalytics(BOOT, '16.1.0');
+    // posthog-js's own handler, which runs after the /books capture listener.
+    const seen = [];
+    target.addEventListener('error', (event) => seen.push(event.error));
+    const stored = new Error(`No ${CUSTOMER}`);
+    const fresh = new TypeError('boom');
+
+    captureError(stored);
+    for (const error of [stored, fresh]) {
+      const event = new Event('error');
+      event.error = error;
+      target.dispatchEvent(event);
+    }
+
+    assert.deepEqual(seen, [fresh]);
+    assert.equal(
+      posthog.calls.filter(([name]) => name === 'captureException').length,
+      1
+    );
+  } finally {
+    delete window.addEventListener;
+  }
+});
+
+// covers: AC-7
+test('a child table row saved alone sends no doc event', async () => {
+  await startAnalytics(BOOT, '16.1.0');
+  stubFrappe(({ body }) => ({ data: { ...body, modified: MODIFIED } }));
+  const row = newFrappeDoc('EntryRow', { note: CUSTOMER });
+
+  await row.sync();
+
+  assert.deepEqual(posthog.captured(), []);
+});
+
+// covers: AC-5
+test('the dashboard route has no name and sends route_template / only', async () => {
+  await startAnalytics(BOOT, '16.1.0');
+  trackPageview(
+    route('/', '/'),
+    route('/list/Customer', '/list/:schemaName/:pageTitle?')
+  );
+
+  assert.deepEqual(posthog.captured(), [
+    ['$pageview', { route_template: '/' }],
+  ]);
 });

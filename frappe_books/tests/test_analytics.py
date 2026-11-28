@@ -87,6 +87,21 @@ class IntegrationTestAnalytics(IntegrationTestCase):
 			block = self.block_for(CASHIER)
 		self.assertEqual((block["language"], block["country_code"]), ("sw", "in"))
 
+	# covers: AC-1 (value sourcing: the key is read from config on each boot)
+	def test_a_new_key_in_config_reaches_the_next_boot(self):
+		self.assertEqual(self.block_for(CASHIER, books_posthog_key="phc_rotated")["key"], "phc_rotated")
+
+	# covers: AC-2 (value sourcing: changing the salt changes every id, so it never changes in production)
+	def test_a_new_salt_changes_the_person_id(self):
+		before = self.block_for(CASHIER)["distinct_id"]
+		after = self.block_for(CASHIER, books_posthog_salt="another-salt")["distinct_id"]
+		self.assertNotEqual(before, after)
+		self.assertEqual(after, person_id("another-salt", frappe.local.site, CASHIER))
+
+	# covers: AC-2
+	def test_the_person_id_is_32_lowercase_hex_characters(self):
+		self.assertRegex(person_id(SALT, "duka.rarebooks.cc", "asha@books.test"), r"\A[0-9a-f]{32}\Z")
+
 	# covers: AC-10
 	def test_off_when_the_shop_turned_it_off(self):
 		frappe.db.set_single_value(SETTINGS, "share_usage_analytics", 0)
