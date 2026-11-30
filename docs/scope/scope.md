@@ -42,7 +42,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 27 | Push notifications | Slice 14 | done |
 | 28 | Product analytics with PostHog | Slice 15 | in-progress |
 | 29 | Per user POS profiles | Slice 16 | done |
-| 30 | Location tracking for income and expenses | Slice 16 | planned |
+| 30 | Location tracking for income and expenses | Slice 16 | in-progress |
 
 ## Already built
 
@@ -508,10 +508,20 @@ code in `frappe_books/commerce/pos_profiles.py` and `frontend/src/utils/posProfi
 - [x] Review it (fresh model): `/check review per user POS profiles`
 - [x] Document it: `/document per user POS profiles`
 
-### 30. Location tracking for income and expenses · needs a decision
+### 30. Location tracking for income and expenses · in-progress
 Income and expense postings carry the location they belong to, so P&L and the sales and purchase reports can show one location or all locations together. Assets, liabilities and equity are not split, so the balance sheet stays combined. Builds on feature 29, which gives POS invoices their location.
 **Done when:** every income and expense ledger entry from invoices, expenses, journal entries and the POS shift close records a location; P&L, the sales and purchase lists and their reports filter by one location, with "All locations" giving today's combined totals; the balance sheet is unchanged; existing entries are given a location by a patch or show as "No location"; and a user only sees locations they are allowed to.
-- [ ] Design it (spec): `/architect location tracking for income and expenses`
+spec [0029](../specs/0029-location-tracking-income-expenses/index.md)
+- [x] Design it (spec): `/architect location tracking for income and expenses`
+- [ ] Build it: `/develop location tracking for income and expenses`
+  - [ ] Thin thread: the tracking switch, the ledger `location` column and posting, expenses with their default chain, the P&L filter (AC-1 to AC-3, AC-10, AC-11, AC-13)
+  - [ ] Invoices, returns, the automatic transfer and stock postings split per location; journals per row, the POS cash journal and payments; the General Ledger filter (AC-3 to AC-9, AC-12, AC-13)
+  - [ ] Access: the Users table on Books Location synced to User Permissions, the permission hooks, and the Balance Sheet, Trial Balance and balances guard (AC-15 to AC-17)
+  - [ ] Dashboard location picker, then the backfill when tracking is turned on, translations and Playwright on desktop and phone (AC-1, AC-14, AC-18 to AC-21)
+- [ ] Verify it: `/check verify location tracking for income and expenses`
+- [ ] Test it: `/test location tracking for income and expenses`
+- [ ] Review it (fresh model): `/check review location tracking for income and expenses`
+- [ ] Document it: `/document location tracking for income and expenses`
 
 ## Deferred
 
@@ -547,6 +557,11 @@ Income and expense postings carry the location they belong to, so P&L and the sa
 - Small polish from the feature 6 review: clamp a future `issued_at` to now when storing `last_synced_on`, return `plans_error` as a typed object, and send `days_left` in the status so the client stops copying `LOCK_DAY` and `TRIAL_LAST_DAY` (from review 2026-11-18-v16-dashboard-features-trial-lock)
 
 - A balance sheet per location (entries between locations for shared bank, payables and capital), if location level balance sheets are needed (from the slice 16 scope)
+- A Manager tool to set the location on old submitted entries left as "No location" (from spec 0029)
+- Location on the GSTR reports, if a shop ever files per branch (from spec 0029)
+- A side by side P&L with one column per location (from spec 0029)
+- A docs page for location tracking in `rarebooks-site`, and its documentation map entry (from spec 0029)
+- A read only finance role, so a shop manager sees their P&L without Books Manager rights (from spec 0029)
 
 - Tax on expenses (a Books Tax per row, posting to tax accounts), if input tax needs claiming back (from spec 0004)
 - Foreign currency expenses with an exchange rate, if foreign bills become common (from spec 0004)
