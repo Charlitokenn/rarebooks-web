@@ -78,10 +78,19 @@ class IntegrationTestRemoteCalls(SubscriptionTestMixin, IntegrationTestCase):
 
 	def test_a_signed_ping_gets_a_signed_answer_that_echoes_issued_at(self):
 		# covers: AC-2, AC-11
-		body, response = site_call("control_ping")
+		with patch.dict(frappe.local.conf, {"host_name": None}):
+			body, response = site_call("control_ping")
 		self.assertEqual(response.status_code, 200)
 		answer = signed_json(response)
-		self.assertEqual(answer, {"site": frappe.local.site, "status": "ok", "issued_at": body["issued_at"]})
+		self.assertEqual(
+			answer, {"site": frappe.local.site, "status": "ok", "host": None, "issued_at": body["issued_at"]}
+		)
+
+	def test_the_ping_reports_the_address_the_site_reads_as_its_host(self):
+		# covers: spec 0014 AC-23 (the control site waits for it before Ready)
+		with patch.dict(frappe.local.conf, {"host_name": "https://acme.rarebooks.cc"}):
+			answer = signed_json(site_call("control_ping")[1])
+		self.assertEqual(answer["host"], "https://acme.rarebooks.cc")
 
 	def test_a_bad_signature_a_stale_call_or_another_site_gets_a_signed_401(self):
 		# covers: AC-2
