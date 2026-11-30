@@ -92,6 +92,19 @@ class IntegrationTestRemoteCalls(SubscriptionTestMixin, IntegrationTestCase):
 			answer = signed_json(site_call("control_ping")[1])
 		self.assertEqual(answer["host"], "https://acme.rarebooks.cc")
 
+	def test_the_ping_reports_no_host_while_the_site_still_reads_its_pool_name(self):
+		# covers: spec 0014 AC-23
+		with patch.dict(frappe.local.conf, {"host_name": f"https://{frappe.local.site}"}):
+			answer = signed_json(site_call("control_ping")[1])
+		self.assertIsNone(answer["host"])
+
+	def test_an_unsigned_ping_gets_a_401_that_does_not_reveal_the_host(self):
+		# covers: AC-2 (the host is shown only to the control site)
+		with patch.dict(frappe.local.conf, {"host_name": "https://acme.rarebooks.cc"}):
+			body, response = site_call("control_ping", secret=b"not-the-secret-0123456789abcdef0123456789")
+		self.assertEqual(response.status_code, 401)
+		self.assertEqual(signed_json(response), {"issued_at": body["issued_at"]})
+
 	def test_a_bad_signature_a_stale_call_or_another_site_gets_a_signed_401(self):
 		# covers: AC-2
 		cases = {
