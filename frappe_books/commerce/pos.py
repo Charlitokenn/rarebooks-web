@@ -9,7 +9,7 @@ from frappe.utils import getdate
 
 from frappe_books.accounting import settlement
 from frappe_books.accounting.money import as_decimal, rounded
-from frappe_books.commerce.pos_profiles import invoice_counter_account, settings_profile
+from frappe_books.commerce.pos_profiles import fresh_counter_read, invoice_counter_account, settings_profile
 
 _SETTINGS_PROFILE = object()
 
@@ -22,18 +22,27 @@ def open_shift_name(profile=_SETTINGS_PROFILE, lock=False):
 
 	Pass `lock` once the counter lock is held. A plain read sees the transaction's snapshot, which can
 	be older than the lock wait, so it would miss a shift opened or closed while this request waited
-	(AC-5, AC-8). A locking read sees the latest committed rows, and only this profile's, by the index.
+	(AC-5, AC-8). A locking read sees the latest committed rows, and only this profile's, by the index;
+	where the database refuses it instead (snapshot isolation), the request is asked to try again.
 	"""
 	if profile is _SETTINGS_PROFILE:
 		profile = settings_profile()
-	query, opening = _open_shifts_query()
+	query, opening = _open_shifts_query(ordered=not lock)
+	if lock:
+		# A locking read locks every row it walks, so it must walk this profile's rows only. Walking the
+		# date index (what `ORDER BY opening_date` invites) would lock other profiles' shifts and hold up
+		# their sales; a profile has at most one open shift, so the order is not needed here (AC-5).
+		query = query.force_index("pos_profile_index")
 	if profile:
 		query = query.where(opening.pos_profile == profile)
 	else:
 		query = query.where(opening.pos_profile.isnull() | (opening.pos_profile == ""))
+	query = query.limit(1)
 	if lock:
-		query = query.for_update()
-	names = query.limit(1).run(pluck=True)
+		with fresh_counter_read(profile):
+			names = query.for_update().run(pluck=True)
+	else:
+		names = query.run(pluck=True)
 	return names[0] if names else None
 
 
@@ -47,7 +56,7 @@ def open_shifts():
 	return shifts
 
 
-def _open_shifts_query():
+def _open_shifts_query(ordered=True):
 	opening = frappe.qb.DocType("Books Pos Opening Shift")
 	closing = frappe.qb.DocType("Books Pos Closing Shift")
 	query = (
@@ -56,8 +65,9 @@ def _open_shifts_query():
 		.on((closing.opening_shift == opening.name) & (closing.docstatus == 1))
 		.select(opening.name)
 		.where((opening.docstatus == 1) & closing.name.isnull())
-		.orderby(opening.opening_date, order=Order.desc)
 	)
+	if ordered:
+		query = query.orderby(opening.opening_date, order=Order.desc)
 	return query, opening
 
 

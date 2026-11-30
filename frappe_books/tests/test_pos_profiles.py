@@ -2,10 +2,12 @@
 
 import frappe
 from frappe.tests import IntegrationTestCase, timeout
+from frappe.utils import add_days, now_datetime
 
 from frappe_books.accounting.returns import map_return
 from frappe_books.commerce.pos import open_shift_name, transacted_amounts
 from frappe_books.commerce.pos_profiles import (
+	CounterChangedError,
 	allowed_profiles,
 	check_profile,
 	clear_allowed_profiles,
@@ -518,13 +520,20 @@ class IntegrationTestPosCounterLock(IntegrationTestCase):
 		return doc
 
 	def remove_created(self):
+		"""Remove every committed record, carrying on past one that fails so the rest still go."""
 		frappe.db.rollback()
+		failures = []
 		for doctype, name in reversed(self.created):
-			if frappe.db.get_value(doctype, name, "docstatus") == 1:
-				frappe.get_doc(doctype, name).cancel()
-			frappe.db.delete("Books Ledger Entry", {"voucher_no": name})
-			frappe.delete_doc(doctype, name, force=True, ignore_permissions=True)
+			try:
+				if frappe.db.get_value(doctype, name, "docstatus") == 1:
+					frappe.get_doc(doctype, name).cancel()
+				frappe.db.delete("Books Ledger Entry", {"voucher_no": name})
+				frappe.delete_doc(doctype, name, force=True, ignore_permissions=True)
+			except Exception as error:
+				failures.append(f"{doctype} {name}: {error}")
 		frappe.db.commit()
+		if failures:
+			self.fail("Records left behind: " + "; ".join(failures))
 
 	@timeout(20, "The second connection never stopped waiting for the counter lock")
 	def test_two_opens_of_one_profile_give_one_open_shift(self):
@@ -571,7 +580,7 @@ class IntegrationTestPosCounterLock(IntegrationTestCase):
 			frappe.db.commit()
 
 		with self.secondary_connection():
-			self.assertRaisesRegex(frappe.ValidationError, "already open", second.submit)
+			self.assertRaisesRegex(*after_the_wait("already open"), second.submit)
 
 	@timeout(20, "The sale never got the counter lock")
 	def test_a_sale_after_the_wait_sees_its_shift_closed(self):
@@ -590,7 +599,7 @@ class IntegrationTestPosCounterLock(IntegrationTestCase):
 			frappe.db.commit()
 
 		with self.secondary_connection():
-			self.assertRaisesRegex(frappe.ValidationError, "Open a POS shift for", sale.submit)
+			self.assertRaisesRegex(*after_the_wait("Open a POS shift for"), sale.submit)
 
 	@timeout(20, "The close never got the counter lock")
 	def test_a_close_after_the_wait_counts_the_sale_just_made(self):
@@ -612,8 +621,38 @@ class IntegrationTestPosCounterLock(IntegrationTestCase):
 			frappe.db.commit()
 
 		with self.secondary_connection():
-			closing.submit()
-			self.assertEqual(cash_amounts(closing).expected_amount, 10)
+			if snapshot_isolation():
+				self.assertRaisesRegex(*after_the_wait(""), closing.submit)
+			else:
+				closing.submit()
+				self.assertEqual(cash_amounts(closing).expected_amount, 10)
+
+	@timeout(20, "One profile's counter lock held up another profile")
+	def test_a_counter_lock_leaves_other_profiles_free(self):
+		# covers: AC-5
+		other = self.keep(
+			frappe.get_doc(
+				{
+					"doctype": "Books Pos Profile",
+					"name": unique_name("Lock Profile"),
+					"inventory": frappe.db.get_value("Books Pos Profile", self.profile, "inventory"),
+				}
+			).insert()
+		).name
+		# The other profile's shift is the newer one, which a scan by date would reach first.
+		for profile, opened in ((self.profile, add_days(now_datetime(), -1)), (other, now_datetime())):
+			shift = make_opening_shift(0).update({"pos_profile": profile, "opening_date": opened})
+			self.keep(shift.insert()).submit()
+		frappe.db.commit()
+
+		with self.primary_connection():
+			lock_counter(self.profile)
+			open_shift_name(self.profile, lock=True)
+
+		with self.secondary_connection():
+			short_lock_wait()
+			lock_counter(other)
+			self.assertTrue(open_shift_name(other, lock=True))
 
 	def new_sale(self):
 		return frappe.get_doc(
@@ -626,6 +665,23 @@ class IntegrationTestPosCounterLock(IntegrationTestCase):
 				"items": [{"item": self.item, "account": self.income, "rate": 10, "quantity": 1}],
 			}
 		)
+
+
+def snapshot_isolation():
+	"""MariaDB 11.8 turns this on by default; 10.11 has it off (`--innodb-snapshot-isolation=ON` to match)."""
+	row = frappe.db.sql("show variables like 'innodb_snapshot_isolation'")
+	return bool(row) and row[0][1] == "ON"
+
+
+def after_the_wait(message):
+	"""What a request sees after waiting on the counter lock (spec 0028 AC-5, AC-8).
+
+	Without snapshot isolation its locking read sees the latest rows, so it fails with the exact
+	message; with it, the database refuses that read and the request is asked to try again.
+	"""
+	if snapshot_isolation():
+		return CounterChangedError, "changed while this request waited"
+	return frappe.ValidationError, message
 
 
 def short_lock_wait():

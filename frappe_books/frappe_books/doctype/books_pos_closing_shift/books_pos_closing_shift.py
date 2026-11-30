@@ -20,6 +20,7 @@ from frappe_books.commerce.pos import (
 from frappe_books.commerce.pos_profiles import (
 	check_profile,
 	counter_cash_account,
+	fresh_counter_read,
 	lock_counter,
 	normalise,
 )
@@ -63,7 +64,8 @@ class BooksPosClosingShift(Document):
 		lock_counter(self.pos_profile)
 		if open_shift_name(self.pos_profile, lock=True) != self.opening_shift:
 			frappe.throw(_("POS shift {0} is not open.").format(self.opening_shift))
-		self.set_closing_amounts(lock=True)
+		with fresh_counter_read(self.pos_profile):
+			self.set_closing_amounts(lock=True)
 
 	def on_submit(self):
 		cash_rows = self.get_cash_rows()

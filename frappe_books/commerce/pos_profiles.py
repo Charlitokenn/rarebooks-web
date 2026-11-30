@@ -4,11 +4,17 @@ A profile of `None` is the default counter: it exists only when Books Pos Settin
 and it reads every value from Books Pos Settings.
 """
 
+from contextlib import contextmanager
+
 import frappe
 from frappe import _
 
 SETTINGS = "Books Pos Settings"
 PROFILE = "Books Pos Profile"
+
+
+class CounterChangedError(frappe.ValidationError):
+	"""The counter changed while this request waited for its lock; a new request reads it afresh."""
 
 
 def settings_profile() -> str | None:
@@ -104,6 +110,26 @@ def lock_counter(profile: str | None) -> str:
 	else:
 		frappe.get_doc(SETTINGS, for_update=True)
 	return counter_cash_account(profile)
+
+
+@contextmanager
+def fresh_counter_read(profile: str | None):
+	"""Turn a refused locking read into a message the cashier can act on (spec 0028 AC-5, AC-8).
+
+	A request reads before it takes the counter lock, so its snapshot is older than the wait. With
+	MariaDB's `innodb_snapshot_isolation` (on by default from 11.8), a locking read of a row another
+	request committed in that time fails with error 1020, which Frappe raises as a deadlock. Nothing was
+	written, and a new request starts a fresh snapshot, so asking to try again is the whole recovery.
+	"""
+	try:
+		yield
+	except frappe.QueryDeadlockError:
+		frappe.throw(
+			_("POS counter {0} changed while this request waited. Please try again.").format(
+				profile_label(profile)
+			),
+			CounterChangedError,
+		)
 
 
 def validate_frozen_counter(doc, profile: str | None):
