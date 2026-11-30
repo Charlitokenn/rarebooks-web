@@ -6,6 +6,7 @@ import frappe
 from frappe import _
 from frappe.query_builder import Order
 from frappe.utils import getdate
+from frappe.utils.caching import site_cache
 
 from frappe_books.accounting import settlement
 from frappe_books.accounting.money import as_decimal, rounded
@@ -32,7 +33,8 @@ def open_shift_name(profile=_SETTINGS_PROFILE, lock=False):
 		# A locking read locks every row it walks, so it must walk this profile's rows only. Walking the
 		# date index (what `ORDER BY opening_date` invites) would lock other profiles' shifts and hold up
 		# their sales; a profile has at most one open shift, so the order is not needed here (AC-5).
-		query = query.force_index("pos_profile_index")
+		if index := profile_index_name():
+			query = query.force_index(index)
 	if profile:
 		query = query.where(opening.pos_profile == profile)
 	else:
@@ -44,6 +46,18 @@ def open_shift_name(profile=_SETTINGS_PROFILE, lock=False):
 	else:
 		names = query.run(pluck=True)
 	return names[0] if names else None
+
+
+@site_cache()
+def profile_index_name():
+	"""Return the name of the opening shift `pos_profile` index, or `None` if the table has none.
+
+	Frappe names one index two ways: `pos_profile` when it creates the table (a new site) and
+	`pos_profile_index` when it adds the field to a table that already exists (`bench migrate`). Forcing
+	a name the table lacks fails every locked read with MariaDB error 1176, so look it up by its column.
+	"""
+	index = frappe.db.get_column_index("tabBooks Pos Opening Shift", "pos_profile")
+	return index.Key_name if index else None
 
 
 def open_shifts():

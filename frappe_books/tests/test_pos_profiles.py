@@ -5,7 +5,7 @@ from frappe.tests import IntegrationTestCase, timeout
 from frappe.utils import add_days, now_datetime
 
 from frappe_books.accounting.returns import map_return
-from frappe_books.commerce.pos import open_shift_name, transacted_amounts
+from frappe_books.commerce.pos import open_shift_name, profile_index_name, transacted_amounts
 from frappe_books.commerce.pos_profiles import (
 	CounterChangedError,
 	allowed_profiles,
@@ -671,6 +671,32 @@ def snapshot_isolation():
 	"""MariaDB 11.8 turns this on by default; 10.11 has it off (`--innodb-snapshot-isolation=ON` to match)."""
 	row = frappe.db.sql("show variables like 'innodb_snapshot_isolation'")
 	return bool(row) and row[0][1] == "ON"
+
+
+class IntegrationTestPosProfileIndex(IntegrationTestCase):
+	"""Frappe names the opening shift `pos_profile` index `pos_profile` on a new site and
+	`pos_profile_index` on a migrated one; the locked read must work with either (spec 0028 AC-5).
+
+	Renaming an index commits, so this test writes no records before it does.
+	"""
+
+	def test_a_locked_read_works_with_either_index_name(self):
+		# covers: AC-5
+		profile_index_name.clear_cache()
+		current = profile_index_name()
+		self.assertIsNotNone(current)
+		other = "pos_profile" if current == "pos_profile_index" else "pos_profile_index"
+		rename_profile_index(current, other)
+		self.addCleanup(rename_profile_index, other, current)
+
+		self.assertEqual(profile_index_name(), other)
+		self.assertIsNone(open_shift_name(unique_name("No Such Profile"), lock=True))
+		open_shift_name(None, lock=True)
+
+
+def rename_profile_index(old, new):
+	frappe.db.sql_ddl(f"ALTER TABLE `tabBooks Pos Opening Shift` RENAME INDEX `{old}` TO `{new}`")
+	profile_index_name.clear_cache()
 
 
 def after_the_wait(message):
