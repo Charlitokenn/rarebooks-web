@@ -506,7 +506,7 @@ code in `frappe_books/commerce/pos_profiles.py` and `frontend/src/utils/posProfi
 - [x] Verify it: `/check verify per user POS profiles`
 - [x] Test it: `/test per user POS profiles`
 - [x] Review it (fresh model): `/check review per user POS profiles`
-- [ ] Document it: `/document per user POS profiles`
+- [x] Document it: `/document per user POS profiles`
 
 ### 30. Location tracking for income and expenses · needs a decision
 Income and expense postings carry the location they belong to, so P&L and the sales and purchase reports can show one location or all locations together. Assets, liabilities and equity are not split, so the balance sheet stays combined. Builds on feature 29, which gives POS invoices their location.
