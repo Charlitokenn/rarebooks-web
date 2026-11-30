@@ -118,11 +118,17 @@ def clear_removal() -> Response:
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=CALLS_PER_MINUTE, seconds=60)
 def control_ping() -> Response:
-	"""Proves this site holds the secret the control site just wrote to its config (AC-11, AC-12)."""
+	"""Proves this site holds the secret the control site just wrote to its config (AC-11, AC-12).
+
+	`host` is the address this site reads as its own (spec 0014 AC-23), or None while it is still the pool name.
+	The control site's Primary step waits for it, so a sign up is never Ready before `owner_link` can answer.
+	"""
+	from frappe_books.subscription.onboarding import _primary_host
+
 	call = _verified()
 	if isinstance(call, Response):
 		return call
-	return call.answer({"site": frappe.local.site, "status": "ok"})
+	return call.answer({"site": frappe.local.site, "status": "ok", "host": _primary_host()})
 
 
 def signed_answer(values: dict, status: int) -> Response:
