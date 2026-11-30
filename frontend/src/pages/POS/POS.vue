@@ -17,15 +17,33 @@
           v-model:open="isMenuOpen"
           :enable-returns="enableReturns"
           :applied-coupons-count="appliedCouponsCount"
+          :can-switch-profile="canSwitchProfile"
           @select="openMenuAction"
+          @switch-profile="switchProfile"
         />
       </template>
-      <template v-if="shiftSubtitle" #left>
-        <FrappeBadge theme="green" :label="shiftSubtitle" />
+      <template v-if="profileLabel || shiftSubtitle" #left>
+        <FrappeBadge
+          v-if="profileLabel"
+          theme="gray"
+          :label="profileLabel"
+          data-testid="pos-profile-label"
+        >
+          <template #prefix>
+            <FrappeIcon icon="lucide-store" class="size-3" />
+          </template>
+        </FrappeBadge>
+        <FrappeBadge
+          v-if="shiftSubtitle"
+          theme="green"
+          :label="shiftSubtitle"
+        />
       </template>
       <POSHeaderActions
         :profile="posProfile as POSProfile"
         :enable-returns="enableReturns"
+        :can-switch-profile="canSwitchProfile"
+        @switch-profile="switchProfile"
         @held="toggleModal('SavedInvoice', true)"
         @return="toggleModal('ReturnSalesInvoice', true)"
         @invoices="routeToSinvList"
@@ -34,10 +52,11 @@
       />
     </PageHeader>
     <p
-      v-if="isMobile && !openPaymentModal && shiftSubtitle"
+      v-if="isMobile && !openPaymentModal && (profileLabel || shiftSubtitle)"
       class="px-4 pt-3 text-md text-ink-gray-5"
+      data-testid="pos-mobile-subtitle"
     >
-      {{ shiftSubtitle }}
+      {{ [profileLabel, shiftSubtitle].filter(Boolean).join(' · ') }}
     </p>
     <MobilePOS
       v-if="isMobile && !openPaymentModal"
@@ -135,8 +154,17 @@
       </aside>
     </div>
 
+    <POSProfilePicker
+      :open-modal="openProfilePicker"
+      :profiles="posProfiles"
+      :current="profileName"
+      :dismissible="isSwitchingProfile"
+      @pick="pickProfile"
+      @dismiss="dismissProfilePicker"
+    />
     <OpenPOSShiftModal
-      v-if="shift.isLoaded && !shift.isOpen"
+      v-if="shift.isLoaded && !shift.isOpen && profileName !== undefined"
+      :key="profileName ?? ''"
       :shift="shift"
       @opened="shift.refresh()"
     />
@@ -203,6 +231,7 @@
 import {
   Badge as FrappeBadge,
   Button as FrappeButton,
+  Icon as FrappeIcon,
   dialog,
 } from 'frappe-ui';
 import { t } from 'fyo';
@@ -225,6 +254,7 @@ import CouponCodeModal from './CouponCodeModal.vue';
 import ItemEnquiryModal from './ItemEnquiryModal.vue';
 import SavedInvoiceModal from './SavedInvoiceModal.vue';
 import OpenPOSShiftModal from './OpenPOSShiftModal.vue';
+import POSProfilePicker from './POSProfilePicker.vue';
 import ClosePOSShiftModal from './ClosePOSShiftModal.vue';
 import BatchSelectionModal from './BatchSelectionModal.vue';
 import LoyaltyProgramModal from './LoyaltyProgramModal.vue';
@@ -274,7 +304,11 @@ import {
 import { usePOSShift } from 'src/utils/posShift';
 import {
   currentPOSProfile,
+  getAllowedPOSProfiles,
+  getPOSProfileLabel,
   loadCurrentPOSProfile,
+  setCurrentPOSProfile,
+  type AllowedPOSProfile,
 } from 'src/utils/posProfiles';
 import { getAllDocuments } from 'src/frappe/api';
 import { getFrappeDoc, getMappedDoc, newFrappeDoc } from 'src/frappe/documents';
@@ -290,6 +324,7 @@ export default defineComponent({
   components: {
     FrappeBadge,
     FrappeButton,
+    FrappeIcon,
     PageHeader,
     MobilePOS,
     MobilePOSMenu,
@@ -308,6 +343,7 @@ export default defineComponent({
     ItemEnquiryModal,
     SavedInvoiceModal,
     OpenPOSShiftModal,
+    POSProfilePicker,
     ClosePOSShiftModal,
     BatchSelectionModal,
     LoyaltyProgramModal,
@@ -356,6 +392,11 @@ export default defineComponent({
       defaultCustomer: undefined as string | undefined,
 
       posProfile: null as POSProfile | null,
+      /** The profile this POS sells under; undefined until the user picks one (spec 0028 AC-3). */
+      profileName: undefined as string | null | undefined,
+      posProfiles: [] as AllowedPOSProfile[],
+      openProfilePicker: false,
+      isSwitchingProfile: false,
       itemQtyMap: {} as ItemQtyMap,
       quickQtyActive: false,
       quickQtyBuffer: '' as string,
@@ -411,6 +452,16 @@ export default defineComponent({
         : '';
       return [name, date].filter(Boolean).join(' · ');
     },
+    profileLabel(): string {
+      if (this.profileName === undefined) {
+        return '';
+      }
+
+      return getPOSProfileLabel(this.profileName);
+    },
+    canSwitchProfile(): boolean {
+      return this.posProfiles.length > 1;
+    },
     shiftSubtitle(): string {
       const openedAt = this.shift.openedAt;
       if (!openedAt) {
@@ -458,25 +509,20 @@ export default defineComponent({
   },
 
   async mounted() {
-    await this.loadPOSProfile();
-    await this.shift.refresh();
-    await this.setDefaultCustomer();
-    await this.setItemQtyMap();
-    await this.setItems();
+    if (await this.loadPOSProfile()) {
+      await this.startProfile();
+    }
   },
   async activated() {
     // Before any await, so F1 during the load already opens the POS page (spec 0015 AC-7).
     docsPathRef.value = docsPathMap.POS ?? '';
     toggleSidebar(false);
-    await this.loadPOSProfile();
-    await this.shift.refresh();
-    validateIsPosSettingsSet(this.posProfile as POSProfile | null);
-    await this.setDefaultCustomer();
     this.setShortcuts();
     this.addQuickQtyListeners();
-
-    await this.setItemQtyMap();
-    await this.setItems();
+    if (await this.loadPOSProfile()) {
+      validateIsPosSettingsSet(this.posProfile as POSProfile | null);
+      await this.startProfile();
+    }
   },
   async beforeRouteLeave() {
     this.closeAllModals();
@@ -489,6 +535,7 @@ export default defineComponent({
     toggleSidebar(true);
     this.removeQuickQtyListeners();
     this.closeAllModals();
+    this.openProfilePicker = false;
   },
   methods: {
     /** Targets `row` for quick quantity; a `field` opens it in the keypad. */
@@ -572,10 +619,63 @@ export default defineComponent({
       await this.sinvDoc.set('party', value);
     },
 
-    /** The profile this POS sells under, which its shift, sales and stock follow (spec 0028). */
-    async loadPOSProfile() {
-      await loadCurrentPOSProfile();
+    /**
+     * Settle the profile this POS sells under, which its shift, sales and
+     * stock follow (spec 0028). False when the user must pick one first.
+     */
+    async loadPOSProfile(): Promise<boolean> {
+      const { profiles, picked } = await loadCurrentPOSProfile();
+      this.posProfiles = profiles;
+      if (!picked) {
+        this.profileName = undefined;
+        this.isSwitchingProfile = false;
+        this.openProfilePicker = true;
+        return false;
+      }
+
+      this.profileName = currentPOSProfile();
       this.posProfile = (await getPOSProfile()) ?? null;
+      return true;
+    },
+    /** Load the shift, a new sale and the items of the current profile. */
+    async startProfile() {
+      await this.shift.refresh();
+      await this.setDefaultCustomer();
+      await this.setItemQtyMap();
+      await this.setItems();
+    },
+    /** Offer the other profiles; a sale in the cart stays under its own, so it is held or cleared first. */
+    async switchProfile() {
+      if (this.sinvDoc.items?.length) {
+        showToast({
+          type: 'warning',
+          message: t`Hold or clear this sale before you switch profile.`,
+        });
+        return;
+      }
+
+      this.posProfiles = await getAllowedPOSProfiles();
+      this.isSwitchingProfile = true;
+      this.openProfilePicker = true;
+    },
+    async pickProfile(name: string | null) {
+      this.openProfilePicker = false;
+      if (this.isSwitchingProfile && name === this.profileName) {
+        return;
+      }
+
+      setCurrentPOSProfile(name);
+      if (await this.loadPOSProfile()) {
+        validateIsPosSettingsSet(this.posProfile as POSProfile | null);
+        await this.startProfile();
+      }
+    },
+    /** Cancel keeps the profile in use; with none picked yet, Back leaves the POS. */
+    dismissProfilePicker() {
+      this.openProfilePicker = false;
+      if (!this.isSwitchingProfile) {
+        this.$router.back();
+      }
     },
 
     async handleItemSearch(searchTerm: string | null, addItem = false) {

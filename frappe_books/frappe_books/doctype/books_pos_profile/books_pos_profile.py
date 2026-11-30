@@ -6,7 +6,7 @@ from frappe import _
 from frappe.model.document import Document
 
 from frappe_books.accounting.accounts import validate_changed_accounts
-from frappe_books.commerce.pos_profiles import clear_allowed_profiles
+from frappe_books.commerce.pos_profiles import clear_allowed_profiles, validate_frozen_counter
 from frappe_books.frappe_books.doctype.books_pos_settings.books_pos_settings import ACCOUNT_TYPES
 from frappe_books.printing import validate_print_format
 
@@ -49,6 +49,7 @@ class BooksPosProfile(Document):
 		# The profile's counter is checked like the POS Settings one (spec 0028 AC-1).
 		validate_changed_accounts(self, {"cash_account": ACCOUNT_TYPES["cash_account"]})
 		self.validate_users()
+		validate_frozen_counter(self, self.name)
 
 	def validate_users(self):
 		seen = set()

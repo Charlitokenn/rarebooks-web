@@ -28,13 +28,18 @@ export class POSClosingShift extends FrappeDoc {
   static override doctype = 'Books Pos Closing Shift';
   static override presentation = {
     label: 'POS Closing Shift',
-    fields: withoutCreate(['opening_shift']),
+    fields: {
+      ...withoutCreate(['opening_shift']),
+      // Copied from the opening shift, yet still a way to find a profile's shifts (spec 0028 AC-15).
+      pos_profile: { filter: true },
+    },
     fileFields: [
       'name',
       'closing_date',
       'closing_cash',
       'closing_amounts',
       'opening_shift',
+      'pos_profile',
     ],
   };
   static override rowModels = {
@@ -50,6 +55,6 @@ export class POSClosingShift extends FrappeDoc {
   declare pos_profile?: string | null;
 
   static getListViewSettings(): ListViewSettings {
-    return { columns: ['name', 'closing_date'] };
+    return { columns: ['name', 'pos_profile', 'closing_date'] };
   }
 }

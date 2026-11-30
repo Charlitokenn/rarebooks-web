@@ -106,6 +106,21 @@ def lock_counter(profile: str | None) -> str:
 	return counter_cash_account(profile)
 
 
+def validate_frozen_counter(doc, profile: str | None):
+	"""A counter's location and cash account stay as they are while its shift is open, so its sales
+	and its close use one location and one account (spec 0028 AC-12)."""
+	if doc.is_new() or not (doc.has_value_changed("inventory") or doc.has_value_changed("cash_account")):
+		return
+	from frappe_books.commerce.pos import open_shift_name
+
+	if open_shift_name(profile):
+		frappe.throw(
+			_("Close the open POS shift for {0} before changing its location or cash account.").format(
+				profile_label(profile)
+			)
+		)
+
+
 def invoice_profile(invoice) -> str | None:
 	"""The profile a POS invoice sells under: its own, else POS Settings'."""
 	return normalise(invoice.get("pos_profile"))

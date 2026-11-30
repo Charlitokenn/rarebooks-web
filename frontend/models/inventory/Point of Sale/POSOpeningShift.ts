@@ -1,6 +1,7 @@
 import { ListViewSettings } from 'fyo/model/types';
 import type { Money } from 'pesa';
 import { FrappeDoc } from 'src/frappe/document';
+import { withoutCreate } from 'src/frappe/schema';
 
 /** A row of cash counted by denomination. */
 export type CashCount = FrappeDoc & { denomination?: Money; count?: number };
@@ -26,7 +27,14 @@ export class POSOpeningShift extends FrappeDoc {
   static override doctype = 'Books Pos Opening Shift';
   static override presentation = {
     label: 'POS Opening Shift',
-    fileFields: ['name', 'opening_date', 'opening_cash', 'opening_amounts'],
+    fields: withoutCreate(['pos_profile']),
+    fileFields: [
+      'name',
+      'opening_date',
+      'pos_profile',
+      'opening_cash',
+      'opening_amounts',
+    ],
   };
   static override rowModels = {
     opening_cash: OpeningCash,
@@ -45,7 +53,8 @@ export class POSOpeningShift extends FrappeDoc {
   }
 
   static getListViewSettings(): ListViewSettings {
-    return { columns: ['name', 'opening_date'] };
+    // Each profile has its own shifts (spec 0028 AC-15).
+    return { columns: ['name', 'pos_profile', 'opening_date'] };
   }
 }
 

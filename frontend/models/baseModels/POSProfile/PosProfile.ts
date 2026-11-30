@@ -40,6 +40,7 @@ export class POSProfile extends FrappeDoc {
       'name',
       'pos_customer',
       'inventory',
+      'cash_account',
       'pos_print_template',
       'pos_ui',
       'item_visibility',
@@ -47,6 +48,7 @@ export class POSProfile extends FrappeDoc {
       'hide_unavailable_items',
       'can_edit_discount',
       'ignore_pricing_rule',
+      'users',
     ],
     fields: {
       ...withoutCreate(['pos_print_template']),

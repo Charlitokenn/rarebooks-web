@@ -229,6 +229,62 @@ class IntegrationTestPosProfiles(IntegrationTestCase):
 
 		self.assertRaises(frappe.ValidationError, profile.save)
 
+	def test_an_open_profile_keeps_its_location_and_cash_account(self):
+		# covers: AC-12
+		self.open_shift(self.profile_a)
+		profile = frappe.get_doc("Books Pos Profile", self.profile_a)
+		profile.inventory = self.shop_b
+		self.assertRaisesRegex(frappe.ValidationError, "before changing its location", profile.save)
+
+		profile.reload()
+		profile.cash_account = None
+		self.assertRaisesRegex(frappe.ValidationError, "before changing its location", profile.save)
+
+		# Users can change at any time.
+		profile.reload()
+		profile.append("users", {"user": make_cashier()})
+		profile.save()
+
+	def test_an_open_default_counter_keeps_the_settings_location_and_profile(self):
+		# covers: AC-12
+		self.open_shift(None)
+		settings = frappe.get_single("Books Pos Settings")
+		settings.inventory = self.shop_b
+		self.assertRaisesRegex(frappe.ValidationError, "the default counter before changing", settings.save)
+
+		settings.reload()
+		settings.pos_profile = self.profile_a
+		self.assertRaisesRegex(frappe.ValidationError, "the default counter before changing", settings.save)
+
+	def test_the_settings_profile_stays_while_its_shift_is_open(self):
+		# covers: AC-12
+		frappe.db.set_single_value("Books Pos Settings", "pos_profile", self.profile_a)
+		self.open_shift(self.profile_a)
+		settings = frappe.get_single("Books Pos Settings")
+		settings.pos_profile = self.profile_b
+
+		self.assertRaisesRegex(frappe.ValidationError, f"for {self.profile_a} before changing", settings.save)
+
+	def test_a_shift_with_sales_is_closed_not_cancelled(self):
+		# covers: AC-12
+		opening = self.open_shift(self.profile_a)
+		self.sell(self.profile_a, quantity=1)
+
+		self.assertRaises(frappe.LinkExistsError, frappe.get_doc(opening.doctype, opening.name).cancel)
+
+	def test_pos_cannot_turn_off_with_shifts_open(self):
+		# covers: AC-15
+		self.open_shift(self.profile_a)
+		self.open_shift(None)
+		settings = frappe.get_single("Books Inventory Settings")
+		settings.enable_point_of_sale = 0
+
+		self.assertRaisesRegex(
+			frappe.ValidationError,
+			f"open POS shifts for the default counter, {self.profile_a}",
+			settings.save,
+		)
+
 	def make_location(self, label):
 		location = frappe.get_doc({"doctype": "Books Location", "name": unique_name(label)}).insert().name
 		make_movement(
