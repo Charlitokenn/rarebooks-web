@@ -503,7 +503,7 @@ code in `frappe_books/commerce/pos_profiles.py` and `frontend/src/utils/posProfi
   - [x] The profile drives the sale: location, customer, pricing, print, stock check, returns, amends and held drafts (AC-8 to AC-11)
   - [x] Picker, header and profile form, shift list column, frozen location and cash account, translations, Playwright on desktop and phone (AC-3, AC-12, AC-15, AC-16)
   - [x] Upgrade patch, the turn POS off guard and the rollback check (AC-14, AC-15)
-- [ ] Verify it: `/check verify per user POS profiles`
+- [x] Verify it: `/check verify per user POS profiles`
 - [ ] Test it: `/test per user POS profiles`
 - [ ] Review it (fresh model): `/check review per user POS profiles`
 - [ ] Document it: `/document per user POS profiles`
