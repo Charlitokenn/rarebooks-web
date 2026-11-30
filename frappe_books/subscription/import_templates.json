@@ -48,6 +48,14 @@
     "csv_key": "date"
    },
    {
+    "key": "location",
+    "label": "Location",
+    "required": false,
+    "table": null,
+    "table_label": null,
+    "csv_key": "location"
+   },
+   {
     "key": "price_list",
     "label": "Price List",
     "required": false,
@@ -322,6 +330,14 @@
     "csv_key": "date"
    },
    {
+    "key": "location",
+    "label": "Location",
+    "required": false,
+    "table": null,
+    "table_label": null,
+    "csv_key": "location"
+   },
+   {
     "key": "price_list",
     "label": "Price List",
     "required": false,
@@ -546,6 +562,14 @@
     "table": null,
     "table_label": null,
     "csv_key": "date"
+   },
+   {
+    "key": "location",
+    "label": "Location",
+    "required": false,
+    "table": null,
+    "table_label": null,
+    "csv_key": "location"
    },
    {
     "key": "payment_type",
@@ -1122,6 +1146,14 @@
     "table": "accounts",
     "table_label": "Account Entries",
     "csv_key": "accounts.credit"
+   },
+   {
+    "key": "accounts.location",
+    "label": "Location (Account Entries)",
+    "required": false,
+    "table": "accounts",
+    "table_label": "Account Entries",
+    "csv_key": "accounts.location"
    }
   ]
  },

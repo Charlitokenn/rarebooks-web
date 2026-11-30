@@ -75,12 +75,13 @@ test('an invoice template keeps Books’ column order, without the quantity the 
   const importer = new Importer('SalesInvoice', fyo);
   const headers = parseCSV(importer.getCSVTemplate())[0];
 
-  assert.deepEqual(headers.slice(0, 12), [
+  assert.deepEqual(headers.slice(0, 13), [
     'Invoice No',
     'Number Series',
     'Customer',
     'Account',
     'Date',
+    'Location',
     'Price List',
     'Apply Discount After Tax',
     'Make Payment On Submit',

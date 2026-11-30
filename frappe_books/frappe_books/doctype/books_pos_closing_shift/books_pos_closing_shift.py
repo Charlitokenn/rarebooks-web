@@ -23,6 +23,7 @@ from frappe_books.commerce.pos_profiles import (
 	fresh_counter_read,
 	lock_counter,
 	normalise,
+	profile_value,
 )
 from frappe_books.permissions import check_preview_permission
 
@@ -75,6 +76,8 @@ class BooksPosClosingShift(Document):
 			self.closing_date,
 			_closing_journal_rows(cash_rows, self.counter_account()),
 			_("POS closing shift {0}").format(self.name),
+			# The journal is at the shift's shop, tracked or not (spec 0029 AC-7).
+			profile_value(self.pos_profile, "inventory"),
 		)
 		self.db_set("journal_entry", journal)
 

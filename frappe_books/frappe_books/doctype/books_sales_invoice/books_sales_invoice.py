@@ -66,6 +66,7 @@ class BooksSalesInvoice(PostingInvoiceController):
 		is_pricing_rule_applied: DF.Check
 		is_returned: DF.Check
 		items: DF.Table[BooksSalesInvoiceItem]
+		location: DF.Link | None
 		loyalty_points: DF.Int
 		loyalty_program: DF.Link | None
 		make_auto_payment: DF.Check

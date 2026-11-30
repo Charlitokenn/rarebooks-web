@@ -14,7 +14,8 @@ export type StockQuantity = {
 export async function getStockLocation(
   doctype: string,
   isPOS = false,
-  posProfile: string | null = null
+  posProfile: string | null = null,
+  invoiceLocation: string | null = null
 ): Promise<string | undefined> {
   const location = await call<string | null>(
     `${AVAILABILITY}.get_stock_location`,
@@ -22,6 +23,8 @@ export async function getStockLocation(
       doctype,
       is_pos: isPOS,
       ...(isPOS && posProfile ? { pos_profile: posProfile } : {}),
+      // An invoice moves stock at its own location (spec 0029 AC-6).
+      ...(!isPOS && invoiceLocation ? { location: invoiceLocation } : {}),
     }
   );
   return location ?? undefined;

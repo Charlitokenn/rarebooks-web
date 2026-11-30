@@ -172,13 +172,21 @@ def cash_account():
 	return "Cash"
 
 
-def make_cash_journal(posting_date, rows, remark):
-	"""Submit a cash journal of the rows' non-zero net per account, as the counter can be the cash account."""
+def make_cash_journal(posting_date, rows, remark, location=None):
+	"""Submit a cash journal of the rows' non-zero net per account, as the counter can be the cash account.
+
+	Every row is at `location`, the shift profile's, so the counter's cash is at its shop (spec 0029 AC-7).
+	"""
 	net = defaultdict(as_decimal)
 	for account, debit, credit in rows:
 		net[account] += as_decimal(debit) - as_decimal(credit)
 	accounts = [
-		{"account": account, "debit": rounded(max(amount, 0)), "credit": rounded(max(-amount, 0))}
+		{
+			"account": account,
+			"debit": rounded(max(amount, 0)),
+			"credit": rounded(max(-amount, 0)),
+			"location": location,
+		}
 		for account, amount in net.items()
 		if rounded(amount)
 	]

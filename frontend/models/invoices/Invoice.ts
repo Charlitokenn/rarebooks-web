@@ -5,6 +5,7 @@ import {
   CurrenciesMap,
   FiltersMap,
   HiddenMap,
+  ReadOnlyMap,
   RequiredMap,
 } from 'fyo/model/types';
 import { DEFAULT_CURRENCY } from 'fyo/utils/consts';
@@ -14,6 +15,7 @@ import type { Money } from 'pesa';
 import type { Schema } from 'schemas/types';
 import { FrappeDoc } from 'src/frappe/document';
 import { withoutCreate } from 'src/frappe/schema';
+import { locationTrackingOn } from 'src/utils/locations';
 import type { InvoiceItem } from './InvoiceItem';
 import type { TaxSummary } from './TaxSummary';
 
@@ -74,6 +76,7 @@ export abstract class Invoice extends FrappeDoc {
   is_pos?: boolean;
   pos_profile?: string | null;
   pos_opening_shift?: string | null;
+  location?: string | null;
   _missingRateCurrency?: string;
 
   getCurrencies: CurrenciesMap = {};
@@ -179,6 +182,22 @@ export abstract class Invoice extends FrappeDoc {
       return_against: () =>
         !this.fyo.singles.AccountingSettings?.enable_invoice_returns &&
         !this.return_against,
+      // Hidden while tracking is off, even on a POS sale the server stamps (spec 0029 AC-1, AC-20).
+      location: () => !locationTrackingOn(),
+    };
+  }
+
+  /** The server sets a POS sale's and a return's location, so the form shows it read only (spec 0029 AC-4, AC-5). */
+  get postingReadOnly(): ReadOnlyMap {
+    return {
+      location: () => !!this.is_pos || this.isReturn,
+    };
+  }
+
+  /** The server fills it from the default chain and refuses it empty; mirrored to show it at the field. */
+  get postingRequired(): RequiredMap {
+    return {
+      location: () => locationTrackingOn() && !this.is_pos,
     };
   }
 

@@ -14,6 +14,7 @@ from frappe_books.accounting.accounts import (
 	validate_payment_account,
 )
 from frappe_books.accounting.ledger import LedgerPosting, delete_entries, reverse_entries
+from frappe_books.accounting.locations import fill_location, require_location, shared_location
 from frappe_books.accounting.money import as_decimal, rounded, sum_decimal
 from frappe_books.commerce.pos import is_cash_method
 from frappe_books.commerce.pos_profiles import invoice_counter_account
@@ -65,6 +66,31 @@ class PaymentController(StatusMixin, SeriesNamingMixin, Document):
 		self.account = self.account or _default_party_account(party, invoice, self.payment_type)
 		self.payment_account = self.payment_account or _default_payment_account(self.payment_method, invoice)
 		self.set_amounts()
+		self.set_location()
+
+	def set_location(self):
+		"""Take the location every settled invoice shares, else keep the pick, else the default chain.
+
+		Worked out again on every save, so changing the allocation changes it (spec 0029 AC-9).
+		"""
+		if location := self.invoices_location():
+			self.location = location
+		else:
+			fill_location(self)
+
+	def invoices_location(self) -> str | None:
+		"""The one location of the invoices the payment currently settles, if they agree (spec 0029 AC-9)."""
+		values = [
+			frappe.db.get_value(row.reference_type, row.reference_name, "location")
+			for row in self.payment_references
+			if row.reference_name and row.reference_type in REFERENCE_DOCTYPES.values()
+		]
+		return shared_location(values)
+
+	@property
+	def location_from_invoices(self):
+		"""Whether the location comes from the invoices, so the form shows it read only, as a virtual field."""
+		return int(bool(self.location) and self.location == self.invoices_location())
 
 	def get_party(self):
 		fields = ["role", "default_account"]
@@ -104,6 +130,7 @@ class PaymentController(StatusMixin, SeriesNamingMixin, Document):
 			frappe.throw(_("The From and To accounts cannot be the same."))
 		self.validate_accounts()
 		self.validate_payment_method()
+		require_location(self)
 		allocations = _validate_allocations(self)
 		self.validate_counter_account([invoice for invoice, _amount in allocations])
 		self.set("taxes", _realised_taxes(allocations))

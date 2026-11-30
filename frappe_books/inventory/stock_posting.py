@@ -130,8 +130,13 @@ def _serial_status(transaction, row, cancel):
 
 
 def _post_stock_value(transaction):
-	"""Post the value the transaction's stock ledger entries moved against its counter account."""
-	value = valuation.transaction_stock_value(transaction)
+	"""Post the value the transaction's stock ledger entries moved against its counter account.
+
+	Each location gets its own pair for its share, so COGS lands where the goods left; a transaction
+	whose shares cancel out, like a transfer between locations, posts nothing (spec 0029 AC-8).
+	"""
+	shares = valuation.transaction_location_values(transaction)
+	value = sum(shares.values(), as_decimal(0))
 	if value == 0:
 		return
 	_validate_value_direction(transaction, value)
@@ -140,11 +145,25 @@ def _post_stock_value(transaction):
 	counter = settings.get(STOCK_COUNTER_ACCOUNTS[transaction.doctype])
 	if not stock or not counter:
 		frappe.throw(_("Set all inventory ledger accounts in Books Inventory Settings."))
-	debit, credit = (stock, counter) if value > 0 else (counter, stock)
-	posting = ledger.LedgerPosting(transaction)
-	posting.debit(debit, abs(value))
-	posting.credit(credit, abs(value))
+	posting = StockPosting(transaction, shares)
+	for location, share in shares.items():
+		if share == 0:
+			continue
+		debit, credit = (stock, counter) if share > 0 else (counter, stock)
+		posting.debit(debit, abs(share), location=location)
+		posting.credit(credit, abs(share), location=location)
 	posting.post()
+
+
+class StockPosting(ledger.LedgerPosting):
+	"""A stock posting's rows are at their stock locations; its round off is at the largest share's (AC-2)."""
+
+	def __init__(self, transaction, shares):
+		super().__init__(transaction)
+		self.shares = shares
+
+	def round_off_location(self):
+		return max(self.shares, key=lambda location: abs(self.shares[location]), default=None)
 
 
 def _validate_value_direction(transaction, value):

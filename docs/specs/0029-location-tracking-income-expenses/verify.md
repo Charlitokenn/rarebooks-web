@@ -40,3 +40,50 @@ Slice 1 (thin thread: the switch, the ledger `location`, expenses with their def
 - AC-11, AC-19 · covered by the P&L steps.
 - AC-13 (expense list) · covered by the list step. Invoice lists are slice 2.
 - AC-20, AC-21 · partly covered (tracking off screens, phone chip); the full suite run is slice 6.
+
+## Slice 2 and 3 (invoices, returns, stock, journals, payments, General Ledger) · added 2026-11-30
+
+### UI / manual
+- [ ] Tracking off: open a POS sale on profile B (inventory Shop B), submit → the form shows no Location field, yet the invoice, its ledger rows and its automatic Shipment's COGS rows are all at Shop B → AC-4, AC-8, AC-20
+- [ ] Tracking on: on a POS sale, try to set Location to Shop A → the field is read only, and an API save with `location: Shop A` comes back as the profile's Shop B → AC-4
+- [ ] Refund a POS sale made on profile A from profile B → the return's Location is Shop B, read only → AC-5
+- [ ] Tracking on: make a credit note for a non POS invoice at Shop B and send `location: Shop A` → saved as Shop B, read only → AC-5
+- [ ] Tracking on, user default Shop B: new sales invoice → Location Shop B; with no user default → Books Defaults `shipment_location`; new purchase invoice with no user default → `purchase_receipt_location`; with neither → "Pick a location." → AC-3
+- [ ] Tracking on: submit a sales invoice at Shop B with "Make Shipment On Submit" → the Shipment's rows take stock from Shop B, not the Books Defaults shipment location → AC-6
+- [ ] Tracking off: submit an invoice with no location → the Shipment uses Books Defaults as before → AC-6
+- [ ] Bill a Shipment whose rows are all at Shop B → the new invoice's Location is Shop B; bill one with rows at Shop A and Shop B → "… moves stock at more than one location. Bill each location on its own invoice." → AC-6
+- [ ] Make a Sales Invoice from a Sales Quote → its Location comes from the default chain → AC-6
+- [ ] Submit a Shipment with one row at Shop A (1 × 10) and one at Shop B (2 × 10) → ledger has a Stock/COGS pair of 10 at Shop A and 20 at Shop B → AC-8
+- [ ] Submit a Material Transfer from Shop A to Shop B → no ledger rows → AC-8
+- [ ] Tracking on: journal entry with rent 600 at Shop A, rent 400 at Shop B, cash 1000 at Shop A → P&L for Shop A shows rent 600, Shop B 400 → AC-7, AC-11
+- [ ] Tracking on: journal with a bank row and no location, and no default chain → "Row 2: pick a location for <account>." → AC-7
+- [ ] Tracking off: a new journal entry has no Location column; tracking on shows it on desktop and in the phone row editor → AC-1, AC-7
+- [ ] Open a POS shift with opening cash on profile A → its cash journal rows are at Shop A (tracking on or off); close it → the closing journal too → AC-7
+- [ ] Tracking on: pay two Shop A invoices → Location shows Shop A, read only; switch the references to two Shop B invoices → it becomes Shop B → AC-9
+- [ ] Tracking on: pay a Shop A and a Shop B invoice with a write off → Location must be picked ("Pick a location." if empty and no chain); pick Shop B → the write off row is at Shop B → AC-9
+- [ ] Sales Invoice, Purchase Invoice and Payment lists with tracking on → a Location column, filterable on desktop and in the phone filter sheet; with tracking off → no column → AC-13
+- [ ] General Ledger with tracking on → Location filter (All locations, each location, No location for an unlimited user) and a Location column; Shop B shows only Shop B rows → AC-12
+- [ ] As a user limited to Shop A, General Ledger with `location: "__none__"` → refused → AC-12
+
+### Commands
+- [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_location_postings` → 23 tests OK → AC-2 to AC-9, AC-12
+- [ ] `cd frontend && node --test tests/location-models.test.mjs` → 7 pass → AC-1, AC-3 to AC-5, AC-7, AC-9, AC-13
+- [ ] `cd frontend && yarn test:ui tests/ui/location-tracking.spec.ts` → 6 passed → AC-1, AC-7, AC-12, AC-13, AC-20
+- [ ] `frappe.db.get_column_index` on `tabBooks Sales Invoice`, `tabBooks Purchase Invoice`, `tabBooks Payment` and `tabBooks Journal Entry Account` for `location` → an index on each → AC-3, AC-7
+
+### Value sourcing checks
+- [ ] POS invoice `location` = `profile_value(pos_profile, "inventory")`, falling back to POS Settings `inventory` for the default counter (change the profile's inventory, the next sale follows) → AC-4
+- [ ] Non POS return `location` = the original invoice's, whatever the client sends → AC-5
+- [ ] Invoice from a transfer `location` = the transfer's single row location (only with tracking on) → AC-6
+- [ ] Automatic transfer rows = invoice `location` when set, else Books Defaults (vary both) → AC-6
+- [ ] Stock posting rows = each stock ledger entry's `location` share; round off at the largest absolute share → AC-2, AC-8
+- [ ] Journal row ledger `location` = that row's `location`; round off at the largest income or expense row's location → AC-2, AC-7
+- [ ] Cash journal rows = the shift's `pos_profile` inventory → AC-7
+- [ ] Payment `location` = the single shared location of the invoices it settles now, else the pick, else the default chain (Inventory Settings `default_location`) → AC-9
+
+### Acceptance-criteria coverage
+- AC-2 · stock and journal stamping and round off covered above (expense side in slice 1).
+- AC-3 · invoices and payments covered; the Import Wizard now offers `location` for sales and purchase invoices, payments and journal rows (`import_templates.json`).
+- AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, AC-12 · covered by the steps above.
+- AC-13 · invoice and payment lists covered; the phone filter sheet step is manual.
+- AC-14 to AC-18 · not in this slice (access, dashboard, backfill).

@@ -4,6 +4,7 @@ import frappe
 from frappe import _
 from frappe.model.mapper import get_mapped_doc
 
+from frappe_books.accounting.locations import tracking_enabled
 from frappe_books.accounting.money import as_decimal, rounded
 from frappe_books.commerce.pos_profiles import invoice_profile, profile_value
 from frappe_books.inventory.returns import batch_quantities, validate_moved_quantities
@@ -13,8 +14,11 @@ UNSHARED_FIELDS = ["date", "number_series", "terms", "attachment", "is_returned"
 
 
 def default_location(invoice) -> str | None:
-	"""Return the POS inventory of a POS sale, else the Books Defaults transfer location."""
+	"""Return the POS inventory of a POS sale, else the invoice's own location, else the Books Defaults
+	transfer location, so an invoice moves stock where its income or expense is (spec 0029 AC-6)."""
 	if _is_pos_sale(invoice) and (location := profile_value(invoice_profile(invoice), "inventory")):
+		return location
+	if location := invoice.get("location"):
 		return location
 	return frappe.db.get_single_value("Books Defaults", _location_field(invoice))
 
@@ -25,6 +29,7 @@ def validate_invoice(invoice):
 	if not transfer:
 		return
 	_validate_billable(transfer)
+	transfer_location(transfer)
 	validate_moved_quantities(
 		transfer,
 		_billing_rows(transfer, [*_billed_rows(transfer), *invoice.items]),
@@ -278,7 +283,26 @@ def _bill_transfer(transfer, invoice):
 	if not rows:
 		frappe.throw(_("{0} is already fully billed.").format(transfer.name))
 	invoice.set("items", rows)
+	if tracking_enabled():
+		# The invoice is where the transfer moved its stock (spec 0029 AC-6).
+		invoice.location = transfer_location(transfer)
 	invoice.fill_mapped_values()
+
+
+def transfer_location(transfer) -> str | None:
+	"""Return the one location the transfer's rows moved stock at.
+
+	With tracking on, a transfer spanning more than one location can't be billed: one invoice has one
+	location (spec 0029 AC-6).
+	"""
+	locations = {row.location for row in transfer.items if row.location}
+	if len(locations) > 1 and tracking_enabled():
+		frappe.throw(
+			_("{0} moves stock at more than one location. Bill each location on its own invoice.").format(
+				transfer.name
+			)
+		)
+	return next(iter(locations)) if len(locations) == 1 else None
 
 
 def _unbilled_quantities(transfer):

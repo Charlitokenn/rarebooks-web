@@ -72,6 +72,19 @@ def require_location(doc, fieldname="location"):
 		frappe.throw(_("Pick a location."), title=_("Location required"))
 
 
+def invoice_fallbacks(invoice):
+	"""A sales invoice falls back to where it ships from, a purchase invoice to where it receives (AC-3)."""
+	return PURCHASE_FALLBACK if invoice.is_purchase else SALES_FALLBACK
+
+
+def shared_location(values) -> str | None:
+	"""The one location every value has, or None when they differ, any is empty, or there are none (AC-9)."""
+	values = list(values)
+	if values and all(values) and len(set(values)) == 1:
+		return values[0]
+	return None
+
+
 def location_conditions(location: str | None) -> list[list]:
 	"""The ledger filter for one report or dashboard location pick; none while tracking is off (AC-1, AC-11).
 

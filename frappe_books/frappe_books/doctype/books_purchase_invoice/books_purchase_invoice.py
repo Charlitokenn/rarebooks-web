@@ -39,6 +39,7 @@ class BooksPurchaseInvoice(PostingInvoiceController):
 		is_fully_returned: DF.Check
 		is_returned: DF.Check
 		items: DF.Table[BooksPurchaseInvoiceItem]
+		location: DF.Link | None
 		make_auto_payment: DF.Check
 		make_auto_stock_transfer: DF.Check
 		net_total: DF.Currency

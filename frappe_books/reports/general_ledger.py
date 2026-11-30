@@ -3,6 +3,7 @@ from itertools import count
 import frappe
 from frappe import _
 
+from frappe_books.accounting.locations import location_conditions, tracking_enabled
 from frappe_books.accounting.money import as_decimal, sum_decimal
 
 DOCTYPE = "Books Ledger Entry"
@@ -16,6 +17,7 @@ ENTRY_FIELDS = [
 	"voucher_type",
 	"voucher_no",
 	"party",
+	"location",
 	"reverted",
 ]
 
@@ -38,6 +40,17 @@ def get_columns(filters) -> list[dict]:
 		{"fieldname": "reference_name", "label": _("Ref Name"), "fieldtype": "Data"},
 		{"fieldname": "reference_type", "label": _("Ref Type"), "fieldtype": "Data"},
 	]
+	if tracking_enabled():
+		# Which shop each entry belongs to (spec 0029 AC-12).
+		columns.insert(
+			7,
+			{
+				"fieldname": "location",
+				"label": _("Location"),
+				"fieldtype": "Link",
+				"options": "Books Location",
+			},
+		)
 	if filters.get("reverted"):
 		columns.append({"fieldname": "reverted", "label": _("Reverted"), "fieldtype": "Check"})
 	return columns
@@ -75,6 +88,8 @@ def _conditions(filters):
 		conditions.append(["voucher_type", "=", filters["reference_type"]])
 	if not filters.get("reverted"):
 		conditions.append(["reverted", "=", 0])
+	# One location, "No location", or all of them while empty (spec 0029 AC-12).
+	conditions += location_conditions(filters.get("location"))
 	return conditions
 
 
@@ -136,6 +151,7 @@ def _entry_row(entry, index):
 		"debit": as_decimal(entry.debit),
 		"credit": as_decimal(entry.credit),
 		"party": entry.party,
+		"location": entry.location,
 		"reference_type": entry.voucher_type,
 		"reference_name": entry.voucher_no,
 		"reverted": bool(entry.reverted),

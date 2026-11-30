@@ -28,6 +28,8 @@ class BooksPayment(PaymentController):
 		attachment: DF.Attach | None
 		clearance_date: DF.Date | None
 		date: DF.Datetime
+		location: DF.Link | None
+		location_from_invoices: DF.Check
 		number_series: DF.Link
 		party: DF.Link
 		payment_account: DF.Link

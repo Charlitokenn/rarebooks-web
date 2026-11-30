@@ -5,6 +5,7 @@ import { Report } from 'reports/Report';
 import { ServerRow } from 'reports/serverReport';
 import { ColumnField, PhoneLayout, ReportRow } from 'reports/types';
 import { Field, RawValue } from 'schemas/types';
+import { getLocationOptions, locationTrackingOn } from 'src/utils/locations';
 
 export class GeneralLedger extends Report {
   static title = t`General Ledger`;
@@ -18,7 +19,7 @@ export class GeneralLedger extends Report {
     credit: 'credit',
     meta: ['reference_name', 'party'],
     balance: 'balance',
-    chips: ['fromDate', 'toDate', 'account', 'party'],
+    chips: ['location', 'fromDate', 'toDate', 'account', 'party'],
   };
   usePagination = true;
 
@@ -27,6 +28,9 @@ export class GeneralLedger extends Report {
   /** The doctype of the entries' documents, or `All`. */
   referenceType = 'All';
   groupBy: 'none' | 'party' | 'account' | 'reference_name' = 'none';
+  /** One location, "All locations" (empty) or "No location" (spec 0029 AC-12). */
+  location?: string;
+  locationOptions?: { label: string; value: string }[];
 
   async setDefaultFilters() {
     if (!this.toDate) {
@@ -34,6 +38,27 @@ export class GeneralLedger extends Report {
       this.toDate = toDate as string;
       this.fromDate = fromDate as string;
     }
+
+    if (locationTrackingOn()) {
+      this.locationOptions ??= await getLocationOptions();
+    }
+  }
+
+  /** The Location filter, first, while tracking is on (spec 0029 AC-12). */
+  getLocationFilters(): Field[] {
+    if (!locationTrackingOn() || !this.locationOptions) {
+      delete this.location;
+      return [];
+    }
+
+    return [
+      {
+        fieldtype: 'Select',
+        fieldname: 'location',
+        label: t`Location`,
+        options: this.locationOptions,
+      } as Field,
+    ];
   }
 
   getReportRow(row: ServerRow): ReportRow {
@@ -78,6 +103,7 @@ export class GeneralLedger extends Report {
     }
 
     return [
+      ...this.getLocationFilters(),
       {
         fieldtype: 'Select',
         options: refTypeOptions,

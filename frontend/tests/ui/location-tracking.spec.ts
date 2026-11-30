@@ -108,6 +108,43 @@ test('the profit and loss report filters by location', async ({ page }) => {
   await expect(location).toContainText(shopA);
 });
 
+// covers: AC-12
+test('the general ledger filters by location', async ({ page }) => {
+  await setTracking(page, true);
+  await page.goto('/books/report/GeneralLedger');
+  await waitForBooks(page);
+  const filters = page.getByRole('group', { name: 'Filters', exact: true });
+  const location = filters.getByRole('combobox', { name: 'Location' });
+  await expect(location).toBeVisible();
+  await location.click();
+  await page.getByRole('option', { name: shopB, exact: true }).click();
+  await expect(location).toContainText(shopB);
+  await expect(
+    page.getByRole('columnheader', { name: 'Location' })
+  ).toBeVisible();
+});
+
+// covers: AC-1, AC-7, AC-13, AC-20
+test('invoice lists and journal rows show the location only while tracking is on', async ({
+  page,
+}) => {
+  for (const on of [false, true]) {
+    await setTracking(page, on);
+    await page.goto('/books/list/SalesInvoice');
+    await waitForBooks(page);
+    await expect(
+      page.getByRole('columnheader', { name: 'Location' })
+    ).toHaveCount(on ? 1 : 0);
+    await page.goto('/books/list/JournalEntry');
+    await waitForBooks(page);
+    await page.getByRole('button', { name: 'New', exact: true }).click();
+    await expect(page).toHaveURL(/\/books\/edit\/JournalEntry\//);
+    await expect(
+      page.getByRole('columnheader', { name: /^Location/ })
+    ).toHaveCount(on ? 1 : 0);
+  }
+});
+
 test.describe('on a phone', () => {
   test.use({
     viewport: { width: 390, height: 844 },

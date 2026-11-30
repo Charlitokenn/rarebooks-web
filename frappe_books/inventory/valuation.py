@@ -94,14 +94,18 @@ def next_state(previous, quantity, rate, unit):
 	}
 
 
-def transaction_stock_value(transaction):
-	"""Return the value a stock transaction moved into stock, negative when it took stock out."""
-	values = frappe.get_all(
+def transaction_location_values(transaction):
+	"""Return the value a stock transaction moved into stock at each location, negative where it took
+	stock out (spec 0029 AC-8). Each entry's value is already rounded, so the shares add up exactly."""
+	entries = frappe.get_all(
 		DOCTYPE,
 		filters={"reference_type": transaction.doctype, "reference_name": transaction.name},
-		pluck="value_change",
+		fields=["location", "value_change"],
 	)
-	return rounded(sum((as_decimal(value) for value in values), as_decimal(0)))
+	values = defaultdict(as_decimal)
+	for entry in entries:
+		values[entry.location or None] += as_decimal(entry.value_change)
+	return {location: rounded(value) for location, value in values.items()}
 
 
 def transaction_entries(reference_type, reference_names):

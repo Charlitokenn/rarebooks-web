@@ -247,7 +247,8 @@ export class InvoiceItem extends FrappeDoc {
     return await getStockLocation(
       invoice.doctype,
       !!invoice.is_pos,
-      invoice.pos_profile ?? null
+      invoice.pos_profile ?? null,
+      invoice.location ?? null
     );
   }
 

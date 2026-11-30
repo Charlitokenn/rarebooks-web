@@ -11,6 +11,7 @@ from frappe_books.accounting.ledger import (
 	reverse_entries,
 	validate_leaf_accounts,
 )
+from frappe_books.accounting.locations import STOCK_FALLBACK, default_location, tracking_enabled
 from frappe_books.accounting.money import as_decimal
 from frappe_books.permissions import check_preview_permission
 from frappe_books.series import SeriesNamingMixin
@@ -63,13 +64,31 @@ class BooksJournalEntry(StatusMixin, SeriesNamingMixin, Document):
 		"""Fill the values a save would fill, without saving, for the form to show them."""
 		check_preview_permission(self)
 		self.set_number_series()
+		self.fill_row_locations()
+
+	def before_validate(self):
+		self.fill_row_locations()
+
+	def fill_row_locations(self):
+		"""With tracking on, empty rows take the default chain's location, on every save path (spec 0029 AC-7)."""
+		if not tracking_enabled():
+			return
+		location = None
+		for row in self.accounts:
+			if not row.location:
+				location = location or default_location(STOCK_FALLBACK)
+				row.location = location
 
 	def validate(self):
 		if len(self.accounts) < 2:
 			frappe.throw(_("Journal entry requires at least two account rows."))
 		validate_leaf_accounts({row.account for row in self.accounts})
+		tracking = tracking_enabled()
 		for row in self.accounts:
 			_validate_amounts(row)
+			if tracking and not row.location:
+				# Bank and cash rows too, so cashflow per location is complete (spec 0029 AC-7).
+				frappe.throw(_("Row {0}: pick a location for {1}.").format(row.idx, row.account))
 		self.total_debit = sum((as_decimal(row.debit) for row in self.accounts), as_decimal(0))
 		self.total_credit = sum((as_decimal(row.credit) for row in self.accounts), as_decimal(0))
 		if self.total_debit == 0:
@@ -80,10 +99,11 @@ class BooksJournalEntry(StatusMixin, SeriesNamingMixin, Document):
 			)
 
 	def on_submit(self):
-		posting = LedgerPosting(self)
+		posting = JournalPosting(self)
 		for row in self.accounts:
-			posting.debit(row.account, row.debit)
-			posting.credit(row.account, row.credit)
+			# Each row's entry is at that row's location (spec 0029 AC-2).
+			posting.debit(row.account, row.debit, location=row.location)
+			posting.credit(row.account, row.credit, location=row.location)
 		posting.post()
 
 	def on_cancel(self):
@@ -91,6 +111,28 @@ class BooksJournalEntry(StatusMixin, SeriesNamingMixin, Document):
 
 	def on_trash(self):
 		delete_entries(self)
+
+
+class JournalPosting(LedgerPosting):
+	"""A journal's round off cents land at its largest income or expense row's location (spec 0029 AC-2)."""
+
+	def round_off_location(self):
+		rows = [row for row in self.voucher.accounts if row.location]
+		if not rows:
+			return None
+		root_types = dict(
+			frappe.get_all(
+				"Books Account",
+				filters={"name": ["in", sorted({row.account for row in rows})]},
+				fields=["name", "root_type"],
+				as_list=True,
+			)
+		)
+		rows = [row for row in rows if root_types.get(row.account) in ("Income", "Expense")]
+		if not rows:
+			return None
+		largest = max(rows, key=lambda row: as_decimal(row.debit) + as_decimal(row.credit))
+		return largest.location
 
 
 def _validate_amounts(row):

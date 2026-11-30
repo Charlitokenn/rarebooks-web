@@ -16,7 +16,13 @@ from frappe_books.commerce.pos import (
 	open_shift_name,
 	validate_cash_rows,
 )
-from frappe_books.commerce.pos_profiles import check_profile, lock_counter, normalise, profile_label
+from frappe_books.commerce.pos_profiles import (
+	check_profile,
+	lock_counter,
+	normalise,
+	profile_label,
+	profile_value,
+)
 from frappe_books.permissions import check_preview_permission
 
 
@@ -85,6 +91,8 @@ class BooksPosOpeningShift(Document):
 			self.opening_date,
 			[(self.cash_account, total, 0), (cash_account(), 0, total)],
 			_("POS opening shift {0}").format(self.name),
+			# The journal is at the shift's shop, tracked or not (spec 0029 AC-7).
+			profile_value(self.pos_profile, "inventory"),
 		)
 		self.db_set("journal_entry", journal)
 

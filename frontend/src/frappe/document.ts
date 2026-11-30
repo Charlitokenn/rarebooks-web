@@ -100,6 +100,10 @@ export class FrappeDoc extends Observable<DocValue | FrappeDoc[]> {
   static refills: Record<string, string[]> = {};
   /** Fields whose default the server decides, like one that follows a setting; see `leaveToServer`. */
   static serverDefaults: string[] = [];
+  /** Table columns a setting turns off, like a row's location while tracking is off (spec 0029 AC-1). */
+  static hiddenTableFields(): string[] {
+    return [];
+  }
   /** Tables a new document starts with one empty row in, as Frappe desk does for a required table. */
   static startRows: string[] = [];
 

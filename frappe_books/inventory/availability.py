@@ -13,10 +13,13 @@ INVOICE_DOCTYPES = ("Books Sales Invoice", "Books Purchase Invoice")
 
 
 @frappe.whitelist()
-def get_stock_location(doctype: str, is_pos: bool = False, pos_profile: str | None = None) -> str | None:
+def get_stock_location(
+	doctype: str, is_pos: bool = False, pos_profile: str | None = None, location: str | None = None
+) -> str | None:
 	"""Return where an invoice of the doctype moves its stock, as its stock transfer would.
 
-	A POS sale ships from its profile's location, so the POS sends its profile (spec 0028 AC-9).
+	A POS sale ships from its profile's location, so the POS sends its profile (spec 0028 AC-9). Any
+	other invoice moves stock at its own location when it has one (spec 0029 AC-6).
 	"""
 	# A quote ships like the sales invoice made from it.
 	invoice_doctype = "Books Sales Invoice" if doctype == "Books Sales Quote" else doctype
@@ -26,11 +29,12 @@ def get_stock_location(doctype: str, is_pos: bool = False, pos_profile: str | No
 	pos_profile = normalise(pos_profile) if is_pos else None
 	if is_pos:
 		check_profile(pos_profile)
-	return _stock_location(invoice_doctype, is_pos, pos_profile)
+	return _stock_location(invoice_doctype, is_pos, pos_profile, location)
 
 
-def _stock_location(invoice_doctype, is_pos, pos_profile):
-	return default_location(frappe.new_doc(invoice_doctype, is_pos=is_pos, pos_profile=pos_profile))
+def _stock_location(invoice_doctype, is_pos, pos_profile, location=None):
+	invoice = frappe.new_doc(invoice_doctype, is_pos=is_pos, pos_profile=pos_profile, location=location)
+	return default_location(invoice)
 
 
 def get_stock_quantities(

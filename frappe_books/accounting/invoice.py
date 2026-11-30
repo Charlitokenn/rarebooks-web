@@ -13,11 +13,12 @@ from frappe_books.accounting.accounts import (
 	validate_party_role,
 )
 from frappe_books.accounting.ledger import LedgerPosting, delete_entries, reverse_entries
+from frappe_books.accounting.locations import fill_location, invoice_fallbacks, require_location
 from frappe_books.accounting.money import as_decimal, company_currency, rounded, sum_decimal
 from frappe_books.accounting.payment import default_payment_account, map_invoice_payment
 from frappe_books.commerce import pricing
 from frappe_books.commerce.pos import pos_customer
-from frappe_books.commerce.pos_profiles import invoice_profile
+from frappe_books.commerce.pos_profiles import invoice_profile, profile_value
 from frappe_books.currency import get_exchange_rate
 from frappe_books.inventory import invoice_transfer
 from frappe_books.inventory.availability import validate_sale_batch_stock
@@ -123,6 +124,8 @@ class PostingInvoiceController(InvoiceController):
 		self.dont_update_if_missing.extend(self.follow_up_fields)
 
 	def calculate(self, drop_invalid_coupons=False):
+		# The location comes first: the automatic transfer default reads it (spec 0029 AC-6).
+		set_invoice_location(self)
 		super().calculate(drop_invalid_coupons)
 		self.set_follow_up_defaults()
 
@@ -145,6 +148,7 @@ class PostingInvoiceController(InvoiceController):
 
 	def validate(self):
 		super().validate()
+		require_location(self)
 		self.create_batches()
 		validate_batches([{"item": row.item, "batch": row.batch} for row in self.items])
 		validate_sale_batch_stock(self)
@@ -242,6 +246,21 @@ def get_payments_to_cancel(doctype: str, name: str) -> list[dict]:
 	"""
 	linked = linked_with.get_submitted_linked_docs(doctype, name)
 	return [doc for doc in linked["docs"] if doc["doctype"] == "Books Payment"]
+
+
+def set_invoice_location(invoice):
+	"""Set where the invoice's income or expense belongs (spec 0029).
+
+	A POS sale or refund is at its profile's location, tracked or not (AC-4, AC-5). Any other return is at
+	its original's (AC-5). Both overwrite what the client sent. Other invoices keep what was picked, and
+	with tracking on an empty one comes from the default chain (AC-3).
+	"""
+	if invoice.get("is_pos"):
+		invoice.location = profile_value(invoice_profile(invoice), "inventory") or None
+	elif invoice.get("return_against"):
+		invoice.location = frappe.db.get_value(invoice.doctype, invoice.return_against, "location")
+	else:
+		fill_location(invoice, invoice_fallbacks(invoice))
 
 
 def calculate_invoice(invoice):
