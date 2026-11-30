@@ -27,12 +27,9 @@ test('the POS profile form shows the fields and quick edit fields it showed', ()
     'name | Profile |  | Default',
     'pos_customer | POS Customer |  | Default',
     'inventory | Inventory |  | Default',
-    'pos_print_template | POS Print Template |  | Default',
+    "cash_account | Counter Cash Account | POS Settings' Counter Cash Account | Default",
   ]);
-  assert.equal(
-    getLayout('POSProfile').at(-1),
-    'pay_button_colour | Pay Button Colour | Select Colour | Colour'
-  );
+  assert.equal(getLayout('POSProfile').at(-1), 'users | Users |  | Users');
   assert.deepEqual(getSchema('POSProfile').quickEditFields, [
     'name',
     'pos_customer',

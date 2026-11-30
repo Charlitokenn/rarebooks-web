@@ -17,6 +17,7 @@ from frappe_books.accounting.money import as_decimal, company_currency, rounded,
 from frappe_books.accounting.payment import default_payment_account, map_invoice_payment
 from frappe_books.commerce import pricing
 from frappe_books.commerce.pos import pos_customer
+from frappe_books.commerce.pos_profiles import invoice_profile
 from frappe_books.currency import get_exchange_rate
 from frappe_books.inventory import invoice_transfer
 from frappe_books.inventory.availability import validate_sale_batch_stock
@@ -396,7 +397,7 @@ def _populate_pos_defaults(invoice):
 	"""A POS sale bills the POS customer to the POS Settings account, unless told otherwise."""
 	if not invoice.get("is_pos"):
 		return
-	invoice.party = invoice.party or pos_customer()
+	invoice.party = invoice.party or pos_customer(invoice_profile(invoice))
 	invoice.account = invoice.get("account") or frappe.db.get_single_value(
 		"Books Pos Settings", "default_account"
 	)

@@ -496,10 +496,11 @@ Two shop locations, each with its own counter, stock, cash and shift, and a P&L 
 Each POS user works under their own POS profile, so two cashiers can sell from two locations at the same time. Each profile has its own counter cash account and its own shifts, and every POS invoice records the profile and location it was sold from. Today the profile, cash account and open shift are one shared value on Books Pos Settings.
 **Done when:** two users with profiles for different locations sell at the same time, each sale takes stock from its own profile's location; each profile opens, counts and closes its own shift against its own cash account; a POS invoice shows the profile and location it came from; a cashier cannot pick a profile they are not allowed to use (checked on the server); and a site with one profile works as it does today.
 spec [0028](../specs/0028-per-user-pos-profiles/index.md)
+code in `frappe_books/commerce/pos_profiles.py` and `frontend/src/utils/posProfiles.ts`
 - [x] Design it (spec): `/architect per user POS profiles`
 - [ ] Build it: `/develop per user POS profiles`
-  - [ ] Thin thread: users table, shifts and the counter lock per profile, invoices linked to their shift, payment accounts (AC-1, AC-2, AC-4 to AC-8, AC-13)
-  - [ ] The profile drives the sale: location, customer, pricing, print, stock check, returns, amends and held drafts (AC-8 to AC-11)
+  - [x] Thin thread: users table, shifts and the counter lock per profile, invoices linked to their shift, payment accounts (AC-1, AC-2, AC-4 to AC-8, AC-13)
+  - [x] The profile drives the sale: location, customer, pricing, print, stock check, returns, amends and held drafts (AC-8 to AC-11)
   - [ ] Picker, header and profile form, shift list column, frozen location and cash account, translations, Playwright on desktop and phone (AC-3, AC-12, AC-15, AC-16)
   - [ ] Upgrade patch, the turn POS off guard and the rollback check (AC-14, AC-15)
 - [ ] Verify it: `/check verify per user POS profiles`

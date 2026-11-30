@@ -70,9 +70,13 @@
         class="flex w-[24.5rem] shrink-0 flex-col border-s border-outline-gray-1"
         :aria-label="t`Cart`"
       >
-        <div class="flex flex-col gap-2 border-b border-outline-gray-1 px-4 pb-3 pt-4">
+        <div
+          class="flex flex-col gap-2 border-b border-outline-gray-1 px-4 pb-3 pt-4"
+        >
           <div class="flex h-6 items-center justify-between gap-2">
-            <span class="truncate text-sm text-ink-gray-5">{{ cartLabel }}</span>
+            <span class="truncate text-sm text-ink-gray-5">{{
+              cartLabel
+            }}</span>
             <POSActionButton
               v-if="sinvDoc.items?.length"
               action="cancel"
@@ -196,7 +200,11 @@
 </template>
 
 <script lang="ts">
-import { Badge as FrappeBadge, Button as FrappeButton, dialog } from 'frappe-ui';
+import {
+  Badge as FrappeBadge,
+  Button as FrappeButton,
+  dialog,
+} from 'frappe-ui';
 import { t } from 'fyo';
 import { DateTime } from 'luxon';
 import { fyo } from 'src/initFyo';
@@ -264,14 +272,14 @@ import {
   validateIsPosSettingsSet,
 } from 'src/utils/posSetup';
 import { usePOSShift } from 'src/utils/posShift';
+import {
+  currentPOSProfile,
+  loadCurrentPOSProfile,
+} from 'src/utils/posProfiles';
 import { getAllDocuments } from 'src/frappe/api';
 import { getFrappeDoc, getMappedDoc, newFrappeDoc } from 'src/frappe/documents';
 import { getItemQtyMap } from 'models/inventory/posStock';
-import {
-  POSItem,
-  POSLayout,
-  ItemQtyMap,
-} from 'src/components/POS/types';
+import { POSItem, POSLayout, ItemQtyMap } from 'src/components/POS/types';
 import { ValidationError } from 'fyo/utils/errors';
 import { filterPOSItems, getScannedItem } from 'src/utils/posItemSearch';
 
@@ -343,7 +351,6 @@ export default defineComponent({
       openBatchSelectionModal: false,
       isMenuOpen: false,
 
-
       itemSearchTerm: '',
       selectedItemGroup: '',
       defaultCustomer: undefined as string | undefined,
@@ -365,8 +372,7 @@ export default defineComponent({
   },
   computed: {
     layout(): POSLayout {
-      const posUI =
-        this.posProfile?.pos_ui || fyo.singles.POSSettings?.pos_ui;
+      const posUI = this.posProfile?.pos_ui || fyo.singles.POSSettings?.pos_ui;
       return posUI === 'Classic' ? 'Classic' : 'Modern';
     },
     isDiscountingEnabled(): boolean {
@@ -390,7 +396,10 @@ export default defineComponent({
     },
     coupons(): { doc: SalesInvoice; codes: string[] } {
       const doc = this.sinvDoc as SalesInvoice;
-      return { doc, codes: (doc.coupons ?? []).map((row) => row.coupons ?? '') };
+      return {
+        doc,
+        codes: (doc.coupons ?? []).map((row) => row.coupons ?? ''),
+      };
     },
     appliedCouponsCount(): number {
       return this.sinvDoc.coupons?.length ?? 0;
@@ -449,8 +458,8 @@ export default defineComponent({
   },
 
   async mounted() {
-    await this.shift.refresh();
     await this.loadPOSProfile();
+    await this.shift.refresh();
     await this.setDefaultCustomer();
     await this.setItemQtyMap();
     await this.setItems();
@@ -459,8 +468,8 @@ export default defineComponent({
     // Before any await, so F1 during the load already opens the POS page (spec 0015 AC-7).
     docsPathRef.value = docsPathMap.POS ?? '';
     toggleSidebar(false);
-    await this.shift.refresh();
     await this.loadPOSProfile();
+    await this.shift.refresh();
     validateIsPosSettingsSet(this.posProfile as POSProfile | null);
     await this.setDefaultCustomer();
     this.setShortcuts();
@@ -563,7 +572,9 @@ export default defineComponent({
       await this.sinvDoc.set('party', value);
     },
 
+    /** The profile this POS sells under, which its shift, sales and stock follow (spec 0028). */
     async loadPOSProfile() {
+      await loadCurrentPOSProfile();
       this.posProfile = (await getPOSProfile()) ?? null;
     },
 
@@ -688,12 +699,17 @@ export default defineComponent({
       this.items = getListedPOSItems(items, this.itemQtyMap, hideUnavailable);
     },
     async selectedReturnInvoice(invoiceName: string) {
-      const invoice = await getFrappeDoc(ModelNameEnum.SalesInvoice, invoiceName);
+      const invoice = await getFrappeDoc(
+        ModelNameEnum.SalesInvoice,
+        invoiceName
+      );
       this.sinvDoc = (await getMappedDoc(
         invoice,
         ModelNameEnum.SalesInvoice,
         'make_return'
       )) as SalesInvoice;
+      // A refund is made under this POS's profile and shift, not the sale's (spec 0028 AC-10).
+      this.sinvDoc.pos_profile = currentPOSProfile();
     },
     toggleView() {
       this.tableView = !this.tableView;
@@ -706,6 +722,7 @@ export default defineComponent({
     async setDefaultCustomer() {
       this.sinvDoc = newFrappeDoc(ModelNameEnum.SalesInvoice, {
         is_pos: true,
+        pos_profile: currentPOSProfile(),
       }) as SalesInvoice;
       await this.previewInvoice();
       this.defaultCustomer = this.sinvDoc.party ?? '';
@@ -718,6 +735,7 @@ export default defineComponent({
       this.sinvDoc = newFrappeDoc(ModelNameEnum.SalesInvoice, {
         party: this.sinvDoc.party ?? this.defaultCustomer,
         is_pos: true,
+        pos_profile: currentPOSProfile(),
       }) as SalesInvoice;
     },
     /** Turning redemption on asks for the points; off clears them. */
@@ -1051,7 +1069,9 @@ export default defineComponent({
       await this.saveOrder();
     },
     cancelPayment() {
-      (this.$refs.payment as InstanceType<typeof PaymentModal>).cancelTransaction();
+      (
+        this.$refs.payment as InstanceType<typeof PaymentModal>
+      ).cancelTransaction();
     },
     handlePaymentAction() {
       if (!this.sinvDoc.items?.length || !this.sinvDoc.party) {

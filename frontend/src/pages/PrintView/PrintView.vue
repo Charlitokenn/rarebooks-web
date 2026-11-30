@@ -428,7 +428,10 @@ export default defineComponent({
       if (this.schemaName == ModelNameEnum.SalesInvoice && this.doc?.is_pos) {
         templateName = this.fyo.singles.Defaults?.pos_print_template;
 
-        const posProfileName = this.fyo.singles.POSSettings?.pos_profile;
+        // The printed sale's own profile, else POS Settings' (spec 0028 AC-8).
+        const posProfileName =
+          (this.doc.pos_profile as string | undefined) ||
+          this.fyo.singles.POSSettings?.pos_profile;
         const profileTemplate =
           posProfileName &&
           (await getValue(

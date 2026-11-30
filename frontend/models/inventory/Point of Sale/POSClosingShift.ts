@@ -47,6 +47,7 @@ export class POSClosingShift extends FrappeDoc {
   declare closing_cash?: CashCount[];
   declare closing_amounts?: ClosingAmount[];
   declare opening_shift?: string;
+  declare pos_profile?: string | null;
 
   static getListViewSettings(): ListViewSettings {
     return { columns: ['name', 'closing_date'] };

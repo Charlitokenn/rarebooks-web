@@ -5,41 +5,57 @@ from collections import defaultdict
 import frappe
 from frappe import _
 from frappe.query_builder import Order
+from frappe.query_builder.functions import Coalesce
 from frappe.utils import getdate
 
 from frappe_books.accounting import settlement
 from frappe_books.accounting.money import as_decimal, rounded
+from frappe_books.commerce.pos_profiles import invoice_counter_account, settings_profile
+
+_SETTINGS_PROFILE = object()
 
 
-def open_shift_name():
-	"""Return the submitted opening shift that has no submitted closing shift."""
+def open_shift_name(profile=_SETTINGS_PROFILE):
+	"""Return the profile's submitted opening shift that has no submitted closing shift.
+
+	`None` is the default counter, which matches shifts with an empty profile (spec 0028 AC-5). With no
+	profile given it is the POS Settings one, as for any POS call that sends none (AC-2).
+	"""
+	if profile is _SETTINGS_PROFILE:
+		profile = settings_profile()
+	query, opening = _open_shifts_query()
+	names = query.where(Coalesce(opening.pos_profile, "") == (profile or "")).limit(1).run(pluck=True)
+	return names[0] if names else None
+
+
+def open_shifts():
+	"""Return every open shift as {profile: shift name}, `None` being the default counter."""
+	query, opening = _open_shifts_query()
+	rows = query.select(opening.pos_profile).run(as_dict=True)
+	shifts = {}
+	for row in rows:
+		shifts.setdefault(row.pos_profile or None, row.name)
+	return shifts
+
+
+def _open_shifts_query():
 	opening = frappe.qb.DocType("Books Pos Opening Shift")
 	closing = frappe.qb.DocType("Books Pos Closing Shift")
-	names = (
+	query = (
 		frappe.qb.from_(opening)
 		.left_join(closing)
 		.on((closing.opening_shift == opening.name) & (closing.docstatus == 1))
 		.select(opening.name)
 		.where((opening.docstatus == 1) & closing.name.isnull())
 		.orderby(opening.opening_date, order=Order.desc)
-		.limit(1)
-	).run(pluck=True)
-	return names[0] if names else None
+	)
+	return query, opening
 
 
-def pos_customer():
-	"""Return the customer of the POS profile in use, else the Books Defaults POS customer."""
-	profile = frappe.db.get_single_value("Books Pos Settings", "pos_profile")
+def pos_customer(profile):
+	"""Return the customer of the POS profile, else the Books Defaults POS customer."""
 	customer = profile and frappe.db.get_value("Books Pos Profile", profile, "pos_customer")
 	return customer or frappe.db.get_single_value("Books Defaults", "pos_customer")
-
-
-def counter_cash_account():
-	"""Return the account that POS cash goes through until the shift closes."""
-	account = frappe.db.get_single_value("Books Pos Settings", "cash_account")
-	if not account:
-		frappe.throw(_("POS Counter Cash Account is not set. Please set it on POS Settings"))
-	return account
 
 
 def is_cash_method(payment_method):
@@ -47,10 +63,10 @@ def is_cash_method(payment_method):
 	return frappe.get_cached_value("Books Payment Method", payment_method, "type") == "Cash"
 
 
-def counter_payment_account(payment_method):
-	"""Cash goes through the counter; other methods use their own account."""
+def counter_payment_account(payment_method, invoice):
+	"""Cash goes through the invoice's counter; other methods use their own account."""
 	if is_cash_method(payment_method):
-		return counter_cash_account()
+		return invoice_counter_account(invoice)
 	return frappe.get_cached_value("Books Payment Method", payment_method, "account")
 
 
@@ -69,18 +85,11 @@ def counter_payment_amounts(rows, due):
 	return [(row, paid) for row, paid in amounts if paid]
 
 
-def lock_pos_settings():
-	"""Lock POS Settings so shift state changes run one at a time."""
-	settings = frappe.get_doc("Books Pos Settings", for_update=True)
-	if not settings.cash_account:
-		frappe.throw(_("POS Counter Cash Account is not set. Please set it on POS Settings"))
-	return settings
-
-
-def transacted_amounts(from_date, to_date):
+def transacted_amounts(opening_shift):
+	"""Return the payments per method of the POS invoices sold under the opening shift (spec 0028 AC-7)."""
 	invoices = frappe.get_all(
 		"Books Sales Invoice",
-		filters={"is_pos": 1, "docstatus": 1, "date": ["between", [from_date, to_date]]},
+		filters={"is_pos": 1, "docstatus": 1, "pos_opening_shift": opening_shift},
 		fields=["name", "return_against"],
 	)
 	if not invoices:

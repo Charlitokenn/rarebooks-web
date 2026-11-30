@@ -12,11 +12,11 @@ from frappe_books.commerce.pos import (
 	cash_account,
 	cash_total,
 	is_cash_method,
-	lock_pos_settings,
 	make_cash_journal,
 	open_shift_name,
 	validate_cash_rows,
 )
+from frappe_books.commerce.pos_profiles import check_profile, lock_counter, normalise, profile_label
 from frappe_books.permissions import check_preview_permission
 
 
@@ -32,20 +32,23 @@ class BooksPosOpeningShift(Document):
 		from frappe_books.frappe_books.doctype.books_opening_amounts.books_opening_amounts import (
 			BooksOpeningAmounts,
 		)
-		from frappe_books.frappe_books.doctype.books_opening_cash.books_opening_cash import (
-			BooksOpeningCash,
-		)
+		from frappe_books.frappe_books.doctype.books_opening_cash.books_opening_cash import BooksOpeningCash
 
 		amended_from: DF.Link | None
+		cash_account: DF.Link | None
 		journal_entry: DF.Link | None
 		opening_amounts: DF.Table[BooksOpeningAmounts]
 		opening_cash: DF.Table[BooksOpeningCash]
 		opening_date: DF.Datetime | None
+		pos_profile: DF.Link | None
 	# end: auto-generated types
 
 	_DOCTYPE_NAME = "Books Pos Opening Shift"
 
 	def validate(self):
+		# The shift belongs to the POS's profile, which the user must be allowed on (spec 0028 AC-4).
+		self.pos_profile = normalise(self.pos_profile)
+		check_profile(self.pos_profile)
 		if self._action == "submit" or not self.opening_date:
 			# The shift opens when it is submitted, as its closing shift closes it.
 			self.opening_date = now_datetime()
@@ -70,19 +73,23 @@ class BooksPosOpeningShift(Document):
 			cash_row.amount = cash_total(self.opening_cash)
 
 	def before_submit(self):
-		lock_pos_settings()
-		if open_shift_name():
-			frappe.throw(_("A POS shift is already open."))
+		# One open shift per profile, checked under the profile's lock (spec 0028 AC-5); the counter
+		# account in use now is kept, so the close credits the account this opening debits (AC-6).
+		self.cash_account = lock_counter(self.pos_profile)
+		if open_shift_name(self.pos_profile):
+			frappe.throw(_("A POS shift is already open for {0}.").format(profile_label(self.pos_profile)))
 
 	def on_submit(self):
 		total = cash_total(self.opening_cash)
-		counter = frappe.db.get_single_value("Books Pos Settings", "cash_account")
 		journal = make_cash_journal(
 			self.opening_date,
-			[(counter, total, 0), (cash_account(), 0, total)],
+			[(self.cash_account, total, 0), (cash_account(), 0, total)],
 			_("POS opening shift {0}").format(self.name),
 		)
 		self.db_set("journal_entry", journal)
+
+	def before_cancel(self):
+		check_profile(self.pos_profile)
 
 	def on_cancel(self):
 		cancel_cash_journal(self.journal_entry)
@@ -99,7 +106,9 @@ class BooksPosOpeningShift(Document):
 
 
 @frappe.whitelist()
-def get_open_shift() -> str | None:
-	"""Return the name of the open POS shift, if there is one."""
+def get_open_shift(pos_profile: str | None = None) -> str | None:
+	"""Return the name of the profile's open POS shift, if there is one."""
 	frappe.has_permission("Books Pos Opening Shift", "read", throw=True)
-	return open_shift_name()
+	pos_profile = normalise(pos_profile)
+	check_profile(pos_profile)
+	return open_shift_name(pos_profile)

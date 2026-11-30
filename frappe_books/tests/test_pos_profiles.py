@@ -1,0 +1,297 @@
+"""Two POS profiles selling, counting and closing side by side (spec 0028)."""
+
+import frappe
+from frappe.tests import IntegrationTestCase
+
+from frappe_books.accounting.returns import map_return
+from frappe_books.commerce.pos import open_shift_name
+from frappe_books.commerce.pos_profiles import allowed_profiles, check_profile, get_pos_profiles
+from frappe_books.frappe_books.doctype.books_pos_closing_shift.test_books_pos_closing_shift import (
+	cash_amounts,
+	close_shift,
+)
+from frappe_books.frappe_books.doctype.books_pos_opening_shift.books_pos_opening_shift import get_open_shift
+from frappe_books.frappe_books.doctype.books_pos_opening_shift.test_books_pos_opening_shift import (
+	debits,
+	make_opening_shift,
+	set_pos_accounts,
+)
+from frappe_books.frappe_books.doctype.books_stock_movement.test_books_stock_movement import make_movement
+from frappe_books.inventory.availability import get_stock_location
+from frappe_books.tests.accounting import (
+	ensure_user,
+	make_account,
+	make_item,
+	make_party,
+	set_inventory_accounts,
+	stock_quantity,
+	unique_name,
+)
+
+
+class IntegrationTestPosProfiles(IntegrationTestCase):
+	def setUp(self):
+		self.settings_counter = set_pos_accounts()
+		frappe.db.set_single_value("Books Inventory Settings", "enable_point_of_sale", 1)
+		frappe.db.set_single_value("Books Pos Settings", "pos_profile", None)
+		self.receivable = make_account("POS Receivable", account_type="Receivable")
+		frappe.db.set_single_value("Books Pos Settings", "default_account", self.receivable.name)
+		income = make_account("POS Sales", root_type="Income", account_type="Income Account")
+		cogs = make_account("POS COGS", root_type="Expense", account_type="Cost of Goods Sold")
+		stock = make_account("POS Stock", account_type="Stock")
+		received = make_account("POS Received", root_type="Liability")
+		frappe.db.set_single_value("Books Accounting Settings", "discount_account", cogs.name)
+		set_inventory_accounts(stock.name, received.name, cogs.name)
+		self.party = make_party(self.receivable.name)
+		self.income = income.name
+		self.item = make_item(income.name, received.name, track_item=1, rate=10).name
+		self.counter_a = make_account("Shop A Counter", account_type="Cash").name
+		# Rows stay for the class's later tests, so each test lists its own cashiers.
+		self.cashier_a = make_cashier()
+		self.cashier_b = make_cashier()
+		self.service = make_item(income.name, make_account("POS Expense", root_type="Expense").name).name
+		self.shop_a = self.make_location("Shop A")
+		self.shop_b = self.make_location("Shop B")
+		self.profile_a = self.make_profile(self.shop_a, [self.cashier_a], cash_account=self.counter_a)
+		self.profile_b = self.make_profile(self.shop_b, [self.cashier_b])
+
+	def test_two_profiles_sell_and_close_side_by_side(self):
+		# covers: AC-2, AC-5, AC-6, AC-7, AC-8, AC-9
+		with self.set_user(self.cashier_a):
+			opening_a = self.open_shift(self.profile_a)
+			sale_a = self.sell(self.profile_a, quantity=1)
+		with self.set_user(self.cashier_b):
+			opening_b = self.open_shift(self.profile_b)
+			sale_b = self.sell(self.profile_b, quantity=2)
+
+		self.assertEqual(
+			(sale_a.pos_opening_shift, sale_b.pos_opening_shift), (opening_a.name, opening_b.name)
+		)
+		self.assertEqual(stock_quantity(self.item, self.shop_a), 4)
+		self.assertEqual(stock_quantity(self.item, self.shop_b), 3)
+		self.assertEqual(opening_a.cash_account, self.counter_a)
+		self.assertEqual(opening_b.cash_account, self.settings_counter)
+
+		with self.set_user(self.cashier_a):
+			closing_a = close_shift(opening_a, 10)
+		self.assertEqual(closing_a.pos_profile, self.profile_a)
+		self.assertEqual(cash_amounts(closing_a).expected_amount, 10)
+		self.assertEqual(open_shift_name(self.profile_b), opening_b.name)
+		with self.set_user(self.cashier_b):
+			closing_b = close_shift(opening_b, 20)
+		self.assertEqual(cash_amounts(closing_b).expected_amount, 20)
+		self.assertEqual(debits(self.journal_entries(closing_a), self.counter_a), 0)
+		self.assertEqual(self.credit(closing_a, self.counter_a), 10)
+		self.assertEqual(self.credit(closing_b, self.settings_counter), 20)
+
+	def test_a_profile_has_one_open_shift(self):
+		# covers: AC-5
+		self.open_shift(self.profile_a)
+		self.open_shift(self.profile_b)
+		second = make_opening_shift(0).update({"pos_profile": self.profile_a}).insert()
+
+		self.assertRaisesRegex(frappe.ValidationError, f"already open for {self.profile_a}", second.submit)
+
+	def test_a_cashier_cannot_use_another_profile(self):
+		# covers: AC-2, AC-4, AC-7
+		opening_b = self.open_shift(self.profile_b)
+		with self.set_user(self.cashier_a):
+			self.assertEqual(allowed_profiles(), [self.profile_a])
+			self.assertRaises(frappe.PermissionError, self.open_shift, self.profile_b)
+			self.assertRaises(frappe.PermissionError, self.sell, self.profile_b, 1)
+			self.assertRaises(frappe.PermissionError, close_shift, opening_b, 0)
+			self.assertRaises(frappe.PermissionError, get_open_shift, self.profile_b)
+			self.assertRaises(
+				frappe.PermissionError, get_stock_location, "Books Sales Invoice", True, self.profile_b
+			)
+		# A manager may use every profile.
+		self.assertIsNone(check_profile(self.profile_b))
+		self.assertEqual(close_shift(opening_b, 0).docstatus, 1)
+
+	def test_get_pos_profiles_lists_location_and_open_shift(self):
+		# covers: AC-2
+		opening = self.open_shift(self.profile_a)
+		with self.set_user(self.cashier_a):
+			profiles = get_pos_profiles()
+
+		self.assertEqual(
+			profiles, [{"name": self.profile_a, "inventory": self.shop_a, "open_shift": opening.name}]
+		)
+		names = [profile["name"] for profile in get_pos_profiles()]
+		self.assertEqual(names[0], None)
+		self.assertIn(self.profile_a, names)
+
+	def test_an_unlisted_user_keeps_the_pos_settings_profile(self):
+		# covers: AC-2, AC-13
+		unlisted = make_cashier()
+		with self.set_user(unlisted):
+			self.assertEqual(allowed_profiles(), [None])
+			opening = self.open_shift(None)
+			sale = self.sell(None, quantity=0)
+		self.assertIsNone(opening.pos_profile)
+		self.assertEqual(sale.pos_opening_shift, opening.name)
+
+	def test_no_profile_sent_reads_the_pos_settings_profile(self):
+		# covers: AC-2, AC-13
+		frappe.db.set_single_value("Books Pos Settings", "pos_profile", self.profile_b)
+		opening = self.open_shift(None)
+		sale = self.sell(None, quantity=1)
+
+		self.assertEqual(opening.pos_profile, self.profile_b)
+		self.assertEqual((sale.pos_profile, sale.pos_opening_shift), (self.profile_b, opening.name))
+		self.assertEqual(stock_quantity(self.item, self.shop_b), 4)
+
+	def test_a_sale_needs_its_profiles_open_shift(self):
+		# covers: AC-8
+		self.open_shift(self.profile_b)
+		invoice = self.new_sale(self.profile_a, 1).insert()
+
+		self.assertRaisesRegex(
+			frappe.ValidationError, f"Open a POS shift for {self.profile_a}", invoice.submit
+		)
+
+	def test_a_late_cash_payment_uses_the_shifts_counter(self):
+		# covers: AC-6
+		opening = self.open_shift(self.profile_a)
+		sale = self.new_sale(self.profile_a, 1).insert()
+		sale.submit()
+		close_shift(opening, 0)
+
+		from frappe_books.frappe_books.doctype.books_sales_invoice.books_sales_invoice import make_payment
+
+		self.assertEqual(make_payment(sale.name).payment_account, self.counter_a)
+
+	def test_a_return_takes_the_refunding_profile_and_shift(self):
+		# covers: AC-10
+		frappe.db.set_single_value("Books Accounting Settings", "enable_invoice_returns", 1)
+		self.open_shift(self.profile_a)
+		sale = self.sell(self.profile_a, quantity=1)
+		opening_b = self.open_shift(self.profile_b)
+
+		refund = map_return(sale.doctype, sale.name)
+		self.assertIsNone(refund.pos_profile)
+		refund.pos_profile = self.profile_b
+		refund.append("payments", {"payment_method": "Cash", "amount": 10})
+		refund.insert().submit()
+
+		self.assertEqual(refund.pos_opening_shift, opening_b.name)
+		self.assertEqual(stock_quantity(self.item, self.shop_b), 6)
+		self.assertEqual(cash_amounts(close_shift(opening_b, 0)).expected_amount, -10)
+
+	def test_a_return_needs_an_open_shift(self):
+		# covers: AC-10
+		frappe.db.set_single_value("Books Accounting Settings", "enable_invoice_returns", 1)
+		opening = self.open_shift(self.profile_a)
+		sale = self.sell(self.profile_a, quantity=1)
+		close_shift(opening, 10)
+
+		refund = map_return(sale.doctype, sale.name)
+		refund.pos_profile = self.profile_a
+		refund.insert()
+		self.assertRaisesRegex(frappe.ValidationError, "before refunding a POS invoice", refund.submit)
+
+	def test_a_held_sale_keeps_its_profile(self):
+		# covers: AC-11
+		draft = self.new_sale(self.profile_a, 1).insert()
+		draft.pos_profile = self.profile_b
+
+		self.assertRaisesRegex(frappe.ValidationError, f"belongs to POS profile {self.profile_a}", draft.save)
+
+	def test_an_amend_gets_a_fresh_shift(self):
+		# covers: AC-8
+		first = self.open_shift(self.profile_a)
+		sale = self.new_sale(self.profile_a, 1).insert()
+		sale.submit()
+		sale.cancel()
+		close_shift(first, 0)
+		second = self.open_shift(self.profile_a)
+
+		amended = frappe.copy_doc(sale, ignore_no_copy=False)
+		amended.amended_from = sale.name
+		amended.docstatus = 0
+		amended.back_reference = None
+		amended.insert()
+		self.assertEqual((amended.pos_profile, amended.pos_opening_shift), (self.profile_a, None))
+		amended.submit()
+		self.assertEqual(amended.pos_opening_shift, second.name)
+
+	def test_a_user_is_listed_once_per_profile(self):
+		# covers: AC-1
+		profile = frappe.get_doc("Books Pos Profile", self.profile_a)
+		profile.append("users", {"user": self.cashier_a})
+
+		self.assertRaisesRegex(frappe.ValidationError, "listed more than once", profile.save)
+
+	def test_the_profile_counter_must_be_a_cash_account(self):
+		# covers: AC-1
+		profile = frappe.get_doc("Books Pos Profile", self.profile_a)
+		profile.cash_account = self.receivable.name
+
+		self.assertRaises(frappe.ValidationError, profile.save)
+
+	def make_location(self, label):
+		location = frappe.get_doc({"doctype": "Books Location", "name": unique_name(label)}).insert().name
+		make_movement(
+			"MaterialReceipt",
+			[{"item": self.item, "to_location": location, "quantity": 5, "rate": 10}],
+		).submit()
+		return location
+
+	def make_profile(self, location, users, **values):
+		return (
+			frappe.get_doc(
+				{
+					"doctype": "Books Pos Profile",
+					"name": unique_name("POS Profile"),
+					"inventory": location,
+					"can_change_rate": 1,
+					"can_edit_discount": 1,
+					"users": [{"user": user} for user in users],
+					**values,
+				}
+			)
+			.insert()
+			.name
+		)
+
+	def open_shift(self, profile):
+		shift = make_opening_shift(0).update({"pos_profile": profile}).insert()
+		shift.submit()
+		return shift
+
+	def new_sale(self, profile, quantity):
+		return frappe.get_doc(
+			{
+				"doctype": "Books Sales Invoice",
+				"party": self.party.name,
+				"account": self.receivable.name,
+				"is_pos": 1,
+				"pos_profile": profile,
+				"items": [{"item": self.item, "account": self.income, "rate": 10, "quantity": quantity or 1}],
+			}
+		)
+
+	def sell(self, profile, quantity):
+		"""Sell `quantity` of the tracked item (a service row when 0) and pay it in cash."""
+		invoice = self.new_sale(profile, quantity)
+		if not quantity:
+			invoice.items[0].item = self.service
+		invoice.insert()
+		invoice.append("payments", {"payment_method": "Cash", "amount": invoice.grand_total})
+		invoice.save()
+		invoice.submit()
+		return invoice
+
+	def journal_entries(self, shift):
+		return frappe.get_all(
+			"Books Ledger Entry",
+			filters={"voucher_no": shift.journal_entry, "reverted": 0},
+			fields=["account", "debit", "credit"],
+		)
+
+	def credit(self, shift, account):
+		return sum(row.credit for row in self.journal_entries(shift) if row.account == account)
+
+
+def make_cashier():
+	return ensure_user(f"books-pos-{frappe.generate_hash(length=8)}@example.com", "Books Cashier")

@@ -13,6 +13,14 @@ from frappe_books.accounting.payment import map_invoice_payment, validate_paymen
 from frappe_books.accounting.returns import map_return
 from frappe_books.commerce import loyalty, pricing
 from frappe_books.commerce.pos import counter_payment_account, counter_payment_amounts, open_shift_name
+from frappe_books.commerce.pos_profiles import (
+	check_profile,
+	invoice_profile,
+	lock_counter,
+	normalise,
+	profile_label,
+	profile_value,
+)
 from frappe_books.inventory.availability import validate_pos_stock
 from frappe_books.inventory.invoice_transfer import default_location, map_invoice_transfer
 from frappe_books.inventory.stock import fill_serial_numbers
@@ -39,9 +47,7 @@ class BooksSalesInvoice(PostingInvoiceController):
 		from frappe_books.frappe_books.doctype.books_sales_invoice_payment.books_sales_invoice_payment import (
 			BooksSalesInvoicePayment,
 		)
-		from frappe_books.frappe_books.doctype.books_tax_summary.books_tax_summary import (
-			BooksTaxSummary,
-		)
+		from frappe_books.frappe_books.doctype.books_tax_summary.books_tax_summary import BooksTaxSummary
 
 		account: DF.Link
 		amended_from: DF.Link | None
@@ -61,7 +67,6 @@ class BooksSalesInvoice(PostingInvoiceController):
 		is_returned: DF.Check
 		items: DF.Table[BooksSalesInvoiceItem]
 		loyalty_points: DF.Int
-		loyalty_points_amount: DF.Currency
 		loyalty_program: DF.Link | None
 		make_auto_payment: DF.Check
 		make_auto_stock_transfer: DF.Check
@@ -70,6 +75,8 @@ class BooksSalesInvoice(PostingInvoiceController):
 		outstanding_amount: DF.Currency
 		party: DF.Link
 		payments: DF.Table[BooksSalesInvoicePayment]
+		pos_opening_shift: DF.Link | None
+		pos_profile: DF.Link | None
 		price_list: DF.Link | None
 		pricing_rule_detail: DF.Table[BooksPricingRuleDetail]
 		quote: DF.Link | None
@@ -79,7 +86,6 @@ class BooksSalesInvoice(PostingInvoiceController):
 		stock_not_transferred: DF.Float
 		taxes: DF.Table[BooksTaxSummary]
 		terms: DF.Text | None
-		total_discount: DF.Currency
 	# end: auto-generated types
 
 	transaction_type = "sales"
@@ -139,6 +145,7 @@ class BooksSalesInvoice(PostingInvoiceController):
 		super().before_validate()
 
 	def validate(self):
+		self.validate_pos_profile()
 		super().validate()
 		loyalty.validate_invoice_loyalty(self)
 		if self.is_pos:
@@ -147,6 +154,22 @@ class BooksSalesInvoice(PostingInvoiceController):
 		if self.is_held_to_pos_limits():
 			self.validate_pos_permissions()
 		self.validate_payments()
+
+	def validate_pos_profile(self):
+		"""A POS sale is made under a profile the user may use, and a held sale keeps its own (spec 0028)."""
+		if not self.is_pos:
+			self.pos_profile = None
+			self.pos_opening_shift = None
+			return
+		self.pos_profile = normalise(self.pos_profile)
+		before = self.get_doc_before_save()
+		if before and before.is_pos and normalise(before.pos_profile) != self.pos_profile:
+			frappe.throw(
+				_("This sale belongs to POS profile {0}.").format(
+					profile_label(normalise(before.pos_profile))
+				)
+			)
+		check_profile(self.pos_profile)
 
 	def is_held_to_pos_limits(self):
 		"""POS sales keep the POS rates and discounts; with POS on, so do all sales of users who cannot change them."""
@@ -166,10 +189,27 @@ class BooksSalesInvoice(PostingInvoiceController):
 
 	def before_submit(self):
 		super().before_submit()
+		if self.is_pos:
+			self.link_pos_shift()
 		if self.is_pos and not self.return_against:
-			if not open_shift_name():
-				frappe.throw(_("Open a POS shift before submitting a POS invoice."))
-			validate_pos_stock(self.items)
+			validate_pos_stock(self.items, self.pos_profile)
+
+	def link_pos_shift(self):
+		"""Link the sale, or the refund, to its profile's open shift, under the lock the close takes, so a
+		sale is never linked to a shift that is being closed (spec 0028 AC-8, AC-10)."""
+		lock_counter(self.pos_profile)
+		self.pos_opening_shift = open_shift_name(self.pos_profile)
+		if self.pos_opening_shift:
+			return
+		if self.return_against:
+			frappe.throw(
+				_("Open a POS shift for {0} before refunding a POS invoice.").format(
+					profile_label(self.pos_profile)
+				)
+			)
+		if not self.pos_profile:
+			frappe.throw(_("Open a POS shift before submitting a POS invoice."))
+		frappe.throw(_("Open a POS shift for {0} before submitting a POS invoice.").format(self.pos_profile))
 
 	def on_submit(self):
 		super().on_submit()
@@ -205,7 +245,7 @@ class BooksSalesInvoice(PostingInvoiceController):
 		payment.update(
 			{
 				"payment_method": row.payment_method,
-				"payment_account": counter_payment_account(row.payment_method),
+				"payment_account": counter_payment_account(row.payment_method, self),
 				"amount": amount,
 				"reference_id": row.reference_id,
 				"clearance_date": row.clearance_date,
@@ -219,9 +259,10 @@ class BooksSalesInvoice(PostingInvoiceController):
 	def validate_pos_permissions(self):
 		"""Hold the rows to the rates and discounts the POS profile allows."""
 		rows = [row for row in self.items if not row.is_free_item]
-		if not pricing.pos_setting("can_change_rate"):
+		profile = invoice_profile(self)
+		if not profile_value(profile, "can_change_rate"):
 			self._validate_pos_rates(rows)
-		if not pricing.pos_setting("can_edit_discount"):
+		if not profile_value(profile, "can_edit_discount"):
 			self._validate_pos_discounts(rows)
 
 	def _validate_pos_rates(self, rows):

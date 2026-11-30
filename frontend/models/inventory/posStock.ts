@@ -8,10 +8,15 @@ import {
   getStockQuantities,
 } from './availability';
 import { getSaleShortfalls, type ItemQuantity } from './insufficientStock';
+import { currentPOSProfile } from 'src/utils/posProfiles';
 
-/** The location a POS sale ships from, as the server picks it. */
+/** The location a sale of the current POS profile ships from, as the server picks it. */
 export async function getPOSInventory(): Promise<string | undefined> {
-  return await getStockLocation('Books Sales Invoice', true);
+  return await getStockLocation(
+    'Books Sales Invoice',
+    true,
+    currentPOSProfile()
+  );
 }
 
 /** Stock of each item, and of each of its batches, at the POS location. */
@@ -47,13 +52,13 @@ export async function getPOSBatchQuantity(
  * when it is added; the server says so first too.
  */
 export async function validatePOSStock(rows: ItemQuantity[]) {
-  const shortfalls = (await getSaleShortfalls(rows, true)).map(
-    ({ item, batch, quantity }) => {
-      const required = getRequiredQuantity(rows, item!, batch);
-      const available = safeParseFloat(required - (quantity ?? 0));
-      return { item: item!, batch, required, available };
-    }
-  );
+  const shortfalls = (
+    await getSaleShortfalls(rows, true, undefined, currentPOSProfile())
+  ).map(({ item, batch, quantity }) => {
+    const required = getRequiredQuantity(rows, item!, batch);
+    const available = safeParseFloat(required - (quantity ?? 0));
+    return { item: item!, batch, required, available };
+  });
   const shortfall =
     shortfalls.find(({ batch, available }) => !batch && available <= 0) ??
     shortfalls[0];

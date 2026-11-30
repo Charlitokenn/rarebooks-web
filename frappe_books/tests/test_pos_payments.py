@@ -165,7 +165,7 @@ class IntegrationTestPosPayments(IntegrationTestCase):
 
 		payment = frappe.get_doc("Books Payment", counter_payments(refund)[0])
 		self.assertEqual((payment.payment_type, payment.payment_account), ("Pay", self.counter))
-		self.assertEqual(transacted_amounts(invoice.date, now_datetime()), {"Cash": 0})
+		self.assertEqual(transacted_amounts(open_shift_name()), {"Cash": 0})
 
 	def test_a_cashier_sells_and_refunds_at_the_counter_but_cannot_cancel_or_pay(self):
 		with self.set_user(self.make_cashier()):

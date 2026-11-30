@@ -6,7 +6,8 @@ from frappe import _
 from frappe.model.document import Document
 
 from frappe_books.accounting.accounts import validate_changed_accounts
-from frappe_books.commerce.pos import open_shift_name
+from frappe_books.commerce.pos import open_shifts
+from frappe_books.commerce.pos_profiles import profile_label
 from frappe_books.settings import validate_one_way_switches
 
 ONE_WAY_SWITCHES = ("enable_barcodes", "enable_batches", "enable_serial_number", "enable_uom_conversions")
@@ -45,9 +46,11 @@ class BooksInventorySettings(Document):
 	def validate(self):
 		validate_one_way_switches(self, ONE_WAY_SWITCHES)
 		validate_changed_accounts(self, ACCOUNT_TYPES)
-		if (
-			self.has_value_changed("enable_point_of_sale")
-			and not self.enable_point_of_sale
-			and open_shift_name()
-		):
-			frappe.throw(_("Close the open POS shift before disabling Point of Sale."))
+		if self.has_value_changed("enable_point_of_sale") and not self.enable_point_of_sale:
+			self.validate_no_open_shifts()
+
+	def validate_no_open_shifts(self):
+		"""Every profile's shift is closed before POS is turned off (spec 0028 AC-15)."""
+		if shifts := open_shifts():
+			names = ", ".join(profile_label(profile) for profile in sorted(shifts, key=lambda p: p or ""))
+			frappe.throw(_("Close the open POS shifts for {0} before disabling Point of Sale.").format(names))

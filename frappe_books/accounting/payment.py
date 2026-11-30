@@ -15,7 +15,8 @@ from frappe_books.accounting.accounts import (
 )
 from frappe_books.accounting.ledger import LedgerPosting, delete_entries, reverse_entries
 from frappe_books.accounting.money import as_decimal, rounded, sum_decimal
-from frappe_books.commerce.pos import counter_cash_account, is_cash_method
+from frappe_books.commerce.pos import is_cash_method
+from frappe_books.commerce.pos_profiles import invoice_counter_account
 from frappe_books.permissions import check_preview_permission
 from frappe_books.series import SeriesNamingMixin
 from frappe_books.status import StatusMixin
@@ -90,7 +91,7 @@ class PaymentController(StatusMixin, SeriesNamingMixin, Document):
 			return None
 		fields = ["party", "return_against", "account"]
 		if row.reference_type == "Books Sales Invoice":
-			fields.append("is_pos")
+			fields += ["is_pos", "pos_profile", "pos_opening_shift"]
 		invoice = frappe.db.get_value(row.reference_type, row.reference_name, fields, as_dict=True)
 		return invoice and frappe._dict(invoice, doctype=row.reference_type)
 
@@ -119,16 +120,17 @@ class PaymentController(StatusMixin, SeriesNamingMixin, Document):
 		validate_payment_details(self.payment_method, self.reference_id, self.clearance_date)
 
 	def validate_counter_account(self, invoices):
-		"""Cash for POS sales goes through the counter, which closing the POS shift reconciles."""
-		if not any(invoice.get("is_pos") for invoice in invoices):
-			return
+		"""Cash for POS sales goes through the counter of the sale's shift, which closing it reconciles."""
 		if not is_cash_method(self.payment_method):
 			return
-		counter = counter_cash_account()
-		if self.payment_account != counter:
-			frappe.throw(
-				_("Cash payments for POS invoices must use the counter cash account {0}.").format(counter)
-			)
+		for invoice in invoices:
+			if not invoice.get("is_pos"):
+				continue
+			counter = invoice_counter_account(invoice)
+			if self.payment_account != counter:
+				frappe.throw(
+					_("Cash payments for POS invoices must use the counter cash account {0}.").format(counter)
+				)
 
 	def on_submit(self):
 		posting = LedgerPosting(self)
@@ -202,7 +204,7 @@ def _default_payment_account(payment_method, invoice):
 	if not method:
 		return None
 	if method.type == "Cash" and invoice and invoice.get("is_pos"):
-		return counter_cash_account()
+		return invoice_counter_account(invoice)
 	if method.account:
 		return method.account
 	return latest_ledger_account("Cash" if method.type == "Cash" else "Bank")
@@ -385,7 +387,7 @@ def default_payment_account(invoice_doctype) -> str | None:
 
 def _settling_account(invoice):
 	if invoice.get("is_pos"):
-		return counter_cash_account()
+		return invoice_counter_account(invoice)
 	account = default_payment_account(invoice.doctype) or frappe.db.get_value(
 		"Books Payment Method", "Cash", "account"
 	)

@@ -5,6 +5,7 @@ from frappe import _
 from frappe.model.mapper import get_mapped_doc
 
 from frappe_books.accounting.money import as_decimal, rounded
+from frappe_books.commerce.pos_profiles import invoice_profile, profile_value
 from frappe_books.inventory.returns import batch_quantities, validate_moved_quantities
 
 # Fields an invoice and its transfer do not share when one is mapped from the other.
@@ -13,7 +14,7 @@ UNSHARED_FIELDS = ["date", "number_series", "terms", "attachment", "is_returned"
 
 def default_location(invoice) -> str | None:
 	"""Return the POS inventory of a POS sale, else the Books Defaults transfer location."""
-	if _is_pos_sale(invoice) and (location := _pos_location()):
+	if _is_pos_sale(invoice) and (location := profile_value(invoice_profile(invoice), "inventory")):
 		return location
 	return frappe.db.get_single_value("Books Defaults", _location_field(invoice))
 
@@ -359,14 +360,6 @@ def _is_pos_sale(invoice) -> bool:
 def _location_field(invoice) -> str:
 	# A quote ships like the sales invoice made from it.
 	return "purchase_receipt_location" if invoice.transaction_type == "purchase" else "shipment_location"
-
-
-def _pos_location() -> str | None:
-	settings = frappe.get_single("Books Pos Settings")
-	profile_location = settings.pos_profile and frappe.db.get_value(
-		"Books Pos Profile", settings.pos_profile, "inventory"
-	)
-	return profile_location or settings.inventory
 
 
 def _stock_rows(invoice) -> list[dict]:

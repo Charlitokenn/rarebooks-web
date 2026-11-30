@@ -42,7 +42,11 @@
             class="flex h-10 items-center gap-2 px-3"
           >
             <FrappeIcon
-              :icon="paymentMethodIcons[shift.methodTypes[row.payment_method ?? ''] ?? 'Cash']"
+              :icon="
+                paymentMethodIcons[
+                  shift.methodTypes[row.payment_method ?? ''] ?? 'Cash'
+                ]
+              "
               class="size-4 shrink-0 text-ink-gray-5"
             />
             <span class="min-w-0 flex-1 truncate text-ink-gray-8">
@@ -79,13 +83,15 @@
         class="min-w-24"
         :variant="isMobile ? 'subtle' : 'ghost'"
         @click="handleDismiss"
-        >{{ t`Back` }}</FrappeButton>
+        >{{ t`Back` }}</FrappeButton
+      >
       <FrappeButton
         :size="size"
         class="min-w-24"
         variant="solid"
         @click="handleSubmit"
-        >{{ t`Open shift` }}</FrappeButton>
+        >{{ t`Open shift` }}</FrappeButton
+      >
     </template>
   </Modal>
 </template>
@@ -113,6 +119,7 @@ import { fyo } from 'src/initFyo';
 import { showToast } from 'src/utils/interactive';
 import { t } from 'fyo';
 import type { POSShift } from 'src/utils/posShift';
+import { currentPOSProfile } from 'src/utils/posProfiles';
 
 export default defineComponent({
   name: 'OpenPOSShift',
@@ -153,9 +160,9 @@ export default defineComponent({
       return (this.posShiftDoc?.opening_cash ?? []) as CashCount[];
     },
     otherOpeningAmounts(): ShiftAmount[] {
-      return ((this.posShiftDoc?.opening_amounts ?? []) as ShiftAmount[]).filter(
-        (row) => !this.isCashMethod(row.payment_method)
-      );
+      return (
+        (this.posShiftDoc?.opening_amounts ?? []) as ShiftAmount[]
+      ).filter((row) => !this.isCashMethod(row.payment_method));
     },
     openingAmountDetails(): Detail[] {
       return ((this.posShiftDoc?.opening_amounts ?? []) as ShiftAmount[]).map(
@@ -172,9 +179,9 @@ export default defineComponent({
   },
   async mounted() {
     this.isValuesSeeded = false;
-    this.posShiftDoc = newFrappeDoc(
-      ModelNameEnum.POSOpeningShift
-    ) as POSOpeningShift;
+    this.posShiftDoc = newFrappeDoc(ModelNameEnum.POSOpeningShift, {
+      pos_profile: currentPOSProfile(),
+    }) as POSOpeningShift;
 
     await this.seedDefaults();
     this.isValuesSeeded = true;
