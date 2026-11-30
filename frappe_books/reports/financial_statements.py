@@ -4,6 +4,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, getdate
 
+from frappe_books.accounting.locations import location_conditions
 from frappe_books.accounting.money import as_decimal, sum_decimal
 from frappe_books.reports.periods import get_fiscal_year
 
@@ -62,10 +63,13 @@ def get_trial_balance_columns() -> list[dict]:
 
 
 def get_profit_and_loss(filters, periods) -> list[dict]:
-	"""Return income and expense accounts with the net movement of each period and in total, and the profit."""
-	sections = _with_totals(
-		_statement(("Income", "Expense"), [(period.from_date, period.to_date) for period in periods])
-	)
+	"""Return income and expense accounts with the net movement of each period and in total, and the profit.
+
+	An optional location limits it to one shop's income and expenses (spec 0029 AC-11).
+	"""
+	date_ranges = [(period.from_date, period.to_date) for period in periods]
+	location = location_conditions(filters.get("location"))
+	sections = _with_totals(_statement(("Income", "Expense"), date_ranges, location))
 	keys = [*(period.key for period in periods), "total"]
 	totals = {"Income": _("Total Income (Credit)"), "Expense": _("Total Expense (Debit)")}
 	rows = _rows(sections, keys, filters.hide_group_amounts, totals)
@@ -157,11 +161,11 @@ def _amount_column(fieldname, label):
 	return {"fieldname": fieldname, "label": label, "fieldtype": "Currency", "width": 150}
 
 
-def _statement(root_types, date_ranges):
+def _statement(root_types, date_ranges, location=None):
 	values = defaultdict(lambda: [as_decimal(0)] * len(date_ranges))
 	accounts = _accounts()
 	for index, (from_date, to_date) in enumerate(date_ranges):
-		for account, (debit, credit) in _ledger_sums(from_date, to_date).items():
+		for account, (debit, credit) in _ledger_sums(from_date, to_date, location).items():
 			values[account][index] = _balance(accounts[account].root_type, debit, credit)
 	return _sections(root_types, values, len(date_ranges), accounts)
 
@@ -170,9 +174,9 @@ def _balance(root_type, debit, credit):
 	return credit - debit if root_type in CREDIT_ROOT_TYPES else debit - credit
 
 
-def _ledger_sums(from_date, to_date):
-	"""Return the debit and credit totals of each account, both dates included."""
-	filters = [["reverted", "=", 0]]
+def _ledger_sums(from_date, to_date, location=None):
+	"""Return the debit and credit totals of each account, both dates included, of one location if given."""
+	filters = [["reverted", "=", 0], *(location or [])]
 	if from_date:
 		filters.append(["posting_date", ">=", from_date])
 	if to_date:

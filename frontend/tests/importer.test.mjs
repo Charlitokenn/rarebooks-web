@@ -104,6 +104,7 @@ test('an expense template holds its rows, without the values the server sets', (
     'Date',
     'Paid From',
     'Supplier',
+    'Location',
     'Reference Number',
     'Remark',
     'ID (Expenses)',

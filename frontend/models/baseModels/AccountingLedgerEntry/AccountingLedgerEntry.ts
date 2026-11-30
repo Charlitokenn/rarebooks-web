@@ -1,5 +1,6 @@
-import { ListViewSettings } from 'fyo/model/types';
+import { HiddenMap, ListViewSettings } from 'fyo/model/types';
 import { FrappeDoc } from 'src/frappe/document';
+import { locationTrackingOn } from 'src/utils/locations';
 
 /** Books Ledger Entry, served by Frappe. Only the server posts and reverts entries. */
 export class AccountingLedgerEntry extends FrappeDoc {
@@ -19,6 +20,13 @@ export class AccountingLedgerEntry extends FrappeDoc {
       'reverts',
     ],
   };
+
+  // The shop location shows only while tracking is on (spec 0029 AC-1, AC-20).
+  hidden: HiddenMap = {
+    location: () => !locationTrackingOn() && !this.location,
+  };
+
+  declare location?: string;
 
   static getListViewSettings(): ListViewSettings {
     return {

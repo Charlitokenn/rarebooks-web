@@ -702,6 +702,14 @@
     "csv_key": "party"
    },
    {
+    "key": "location",
+    "label": "Location",
+    "required": false,
+    "table": null,
+    "table_label": null,
+    "csv_key": "location"
+   },
+   {
     "key": "reference_number",
     "label": "Reference Number",
     "required": false,

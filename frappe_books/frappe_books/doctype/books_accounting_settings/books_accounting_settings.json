@@ -30,6 +30,7 @@
   "enableitem_group",
   "enable_point_of_sale_with_out_inventory",
   "enable_partial_payment",
+  "enable_location_tracking",
   "fiscal_year_section_break_26",
   "fiscal_year_start",
   "fiscal_year_end",
@@ -202,6 +203,12 @@
    "label": "Enable Partial Payment"
   },
   {
+   "default": "0",
+   "fieldname": "enable_location_tracking",
+   "fieldtype": "Check",
+   "label": "Track income and expenses by location"
+  },
+  {
    "fieldname": "fiscal_year_section_break_26",
    "fieldtype": "Section Break",
    "label": "Fiscal Year"
@@ -261,7 +268,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-11-11 10:00:00.000000",
+ "modified": "2026-11-30 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe Books",
  "name": "Books Accounting Settings",

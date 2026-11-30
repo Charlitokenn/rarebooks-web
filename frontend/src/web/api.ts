@@ -27,6 +27,7 @@ import {
 } from 'src/utils/subscription';
 import type { DeskTheme } from 'src/utils/theme';
 import type { ChartOfAccounts } from 'utils/types';
+import type { LocationsBoot } from 'src/utils/locations';
 import { ref } from 'vue';
 import {
   parseServerMessages,
@@ -274,6 +275,8 @@ declare global {
           analytics?: AnalyticsBoot | null;
           /** The number format Frappe's importer reads for this user (spec 0025 AC-17). */
           number_format?: string;
+          /** Location tracking, the user's limit and default location (spec 0029). */
+          locations?: LocationsBoot;
         };
         app_data?: { app_name: string; app_logo_url?: string | null }[];
         docs?: { doctype: string; name: string; symbol?: string | null }[];

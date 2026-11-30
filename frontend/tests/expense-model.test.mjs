@@ -26,6 +26,7 @@ test('the expense form shows its fields in the sections of the DocType', () => {
     'date | Date |  | Default',
     'paid_from | Paid From | Paid From | Default',
     'party | Supplier | Supplier | Default',
+    'location | Location | Location | Default',
     'reference_number | Reference Number | Receipt, cheque or transfer number | Default',
     'accounts | Expenses |  | Expenses',
     'total | Total |  | Expenses',

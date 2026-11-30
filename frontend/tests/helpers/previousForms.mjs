@@ -29,6 +29,7 @@ export const previousForms = {
       'posting_date | Date |  | Default',
       'party | Party |  | Default',
       'account | Account |  | Default',
+      'location | Location |  | Default',
       'debit | Debit |  | Details',
       'credit | Credit |  | Details',
       'voucher_type | Ref. Type |  | Reference',

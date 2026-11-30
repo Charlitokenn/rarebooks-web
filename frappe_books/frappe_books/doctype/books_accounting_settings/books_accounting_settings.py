@@ -10,6 +10,7 @@ from frappe_books.accounting.accounts import (
 	validate_account,
 	validate_changed_accounts,
 )
+from frappe_books.accounting.locations import validate_tracking_switch
 from frappe_books.coa import ensure_discount_account
 from frappe_books.regional import validate_gstin
 from frappe_books.settings import company_country, validate_one_way_switches
@@ -63,6 +64,7 @@ class BooksAccountingSettings(Document):
 		enable_inventory: DF.Check
 		enable_invoice_returns: DF.Check
 		enable_item_enquiry: DF.Check
+		enable_location_tracking: DF.Check
 		enable_lead: DF.Check
 		enable_loyalty_program: DF.Check
 		enable_partial_payment: DF.Check
@@ -103,6 +105,7 @@ class BooksAccountingSettings(Document):
 	def validate(self):
 		validate_one_way_switches(self, ONE_WAY_SWITCHES)
 		validate_changed_accounts(self, ACCOUNT_TYPES)
+		validate_tracking_switch(self)
 		self.validate_dashboard_accounts()
 		if self.gstin and company_country() == "India":
 			self.gstin = validate_gstin(self.gstin)

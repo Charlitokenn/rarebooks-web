@@ -1,6 +1,7 @@
 from frappe.locale import get_locale_value
 from frappe.utils.jinja_globals import bundled_asset
 
+from frappe_books.accounting.locations import boot_block as locations_block
 from frappe_books.analytics import boot_block as analytics_block
 from frappe_books.coa import chart_options
 from frappe_books.notifications import boot_block as push_block
@@ -26,6 +27,8 @@ def extend_bootinfo(bootinfo):
 		"push": push_block(),
 		# The PostHog key and keyed person id, or None when analytics is off (spec 0027 AC-1)
 		"analytics": analytics_block(),
+		# Whether locations are tracked, whether this user is limited to some, and their default (spec 0029)
+		"locations": locations_block(),
 		# The number format Frappe's importer reads for this user, which the Import Wizard writes numbers in
 		# (spec 0025 AC-17): the user's Language record, else System Settings.
 		"number_format": get_locale_value("number_format") or "#,###.##",

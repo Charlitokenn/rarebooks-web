@@ -512,9 +512,10 @@ code in `frappe_books/commerce/pos_profiles.py` and `frontend/src/utils/posProfi
 Income and expense postings carry the location they belong to, so P&L and the sales and purchase reports can show one location or all locations together. Assets, liabilities and equity are not split, so the balance sheet stays combined. Builds on feature 29, which gives POS invoices their location.
 **Done when:** every income and expense ledger entry from invoices, expenses, journal entries and the POS shift close records a location; P&L, the sales and purchase lists and their reports filter by one location, with "All locations" giving today's combined totals; the balance sheet is unchanged; existing entries are given a location by a patch or show as "No location"; and a user only sees locations they are allowed to.
 spec [0029](../specs/0029-location-tracking-income-expenses/index.md)
+code in `frappe_books/accounting/locations.py` and `frontend/src/utils/locations.ts`
 - [x] Design it (spec): `/architect location tracking for income and expenses`
 - [ ] Build it: `/develop location tracking for income and expenses`
-  - [ ] Thin thread: the tracking switch, the ledger `location` column and posting, expenses with their default chain, the P&L filter (AC-1 to AC-3, AC-10, AC-11, AC-13)
+  - [x] Thin thread: the tracking switch, the ledger `location` column and posting, expenses with their default chain, the P&L filter (AC-1 to AC-3, AC-10, AC-11, AC-13)
   - [ ] Invoices, returns, the automatic transfer and stock postings split per location; journals per row, the POS cash journal and payments; the General Ledger filter (AC-3 to AC-9, AC-12, AC-13)
   - [ ] Access: the Users table on Books Location synced to User Permissions, the permission hooks, and the Balance Sheet, Trial Balance and balances guard (AC-15 to AC-17)
   - [ ] Dashboard location picker, then the backfill when tracking is turned on, translations and Playwright on desktop and phone (AC-1, AC-14, AC-18 to AC-21)

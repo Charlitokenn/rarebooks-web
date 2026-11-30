@@ -1,7 +1,7 @@
 # 0029. Location tracking for income and expenses
 
 **Date**: 2026-11-30
-**Status**: Proposed
+**Status**: In Progress
 
 Decision history: [rationale.md](rationale.md).
 
