@@ -41,7 +41,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 26 | Bulk import from the control site | Slice 13 | in-progress |
 | 27 | Push notifications | Slice 14 | done |
 | 28 | Product analytics with PostHog | Slice 15 | in-progress |
-| 29 | Per user POS profiles | Slice 16 | planned |
+| 29 | Per user POS profiles | Slice 16 | in-progress |
 | 30 | Location tracking for income and expenses | Slice 16 | planned |
 
 ## Already built
@@ -492,10 +492,20 @@ spec: [0027](../specs/0027-product-analytics-posthog/index.md) · code in `frapp
 
 Two shop locations, each with its own counter, stock, cash and shift, and a P&L you can view per location or for all locations together. The balance sheet stays combined for the whole site (no balance sheet per location). Stock per location already works.
 
-### 29. Per user POS profiles · needs a decision
+### 29. Per user POS profiles · in-progress
 Each POS user works under their own POS profile, so two cashiers can sell from two locations at the same time. Each profile has its own counter cash account and its own shifts, and every POS invoice records the profile and location it was sold from. Today the profile, cash account and open shift are one shared value on Books Pos Settings.
 **Done when:** two users with profiles for different locations sell at the same time, each sale takes stock from its own profile's location; each profile opens, counts and closes its own shift against its own cash account; a POS invoice shows the profile and location it came from; a cashier cannot pick a profile they are not allowed to use (checked on the server); and a site with one profile works as it does today.
-- [ ] Design it (spec): `/architect per user POS profiles`
+spec [0028](../specs/0028-per-user-pos-profiles/index.md)
+- [x] Design it (spec): `/architect per user POS profiles`
+- [ ] Build it: `/develop per user POS profiles`
+  - [ ] Thin thread: users table, shifts and the counter lock per profile, invoices linked to their shift, payment accounts (AC-1, AC-2, AC-4 to AC-8, AC-13)
+  - [ ] The profile drives the sale: location, customer, pricing, print, stock check, returns, amends and held drafts (AC-8 to AC-11)
+  - [ ] Picker, header and profile form, shift list column, frozen location and cash account, translations, Playwright on desktop and phone (AC-3, AC-12, AC-15, AC-16)
+  - [ ] Upgrade patch, the turn POS off guard and the rollback check (AC-14, AC-15)
+- [ ] Verify it: `/check verify per user POS profiles`
+- [ ] Test it: `/test per user POS profiles`
+- [ ] Review it (fresh model): `/check review per user POS profiles`
+- [ ] Document it: `/document per user POS profiles`
 
 ### 30. Location tracking for income and expenses · needs a decision
 Income and expense postings carry the location they belong to, so P&L and the sales and purchase reports can show one location or all locations together. Assets, liabilities and equity are not split, so the balance sheet stays combined. Builds on feature 29, which gives POS invoices their location.
@@ -517,7 +527,7 @@ Income and expense postings carry the location they belong to, so P&L and the sa
 
 - Support chat: load tawk.to at app start for proactive chat if the team wants to reach out first; a widget per language keyed by the user's Frappe language (from spec 0009)
 
-- Push notifications: invoice overdue (needs a due date on Sales Invoice) and a POS shift close sales summary (from spec 0026)
+- Push notifications: invoice overdue (needs a due date on Sales Invoice) and a POS shift close sales summary (from spec 0026; the summary should name the POS profile, from spec 0028)
 
 - Fiscal (TRA VFD/EFD) receipts for Tanzanian payments (from spec 0008; self serve signup moved to feature 13)
 
