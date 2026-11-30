@@ -12,19 +12,19 @@ Slice 1 (thin thread: the switch, the ledger `location`, expenses with their def
 - [ ] Tracking on, no user default and no Inventory Settings default: save an expense with Location empty → "Pick a location." → AC-3
 - [ ] Pick Shop A on an expense, then change Inventory Settings default → the picked Shop A is kept → AC-3
 - [ ] Expenses list with tracking on → Location column shows each expense's location, and Location is offered in the filter (desktop and the phone filter sheet) → AC-13
-- [ ] Submit an expense at Shop A, then try to change its Location through the API → refused (update after submit) → AC-10
-- [ ] P&L: pick Shop A → only Shop A's income and expense rows; Shop B → only Shop B's; All locations → the same totals as before tracking; No location → only rows with no location → AC-11, AC-19
+- [x] Submit an expense at Shop A, then try to change its Location through the API → refused (update after submit) → AC-10
+- [x] P&L: pick Shop A → only Shop A's income and expense rows; Shop B → only Shop B's; All locations → the same totals as before tracking; No location → only rows with no location → AC-11, AC-19
 - [ ] P&L on a phone with tracking on → the Location chip is first and visible without scrolling → AC-11, AC-21
 - [ ] As a user limited to Shop A, P&L with "No location" (`location: "__none__"`) → refused; the filter does not list "No location" → AC-11
 
 ## Commands
-- [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_location_tracking` → 20 tests OK → AC-1, AC-2, AC-3, AC-10, AC-11
+- [x] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_location_tracking` → 20 tests OK → AC-1, AC-2, AC-3, AC-10, AC-11
 - [ ] `cd frontend && yarn test:ui tests/ui/location-tracking.spec.ts` → 4 passed → AC-1, AC-3, AC-11, AC-13, AC-20, AC-21
 - [ ] After submitting an expense at Shop A: `frappe.get_all("Books Ledger Entry", {"voucher_no": <expense>}, ["location"])` → every row Shop A; after cancel, the mirror rows also Shop A → AC-2
-- [ ] `frappe.db.get_column_index("tabBooks Ledger Entry", "location", unique=False)` → an index exists → AC-2
+- [x] `frappe.db.get_column_index("tabBooks Ledger Entry", "location", unique=False)` → an index exists → AC-2
 
 ## Value sourcing checks
-- [ ] Ledger row `location` = the expense header `location` (vary the header, check the rows follow) → AC-2
+- [x] Ledger row `location` = the expense header `location` (vary the header, check the rows follow) → AC-2
 - [ ] Round off row `location` = the header location (post amounts that round, e.g. 10.005 + 10.005 against 20.01) → AC-2
 - [ ] Reversal mirror row `location` = the reverted row's location, even if the header was changed after (it can't be) → AC-2
 - [ ] Empty expense location: user's default User Permission → their only allowed location (one row, not default) → Inventory Settings `default_location` → refused; check each link of the chain by removing the one before → AC-3
@@ -55,7 +55,7 @@ Slice 1 (thin thread: the switch, the ledger `location`, expenses with their def
 - [ ] Make a Sales Invoice from a Sales Quote → its Location comes from the default chain → AC-6
 - [ ] Submit a Shipment with one row at Shop A (1 × 10) and one at Shop B (2 × 10) → ledger has a Stock/COGS pair of 10 at Shop A and 20 at Shop B → AC-8
 - [ ] Submit a Material Transfer from Shop A to Shop B → no ledger rows → AC-8
-- [ ] Tracking on: journal entry with rent 600 at Shop A, rent 400 at Shop B, cash 1000 at Shop A → P&L for Shop A shows rent 600, Shop B 400 → AC-7, AC-11
+- [x] Tracking on: journal entry with rent 600 at Shop A, rent 400 at Shop B, cash 1000 at Shop A → P&L for Shop A shows rent 600, Shop B 400 → AC-7, AC-11
 - [ ] Tracking on: journal with a bank row and no location, and no default chain → "Row 2: pick a location for <account>." → AC-7
 - [ ] Tracking off: a new journal entry has no Location column; tracking on shows it on desktop and in the phone row editor → AC-1, AC-7
 - [ ] Open a POS shift with opening cash on profile A → its cash journal rows are at Shop A (tracking on or off); close it → the closing journal too → AC-7
@@ -66,10 +66,10 @@ Slice 1 (thin thread: the switch, the ledger `location`, expenses with their def
 - [ ] As a user limited to Shop A, General Ledger with `location: "__none__"` → refused → AC-12
 
 ### Commands
-- [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_location_postings` → 23 tests OK → AC-2 to AC-9, AC-12
+- [x] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_location_postings` → 23 tests OK → AC-2 to AC-9, AC-12
 - [ ] `cd frontend && node --test tests/location-models.test.mjs` → 7 pass → AC-1, AC-3 to AC-5, AC-7, AC-9, AC-13
 - [ ] `cd frontend && yarn test:ui tests/ui/location-tracking.spec.ts` → 6 passed → AC-1, AC-7, AC-12, AC-13, AC-20
-- [ ] `frappe.db.get_column_index` on `tabBooks Sales Invoice`, `tabBooks Purchase Invoice`, `tabBooks Payment` and `tabBooks Journal Entry Account` for `location` → an index on each → AC-3, AC-7
+- [x] `frappe.db.get_column_index` on `tabBooks Sales Invoice`, `tabBooks Purchase Invoice`, `tabBooks Payment` and `tabBooks Journal Entry Account` for `location` → an index on each → AC-3, AC-7
 
 ### Value sourcing checks
 - [ ] POS invoice `location` = `profile_value(pos_profile, "inventory")`, falling back to POS Settings `inventory` for the default counter (change the profile's inventory, the next sale follows) → AC-4
@@ -104,14 +104,14 @@ Slice 1 (thin thread: the switch, the ledger `location`, expenses with their def
 - [ ] Tracking on, signed in as a Books Manager limited to Shop A: the Expense, Sales Invoice, Purchase Invoice and Payment lists show only Shop A rows, none with no location; opening a Shop B or an unlocated one by URL is refused → AC-16
 - [ ] Same user: a journal split across Shop A and Shop B is not in the Journal Entry list and won't open, yet its Shop A rows count in their P&L; a Shop A only journal is listed → AC-16
 - [ ] Same user: a Material Transfer from Shop A to Shop B is not in the Stock Movement list → AC-16
-- [ ] Same user: saving an expense at Shop B is refused → AC-16
+- [x] Same user: saving an expense at Shop B is refused → AC-16
 - [ ] Same user, with Books Defaults and POS Settings pointing at Shop B: Settings still opens and saves → AC-16
 - [ ] Same user as a cashier listed on profiles at Shop A and Shop B → the POS offers only the Shop A profile → AC-16
 - [ ] Same user: the Reports menu and the search palette have no Balance Sheet or Trial Balance; the dashboard has no Account balances card; the Chart of Accounts shows no balances → AC-17
 - [ ] Tracking off, same limited user: their new expense with no location shows in their list, and the Balance Sheet and Trial Balance open as before → AC-16, AC-20
 
 ### Commands
-- [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_location_access` → 22 tests OK → AC-15, AC-16, AC-17, AC-20
+- [x] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_location_access` → 22 tests OK → AC-15, AC-16, AC-17, AC-20
 - [ ] As the limited user, `frappe.desk.query_report.run` for "Books Balance Sheet" and "Books Trial Balance", and `get_cash_balances` / `get_account_balances` → "Only users who can see every location can view this report." → AC-17
 - [ ] `cd frontend && node --test tests/location-models.test.mjs` → 8 pass → AC-17, AC-20
 - [ ] `cd frontend && yarn test:ui tests/ui/location-tracking.spec.ts` → 8 passed → AC-15, AC-21
@@ -139,17 +139,17 @@ Slice 1 (thin thread: the switch, the ledger `location`, expenses with their def
 - [ ] "All locations" totals on the dashboard equal the totals with tracking off for the same period → AC-14, AC-19
 - [ ] Tracking off → no picker, and the dashboard requests carry no `location`, even with a pick remembered from before → AC-1, AC-20
 - [ ] On a phone (390 px wide), the picker shows under the header next to the period button; tapping it opens a "Location" sheet; picking a shop changes the button label; no sideways scroll → AC-14, AC-21
-- [ ] On a copy of a site with history, tick "Track income and expenses by location" → a `backfill_locations` job is queued (RQ dashboard or `bench --site <site> show-pending-jobs`) once per turn on, not on later saves → AC-1, AC-18
+- [x] On a copy of a site with history, tick "Track income and expenses by location" → a `backfill_locations` job is queued (RQ dashboard or `bench --site <site> show-pending-jobs`) once per turn on, not on later saves → AC-1, AC-18
 - [ ] After the job: POS invoices and their cash journals are at their profile's location; invoices with an automatic shipment are at its location; payments of those invoices are too; manual expenses and journals stay "No location" → AC-18
-- [ ] Balance Sheet and Trial Balance totals are the same before and after the job → AC-19
+- [x] Balance Sheet and Trial Balance totals are the same before and after the job → AC-19
 
 ### Commands
-- [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_location_dashboard` → 6 tests OK → AC-1, AC-14, AC-16, AC-19, AC-20
-- [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_location_backfill` → 5 tests OK → AC-1, AC-18, AC-19
-- [ ] `bench --site <site> run-tests --app frappe_books` → no failures beyond those the same site already had before this change → AC-20
-- [ ] `cd frontend && node --test tests/location-models.test.mjs tests/dashboard.test.mjs` → all pass → AC-14
-- [ ] `cd frontend && yarn test:ui tests/ui/location-tracking.spec.ts` → 11 passed → AC-14, AC-20, AC-21
-- [ ] Run `bench --site <site> execute frappe_books.accounting.locations.backfill_locations` a second time → no ledger row, document or journal row changes (compare a count of empty `location` values before and after) → AC-18
+- [x] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_location_dashboard` → 6 tests OK → AC-1, AC-14, AC-16, AC-19, AC-20
+- [x] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_location_backfill` → 5 tests OK → AC-1, AC-18, AC-19
+- [x] `bench --site <site> run-tests --app frappe_books` → no failures beyond those the same site already had before this change → AC-20
+- [x] `cd frontend && node --test tests/location-models.test.mjs tests/dashboard.test.mjs` → all pass → AC-14
+- [x] `cd frontend && yarn test:ui tests/ui/location-tracking.spec.ts` → 11 passed → AC-14, AC-20, AC-21
+- [x] Run `bench --site <site> execute frappe_books.accounting.locations.backfill_locations` a second time → no ledger row, document or journal row changes (compare a count of empty `location` values before and after) → AC-18
 
 ### Value sourcing checks
 - [ ] Dashboard picker memory = browser storage key `books:dashboard-location:<user>`; clear it → the picker starts at "All locations" → AC-14
