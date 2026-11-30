@@ -41,7 +41,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 26 | Bulk import from the control site | Slice 13 | in-progress |
 | 27 | Push notifications | Slice 14 | done |
 | 28 | Product analytics with PostHog | Slice 15 | in-progress |
-| 29 | Per user POS profiles | Slice 16 | in-progress |
+| 29 | Per user POS profiles | Slice 16 | done |
 | 30 | Location tracking for income and expenses | Slice 16 | planned |
 
 ## Already built
@@ -492,7 +492,7 @@ spec: [0027](../specs/0027-product-analytics-posthog/index.md) · code in `frapp
 
 Two shop locations, each with its own counter, stock, cash and shift, and a P&L you can view per location or for all locations together. The balance sheet stays combined for the whole site (no balance sheet per location). Stock per location already works.
 
-### 29. Per user POS profiles · in-progress
+### 29. Per user POS profiles · done
 Each POS user works under their own POS profile, so two cashiers can sell from two locations at the same time. Each profile has its own counter cash account and its own shifts, and every POS invoice records the profile and location it was sold from. Today the profile, cash account and open shift are one shared value on Books Pos Settings.
 **Done when:** two users with profiles for different locations sell at the same time, each sale takes stock from its own profile's location; each profile opens, counts and closes its own shift against its own cash account; a POS invoice shows the profile and location it came from; a cashier cannot pick a profile they are not allowed to use (checked on the server); and a site with one profile works as it does today.
 spec [0028](../specs/0028-per-user-pos-profiles/index.md)

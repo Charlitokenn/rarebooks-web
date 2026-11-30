@@ -48,6 +48,7 @@ yarn lint        # eslint .
 - Docs links go through `src/utils/docs.ts`, never a hand built URL. A screen sets `docsPathRef` from `docsPathMap` in `activated` and clears it in `deactivated`; an overlay over a screen (the Settings dialog) uses `holdDocsPath`, so a screen that activates under it can't take over (spec 0015 AC-2, AC-7).
 - The Import Wizard writes Int, Float and Currency cells with `getImportNumberText` in `src/utils/precision.ts`, in the user's import number format (`boot.books.number_format`, not `sysdefaults.number_format`). The site's control site import uses the same rule, checked by the shared `frappe_books/tests/import_csv_cases.json` (spec 0025 AC-17).
 - Usage events go through `track` in `src/utils/analytics.ts`, never `posthog-js` directly, and carry only kinds (the schema name, counts), never a record name, customer, amount or URL with an id; pageviews send the route template, and `scrubEvent` rewrites URLs and error messages before they leave the browser (spec 0027 AC-6, AC-7).
+- The POS sells under the profile from `currentPOSProfile()` in `src/utils/posProfiles.ts` (null is the default counter) and sends it as `pos_profile` on shifts, invoices and the POS read calls; the pick is kept per user in browser storage (`books:pos-profile:<user>`) and the server checks it (spec 0028 AC-3, AC-4).
 - Import with the path aliases (`fyo/`, `src/`, `models/`, `utils/`, `reports/`, `schemas/`), not long relative paths.
 - Components are PascalCase `.vue`; utils camelCase `.ts`; tests kebab case `*.test.mjs` and `*.spec.ts`.
 

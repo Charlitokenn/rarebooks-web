@@ -1,7 +1,7 @@
 # 0028. Per user POS profiles
 
 **Date**: 2026-11-30
-**Status**: In Progress
+**Status**: Accepted
 
 Decision history (context, options and reasoning) lives in [rationale.md](rationale.md).
 
