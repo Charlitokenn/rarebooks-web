@@ -50,12 +50,7 @@
             <Expenses class="h-96 min-w-0 md:h-80" :period="period" />
           </div>
         </template>
-        <template
-          v-if="
-            (canRead.ledger && canRead.accounts && canRead.settings) ||
-            canRead.sales
-          "
-        >
+        <template v-if="canRead.balances || canRead.sales">
           <div class="border-t border-outline-gray-2 max-md:hidden" />
           <!-- Without Account balances, Best sellers moves into the left column.
                data-shot names this box for the homepage screenshot script (spec 0019). -->
@@ -65,7 +60,7 @@
           >
             <!-- No period: the balances are as of today. -->
             <AccountBalances
-              v-if="canRead.ledger && canRead.accounts && canRead.settings"
+              v-if="canRead.balances"
               class="h-72 min-w-0 md:h-80"
             />
             <BestSellers
@@ -95,6 +90,7 @@ import PeriodSelector from './PeriodSelector.vue';
 import ProfitAndLoss from './ProfitAndLoss.vue';
 import { fyo } from 'src/initFyo';
 import { docsPathMap } from 'src/utils/docs';
+import { seesOnlySomeLocations } from 'src/utils/locations';
 import { docsPathRef } from 'src/utils/refs';
 import { isMobile } from 'src/utils/viewport';
 
@@ -121,7 +117,15 @@ export default {
       accounts: fyo.can(ModelNameEnum.Account, 'read'),
       // Account balances reads the picked accounts from the settings.
       settings: fyo.can(ModelNameEnum.AccountingSettings, 'read'),
+      balances: false,
     };
+    // Account balances are for the whole site, so a user limited to some
+    // locations doesn't get the card (spec 0029 AC-17).
+    canRead.balances =
+      canRead.ledger &&
+      canRead.accounts &&
+      canRead.settings &&
+      !seesOnlySomeLocations();
     return { isMobile, canRead };
   },
   data() {

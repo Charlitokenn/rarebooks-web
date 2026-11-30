@@ -4,7 +4,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, getdate
 
-from frappe_books.accounting.locations import location_conditions
+from frappe_books.accounting.locations import check_sees_every_location, location_conditions
 from frappe_books.accounting.money import as_decimal, sum_decimal
 from frappe_books.reports.periods import get_fiscal_year
 
@@ -139,6 +139,8 @@ def get_trial_balance(filters) -> list[dict]:
 @frappe.whitelist()
 def get_account_balances() -> dict:
 	"""Return each account's balance on the side its root type keeps it, and the root types kept on credit."""
+	# Balances are for the whole site (spec 0029 AC-17).
+	check_sees_every_location()
 	accounts = _accounts()
 	balances = {
 		account: _balance(accounts[account].root_type, debit, credit)

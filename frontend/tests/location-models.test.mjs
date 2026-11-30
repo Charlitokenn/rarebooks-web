@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  canOpen,
   frappeModels,
   fyo,
+  locations,
   getModel,
   newFrappeDoc,
 } from './helpers/frappe.mjs';
@@ -77,6 +79,40 @@ test('the invoice and payment lists show a Location column while tracking is on'
     });
     withTracking(true, () => {
       assert.ok(model.getListViewSettings(fyo).columns.includes('location'));
+    });
+  }
+});
+
+/** Runs `run` with tracking on or off and the user limited to some locations or not. */
+function withLimit({ tracking, limited }, run) {
+  const boot = window.frappe.boot;
+  const previous = boot.books;
+  boot.books = {
+    ...previous,
+    locations: { enabled: tracking, limited, default: null },
+  };
+  try {
+    withTracking(tracking, run);
+  } finally {
+    boot.books = previous;
+  }
+}
+
+// covers: AC-17, AC-20
+test('a user limited to some locations has no Balance Sheet or Trial Balance to open', () => {
+  const combined = ['/report/BalanceSheet', '/report/TrialBalance'];
+  withLimit({ tracking: true, limited: true }, () => {
+    assert.equal(locations.seesOnlySomeLocations(), true);
+    for (const route of combined) assert.equal(canOpen(route), false, route);
+    assert.equal(canOpen('/report/ProfitAndLoss'), true);
+  });
+  for (const state of [
+    { tracking: true, limited: false },
+    { tracking: false, limited: true },
+  ]) {
+    withLimit(state, () => {
+      assert.equal(locations.seesOnlySomeLocations(), false);
+      for (const route of combined) assert.equal(canOpen(route), true, route);
     });
   }
 });

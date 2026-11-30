@@ -1898,6 +1898,30 @@
     "table": null,
     "table_label": null,
     "csv_key": "address"
+   },
+   {
+    "key": "users.name",
+    "label": "ID (Users)",
+    "required": false,
+    "table": "users",
+    "table_label": "Users",
+    "csv_key": null
+   },
+   {
+    "key": "users.user",
+    "label": "User (Users)",
+    "required": false,
+    "table": "users",
+    "table_label": "Users",
+    "csv_key": "users.user"
+   },
+   {
+    "key": "users.is_default",
+    "label": "Default (Users)",
+    "required": false,
+    "table": "users",
+    "table_label": "Users",
+    "csv_key": "users.is_default"
    }
   ]
  }

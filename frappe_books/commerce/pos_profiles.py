@@ -49,6 +49,10 @@ def clear_allowed_profiles():
 
 
 def _allowed_profiles(user: str, default: str | None) -> list[str | None]:
+	return _at_allowed_locations(user, _listed_profiles(user, default))
+
+
+def _listed_profiles(user: str, default: str | None) -> list[str | None]:
 	if is_manager(user):
 		others = frappe.get_all(
 			PROFILE, filters={"name": ["!=", default or ""]}, pluck="name", order_by="name"
@@ -62,6 +66,24 @@ def _allowed_profiles(user: str, default: str | None) -> list[str | None]:
 		order_by="parent",
 	)
 	return listed or [default]
+
+
+def _at_allowed_locations(user: str, profiles: list[str | None]) -> list[str | None]:
+	"""Drop the profiles at a location the user may not see, as their User Permissions do (spec 0029).
+
+	The rows above come from `get_all`, which skips User Permissions. A profile with no location is kept, as
+	Frappe keeps an empty link.
+	"""
+	from frappe_books.accounting.locations import allowed_location_names
+
+	allowed = allowed_location_names(user, PROFILE)
+	if not allowed:
+		return profiles
+	return [
+		profile
+		for profile in profiles
+		if (location := profile_value(profile, "inventory")) in allowed or not location
+	]
 
 
 def profile_label(profile: str | None) -> str:

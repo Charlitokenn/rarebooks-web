@@ -24,9 +24,13 @@ export function getBooksMeta(doctypes, placements = {}) {
 }
 
 function getMeta(name) {
-  const meta = [...doctypes, currencyMeta, countryMeta, printFormatMeta].find(
-    (meta) => meta.name === name
-  );
+  const meta = [
+    ...doctypes,
+    currencyMeta,
+    countryMeta,
+    printFormatMeta,
+    userMeta,
+  ].find((meta) => meta.name === name);
   const order = meta.field_order ?? [];
   const fields = [...meta.fields].sort(
     (a, b) => order.indexOf(a.fieldname) - order.indexOf(b.fieldname)
@@ -72,6 +76,17 @@ const currencyMeta = {
       label: 'Show Currency Symbol on Right Side',
       default: '0',
     },
+  ],
+};
+
+// Frappe's User, which Users tables link to.
+const userMeta = {
+  name: 'User',
+  autoname: 'field:email',
+  permissions: [],
+  fields: [
+    { fieldname: 'email', fieldtype: 'Data', label: 'Email', reqd: 1 },
+    { fieldname: 'full_name', fieldtype: 'Data', label: 'Full Name' },
   ],
 };
 

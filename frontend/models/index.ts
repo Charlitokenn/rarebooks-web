@@ -3,6 +3,7 @@ import { Account } from './baseModels/Account/Account';
 import { AccountingLedgerEntry } from './baseModels/AccountingLedgerEntry/AccountingLedgerEntry';
 import { AccountingSettings } from './baseModels/AccountingSettings/AccountingSettings';
 import { Country } from './baseModels/Country';
+import { User } from './baseModels/User';
 import { Currency } from './baseModels/Currency/Currency';
 import { Address } from './baseModels/Address/Address';
 import { CustomForm } from './baseModels/CustomForm/CustomForm';
@@ -97,6 +98,7 @@ export const frappeModels: Record<string, FrappeModel> = {
   Shipment,
   PurchaseReceipt,
   SystemSettings,
+  User,
 };
 
 /** Regional models of Frappe-backed schemas, which replace their `frappeModels` entries. */

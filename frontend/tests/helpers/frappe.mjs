@@ -39,7 +39,8 @@ await build({
       export { createFilters, routeFilters } from './src/utils/filters';
       export { getNewDocValues } from './src/utils/misc';
       export { getFilterFields } from './src/utils/filterFields';
-      export { getSidebarConfig } from './src/utils/sidebarConfig';
+      export { canOpen, getSidebarConfig } from './src/utils/sidebarConfig';
+      export * as locations from './src/utils/locations';
       export { getAppMenuItems } from './src/utils/appMenu';
       export * as docs from './src/utils/docs';
       export * as greeting from './src/utils/greeting';
@@ -220,6 +221,8 @@ export const {
   getExportTableFields,
   getJsonExportData,
   getSidebarConfig,
+  canOpen,
+  locations,
   getAppMenuItems,
   docs,
   greeting,

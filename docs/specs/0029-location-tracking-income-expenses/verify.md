@@ -87,3 +87,43 @@ Slice 1 (thin thread: the switch, the ledger `location`, expenses with their def
 - AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, AC-12 · covered by the steps above.
 - AC-13 · invoice and payment lists covered; the phone filter sheet step is manual.
 - AC-14 to AC-18 · not in this slice (access, dashboard, backfill).
+
+## Slice 4 (access: the Users table, the permission hooks, the combined reports guard) · added 2026-11-30
+
+### UI / manual
+- [ ] As a Books Manager who is not a System Manager, open a Books Location → a Users section with User and Default columns; the User picker lists other staff users (not only yourself) and offers no Create → AC-15
+- [ ] As a Books User or Books Cashier, open the same location → no Users section → AC-15
+- [ ] Add a user with Default ticked, save → one User Permission for that user and location, `apply_to_all_doctypes` 1, `is_default` 1 → AC-15
+- [ ] Tick that user Default on a second location → "<user> already has <location> as their default location." → AC-15
+- [ ] List the same user twice on one location → "<user> is listed more than once." → AC-15
+- [ ] Remove a user listed on no other location → orange toast "<user> can now see every location." that stays until closed; their User Permission is gone → AC-15
+- [ ] Remove a user still listed on another location → no toast → AC-15
+- [ ] Make a desk User Permission for that location with `apply_to_all_doctypes` 0, then save the location → the desk row is still there → AC-15
+- [ ] Open a POS shift on a profile at Shop A as cashier C, then remove C from Shop A → "Close the open POS shift for <profile> before removing <user> from this location." → AC-15
+- [ ] Delete a location (no stock on it) that has users → its User Permissions are gone, desk ones too → AC-15
+- [ ] Tracking on, signed in as a Books Manager limited to Shop A: the Expense, Sales Invoice, Purchase Invoice and Payment lists show only Shop A rows, none with no location; opening a Shop B or an unlocated one by URL is refused → AC-16
+- [ ] Same user: a journal split across Shop A and Shop B is not in the Journal Entry list and won't open, yet its Shop A rows count in their P&L; a Shop A only journal is listed → AC-16
+- [ ] Same user: a Material Transfer from Shop A to Shop B is not in the Stock Movement list → AC-16
+- [ ] Same user: saving an expense at Shop B is refused → AC-16
+- [ ] Same user, with Books Defaults and POS Settings pointing at Shop B: Settings still opens and saves → AC-16
+- [ ] Same user as a cashier listed on profiles at Shop A and Shop B → the POS offers only the Shop A profile → AC-16
+- [ ] Same user: the Reports menu and the search palette have no Balance Sheet or Trial Balance; the dashboard has no Account balances card; the Chart of Accounts shows no balances → AC-17
+- [ ] Tracking off, same limited user: their new expense with no location shows in their list, and the Balance Sheet and Trial Balance open as before → AC-16, AC-20
+
+### Commands
+- [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_location_access` → 22 tests OK → AC-15, AC-16, AC-17, AC-20
+- [ ] As the limited user, `frappe.desk.query_report.run` for "Books Balance Sheet" and "Books Trial Balance", and `get_cash_balances` / `get_account_balances` → "Only users who can see every location can view this report." → AC-17
+- [ ] `cd frontend && node --test tests/location-models.test.mjs` → 8 pass → AC-17, AC-20
+- [ ] `cd frontend && yarn test:ui tests/ui/location-tracking.spec.ts` → 8 passed → AC-15, AC-21
+
+### Value sourcing checks
+- [ ] "User is limited" = any User Permission with `allow` Books Location; Administrator never (give Administrator a row: still unlimited) → AC-15
+- [ ] Sync source = the Users table only: delete a /books owned User Permission in desk, save the location → it comes back; add one with `apply_to_all_doctypes` 1 in desk for an unlisted user, save → it is removed → AC-15
+- [ ] Hooks on only while Books Accounting Settings `enable_location_tracking` is on (flip it, the same list changes) → AC-16, AC-20
+- [ ] Menu and card hiding follow tracking on and the boot `books.locations.limited` together, never one alone → AC-17
+
+### Acceptance-criteria coverage
+- AC-15 · the Users table, sync, default, twice listed, last row warning, open shift and delete rules, field level access, and the staff user picker.
+- AC-16 · header hooks, child row conditions, the save refusal, the settings links and the POS profile filter.
+- AC-17 · the server guard on both reports and both balance methods, and the menu, search, card and Chart of Accounts hiding.
+- AC-14, AC-18, AC-19, AC-21 (translations) · not in this slice (dashboard picker, backfill, polish).

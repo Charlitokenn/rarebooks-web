@@ -26,7 +26,15 @@ export const BUTTON_COLOUR_FIELDS: Record<string, FieldPresentation> =
 
 /** A Books Pos Profile User row: a user who may sell under the profile (spec 0028 AC-1). */
 export class POSProfileUser extends FrappeDoc {
-  static override presentation = { label: 'POS Profile User' };
+  static override presentation = {
+    label: 'POS Profile User',
+    fields: withoutCreate(['user']),
+  };
+
+  /** Staff users, read on the server, since Frappe shows other users only to a System Manager. */
+  static override linkQueries = {
+    user: 'frappe_books.permissions.search_users',
+  };
   declare user?: string;
 }
 

@@ -39,6 +39,14 @@ const frappeMetas: Meta[] = [
     fields: [{ fieldname: 'country_name', fieldtype: 'Data' }],
   },
   {
+    name: 'User',
+    autoname: 'field:email',
+    fields: [
+      { fieldname: 'email', fieldtype: 'Data' },
+      { fieldname: 'full_name', fieldtype: 'Data' },
+    ],
+  },
+  {
     name: 'Print Format',
     autoname: 'Prompt',
     fields: [

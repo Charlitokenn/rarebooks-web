@@ -86,11 +86,25 @@ scheduler_events = {
 }
 
 # A user reads and deletes only their own push devices, whatever their role (spec 0026 AC-3).
+# A user limited to some locations sees no entry without a location while tracking is on, and no document with
+# a row at another location (spec 0029 AC-16).
+_LOCATION_QUERY = "frappe_books.accounting.locations.location_query_conditions"
+_LOCATION_PERMISSION = "frappe_books.accounting.locations.has_location_permission"
+_LOCATED_HEADERS = (
+	"Books Ledger Entry",
+	"Books Sales Invoice",
+	"Books Purchase Invoice",
+	"Books Expense",
+	"Books Payment",
+)
+_LOCATED_ROWS = ("Books Journal Entry", "Books Shipment", "Books Purchase Receipt", "Books Stock Movement")
 permission_query_conditions = {
 	"Books Push Device": "frappe_books.notifications.get_permission_query_conditions",
+	**{doctype: _LOCATION_QUERY for doctype in _LOCATED_HEADERS + _LOCATED_ROWS},
 }
 has_permission = {
 	"Books Push Device": "frappe_books.notifications.has_permission",
+	**{doctype: _LOCATION_PERMISSION for doctype in _LOCATED_HEADERS},
 }
 
 export_python_type_annotations = True

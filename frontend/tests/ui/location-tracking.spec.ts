@@ -145,6 +145,45 @@ test('invoice lists and journal rows show the location only while tracking is on
   }
 });
 
+// covers: AC-15
+test('the location form lists its users and saves them as user permissions', async ({
+  page,
+}) => {
+  const user = `books-location-ui-${run}@example.com`;
+  await insertDocument(page, 'User', {
+    email: user,
+    first_name: 'Location UI',
+    send_welcome_email: 0,
+    roles: [{ role: 'Books User' }],
+  });
+  await page.goto(`/books/edit/Location/${encodeURIComponent(shopA)}`);
+  await waitForBooks(page);
+  await expect(page.getByRole('columnheader', { name: 'User' })).toBeVisible();
+  await expect(
+    page.getByRole('columnheader', { name: 'Default' })
+  ).toBeVisible();
+
+  await page.getByText('Add row', { exact: true }).click();
+  // The whole address, since many test users start alike.
+  const userInput = page.getByRole('row').nth(1).getByRole('combobox');
+  await userInput.click();
+  await userInput.fill(user);
+  await page.getByRole('option', { name: user }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Yes', exact: true }).click();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await expect.poll(() => getLocationPermissions(page, user)).toEqual([shopA]);
+
+  // Taking the user off again lifts the limit.
+  await page.getByRole('button', { name: 'Delete row' }).first().click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Yes', exact: true }).click();
+  await expect(
+    page.getByText(`${user} can now see every location.`)
+  ).toBeVisible();
+  await expect.poll(() => getLocationPermissions(page, user)).toEqual([]);
+});
+
 test.describe('on a phone', () => {
   test.use({
     viewport: { width: 390, height: 844 },
@@ -161,7 +200,37 @@ test.describe('on a phone', () => {
     const chip = page.getByText('Location', { exact: true }).first();
     await expect(chip).toBeInViewport();
   });
+
+  // covers: AC-15, AC-21
+  test('the location form shows its users table', async ({ page }) => {
+    await page.goto(`/books/edit/Location/${encodeURIComponent(shopB)}`);
+    await waitForBooks(page);
+    await expect(page.getByText('Users').first()).toBeVisible();
+    await expect(page.getByText('Add row', { exact: true })).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(overflow).toBe(false);
+  });
 });
+
+async function getLocationPermissions(
+  page: Page,
+  user: string
+): Promise<string[]> {
+  return await page.evaluate(async (user) => {
+    const filters = JSON.stringify([
+      ['user', '=', user],
+      ['allow', '=', 'Books Location'],
+    ]);
+    const fields = JSON.stringify(['for_value']);
+    const result = await fetch(
+      `/api/v2/document/User Permission?filters=${encodeURIComponent(filters)}&fields=${encodeURIComponent(fields)}`
+    );
+    const { data } = await result.json();
+    return data.map((row: { for_value: string }) => row.for_value);
+  }, user);
+}
 
 async function getCashAccount(page: Page): Promise<string> {
   return await page.evaluate(async () => {

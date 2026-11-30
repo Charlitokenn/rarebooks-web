@@ -35,6 +35,15 @@ export function isLocationLimited(): boolean {
 }
 
 /**
+ * Whether the user sees only some locations while tracking is on. Such a user
+ * can't open the Balance Sheet, the Trial Balance or account balances, which
+ * stay combined for the whole site (spec 0029 AC-17).
+ */
+export function seesOnlySomeLocations(): boolean {
+  return locationTrackingOn() && isLocationLimited();
+}
+
+/**
  * The location filter options: "All locations" (an empty value), each
  * location the user may see, and "No location" for users with no limit.
  */

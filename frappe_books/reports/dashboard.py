@@ -5,6 +5,7 @@ from frappe import _
 from frappe.utils import add_days, add_months, get_first_day, getdate, month_diff
 
 from frappe_books.accounting.accounts import DASHBOARD_ROOT_TYPES
+from frappe_books.accounting.locations import check_sees_every_location
 from frappe_books.accounting.money import as_decimal, rounded, sum_decimal
 from frappe_books.reports.filters import datetime_conditions
 from frappe_books.reports.periods import get_fiscal_year
@@ -104,6 +105,8 @@ def get_best_sellers(period: str) -> dict:
 def get_cash_balances() -> dict:
 	"""Return the balance as of today of each account the dashboard lists, and their total."""
 	frappe.has_permission(LEDGER, "read", throw=True)
+	# Balances are for the whole site, whatever the picker says (spec 0029 AC-14, AC-17).
+	check_sees_every_location()
 	as_of = getdate()
 	names = _dashboard_accounts()
 	sums = {}

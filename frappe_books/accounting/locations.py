@@ -120,6 +120,196 @@ def _throw_two_locations():
 	frappe.throw(_("Add a second location before tracking income and expenses by location."))
 
 
+# Documents whose location sits on their rows, not their header (spec 0029 AC-16): the row doctype, the table
+# field and the row's location fields.
+ROW_LOCATIONS = {
+	"Books Journal Entry": ("Books Journal Entry Account", "accounts", ("location",)),
+	"Books Shipment": ("Books Shipment Item", "items", ("location",)),
+	"Books Purchase Receipt": ("Books Purchase Receipt Item", "items", ("location",)),
+	"Books Stock Movement": ("Books Stock Movement Item", "items", ("from_location", "to_location")),
+}
+USER_PERMISSION = "User Permission"
+LOCATION_USER = "Books Location User"
+
+
+def allowed_location_names(user: str | None = None, doctype: str | None = None) -> list[str]:
+	"""The locations a limited user may see on `doctype`; empty means no limit."""
+	return [
+		row.doc
+		for row in allowed_locations(user)
+		if not row.applicable_for or (doctype and row.applicable_for == doctype)
+	]
+
+
+def hides_unlocated(user: str | None = None) -> bool:
+	"""While tracking is on, a limited user sees nothing without a location (spec 0029 AC-16, AC-20)."""
+	return tracking_enabled() and is_limited(user)
+
+
+def location_query_conditions(user: str | None = None, doctype: str | None = None) -> str:
+	"""The list condition that hides entries with no location, or with a row at another location (AC-16).
+
+	Frappe's User Permissions already limit a header `location` to the user's locations, but they let an empty
+	one through and never look at child rows.
+	"""
+	if not doctype or not hides_unlocated(user):
+		return ""
+	if doctype in ROW_LOCATIONS:
+		return _row_locations_condition(doctype, allowed_location_names(user, doctype))
+	return f"ifnull(`tab{doctype}`.`location`, '') != ''"
+
+
+def _row_locations_condition(doctype: str, allowed: list[str]) -> str:
+	"""Visible only when every row location the document has is one of the user's."""
+	row_doctype, parentfield, fieldnames = ROW_LOCATIONS[doctype]
+	if not allowed:
+		return ""
+	values = ", ".join(frappe.db.escape(value) for value in allowed)
+	elsewhere = " or ".join(
+		f"(ifnull(row.`{fieldname}`, '') != '' and row.`{fieldname}` not in ({values}))"
+		for fieldname in fieldnames
+	)
+	return (
+		f"not exists (select 1 from `tab{row_doctype}` row where row.parent = `tab{doctype}`.name"
+		f" and row.parenttype = {frappe.db.escape(doctype)}"
+		f" and row.parentfield = {frappe.db.escape(parentfield)} and ({elsewhere}))"
+	)
+
+
+def has_location_permission(doc, ptype: str | None = None, user: str | None = None, debug=False) -> bool:
+	"""Refuse a saved document or ledger entry with no location to a limited user (AC-16).
+
+	Frappe reads a falsy answer as a refusal, so every other case must say True. A new document is let through:
+	`before_validate` fills its location after Frappe's create check.
+	"""
+	if doc.get("__islocal") or doc.get("location"):
+		return True
+	return not hides_unlocated(user)
+
+
+def check_sees_every_location():
+	"""The Balance Sheet, Trial Balance and account balances stay combined, so a limited user can't read them
+	(spec 0029 AC-17). Called before any data is read."""
+	if hides_unlocated():
+		frappe.throw(_("Only users who can see every location can view this report."), frappe.PermissionError)
+
+
+def validate_location_users(location):
+	"""The rules of a location's Users table, checked before it is synced (spec 0029 AC-15)."""
+	seen = set()
+	for row in location.users:
+		if row.user in seen:
+			frappe.throw(_("{0} is listed more than once.").format(row.user))
+		seen.add(row.user)
+		if row.is_default and (other := _other_default(row.user, location.name)):
+			frappe.throw(_("{0} already has {1} as their default location.").format(row.user, other))
+	if not location.is_new():
+		for user in _listed_users(location.name) - seen:
+			_check_no_open_shift(user, location.name)
+
+
+def _other_default(user: str, location: str) -> str | None:
+	return frappe.db.get_value(
+		LOCATION_USER,
+		{"user": user, "is_default": 1, "parenttype": LOCATION, "parent": ["!=", location]},
+		"parent",
+	)
+
+
+def _listed_users(location: str) -> set[str]:
+	return set(
+		frappe.get_all(LOCATION_USER, filters={"parent": location, "parenttype": LOCATION}, pluck="user")
+	)
+
+
+def _check_no_open_shift(user: str, location: str):
+	"""A cashier who loses a location mid shift could not close it, so the shift closes first (AC-15)."""
+	from frappe_books.commerce.pos import open_shifts
+	from frappe_books.commerce.pos_profiles import profile_label, profile_value
+
+	for profile, shift in open_shifts().items():
+		if profile_value(profile, "inventory") != location:
+			continue
+		if frappe.db.get_value("Books Pos Opening Shift", shift, "owner") == user:
+			frappe.throw(
+				_("Close the open POS shift for {0} before removing {1} from this location.").format(
+					profile_label(profile), user
+				)
+			)
+
+
+def sync_location_users(location):
+	"""Make the User Permissions /books owns for this location match its Users table (spec 0029 AC-15).
+
+	Rows made in desk for some doctypes only (`apply_to_all_doctypes` 0) are not ours and are left alone.
+	"""
+	if not location.flags.ignore_permissions:
+		location.check_permission("write")
+	wanted = {row.user: int(row.is_default) for row in location.users}
+	kept = {}
+	removed = set()
+	for row in _owned_permissions(location.name):
+		if row.user in wanted and row.user not in kept:
+			kept[row.user] = row
+		else:
+			frappe.delete_doc(USER_PERMISSION, row.name, ignore_permissions=True)
+			removed.add(row.user)
+	# Frappe allows one default per user, so defaults are cleared before any is set.
+	for user, row in sorted(kept.items(), key=lambda item: wanted[item[0]]):
+		if row.is_default != wanted[user]:
+			permission = frappe.get_doc(USER_PERMISSION, row.name)
+			permission.is_default = wanted[user]
+			permission.save(ignore_permissions=True)
+	for user, is_default in sorted(wanted.items(), key=lambda item: item[1]):
+		if user not in kept:
+			_insert_permission(user, location.name, is_default)
+	removed -= set(wanted)
+	_clear_permission_cache(set(wanted) | removed)
+	for user in sorted(removed):
+		if not frappe.db.exists(LOCATION_USER, {"user": user, "parenttype": LOCATION}):
+			frappe.msgprint(_("{0} can now see every location.").format(user), indicator="orange")
+
+
+def delete_location_permissions(location: str):
+	"""A deleted location takes its User Permissions with it, desk made ones too (AC-15)."""
+	rows = frappe.get_all(
+		USER_PERMISSION, filters={"allow": LOCATION, "for_value": location}, fields=["name", "user"]
+	)
+	for row in rows:
+		frappe.delete_doc(USER_PERMISSION, row.name, ignore_permissions=True)
+	_clear_permission_cache({row.user for row in rows})
+
+
+def _owned_permissions(location: str) -> list[frappe._dict]:
+	return frappe.get_all(
+		USER_PERMISSION,
+		filters={"allow": LOCATION, "for_value": location, "apply_to_all_doctypes": 1},
+		fields=["name", "user", "is_default"],
+		order_by="creation asc",
+	)
+
+
+def _insert_permission(user: str, location: str, is_default: int):
+	frappe.get_doc(
+		{
+			"doctype": USER_PERMISSION,
+			"user": user,
+			"allow": LOCATION,
+			"for_value": location,
+			"apply_to_all_doctypes": 1,
+			"is_default": is_default,
+		}
+	).insert(ignore_permissions=True)
+
+
+def _clear_permission_cache(users):
+	from frappe_books.commerce.pos_profiles import clear_allowed_profiles
+
+	for user in users:
+		frappe.cache.hdel("user_permissions", user)
+	clear_allowed_profiles()
+
+
 def boot_block() -> dict:
 	"""What /books needs to show the location fields, filters and picker (spec 0029 decision)."""
 	try:

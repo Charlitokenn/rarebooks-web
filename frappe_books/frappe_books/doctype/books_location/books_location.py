@@ -3,7 +3,12 @@
 
 from frappe.model.document import Document
 
-from frappe_books.accounting.locations import validate_location_delete
+from frappe_books.accounting.locations import (
+	delete_location_permissions,
+	sync_location_users,
+	validate_location_delete,
+	validate_location_users,
+)
 
 
 class BooksLocation(Document):
@@ -15,10 +20,23 @@ class BooksLocation(Document):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
+		from frappe_books.frappe_books.doctype.books_location_user.books_location_user import (
+			BooksLocationUser,
+		)
+
 		address: DF.Link | None
+		users: DF.Table[BooksLocationUser]
 	# end: auto-generated types
 
 	_DOCTYPE_NAME = "Books Location"
 
+	def validate(self):
+		validate_location_users(self)
+
+	def on_update(self):
+		# The Users table decides which locations each user sees (spec 0029 AC-15).
+		sync_location_users(self)
+
 	def on_trash(self):
 		validate_location_delete(self)
+		delete_location_permissions(self.name)
