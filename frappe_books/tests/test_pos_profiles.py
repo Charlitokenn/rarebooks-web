@@ -1,14 +1,16 @@
 """Two POS profiles selling, counting and closing side by side (spec 0028)."""
 
 import frappe
-from frappe.tests import IntegrationTestCase
+from frappe.tests import IntegrationTestCase, timeout
 
 from frappe_books.accounting.returns import map_return
 from frappe_books.commerce.pos import open_shift_name, transacted_amounts
 from frappe_books.commerce.pos_profiles import (
 	allowed_profiles,
 	check_profile,
+	clear_allowed_profiles,
 	get_pos_profiles,
+	lock_counter,
 	open_shifts_report,
 )
 from frappe_books.frappe_books.doctype.books_pos_closing_shift.test_books_pos_closing_shift import (
@@ -337,6 +339,45 @@ class IntegrationTestPosProfiles(IntegrationTestCase):
 		self.assertEqual(rows[self.profile_a]["opening_shift"], opening.name)
 		self.assertNotIn(self.profile_b, rows)
 
+	def test_the_open_shifts_report_is_empty_with_every_shift_closed(self):
+		# covers: AC-14
+		self.assertEqual(open_shifts_report(), [])
+
+	def test_the_upgrade_patch_skips_cancelled_shifts_and_needs_no_counter(self):
+		# covers: AC-14
+		cancelled = self.open_shift(None)
+		frappe.get_doc(cancelled.doctype, cancelled.name).cancel()
+		closed = self.open_and_sell()
+		inside_cancelled = self.sell(None, quantity=0)
+		close_shift(closed[0], 0)
+		frappe.db.set_value(
+			cancelled.doctype, cancelled.name, "opening_date", "2042-01-01 08:00", update_modified=False
+		)
+		self.make_old(closed, "2042-01-02 08:00", "2042-01-02 18:00", "2042-01-02 12:00")
+		self.make_old((None, inside_cancelled), None, None, "2042-01-01 12:00")
+		frappe.db.set_single_value("Books Pos Settings", "cash_account", None)
+
+		link_pos_shifts_to_profiles.execute()
+
+		# A cancelled shift has no range, so a sale only inside it stays unlinked.
+		self.assertEqual(self.links(inside_cancelled), (None, None))
+		self.assertEqual(self.links(closed[1]), (closed[0].name, None))
+		self.assertIsNone(frappe.db.get_value(closed[0].doctype, closed[0].name, "cash_account"))
+
+	def test_the_shift_lists_show_and_filter_by_profile(self):
+		# covers: AC-15
+		for doctype in ("Books Pos Opening Shift", "Books Pos Closing Shift"):
+			field = frappe.get_meta(doctype).get_field("pos_profile")
+			with self.subTest(doctype=doctype):
+				self.assertTrue(field.in_list_view)
+				self.assertTrue(field.in_standard_filter)
+
+	def test_only_a_manager_edits_a_profiles_users(self):
+		# covers: AC-1
+		with self.set_user(self.cashier_a):
+			self.assertFalse(frappe.has_permission("Books Pos Profile", "write"))
+			self.assertTrue(frappe.has_permission("Books Pos Profile", "read"))
+
 	def open_and_sell(self):
 		opening = self.open_shift(None)
 		return opening, self.sell(None, quantity=0)
@@ -436,3 +477,88 @@ class IntegrationTestPosProfiles(IntegrationTestCase):
 
 def make_cashier():
 	return ensure_user(f"books-pos-{frappe.generate_hash(length=8)}@example.com", "Books Cashier")
+
+
+class IntegrationTestPosCounterLock(IntegrationTestCase):
+	"""Two connections race on one counter; the lock lets only one through (spec 0028 AC-5, AC-8).
+
+	The second connection must see the profile, so its records are committed and removed afterwards.
+	"""
+
+	def setUp(self):
+		self.created = []
+		self.addCleanup(self.remove_created)
+		for root_type in ("Asset", "Income", "Expense"):
+			if not frappe.db.exists("Books Account", f"Test {root_type}"):
+				self.created.append(("Books Account", f"Test {root_type}"))
+		self.receivable = self.keep(make_account("POS Lock Receivable", account_type="Receivable")).name
+		income = self.keep(make_account("POS Lock Income", root_type="Income", account_type="Income Account"))
+		expense = self.keep(
+			make_account("POS Lock Expense", root_type="Expense", account_type="Expense Account")
+		)
+		counter = self.keep(make_account("POS Lock Counter", account_type="Cash"))
+		self.income = income.name
+		self.item = self.keep(make_item(income.name, expense.name)).name
+		self.party = self.keep(make_party(self.receivable)).name
+		location = self.keep(
+			frappe.get_doc({"doctype": "Books Location", "name": unique_name("Lock Shop")}).insert()
+		)
+		profile = {
+			"doctype": "Books Pos Profile",
+			"name": unique_name("Lock Profile"),
+			"inventory": location.name,
+			"cash_account": counter.name,
+		}
+		self.profile = self.keep(frappe.get_doc(profile).insert()).name
+		frappe.db.commit()
+
+	def keep(self, doc):
+		self.created.append((doc.doctype, doc.name))
+		return doc
+
+	def remove_created(self):
+		frappe.db.rollback()
+		for doctype, name in reversed(self.created):
+			frappe.delete_doc(doctype, name, force=True, ignore_permissions=True)
+		frappe.db.commit()
+
+	@timeout(20, "The second connection never stopped waiting for the counter lock")
+	def test_two_opens_of_one_profile_give_one_open_shift(self):
+		# covers: AC-5
+		first, second = (
+			self.keep(make_opening_shift(0).update({"pos_profile": self.profile}).insert()) for _ in range(2)
+		)
+		frappe.db.commit()
+
+		with self.primary_connection():
+			frappe.get_doc(first.doctype, first.name).submit()
+
+		with self.secondary_connection():
+			short_lock_wait()
+			self.assertRaises(frappe.QueryTimeoutError, frappe.get_doc(second.doctype, second.name).submit)
+
+	@timeout(20, "The sale never stopped waiting for the counter lock")
+	def test_a_sale_waits_while_its_counter_is_being_closed(self):
+		# covers: AC-8
+		with self.primary_connection():
+			# The close takes this lock before it reads the shift's sales.
+			lock_counter(self.profile)
+
+		with self.secondary_connection():
+			short_lock_wait()
+			clear_allowed_profiles()
+			sale = frappe.get_doc(
+				{
+					"doctype": "Books Sales Invoice",
+					"party": self.party,
+					"account": self.receivable,
+					"is_pos": 1,
+					"pos_profile": self.profile,
+					"items": [{"item": self.item, "account": self.income, "rate": 10, "quantity": 1}],
+				}
+			).insert()
+			self.assertRaises(frappe.QueryTimeoutError, sale.submit)
+
+
+def short_lock_wait():
+	frappe.db.sql("set session innodb_lock_wait_timeout = 1")
