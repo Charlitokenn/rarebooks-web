@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import frappe
 from frappe.tests import IntegrationTestCase
-from frappe.utils import add_days, now_datetime
+from frappe.utils import now_datetime
 
 from frappe_books.commerce.pos import open_shift_name, transacted_amounts
 from frappe_books.frappe_books.doctype.books_pos_opening_shift.test_books_pos_opening_shift import (
@@ -191,12 +191,11 @@ class IntegrationTestBooksPosClosingShift(IntegrationTestCase):
 		self.assertRaisesRegex(frappe.ValidationError, "no open POS shift", draft.preview)
 
 	def test_payment_for_several_invoices_is_counted_once(self):
-		open_shift(0)
-		start = now_datetime()
+		opening = open_shift(0)
 		invoices = [self._pos_invoice(), self._pos_invoice()]
 		self._cash_payment(invoices).submit()
 
-		amounts = transacted_amounts(start, add_days(now_datetime(), 1))
+		amounts = transacted_amounts(opening.name)
 
 		self.assertEqual(amounts["Cash"], sum(invoice.base_grand_total for invoice in invoices))
 

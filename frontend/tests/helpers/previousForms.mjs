@@ -507,10 +507,14 @@ export const previousForms = {
       'amount | Amount',
       'writeoff | Write Off',
     ],
-    POSOpeningShift: ['opening_date | Opening Date'],
+    POSOpeningShift: [
+      'opening_date | Opening Date',
+      'pos_profile | POS Profile',
+    ],
     POSClosingShift: [
       'closing_date | Closing Date',
       'opening_shift | Opening Shift',
+      'pos_profile | POS Profile',
     ],
     SalesInvoice: [
       'number_series | Number Series',

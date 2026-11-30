@@ -16,6 +16,8 @@ import {
 } from 'fyo/utils/errors';
 import type { BootUserPermissions } from 'fyo/utils/permissions';
 import { subscriptionStatus } from 'src/utils/refs';
+import type { AnalyticsBoot } from 'src/utils/analytics';
+import type { PushBoot } from 'src/utils/pushNotifications';
 import type { SupportChat } from 'src/utils/supportChat';
 import {
   fetchLockStatus,
@@ -50,7 +52,7 @@ const errorClassByStatus: Record<number, ErrorClass | undefined> = {
 /** Browsers reject fetch with these messages when the network is down. */
 const CONNECTION_FAILURE = /failed to fetch|load failed|networkerror/i;
 
-const LOGIN_URL = `/login?redirect-to=${encodeURIComponent('/books')}`;
+const LOGIN_URL = `/login?redirect-to=${encodeURIComponent('/books/')}`;
 
 // frappe-ui passes `_server_messages` from a successful `call()` here; set before any call.
 setConfig('serverMessagesHandler', (raw: string[]) => {
@@ -105,12 +107,24 @@ export function getServerError(
 ): Error {
   // Before the status map, so a 403 SiteLockedError never reads as ForbiddenError.
   if (isLockErrorType(excType)) {
-    return getLockError(excType, lockStatus);
+    return withServerDetails(
+      getLockError(excType, lockStatus),
+      excType,
+      status
+    );
   }
 
   const ServerError =
     errorClassByType[excType ?? ''] ?? errorClassByStatus[status ?? 0];
-  return ServerError ? new ServerError(message, false) : new Error(message);
+  const error = ServerError
+    ? new ServerError(message, false)
+    : new Error(message);
+  return withServerDetails(error, excType, status);
+}
+
+/** Analytics reports a server error by these, never by its message (spec 0027 AC-9). */
+function withServerDetails(error: Error, excType?: string, status?: number) {
+  return Object.assign(error, { excType, status });
 }
 
 /**
@@ -254,6 +268,10 @@ declare global {
           subscription?: SubscriptionStatus;
           /** The signed tawk.to visitor, or null when the chat is off (spec 0009). */
           support_chat?: SupportChat | null;
+          /** The public Firebase config, or null when push is off (spec 0026). */
+          push?: PushBoot | null;
+          /** The PostHog settings, or null when analytics is off (spec 0027 AC-1). */
+          analytics?: AnalyticsBoot | null;
           /** The number format Frappe's importer reads for this user (spec 0025 AC-17). */
           number_format?: string;
         };

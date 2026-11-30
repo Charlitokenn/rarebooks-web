@@ -39,6 +39,10 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 24 | Dashboard greeting | Slice 11 | done |
 | 25 | Docs and blog restyle | Slice 12 | in-progress |
 | 26 | Bulk import from the control site | Slice 13 | in-progress |
+| 27 | Push notifications | Slice 14 | done |
+| 28 | Product analytics with PostHog | Slice 15 | in-progress |
+| 29 | Per user POS profiles | Slice 16 | in-progress |
+| 30 | Location tracking for income and expenses | Slice 16 | planned |
 
 ## Already built
 
@@ -405,7 +409,7 @@ spec [0022](../specs/0022-marketing-site-load-speed/index.md) · code in `rarebo
 
 ## Slice 11: Dashboard greeting
 
-### 24. Dashboard greeting · Beta
+### 24. Dashboard greeting · done · Beta
 Greet each signed in user by name at the top of the dashboard, above the paid and unpaid invoice cards: Good morning, Good afternoon or Good evening, by the time of day.
 **Done when:** the dashboard shows "Good morning, <first name>" before 12:00, "Good afternoon, <first name>" from 12:00 to 17:00 and "Good evening, <first name>" from 17:00, on the user's own device clock; the name comes from the signed in Frappe user (first name, else full name, else the greeting alone), so each user sees their own; the text is translated; and it fits on a phone.
 code in `frontend/src/utils/greeting.ts`, `frontend/src/pages/Dashboard/DashboardGreeting.vue` and `frontend/src/pages/Dashboard/Dashboard.vue`
@@ -438,11 +442,76 @@ spec [0025](../specs/0025-bulk-import-control-site/index.md) · code in `frappe_
   - [x] The thread, one Books Item import end to end: the Books Bulk Import DocType and grid, `start_import` and `import_report`, `send` with confirmed attempts, `refresh` and the sweep (AC-1, AC-2, AC-4, AC-7, AC-8, AC-9, AC-14, AC-16)
   - [x] The dry run: structural checks and caps, `preview_import` writing nothing, warnings on the grid, Checked gating Import (AC-5, AC-6, AC-12)
   - [x] Every type, child tables and submit, the shared number rule in the site and the wizard, golden CSV cases in Python and node (AC-3, AC-7, AC-15, AC-17)
-  - [ ] Retry, refusals, stall rule, Reload columns, paste and CSV load, then retention and removal clearing (AC-4, AC-10, AC-11, AC-14)
+  - [x] Retry, refusals, stall rule, Reload columns, paste and CSV load, then retention and removal clearing (AC-4, AC-10, AC-11, AC-14)
+  - [x] The eligibility amend: only a live removal under way blocks a site, a Released sign up counts, the picker searches subdomain and company (AC-2, build plan step 8)
+  - [x] The review fix: `import_report` sends the logs so far, a stall keeps saved rows, late writes never undo a send (AC-10, AC-11)
+  - [ ] The cross check amend: the stall ends by the count rule, `send` re-checks its late writes and waits for a running previous attempt, one ops alert after 24 hours unreachable (AC-9, AC-10, AC-11, build plan step 9)
 - [ ] Verify it: `/check verify bulk import from the control site`
 - [ ] Test it: `/test bulk import from the control site`
-- [ ] Review it (fresh model): `/check review bulk import from the control site`
+- [x] Review it (fresh model): `/check review bulk import from the control site`
 - [ ] Document it: `/document bulk import from the control site`
+
+## Slice 14: Push notifications
+
+### 27. Push notifications · done
+Push notifications on phones and computers for three events: a payment received, an item reaching its reorder level, and the subscription nearing or reaching its end. Each user turns them on per device from the app menu; Books Managers receive them; a shop switches whole events off in Settings. Sent straight to Firebase Cloud Messaging with one Firebase project for every hosted site; off on any site without the Firebase keys.
+**Done when:** a Manager who turned notifications on gets a push for a customer payment (one per POS sale), for an item crossing its reorder level (once until restocked), and for the trial ending, renewal due, grace and read only phases, in their own language, and tapping it opens the right /books screen; a user can turn it off per device and sign out stops it on that browser; a failed send never blocks a submit; and the service account key never leaves the server.
+spec: [0026](../specs/0026-push-notifications/index.md)
+code in `frappe_books/notifications/`, `frontend/src/utils/pushNotifications.ts` and `frappe_books/pwa/service_worker.js`
+- [x] Design it (spec): `/architect push notifications`
+- [x] Build it: `/develop push notifications`
+  - [x] The thread, a payment push end to end: `fcm.py`, Books Push Device and the register calls, the boot block, Books Notification Settings and its Settings tab, `notify` and `send_job`, the payment and POS sale hooks (AC-1, AC-3, AC-5, AC-8, AC-9, AC-10, AC-12)
+  - [x] The device side: the `firebase` module, the app menu entry, start up re register, sign out, and the service worker `push` and `notificationclick` handlers (AC-2, AC-3, AC-4, AC-11, AC-13)
+  - [x] Low stock: the Books Item fields and the locked check after stock posting and on item save (AC-6)
+  - [x] Subscription and cleanup: the hourly phase job, the locked site case, stale device removal, and the Playwright pass (AC-7, AC-13, AC-14)
+  - [x] The verify amend: the trial push names the lock date (`lock_starts_on`) with the new text, and skips a site whose PayPal subscription is set to start after the trial (AC-7, build plan step 11)
+  - [x] The daily low stock summary: the 08:00 hourly job, its own switch and the patch, one push for all low items (AC-8, AC-15, build plan step 12)
+- [x] Verify it: `/check verify push notifications` (real iPhone step still to try)
+- [x] Test it: `/test push notifications`
+- [x] Review it (fresh model): `/check review push notifications`
+- [x] Document it: `/document push notifications`
+
+## Slice 15: Product analytics
+
+### 28. Product analytics with PostHog · in-progress
+PostHog in the /books app and the control site, joined to the marketing site's PostHog (spec 0022). /books sends pageviews by route template, generic doc events and frontend errors under a keyed hash id; the control site sends the lifecycle (sign up, trial, checkout, payment, lapse, removal) from Python after commit. No email, person's name, record name or shop amount leaves a site; shops can opt out; self hosted installs send nothing.
+**Done when:** a shop user's screens, doc events and errors reach the PostHog EU project with no record names; each lifecycle moment on the control site sends its event once and never touches billing when PostHog is down; a marketing sign up click joins that shop's lifecycle; a Books Manager can turn it off; and the privacy page says what is sent.
+spec: [0027](../specs/0027-product-analytics-posthog/index.md) · code in `frappe_books/analytics.py`, `frontend/src/utils/analytics.ts`, `rarebooks_control` (`providers/posthog.py`, `analytics.py`) and `rarebooks-site` (`src/pages/api/onboarding/signup.ts`, `src/pages/privacy.astro`)
+- [x] Design it (spec): `/architect product analytics with PostHog`
+- [ ] Build it: `/develop product analytics with PostHog`
+  - [x] The /books thread: boot block with the hash id, lazy `posthog-js`, route template pageviews and `before_send` (AC-1 to AC-6, AC-19)
+  - [x] /books thickened: the opt out field, doc and POS, import and print events with the early queue, errors and silent failure (AC-7 to AC-11)
+  - [x] Control site: `providers/posthog.py`, `queue_event` after commit, every lifecycle event and the daily date job (AC-12 to AC-16)
+  - [x] Funnel and rollout: the Books Signup field, the Worker cookie read, the privacy line and the config keys (AC-17 to AC-19)
+- [ ] Verify it: `/check verify product analytics with PostHog`
+- [x] Test it: `/test product analytics with PostHog`
+- [x] Review it (fresh model): `/check review product analytics with PostHog`
+- [ ] Document it: `/document product analytics with PostHog`
+
+## Slice 16: Multi location shops
+
+Two shop locations, each with its own counter, stock, cash and shift, and a P&L you can view per location or for all locations together. The balance sheet stays combined for the whole site (no balance sheet per location). Stock per location already works.
+
+### 29. Per user POS profiles · in-progress
+Each POS user works under their own POS profile, so two cashiers can sell from two locations at the same time. Each profile has its own counter cash account and its own shifts, and every POS invoice records the profile and location it was sold from. Today the profile, cash account and open shift are one shared value on Books Pos Settings.
+**Done when:** two users with profiles for different locations sell at the same time, each sale takes stock from its own profile's location; each profile opens, counts and closes its own shift against its own cash account; a POS invoice shows the profile and location it came from; a cashier cannot pick a profile they are not allowed to use (checked on the server); and a site with one profile works as it does today.
+spec [0028](../specs/0028-per-user-pos-profiles/index.md)
+code in `frappe_books/commerce/pos_profiles.py` and `frontend/src/utils/posProfiles.ts`
+- [x] Design it (spec): `/architect per user POS profiles`
+- [x] Build it: `/develop per user POS profiles`
+  - [x] Thin thread: users table, shifts and the counter lock per profile, invoices linked to their shift, payment accounts (AC-1, AC-2, AC-4 to AC-8, AC-13)
+  - [x] The profile drives the sale: location, customer, pricing, print, stock check, returns, amends and held drafts (AC-8 to AC-11)
+  - [x] Picker, header and profile form, shift list column, frozen location and cash account, translations, Playwright on desktop and phone (AC-3, AC-12, AC-15, AC-16)
+  - [x] Upgrade patch, the turn POS off guard and the rollback check (AC-14, AC-15)
+- [x] Verify it: `/check verify per user POS profiles`
+- [x] Test it: `/test per user POS profiles`
+- [x] Review it (fresh model): `/check review per user POS profiles`
+- [ ] Document it: `/document per user POS profiles`
+
+### 30. Location tracking for income and expenses · needs a decision
+Income and expense postings carry the location they belong to, so P&L and the sales and purchase reports can show one location or all locations together. Assets, liabilities and equity are not split, so the balance sheet stays combined. Builds on feature 29, which gives POS invoices their location.
+**Done when:** every income and expense ledger entry from invoices, expenses, journal entries and the POS shift close records a location; P&L, the sales and purchase lists and their reports filter by one location, with "All locations" giving today's combined totals; the balance sheet is unchanged; existing entries are given a location by a patch or show as "No location"; and a user only sees locations they are allowed to.
+- [ ] Design it (spec): `/architect location tracking for income and expenses`
 
 ## Deferred
 
@@ -459,6 +528,8 @@ spec [0025](../specs/0025-bulk-import-control-site/index.md) · code in `frappe_
 
 - Support chat: load tawk.to at app start for proactive chat if the team wants to reach out first; a widget per language keyed by the user's Frappe language (from spec 0009)
 
+- Push notifications: invoice overdue (needs a due date on Sales Invoice) and a POS shift close sales summary (from spec 0026; the summary should name the POS profile, from spec 0028)
+
 - Fiscal (TRA VFD/EFD) receipts for Tanzanian payments (from spec 0008; self serve signup moved to feature 13)
 
 - A "Removed" page so a removed site's URL explains what happened (from spec 0007)
@@ -474,6 +545,8 @@ spec [0025](../specs/0025-bulk-import-control-site/index.md) · code in `frappe_
 - An outside heartbeat (an uptime check on a control site URL that reports `last_run_on`), so a stopped control site scheduler alerts you (from spec 0010)
 
 - Small polish from the feature 6 review: clamp a future `issued_at` to now when storing `last_synced_on`, return `plans_error` as a typed object, and send `days_left` in the status so the client stops copying `LOCK_DAY` and `TRIAL_LAST_DAY` (from review 2026-11-18-v16-dashboard-features-trial-lock)
+
+- A balance sheet per location (entries between locations for shared bank, payables and capital), if location level balance sheets are needed (from the slice 16 scope)
 
 - Tax on expenses (a Books Tax per row, posting to tax accounts), if input tax needs claiming back (from spec 0004)
 - Foreign currency expenses with an exchange rate, if foreign bills become common (from spec 0004)

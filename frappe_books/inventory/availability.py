@@ -5,6 +5,7 @@ from frappe import _
 from frappe.utils import flt, get_datetime
 
 from frappe_books.accounting.money import as_decimal, plain_number
+from frappe_books.commerce.pos_profiles import check_profile, normalise
 from frappe_books.inventory.invoice_transfer import default_location
 
 LEDGER = "Books Stock Ledger Entry"
@@ -12,14 +13,24 @@ INVOICE_DOCTYPES = ("Books Sales Invoice", "Books Purchase Invoice")
 
 
 @frappe.whitelist()
-def get_stock_location(doctype: str, is_pos: bool = False) -> str | None:
-	"""Return where an invoice of the doctype moves its stock, as its stock transfer would."""
+def get_stock_location(doctype: str, is_pos: bool = False, pos_profile: str | None = None) -> str | None:
+	"""Return where an invoice of the doctype moves its stock, as its stock transfer would.
+
+	A POS sale ships from its profile's location, so the POS sends its profile (spec 0028 AC-9).
+	"""
 	# A quote ships like the sales invoice made from it.
 	invoice_doctype = "Books Sales Invoice" if doctype == "Books Sales Quote" else doctype
 	if invoice_doctype not in INVOICE_DOCTYPES:
 		frappe.throw(_("Only invoices move stock from a default location."))
 	frappe.has_permission(doctype, "read", throw=True)
-	return default_location(frappe.new_doc(invoice_doctype, is_pos=is_pos))
+	pos_profile = normalise(pos_profile) if is_pos else None
+	if is_pos:
+		check_profile(pos_profile)
+	return _stock_location(invoice_doctype, is_pos, pos_profile)
+
+
+def _stock_location(invoice_doctype, is_pos, pos_profile):
+	return default_location(frappe.new_doc(invoice_doctype, is_pos=is_pos, pos_profile=pos_profile))
 
 
 def get_stock_quantities(
@@ -43,9 +54,14 @@ def get_stock_quantities(
 
 
 @frappe.whitelist()
-def get_sale_shortfalls(items: list[dict], date: str | None = None, is_pos: bool = False) -> list[dict]:
+def get_sale_shortfalls(
+	items: list[dict], date: str | None = None, is_pos: bool = False, pos_profile: str | None = None
+) -> list[dict]:
 	"""Return how much of each tracked item, or of its batch, a sale lacks where it ships from, on the date when given."""
-	required, available = _sale_stock(items, date, is_pos)
+	pos_profile = normalise(pos_profile) if is_pos else None
+	if is_pos:
+		check_profile(pos_profile)
+	required, available = _sale_stock(items, date, is_pos, pos_profile)
 	return [
 		{"item": item, "batch": batch or None, "quantity": quantity - available[item, batch]}
 		for (item, batch), quantity in required.items()
@@ -104,20 +120,20 @@ def _batch_stock(rows, location):
 	return {(row.item, row.batch): as_decimal(row.quantity) for row in stock}
 
 
-def validate_pos_stock(rows):
-	"""Reject a POS sale of a tracked item without a batch that the POS location has none of, as the POS does."""
-	required, available = _sale_stock(rows, None, is_pos=True)
+def validate_pos_stock(rows, pos_profile):
+	"""Reject a POS sale of a tracked item without a batch that the profile's location has none of, as the POS does."""
+	required, available = _sale_stock(rows, None, True, pos_profile)
 	for item, batch in required:
 		if not batch and available[item, batch] <= 0:
 			frappe.throw(_("Item {0} is out of stock (quantity is zero)").format(item))
 
 
-def _sale_stock(rows, date, is_pos):
+def _sale_stock(rows, date, is_pos, pos_profile=None):
 	"""Return what the rows need of each tracked item and batch, and the stock where the sale ships from."""
 	required = _tracked_quantities(rows)
 	if not required:
 		return required, defaultdict(float)
-	location = get_stock_location("Books Sales Invoice", is_pos)
+	location = _stock_location("Books Sales Invoice", is_pos, pos_profile)
 	stock = get_stock_quantities(location, sorted({item for item, _batch in required}), date)
 	return required, _available(stock)
 

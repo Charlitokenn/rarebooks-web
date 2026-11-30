@@ -70,6 +70,13 @@
       "skillPath": "skills/code-style/SKILL.md",
       "computedHash": "6d8509225db872e34e177667332a9cfd9cb03e0d99cc925e110af602e8dae73a"
     },
+    "diagnosing-sdk-health": {
+      "source": "PostHog/skills",
+      "commit": "6e7d7ca1c0d1d9a508e719ea1e903bb9d9ae0575",
+      "sourceType": "github",
+      "skillPath": "skills/omnibus/diagnosing-sdk-health/SKILL.md",
+      "computedHash": "791ceda92a5524e76fee157a90aad66c505a38b944b8e8dacc9fc4e05bc1c4dc"
+    },
     "durable-objects": {
       "source": "cloudflare/skills",
       "commit": "5108325ecceabc899c761e07aa617b09c02445ee",
@@ -102,6 +109,20 @@
       "sourceType": "github",
       "skillPath": "skills/gateway-workers/SKILL.md",
       "computedHash": "bcbf091d931668274961a349c64c38f63aaf0f1fedc93fb61a9c0b8e15ee2160"
+    },
+    "instrument-product-analytics": {
+      "source": "PostHog/skills",
+      "commit": "6e7d7ca1c0d1d9a508e719ea1e903bb9d9ae0575",
+      "sourceType": "github",
+      "skillPath": "skills/omnibus/instrument-product-analytics/SKILL.md",
+      "computedHash": "2e82c8a2aeb036f62e5d279ae6141accdf9243d931a8c9c75a2705a692c214e5"
+    },
+    "instrument-reverse-proxy": {
+      "source": "PostHog/skills",
+      "commit": "6e7d7ca1c0d1d9a508e719ea1e903bb9d9ae0575",
+      "sourceType": "github",
+      "skillPath": "skills/omnibus/instrument-reverse-proxy/SKILL.md",
+      "computedHash": "d3c35691010fa3f080c9b17e1aa342d80eecf3e2306dcbeacce1e24b4ad9df27"
     },
     "k2": {
       "source": "cloudflare/skills",

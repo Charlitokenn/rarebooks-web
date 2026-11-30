@@ -13,11 +13,16 @@ export type StockQuantity = {
 /** Where an invoice of the doctype moves its stock, as its stock transfer would. */
 export async function getStockLocation(
   doctype: string,
-  isPOS = false
+  isPOS = false,
+  posProfile: string | null = null
 ): Promise<string | undefined> {
   const location = await call<string | null>(
     `${AVAILABILITY}.get_stock_location`,
-    { doctype, is_pos: isPOS }
+    {
+      doctype,
+      is_pos: isPOS,
+      ...(isPOS && posProfile ? { pos_profile: posProfile } : {}),
+    }
   );
   return location ?? undefined;
 }

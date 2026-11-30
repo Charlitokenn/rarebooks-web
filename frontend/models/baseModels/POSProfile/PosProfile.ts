@@ -18,10 +18,17 @@ const BUTTON_COLOURS = [
 /** The POS button colour fields, by fieldname, with the colours they offer. */
 export const BUTTON_COLOUR_FIELDS: Record<string, FieldPresentation> =
   Object.fromEntries(
-    ['save', 'cancel', 'held', 'return', 'pay'].map(
-      (action) => [`${action}_button_colour`, { options: BUTTON_COLOURS }]
-    )
+    ['save', 'cancel', 'held', 'return', 'pay'].map((action) => [
+      `${action}_button_colour`,
+      { options: BUTTON_COLOURS },
+    ])
   );
+
+/** A Books Pos Profile User row: a user who may sell under the profile (spec 0028 AC-1). */
+export class POSProfileUser extends FrappeDoc {
+  static override presentation = { label: 'POS Profile User' };
+  declare user?: string;
+}
 
 /** Books Pos Profile, served by Frappe: what a POS counter sells and allows. */
 export class POSProfile extends FrappeDoc {
@@ -33,6 +40,7 @@ export class POSProfile extends FrappeDoc {
       'name',
       'pos_customer',
       'inventory',
+      'cash_account',
       'pos_print_template',
       'pos_ui',
       'item_visibility',
@@ -40,6 +48,7 @@ export class POSProfile extends FrappeDoc {
       'hide_unavailable_items',
       'can_edit_discount',
       'ignore_pricing_rule',
+      'users',
     ],
     fields: {
       ...withoutCreate(['pos_print_template']),
@@ -47,8 +56,11 @@ export class POSProfile extends FrappeDoc {
     },
   };
 
+  static override rowModels = { users: POSProfileUser };
+
   declare pos_customer?: string;
   declare inventory?: string;
+  declare cash_account?: string;
   declare pos_print_template?: string;
   declare pos_ui?: 'Classic' | 'Modern';
   declare item_visibility?: string;

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadFrappeModels } from './helpers/frappeModels.mjs';
 import {
+  analytics,
   frappeModels,
   fyo,
   newFrappeDoc,
@@ -276,4 +277,96 @@ test('a reset tender starts again at what the next sale is due', async () => {
   await checkout.start();
   assert.equal(checkout.tender.amount.float, 80);
   assert.equal(checkout.tender.payment_method, undefined);
+});
+
+/** Turns analytics on with a recording PostHog for `run`, then off again (spec 0027). */
+async function withAnalytics(run) {
+  const captured = [];
+  const posthog = {
+    init() {},
+    identify() {},
+    group() {},
+    register() {},
+    capture: (event, properties) => captured.push([event, properties]),
+    captureException() {},
+  };
+  window.frappe.boot.books.analytics = {
+    key: 'phc_test',
+    distinct_id: 'person',
+    site_key: 'duka.rarebooks.cc',
+    roles: ['Books Cashier'],
+    country_code: 'tz',
+    language: 'en',
+  };
+  analytics.resetAnalytics();
+  analytics.setLoader(async () => posthog);
+  await analytics.startAnalytics(window.frappe.boot.books.analytics, '16.1.0');
+  try {
+    await run();
+  } finally {
+    delete window.frappe.boot.books.analytics;
+    analytics.resetAnalytics();
+  }
+  return captured;
+}
+
+const posEvents = (captured) =>
+  captured.filter(([event]) => event === 'pos_sale_completed');
+
+test('a paid POS sale sends pos_sale_completed with its tender count and nothing else', async () => {
+  // covers: AC-7
+  const captured = await withAnalytics(async () => {
+    const checkout = await startCheckout(makeSale(), 'Cash');
+    await checkout.checkout({ pay: true });
+  });
+
+  assert.deepEqual(posEvents(captured), [
+    ['pos_sale_completed', { payment_method_count: 1 }],
+  ]);
+  // The same sale also sends its doc events, which is intended.
+  assert.deepEqual(
+    captured.map(([event]) => event),
+    ['doc_created', 'doc_submitted', 'pos_sale_completed']
+  );
+  const sent = JSON.stringify(captured);
+  assert.equal(sent.includes('Asha'), false);
+  assert.equal(sent.includes('500'), false);
+});
+
+test('a POS sale on credit counts no tenders', async () => {
+  // covers: AC-7 (value sourcing: payment_method_count is tenders.length)
+  const captured = await withAnalytics(async () => {
+    const checkout = usePOSCheckout(() => makeSale());
+    await checkout.checkout({ pay: false });
+  });
+
+  assert.deepEqual(posEvents(captured), [
+    ['pos_sale_completed', { payment_method_count: 0 }],
+  ]);
+});
+
+test('paying a sale submitted earlier sends no pos_sale_completed', async () => {
+  // covers: AC-7
+  const captured = await withAnalytics(async () => {
+    const sale = markSubmitted(makeSale({ outstanding_amount: fyo.pesa(200) }));
+    const checkout = await startCheckout(sale, 'Cash');
+    await checkout.checkout({ pay: true });
+  });
+
+  assert.deepEqual(captured, []);
+});
+
+test('a POS sale the server refuses sends no pos_sale_completed', async () => {
+  // covers: AC-7
+  const captured = await withAnalytics(async () => {
+    isNextLookupDenied = false;
+    const sale = makeSale();
+    const checkout = await startCheckout(sale, 'Cash');
+    sale.submit = async () => {
+      throw new Error('Account must be of type Receivable');
+    };
+    await assert.rejects(checkout.checkout({ pay: true }), /Receivable/);
+  });
+
+  assert.deepEqual(posEvents(captured), []);
 });

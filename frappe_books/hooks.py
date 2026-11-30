@@ -1,5 +1,5 @@
 app_name = "frappe_books"
-app_title = "Books"
+app_title = "RareBooks"
 app_publisher = "Frappe Technologies Pvt. Ltd."
 app_description = "RareBooks for Frappe Framework"
 app_email = "hello@frappe.io"
@@ -26,10 +26,11 @@ add_to_apps_screen = [
 
 website_route_rules = [
 	{"from_route": "/books/sw.js", "to_route": "books-service-worker"},
+	{"from_route": "/books/manifest.webmanifest", "to_route": "books-manifest"},
 	{"from_route": "/books/<path:app_path>", "to_route": "books"},
 ]
 
-page_renderer = ["frappe_books.pwa.ServiceWorkerPage"]
+page_renderer = ["frappe_books.pwa.ServiceWorkerPage", "frappe_books.pwa.ManifestPage"]
 extend_bootinfo = "frappe_books.boot.extend_bootinfo"
 
 jinja = {
@@ -72,7 +73,24 @@ doc_events = {
 }
 
 scheduler_events = {
-	"daily": ["frappe_books.commerce.loyalty.expire_programs_and_points"],
+	# Push notifications (spec 0026 AC-7, AC-15): hourly, so a phase change pushes the same morning and the
+	# daily low stock summary goes out at the first run at or after 08:00 site time.
+	"hourly": [
+		"frappe_books.notifications.notify_subscription_phase",
+		"frappe_books.notifications.notify_low_stock_daily",
+	],
+	"daily": [
+		"frappe_books.commerce.loyalty.expire_programs_and_points",
+		"frappe_books.notifications.delete_stale_devices",
+	],
+}
+
+# A user reads and deletes only their own push devices, whatever their role (spec 0026 AC-3).
+permission_query_conditions = {
+	"Books Push Device": "frappe_books.notifications.get_permission_query_conditions",
+}
+has_permission = {
+	"Books Push Device": "frappe_books.notifications.has_permission",
 }
 
 export_python_type_annotations = True

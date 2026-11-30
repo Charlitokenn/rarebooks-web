@@ -17,15 +17,33 @@
           v-model:open="isMenuOpen"
           :enable-returns="enableReturns"
           :applied-coupons-count="appliedCouponsCount"
+          :can-switch-profile="canSwitchProfile"
           @select="openMenuAction"
+          @switch-profile="switchProfile"
         />
       </template>
-      <template v-if="shiftSubtitle" #left>
-        <FrappeBadge theme="green" :label="shiftSubtitle" />
+      <template v-if="profileLabel || shiftSubtitle" #left>
+        <FrappeBadge
+          v-if="profileLabel"
+          theme="gray"
+          :label="profileLabel"
+          data-testid="pos-profile-label"
+        >
+          <template #prefix>
+            <FrappeIcon icon="lucide-store" class="size-3" />
+          </template>
+        </FrappeBadge>
+        <FrappeBadge
+          v-if="shiftSubtitle"
+          theme="green"
+          :label="shiftSubtitle"
+        />
       </template>
       <POSHeaderActions
         :profile="posProfile as POSProfile"
         :enable-returns="enableReturns"
+        :can-switch-profile="canSwitchProfile"
+        @switch-profile="switchProfile"
         @held="toggleModal('SavedInvoice', true)"
         @return="toggleModal('ReturnSalesInvoice', true)"
         @invoices="routeToSinvList"
@@ -34,10 +52,11 @@
       />
     </PageHeader>
     <p
-      v-if="isMobile && !openPaymentModal && shiftSubtitle"
+      v-if="isMobile && !openPaymentModal && (profileLabel || shiftSubtitle)"
       class="px-4 pt-3 text-md text-ink-gray-5"
+      data-testid="pos-mobile-subtitle"
     >
-      {{ shiftSubtitle }}
+      {{ [profileLabel, shiftSubtitle].filter(Boolean).join(' · ') }}
     </p>
     <MobilePOS
       v-if="isMobile && !openPaymentModal"
@@ -70,9 +89,13 @@
         class="flex w-[24.5rem] shrink-0 flex-col border-s border-outline-gray-1"
         :aria-label="t`Cart`"
       >
-        <div class="flex flex-col gap-2 border-b border-outline-gray-1 px-4 pb-3 pt-4">
+        <div
+          class="flex flex-col gap-2 border-b border-outline-gray-1 px-4 pb-3 pt-4"
+        >
           <div class="flex h-6 items-center justify-between gap-2">
-            <span class="truncate text-sm text-ink-gray-5">{{ cartLabel }}</span>
+            <span class="truncate text-sm text-ink-gray-5">{{
+              cartLabel
+            }}</span>
             <POSActionButton
               v-if="sinvDoc.items?.length"
               action="cancel"
@@ -131,8 +154,17 @@
       </aside>
     </div>
 
+    <POSProfilePicker
+      :open-modal="openProfilePicker"
+      :profiles="posProfiles"
+      :current="profileName"
+      :dismissible="isSwitchingProfile"
+      @pick="pickProfile"
+      @dismiss="dismissProfilePicker"
+    />
     <OpenPOSShiftModal
-      v-if="shift.isLoaded && !shift.isOpen"
+      v-if="shift.isLoaded && !shift.isOpen && profileName !== undefined"
+      :key="profileName ?? ''"
       :shift="shift"
       @opened="shift.refresh()"
     />
@@ -196,7 +228,12 @@
 </template>
 
 <script lang="ts">
-import { Badge as FrappeBadge, Button as FrappeButton, dialog } from 'frappe-ui';
+import {
+  Badge as FrappeBadge,
+  Button as FrappeButton,
+  Icon as FrappeIcon,
+  dialog,
+} from 'frappe-ui';
 import { t } from 'fyo';
 import { DateTime } from 'luxon';
 import { fyo } from 'src/initFyo';
@@ -217,6 +254,7 @@ import CouponCodeModal from './CouponCodeModal.vue';
 import ItemEnquiryModal from './ItemEnquiryModal.vue';
 import SavedInvoiceModal from './SavedInvoiceModal.vue';
 import OpenPOSShiftModal from './OpenPOSShiftModal.vue';
+import POSProfilePicker from './POSProfilePicker.vue';
 import ClosePOSShiftModal from './ClosePOSShiftModal.vue';
 import BatchSelectionModal from './BatchSelectionModal.vue';
 import LoyaltyProgramModal from './LoyaltyProgramModal.vue';
@@ -264,14 +302,18 @@ import {
   validateIsPosSettingsSet,
 } from 'src/utils/posSetup';
 import { usePOSShift } from 'src/utils/posShift';
+import {
+  currentPOSProfile,
+  getAllowedPOSProfiles,
+  getPOSProfileLabel,
+  loadCurrentPOSProfile,
+  setCurrentPOSProfile,
+  type AllowedPOSProfile,
+} from 'src/utils/posProfiles';
 import { getAllDocuments } from 'src/frappe/api';
 import { getFrappeDoc, getMappedDoc, newFrappeDoc } from 'src/frappe/documents';
 import { getItemQtyMap } from 'models/inventory/posStock';
-import {
-  POSItem,
-  POSLayout,
-  ItemQtyMap,
-} from 'src/components/POS/types';
+import { POSItem, POSLayout, ItemQtyMap } from 'src/components/POS/types';
 import { ValidationError } from 'fyo/utils/errors';
 import { filterPOSItems, getScannedItem } from 'src/utils/posItemSearch';
 
@@ -282,6 +324,7 @@ export default defineComponent({
   components: {
     FrappeBadge,
     FrappeButton,
+    FrappeIcon,
     PageHeader,
     MobilePOS,
     MobilePOSMenu,
@@ -300,6 +343,7 @@ export default defineComponent({
     ItemEnquiryModal,
     SavedInvoiceModal,
     OpenPOSShiftModal,
+    POSProfilePicker,
     ClosePOSShiftModal,
     BatchSelectionModal,
     LoyaltyProgramModal,
@@ -343,12 +387,16 @@ export default defineComponent({
       openBatchSelectionModal: false,
       isMenuOpen: false,
 
-
       itemSearchTerm: '',
       selectedItemGroup: '',
       defaultCustomer: undefined as string | undefined,
 
       posProfile: null as POSProfile | null,
+      /** The profile this POS sells under; undefined until the user picks one (spec 0028 AC-3). */
+      profileName: undefined as string | null | undefined,
+      posProfiles: [] as AllowedPOSProfile[],
+      openProfilePicker: false,
+      isSwitchingProfile: false,
       itemQtyMap: {} as ItemQtyMap,
       quickQtyActive: false,
       quickQtyBuffer: '' as string,
@@ -365,8 +413,7 @@ export default defineComponent({
   },
   computed: {
     layout(): POSLayout {
-      const posUI =
-        this.posProfile?.pos_ui || fyo.singles.POSSettings?.pos_ui;
+      const posUI = this.posProfile?.pos_ui || fyo.singles.POSSettings?.pos_ui;
       return posUI === 'Classic' ? 'Classic' : 'Modern';
     },
     isDiscountingEnabled(): boolean {
@@ -390,7 +437,10 @@ export default defineComponent({
     },
     coupons(): { doc: SalesInvoice; codes: string[] } {
       const doc = this.sinvDoc as SalesInvoice;
-      return { doc, codes: (doc.coupons ?? []).map((row) => row.coupons ?? '') };
+      return {
+        doc,
+        codes: (doc.coupons ?? []).map((row) => row.coupons ?? ''),
+      };
     },
     appliedCouponsCount(): number {
       return this.sinvDoc.coupons?.length ?? 0;
@@ -401,6 +451,16 @@ export default defineComponent({
         ? fyo.format(this.sinvDoc.date, 'Date')
         : '';
       return [name, date].filter(Boolean).join(' · ');
+    },
+    profileLabel(): string {
+      if (this.profileName === undefined) {
+        return '';
+      }
+
+      return getPOSProfileLabel(this.profileName);
+    },
+    canSwitchProfile(): boolean {
+      return this.posProfiles.length > 1;
     },
     shiftSubtitle(): string {
       const openedAt = this.shift.openedAt;
@@ -449,25 +509,20 @@ export default defineComponent({
   },
 
   async mounted() {
-    await this.shift.refresh();
-    await this.loadPOSProfile();
-    await this.setDefaultCustomer();
-    await this.setItemQtyMap();
-    await this.setItems();
+    if (await this.loadPOSProfile()) {
+      await this.startProfile();
+    }
   },
   async activated() {
     // Before any await, so F1 during the load already opens the POS page (spec 0015 AC-7).
     docsPathRef.value = docsPathMap.POS ?? '';
     toggleSidebar(false);
-    await this.shift.refresh();
-    await this.loadPOSProfile();
-    validateIsPosSettingsSet(this.posProfile as POSProfile | null);
-    await this.setDefaultCustomer();
     this.setShortcuts();
     this.addQuickQtyListeners();
-
-    await this.setItemQtyMap();
-    await this.setItems();
+    if (await this.loadPOSProfile()) {
+      validateIsPosSettingsSet(this.posProfile as POSProfile | null);
+      await this.startProfile();
+    }
   },
   async beforeRouteLeave() {
     this.closeAllModals();
@@ -480,6 +535,7 @@ export default defineComponent({
     toggleSidebar(true);
     this.removeQuickQtyListeners();
     this.closeAllModals();
+    this.openProfilePicker = false;
   },
   methods: {
     /** Targets `row` for quick quantity; a `field` opens it in the keypad. */
@@ -563,8 +619,63 @@ export default defineComponent({
       await this.sinvDoc.set('party', value);
     },
 
-    async loadPOSProfile() {
+    /**
+     * Settle the profile this POS sells under, which its shift, sales and
+     * stock follow (spec 0028). False when the user must pick one first.
+     */
+    async loadPOSProfile(): Promise<boolean> {
+      const { profiles, picked } = await loadCurrentPOSProfile();
+      this.posProfiles = profiles;
+      if (!picked) {
+        this.profileName = undefined;
+        this.isSwitchingProfile = false;
+        this.openProfilePicker = true;
+        return false;
+      }
+
+      this.profileName = currentPOSProfile();
       this.posProfile = (await getPOSProfile()) ?? null;
+      return true;
+    },
+    /** Load the shift, a new sale and the items of the current profile. */
+    async startProfile() {
+      await this.shift.refresh();
+      await this.setDefaultCustomer();
+      await this.setItemQtyMap();
+      await this.setItems();
+    },
+    /** Offer the other profiles; a sale in the cart stays under its own, so it is held or cleared first. */
+    async switchProfile() {
+      if (this.sinvDoc.items?.length) {
+        showToast({
+          type: 'warning',
+          message: t`Hold or clear this sale before you switch profile.`,
+        });
+        return;
+      }
+
+      this.posProfiles = await getAllowedPOSProfiles();
+      this.isSwitchingProfile = true;
+      this.openProfilePicker = true;
+    },
+    async pickProfile(name: string | null) {
+      this.openProfilePicker = false;
+      if (this.isSwitchingProfile && name === this.profileName) {
+        return;
+      }
+
+      setCurrentPOSProfile(name);
+      if (await this.loadPOSProfile()) {
+        validateIsPosSettingsSet(this.posProfile as POSProfile | null);
+        await this.startProfile();
+      }
+    },
+    /** Cancel keeps the profile in use; with none picked yet, Back leaves the POS. */
+    dismissProfilePicker() {
+      this.openProfilePicker = false;
+      if (!this.isSwitchingProfile) {
+        this.$router.back();
+      }
     },
 
     async handleItemSearch(searchTerm: string | null, addItem = false) {
@@ -688,12 +799,17 @@ export default defineComponent({
       this.items = getListedPOSItems(items, this.itemQtyMap, hideUnavailable);
     },
     async selectedReturnInvoice(invoiceName: string) {
-      const invoice = await getFrappeDoc(ModelNameEnum.SalesInvoice, invoiceName);
+      const invoice = await getFrappeDoc(
+        ModelNameEnum.SalesInvoice,
+        invoiceName
+      );
       this.sinvDoc = (await getMappedDoc(
         invoice,
         ModelNameEnum.SalesInvoice,
         'make_return'
       )) as SalesInvoice;
+      // A refund is made under this POS's profile and shift, not the sale's (spec 0028 AC-10).
+      this.sinvDoc.pos_profile = currentPOSProfile();
     },
     toggleView() {
       this.tableView = !this.tableView;
@@ -706,6 +822,7 @@ export default defineComponent({
     async setDefaultCustomer() {
       this.sinvDoc = newFrappeDoc(ModelNameEnum.SalesInvoice, {
         is_pos: true,
+        pos_profile: currentPOSProfile(),
       }) as SalesInvoice;
       await this.previewInvoice();
       this.defaultCustomer = this.sinvDoc.party ?? '';
@@ -718,6 +835,7 @@ export default defineComponent({
       this.sinvDoc = newFrappeDoc(ModelNameEnum.SalesInvoice, {
         party: this.sinvDoc.party ?? this.defaultCustomer,
         is_pos: true,
+        pos_profile: currentPOSProfile(),
       }) as SalesInvoice;
     },
     /** Turning redemption on asks for the points; off clears them. */
@@ -1051,7 +1169,9 @@ export default defineComponent({
       await this.saveOrder();
     },
     cancelPayment() {
-      (this.$refs.payment as InstanceType<typeof PaymentModal>).cancelTransaction();
+      (
+        this.$refs.payment as InstanceType<typeof PaymentModal>
+      ).cancelTransaction();
     },
     handlePaymentAction() {
       if (!this.sinvDoc.items?.length || !this.sinvDoc.party) {

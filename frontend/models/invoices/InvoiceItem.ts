@@ -244,7 +244,11 @@ export class InvoiceItem extends FrappeDoc {
       return undefined;
     }
 
-    return await getStockLocation(invoice.doctype, !!invoice.is_pos);
+    return await getStockLocation(
+      invoice.doctype,
+      !!invoice.is_pos,
+      invoice.pos_profile ?? null
+    );
   }
 
   async validateBatchQuantity(batch: string, quantity: number) {

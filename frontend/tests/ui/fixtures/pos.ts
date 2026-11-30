@@ -26,44 +26,60 @@ async function mount() {
     setup: () => ({ footer: provideMobileFooter() }),
     render() {
       if (state.linkControl) {
-        return h(ConfigProvider, { dir: state.linkControl.dir as 'ltr' | 'rtl' }, {
-          default: () =>
-            h(FrappeUIProvider, {}, {
-              default: () =>
-                h('main', { class: 'max-w-lg p-6' }, [
-                  h(Link, {
-                    border: true,
-                    df: {
-                      fieldtype: 'Link',
-                      fieldname: 'party',
-                      label: 'Customer',
-                      target: 'Party',
-                    },
-                    value: state.invoice.party,
-                    ...state.linkControl,
-                    onChange: (value: string) => {
-                      state.invoice.party = value;
-                    },
-                  }),
-                ]),
-            }),
-        });
+        return h(
+          ConfigProvider,
+          { dir: state.linkControl.dir as 'ltr' | 'rtl' },
+          {
+            default: () =>
+              h(
+                FrappeUIProvider,
+                {},
+                {
+                  default: () =>
+                    h('main', { class: 'max-w-lg p-6' }, [
+                      h(Link, {
+                        border: true,
+                        df: {
+                          fieldtype: 'Link',
+                          fieldname: 'party',
+                          label: 'Customer',
+                          target: 'Party',
+                        },
+                        value: state.invoice.party,
+                        ...state.linkControl,
+                        onChange: (value: string) => {
+                          state.invoice.party = value;
+                        },
+                      }),
+                    ]),
+                }
+              ),
+          }
+        );
       }
       // Desk.vue bounds the page height, so POS scrolls inside its grid.
       // Phones scroll the page in the shell, as MobileDesk.vue does.
       const pos = () => h(POS, { ref: posRef, class: 'min-w-0 flex-1' });
-      return h(FrappeUIProvider, {}, {
-        default: () =>
-          isMobile.value
-            ? [
-                h(MobileShell, {}, {
-                  default: pos,
-                  nav: () => h('div', { ref: this.footer.target }),
-                }),
-                h(DialogSheet),
-              ]
-            : h('div', { class: 'flex h-screen overflow-hidden' }, [pos()]),
-      });
+      return h(
+        FrappeUIProvider,
+        {},
+        {
+          default: () =>
+            isMobile.value
+              ? [
+                  h(
+                    MobileShell,
+                    {},
+                    {
+                      default: pos,
+                      nav: () => h('div', { ref: this.footer.target }),
+                    }
+                  ),
+                  h(DialogSheet),
+                ]
+              : h('div', { class: 'flex h-screen overflow-hidden' }, [pos()]),
+        }
+      );
     },
   });
   app.use(FrappeUI);
@@ -83,10 +99,15 @@ async function mount() {
   app.provide(shortcutsKey, shortcuts);
   app.mount('#app');
 
-  while (!posRef.value?.items.length) {
+  // With several profiles and none remembered, the POS waits for a pick (spec 0028 AC-3).
+  while (!posRef.value?.items.length && !posRef.value?.openProfilePicker) {
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
   const pos = posRef.value;
+  if (pos.openProfilePicker) {
+    (window as any).posFixture = { state, fyo, pos };
+    return;
+  }
   // The app registers POS shortcuts when its kept-alive page activates.
   pos.setShortcuts();
   await pos.setCustomer('Aarav Shah');

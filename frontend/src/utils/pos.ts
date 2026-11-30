@@ -8,12 +8,7 @@ import { Money } from 'pesa';
 import { ItemQtyMap, ItemVisibility, POSItem } from 'src/components/POS/types';
 import type { DocValueMap } from 'fyo/core/types';
 import type { Field } from 'schemas/types';
-import {
-  getCount,
-  getList,
-  type DocValues,
-  type Filter,
-} from 'src/frappe/api';
+import { getCount, getList, type DocValues, type Filter } from 'src/frappe/api';
 import { getField, getSchema } from 'src/frappe/registry';
 import { getFrappeDoc } from 'src/frappe/documents';
 import { toDocValues } from 'src/frappe/values';
@@ -226,12 +221,14 @@ export async function getPOSInvoices(
   filters: Filter[],
   search = '',
   start = 0,
-  limit = 0
+  limit = 0,
+  orFilters: Filter[] = []
 ): Promise<DocValueMap[]> {
   const schema = getSchema(ModelNameEnum.SalesInvoice)!;
   const rows = await getList('Books Sales Invoice', {
     fields: ['name', 'party', 'date', 'grand_total', 'docstatus'],
     filters: getPOSInvoiceFilters(filters, search),
+    ...(orFilters.length ? { orFilters } : {}),
     orderBy: 'creation desc',
     start,
     limit,

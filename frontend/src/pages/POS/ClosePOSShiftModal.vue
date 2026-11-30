@@ -92,7 +92,9 @@
             class="grid h-10 items-center gap-2 border-t border-outline-gray-1 px-3"
             :class="amountColumns"
           >
-            <span class="truncate text-ink-gray-8">{{ row.payment_method }}</span>
+            <span class="truncate text-ink-gray-8">{{
+              row.payment_method
+            }}</span>
             <span class="truncate text-end text-ink-gray-6" dir="ltr">
               {{ format(row.opening_amount) }}
             </span>
@@ -135,13 +137,15 @@
         :size="size"
         class="min-w-24"
         @click="$emit('toggleModal', 'ShiftClose', false)"
-        >{{ t`Cancel` }}</FrappeButton>
+        >{{ t`Cancel` }}</FrappeButton
+      >
       <FrappeButton
         :size="size"
         class="min-w-24"
         variant="solid"
         @click="handleSubmit"
-        >{{ t`Close shift` }}</FrappeButton>
+        >{{ t`Close shift` }}</FrappeButton
+      >
     </template>
   </Modal>
 </template>
@@ -245,10 +249,12 @@ export default defineComponent({
     async prepareShift() {
       this.isValuesSeeded = false;
       const openingCash = this.shift.openShift?.opening_cash ?? [];
-      const closingCash = openingCash.map(
-        ({ count, denomination }) => ({ count, denomination })
-      );
+      const closingCash = openingCash.map(({ count, denomination }) => ({
+        count,
+        denomination,
+      }));
       this.posClosingShiftDoc = newFrappeDoc(ModelNameEnum.POSClosingShift, {
+        opening_shift: this.shift.openShift?.name,
         closing_cash: closingCash,
       }) as POSClosingShift;
       try {

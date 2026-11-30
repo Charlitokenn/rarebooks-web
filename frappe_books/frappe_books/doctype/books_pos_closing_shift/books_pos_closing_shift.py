@@ -12,11 +12,16 @@ from frappe_books.commerce.pos import (
 	cash_account,
 	cash_total,
 	is_cash_method,
-	lock_pos_settings,
 	make_cash_journal,
 	open_shift_name,
 	transacted_amounts,
 	validate_cash_rows,
+)
+from frappe_books.commerce.pos_profiles import (
+	check_profile,
+	counter_cash_account,
+	lock_counter,
+	normalise,
 )
 from frappe_books.permissions import check_preview_permission
 
@@ -33,9 +38,7 @@ class BooksPosClosingShift(Document):
 		from frappe_books.frappe_books.doctype.books_closing_amounts.books_closing_amounts import (
 			BooksClosingAmounts,
 		)
-		from frappe_books.frappe_books.doctype.books_closing_cash.books_closing_cash import (
-			BooksClosingCash,
-		)
+		from frappe_books.frappe_books.doctype.books_closing_cash.books_closing_cash import BooksClosingCash
 
 		amended_from: DF.Link | None
 		closing_amounts: DF.Table[BooksClosingAmounts]
@@ -43,6 +46,7 @@ class BooksPosClosingShift(Document):
 		closing_date: DF.Datetime | None
 		journal_entry: DF.Link | None
 		opening_shift: DF.Link | None
+		pos_profile: DF.Link | None
 	# end: auto-generated types
 
 	_DOCTYPE_NAME = "Books Pos Closing Shift"
@@ -56,10 +60,10 @@ class BooksPosClosingShift(Document):
 			frappe.throw(_("Closing Cash amount must equal the denomination total."))
 
 	def before_submit(self):
-		lock_pos_settings()
-		if open_shift_name() != self.opening_shift:
+		lock_counter(self.pos_profile)
+		if open_shift_name(self.pos_profile, lock=True) != self.opening_shift:
 			frappe.throw(_("POS shift {0} is not open.").format(self.opening_shift))
-		self.set_closing_amounts()
+		self.set_closing_amounts(lock=True)
 
 	def on_submit(self):
 		cash_rows = self.get_cash_rows()
@@ -67,14 +71,16 @@ class BooksPosClosingShift(Document):
 			return
 		journal = make_cash_journal(
 			self.closing_date,
-			_closing_journal_rows(cash_rows),
+			_closing_journal_rows(cash_rows, self.counter_account()),
 			_("POS closing shift {0}").format(self.name),
 		)
 		self.db_set("journal_entry", journal)
 
 	def before_cancel(self):
-		lock_pos_settings()
-		if open_shift := open_shift_name():
+		# Reopening the shift keeps one open shift per profile (spec 0028 AC-5).
+		check_profile(self.pos_profile)
+		lock_counter(self.pos_profile)
+		if open_shift := open_shift_name(self.pos_profile, lock=True):
 			frappe.throw(_("Close POS shift {0} before reopening another shift.").format(open_shift))
 
 	def on_cancel(self):
@@ -89,19 +95,30 @@ class BooksPosClosingShift(Document):
 		self.split_counted_cash()
 
 	def set_opening_shift(self):
+		"""Close the given shift, else the open shift of the profile sent; the profile is the shift's.
+
+		Anyone allowed on the profile may close its shift, whoever opened it (spec 0028 AC-7).
+		"""
 		if not self.opening_shift:
-			self.opening_shift = open_shift_name()
+			self.opening_shift = open_shift_name(normalise(self.pos_profile))
 		if not self.opening_shift:
 			frappe.throw(_("There is no open POS shift to close."))
+		self.pos_profile = frappe.db.get_value("Books Pos Opening Shift", self.opening_shift, "pos_profile")
+		check_profile(self.pos_profile)
 
-	def set_closing_amounts(self):
+	def counter_account(self):
+		"""The account the opening shift debited, so the close credits the same one (spec 0028 AC-6)."""
+		account = frappe.db.get_value("Books Pos Opening Shift", self.opening_shift, "cash_account")
+		return account or counter_cash_account(self.pos_profile)
+
+	def set_closing_amounts(self, lock=False):
 		"""Close the shift now: a row per opening amount, expecting it plus the shift's POS payments.
 
 		A method's row keeps its counted amount and its name, so a preview updates the rows it was sent.
 		"""
 		self.closing_date = now_datetime()
 		opening = frappe.get_doc("Books Pos Opening Shift", self.opening_shift)
-		transactions = transacted_amounts(opening.opening_date, self.closing_date)
+		transactions = transacted_amounts(opening.name, lock=lock)
 		counted = {row.payment_method: row for row in self.closing_amounts}
 		rows = []
 		for row in opening.opening_amounts:
@@ -142,16 +159,19 @@ def _cash_sum(cash_rows, fieldname):
 	return rounded(sum_decimal(row.get(fieldname) for row in cash_rows))
 
 
-def _closing_journal_rows(cash_rows):
-	"""Move counted cash out of the counter, clear what was expected, and write off the difference."""
-	settings = frappe.get_single("Books Pos Settings")
+def _closing_journal_rows(cash_rows, counter):
+	"""Move counted cash out of the counter, clear what was expected, and write off the difference.
+
+	The write off account is the POS Settings one for every profile (spec 0028 AC-6).
+	"""
 	rows = [
 		(cash_account(), _cash_sum(cash_rows, "closing_amount"), 0),
-		(settings.cash_account, 0, _cash_sum(cash_rows, "expected_amount")),
+		(counter, 0, _cash_sum(cash_rows, "expected_amount")),
 	]
 	difference = _cash_sum(cash_rows, "difference_amount")
 	if difference:
-		if not settings.write_off_account:
+		write_off_account = frappe.db.get_single_value("Books Pos Settings", "write_off_account")
+		if not write_off_account:
 			frappe.throw(_("POS Write Off Account is not set. Please set it on POS Settings"))
-		rows.append((settings.write_off_account, max(-difference, 0), max(difference, 0)))
+		rows.append((write_off_account, max(-difference, 0), max(difference, 0)))
 	return rows
