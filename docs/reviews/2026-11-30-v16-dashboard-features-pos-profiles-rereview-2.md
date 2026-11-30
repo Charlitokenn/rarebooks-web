@@ -1,0 +1,78 @@
+# Review, v16-dashboard-features (spec 0028 per user POS profiles), second re-review, 2026-11-30
+
+**Reviewed by**: Sonnet 5.5 review subagent (author on a different model)
+**Scope**: 54 files (docs, subscription and test_subscription_remote excluded), branch range 86368e4..HEAD, plus fix commit 3c20e00; no uncommitted changes
+**Verdict**: Blocked
+
+## Summary
+Fix 3c20e00 handles the snapshot isolation failure the right way: a refused locking read becomes a translated `CounterChangedError` (a `ValidationError`, so HTTP 417 with the message in `_server_messages`, which `frontend/src/web/api.ts` already maps), and nothing is written before it is raised. But the same commit adds `FORCE INDEX (pos_profile_index)`, and that index name exists only on tables altered by `bench migrate`. On a table Frappe creates fresh (a new site, the CI site, the warm pool) the index is named `pos_profile`, so every locked read raises MySQL error 1176 and the open, the sale and the close all fail. I could not run anything against a database (told not to, and a read of the site config was refused), so this is reasoned from the installed Frappe 16 source, with the one command that proves it given below.
+
+## Status of the second review's findings
+| Second review finding | Status | Evidence |
+|---|---|---|
+| Major 1: locking reads fail under 11.8 snapshot isolation | Fixed in approach, unproven on 11.8 and one gap | `fresh_counter_read` (`pos_profiles.py:115-132`) wraps the locked open shift read (`pos.py:41-43`) and the close's totals (`books_pos_closing_shift.py:67-68`). The tests branch on `innodb_snapshot_isolation`. The 10.11 run with the setting ON stands in for 11.8, with the same InnoDB check, but nobody has run 11.8. Gap: `lock_counter` (`pos_profiles.py:109-111`) is outside the guard, see Minor 3. The fix itself currently breaks fresh sites, see Blocker 1. |
+| Minor 2: lock scope per profile not guaranteed | Partly fixed | Dropping `ORDER BY` and forcing the profile index would give a `ref` on the profile, but the forced name is wrong on fresh tables (Blocker 1). Dropping `ORDER BY` alone already removes what invited the date index, so the force is likely unneeded. |
+| Minor 3: tests leave committed records | Partly fixed | `remove_created` (`test_pos_profiles.py:522-536`) now carries on past a failed step and fails the test with the list. The cash journals from closing shifts, stock rows and number series are still not tracked or deleted (see Minor 4). |
+| Minor 4: previews skip the AC-4 profile check | Still open | `books_pos_opening_shift.py:64-67` and `accounting/invoice.py` preview unchanged; the fix did not touch them. |
+| Minor 5: opening shift cancel takes no lock | Still open | `before_cancel` is still `check_profile(self.pos_profile)` only (`books_pos_opening_shift.py:92`). |
+| Minor 6: frozen counter check reads plainly | Still open | `validate_frozen_counter` still calls `open_shift_name(profile)` without a lock (`pos_profiles.py:140-142`). |
+| Minor 7: patch idempotence wording | Still open | `patches/link_pos_shifts_to_profiles.py` untouched. |
+| Nits (typing block, empty picker, `_read` docstring, trailer model) | Still open | Nothing in 3c20e00 touches them. The trailer now says "Claude Opus 5.5", another mismatch with the session attribution; cosmetic. |
+
+## Blockers
+### 🔴 1. `FORCE INDEX (pos_profile_index)` names an index that fresh tables do not have, `frappe_books/commerce/pos.py:33`
+**Problem**: Frappe 16 names a `search_index` index differently on two paths. When it creates a table (`frappe/database/schema.py:68-77`, used by `database/mariadb/schema.py:21`) it writes ``index `pos_profile`(`pos_profile`)``. Only when it alters an existing table (`mariadb/schema.py:87-91`) does it add ``pos_profile_index``. `pos_profile` was added to `Books Pos Opening Shift` by this branch (JSON diff: new field, `search_index: 1`), so sites that existed before the branch get `pos_profile_index` on `bench migrate`, while any site that installs the app now (the CI site, the onboarding warm pool, a new hosted shop, a developer's fresh bench) gets `pos_profile`. MariaDB answers a `FORCE INDEX` on an unknown key with error 1176 ("Key ... doesn't exist in table"); Frappe re-raises it as a plain `OperationalError`, not a deadlock, so it is HTTP 500 and `fresh_counter_read` does not catch it. The fix author's EXPLAIN and the 31 passing tests ran on a site that had been migrated, which is why they did not see it.
+**Why it matters**: On a fresh site every `open_shift_name(lock=True)` fails: opening a shift, every POS sale (`link_pos_shift`), closing, and reopening by cancelling a close. That is the whole POS, on exactly the sites new customers get, and on CI, where `IntegrationTestPosCounterLock` and the shift, payment and demo suites should go red. The old wrong-name risk is also silent on migrated sites until someone reinstalls.
+**Suggested fix**: First prove it: on a freshly installed site run `SHOW INDEX FROM \`tabBooks Pos Opening Shift\` WHERE Column_name = 'pos_profile'` and compare with a migrated site. Then either drop the `FORCE INDEX`, since without `ORDER BY` an equality on `pos_profile` has no date index to prefer (check EXPLAIN without the hint on a table of several profiles and a few hundred shifts; the author's EXPLAIN only showed the forced plan), or look the name up at run time with `frappe.db.get_column_index("tabBooks Pos Opening Shift", "pos_profile")` (it matches by column, not name, as Frappe's own code does) and cache it per process. Add a test that reads EXPLAIN for the locked query and asserts the key used is the profile one, so the next change cannot silently go back to a date scan.
+
+## Major
+None beyond the blocker.
+
+## Minor
+### 🟡 2. Gap and range locks of the forced scan can still touch a neighbouring profile, `frappe_books/commerce/pos.py:30-43`
+**Problem**: Under REPEATABLE READ a `ref` locking read on `pos_profile = 'A'` takes next key locks on A's index entries and a gap lock before the first entry past A, plus the same pattern on the closing table's `opening_shift` index for each joined opening shift. An insert of a draft opening shift (or closing shift) whose key sorts into one of those gaps waits for A's transaction. Every historic shift of the profile, and its closing rows, is also locked on each sale because the open/closed test is a residual filter. The other-profile test cannot see this: it inserts nothing during the lock and its profile names are random, so it only proves record locks do not collide.
+**Why it matters**: Short waits and a small deadlock surface between profiles, growing with shop history; the spec's "profiles do not block each other" holds for sales but not strictly for inserts. Unverified: needs two concurrent connections.
+**Suggested fix**: Prefer locking only the open shift: keep the open shift name on the locked profile row (or a counter row) and read it from there, or lock only `docstatus = 1` candidates found by a narrower query. At minimum, add a test that inserts a draft shift for another profile while A's lock is held.
+
+### 🟡 3. `lock_counter` is outside the snapshot guard, `frappe_books/commerce/pos_profiles.py:109-111`
+**Problem**: The profile row (or the POS Settings single) is read `FOR UPDATE` after the request's first read. If a manager saved that profile or POS Settings during the wait, the locking read hits a newer row and fails with 1020, which is not caught here, so it is a raw `QueryDeadlockError` (HTTP 500, no `http_status_code`), not the new message.
+**Why it matters**: Rare, but it is the same failure the fix targets, with a worse result, and POS Settings is saved more often than a profile.
+**Suggested fix**: Put the lock read inside `fresh_counter_read` (the same message fits), or fold the lock and the shift read into one guarded helper.
+
+### 🟡 4. Test cleanup and set-up still depend on shared state, `frappe_books/tests/test_pos_profiles.py:522-536`, `:631-655`
+**Problem**: (a) Journal entries a close creates, stock rows and number series stay behind (carried over from the earlier Minor 3; only the failure reporting improved). With snapshot isolation OFF the third test submits a close with a write-off difference, which creates a committed journal that is cancelled but never deleted. (b) The new profile `other` has no `cash_account`, so `lock_counter(other)` (via the shift submit) falls back to POS Settings' committed `cash_account`. `IntegrationTestPosCounterLock` never sets it (`set_pos_accounts` is not called, and the other class's settings changes are not committed), so on a fresh CI site the new test can throw "POS Counter Cash Account is not set" depending on test order. Unverified: it passed locally, where earlier runs may have left the setting.
+**Suggested fix**: Give `other` its own counter account in `setUp`, as `self.profile` has; track and delete the journals the shifts report in `journal_entry`.
+
+### 🟡 5. The new cross profile test does not prove the index, `frappe_books/tests/test_pos_profiles.py:631-655`
+**Problem**: The author's mutation check shows it still passes with the date order restored, because the data set is two shifts. It also passes with no forced index at all. It cannot catch Blocker 1's opposite (a wrong forced name), because it only runs where the name happens to exist.
+**Suggested fix**: Assert on EXPLAIN (key used and rows examined) or seed enough rows that a date scan would reach the other profile's rows.
+
+### 🟡 6. Spec and AGENTS do not record the two database behaviours, `docs/specs/0028-per-user-pos-profiles/index.md` AC-5, AC-8; `frappe_books/AGENTS.md`
+**Problem**: The new "try again" outcome on 11.8, and the `innodb_snapshot_isolation` difference between 10.11 and 11.8, appear only in the code, the test helper and the commit message. A future reader sees tests that branch on a server setting with no rule explaining it.
+**Suggested fix**: One line in AC-5 and AC-8 (a request that waited may be asked to try again) and one in `frappe_books/AGENTS.md`.
+
+### 🟡 7. Earlier open minors carried over (previews, cancel lock, frozen counter, patch wording)
+Unchanged, see the table above. Previews: add `check_profile(normalise(self.pos_profile))` in both previews plus a test. Cancel: take `lock_counter` and a locking re-check in the opening shift's `before_cancel`. Frozen counter: take the counter lock before the check when `inventory` or `cash_account` changed. Patch: state the intent or loosen the `and` of the two empty fields.
+
+## Nits
+- ⚪ `frappe_books/commerce/pos_profiles.py:115`, `fresh_counter_read` does not make a read fresh; it translates a refused read. A name like `refused_read_means_try_again` (or `counter_changed_on_conflict`) says what it does.
+- ⚪ `frappe_books/commerce/pos_profiles.py:123-132`, a true deadlock (1213) is also reported as "changed while this request waited". The advice (try again) is right; no change needed beyond knowing it.
+- ⚪ `frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.py:50-90`, regenerated typing block dropped `loyalty_points_amount` and `total_discount` (unchanged).
+- ⚪ `frontend/src/utils/posProfiles.ts:46`, empty picker with zero allowed profiles (unchanged).
+
+## Answers to the questions asked
+- **Is catching `QueryDeadlockError` in `before_submit` safe?** Yes, because it raises at once. 1020 (ER_CHECKREAD) is a statement level error: the transaction stays open and keeps its locks, so nothing is lost. 1213 (a true deadlock) makes InnoDB roll back the whole transaction, so the lock and every earlier statement of the request are gone and later statements would run outside it; but the code throws immediately and writes nothing after the failed read, and Frappe's request handler rolls back on the exception (`app.py:159`, `:448`). Frappe maps 1020 and 1213 to the same class (`mariadb/database.py:27-29`), so both give the one message. The only risk is a caller outside a request that catches `ValidationError` per document and carries on after a real 1213: no such caller exists in this feature (`bulk_import.py:355` is a preview only). Converting the exception is an improvement: the old raw `QueryDeadlockError` was an uncaught HTTP 500.
+- **Is `CounterChangedError` surfaced cleanly?** Yes: a `ValidationError` subclass gives HTTP 417, `_server_messages` carries the translated text, and `frontend/src/web/api.ts:49` maps 417 to `ValidationError`. I did not check that the POS screen keeps its cart on that error; `/check verify` should (the cashier must be able to press the pay button again).
+- **Is `FORCE INDEX (pos_profile_index)` safe on every site?** No, see Blocker 1: fresh tables name the index `pos_profile`, migrated tables `pos_profile_index`, and a missing hinted index is error 1176 on MariaDB.
+- **Does dropping `ORDER BY` change a caller's result?** Only the locked path drops it (`ordered=not lock`); previews, `get_open_shift`, `open_shifts` and the Settings check keep the order. Locked callers: the open (any truthy result), the sale (takes the name), the close (compares to the shift it closes), the close's cancel (any truthy result). A profile has at most one open shift by invariant, so the result is the same, except for legacy data with two open shifts under one profile, where the sale could now link to either. Not expected, since the old code allowed one open shift in total.
+- **Is the lock scope per profile for the closing table and for `transacted_amounts`?** The closing side is reached by the `opening_shift` index (`search_index: 1`) for each opening row, so it is the profile's shifts only, with the gap lock caveat of Minor 2. `transacted_amounts` locks invoices by `pos_opening_shift` (indexed, per shift), payment references by `reference_name` (indexed) and payments by primary key, so it is per shift and therefore per profile. Deadlock risk is low: every path takes the profile row first. A theoretical order clash exists with a multi invoice payment (`accounting/payment.py:155`, which does not take the counter lock) locking invoices in its own order while the close walks them by index; the close side would now answer "try again".
+- **Are the tests deterministic on 11.8 and clean?** The three lock tests are deterministic: they fix the snapshot with a read before the other connection commits, and branch on the server's real setting, so on 11.8 (ON) they expect the new message. They fail on a fresh site until Blocker 1 is fixed. The new cross profile test depends on POS Settings' committed cash account and does not prove the index (Minors 4 and 5). Cleanup is better but not complete (Minor 4).
+
+## Strengths
+- The guard raises at once and writes nothing, and the same helper covers all three locked paths, so the message is consistent and translated.
+- `ordered=not lock` keeps every read only caller's result as it was and removes the date index temptation from the locked query.
+- The tests choose the expected outcome from the real `innodb_snapshot_isolation` value instead of skipping, so one suite is right on 10.11 and 11.8.
+- Cleanup now continues past a failing step and fails with the list of leftovers instead of hiding them.
+
+## Test coverage
+31 tests in `test_pos_profiles.py`: three lock tests (open, sale, close) plus one cross profile test. Covered: the stale snapshot outcome on both database settings, profile lock independence at the record level. Not covered: EXPLAIN or index use (so Blocker 1 passes on a migrated site), fresh table index naming, gap locks against inserts, `lock_counter` refused by 1020, preview permission, a cancel racing a sale, a cashier removed mid shift.
