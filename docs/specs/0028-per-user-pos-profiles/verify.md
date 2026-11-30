@@ -1,5 +1,5 @@
 # Verify: Per user POS profiles · spec 0028 · updated 2026-11-30
-_Steps derived from spec 0028 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones. This covers Build plan steps 1 and 2; steps 3 (picker, profile form, shift list column, frozen fields) and 4 (upgrade patch, rollback report) add their own steps when built._
+_Steps derived from spec 0028 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones. This covers Build plan steps 1 to 3; step 4 (upgrade patch, rollback report) adds its own steps when built._
 
 Setup on a v16 site: POS on; two locations "Shop A" and "Shop B" with 5 of one tracked item each; profile A (location Shop A, Counter Cash Account "Shop A Counter", users: cashier u1); profile B (location Shop B, no counter account, users: cashier u2); POS Settings names no profile and has its own Counter Cash Account and Write Off Account.
 
@@ -43,10 +43,28 @@ Setup on a v16 site: POS on; two locations "Shop A" and "Shop B" with 5 of one t
 - [ ] POS return: the refunding POS's profile and shift, not the original's → AC-10
 - [ ] Print: the printed invoice's profile template, else POS Settings' profile's → AC-8
 
+## Step 3: picker, frozen counters, shift lists (added 2026-11-30)
+- [ ] As u1 (listed only on A), open /books POS → no picker, the header badge reads "A", no "Switch profile" → AC-3
+- [ ] As an unlisted cashier on a site whose POS Settings names no profile → the header reads "Default counter" → AC-2, AC-3
+- [ ] List u1 on A and B, open the POS → the picker lists A and B, each with its location and "Shift open" or "No open shift" → AC-3
+- [ ] Pick B → the header reads "B" and the open shift dialog (if any) is B's; reload → the POS opens on B with no picker → AC-3
+- [ ] "Switch profile" → the picker shows with B ticked; Cancel keeps B; pick A → the header reads "A", items and stock follow A's location → AC-3, AC-9
+- [ ] With an item in the cart, "Switch profile" → the toast "Hold or clear this sale before you switch profile." and no picker → AC-3, AC-11
+- [ ] Remove u1 from B while B is remembered, reload → the picker shows again → AC-3
+- [ ] Same steps at phone width (390 wide) → the picker is a bottom sheet, the subtitle line shows the profile, the ⋯ menu has "Switch profile" → AC-3
+- [ ] With A's shift open, change A's Inventory or Counter Cash Account on the profile form → "Close the open POS shift for A before changing its location or cash account."; adding a user to A saves → AC-12
+- [ ] With the default counter's shift open, change POS Settings' Inventory or Counter Cash Account → refused naming "the default counter" → AC-12
+- [ ] With POS Settings naming P and P's shift open, change POS Settings' POS Profile → "Close the open POS shift for P before changing the POS profile." → AC-12
+- [ ] Cancel an opening shift that has sales → Frappe's link check refuses; close it instead → AC-12
+- [ ] The POS Profile form shows Counter Cash Account (placeholder "POS Settings' Counter Cash Account") and the Users table → AC-1
+- [ ] Opening and closing shift lists show a POS Profile column and filter by it → AC-15
+- [ ] `yarn test:ui tests/ui/pos-profiles.spec.ts` → 6 passed → AC-3
+- [ ] `bench --site <site> run-tests --module frappe_books.tests.test_pos_profiles` → OK (19 tests) → AC-1 to AC-13, AC-15
+
 ## Acceptance-criteria coverage
 - AC-1 … Users table and counter account checks (Commands)
 - AC-2 … get_pos_profiles, no profile normalising, value sourcing
-- AC-3 … not built yet (step 3: picker and remembered pick)
+- AC-3 … step 3 UI steps (picker, remembered pick, header, switch) and `tests/ui/pos-profiles.spec.ts`
 - AC-4 … API refusals (Commands)
 - AC-5 … two shifts at once, second shift for A refused
 - AC-6 … counter accounts on open, close and late payment
@@ -55,8 +73,8 @@ Setup on a v16 site: POS on; two locations "Shop A" and "Shop B" with 5 of one t
 - AC-9 … stock leaves each profile's location
 - AC-10 … returns under the refunding profile
 - AC-11 … held drafts keep their profile, held list filter
-- AC-12 … not built yet (step 3: frozen location and cash account)
+- AC-12 … step 3 frozen location, cash account and POS Settings profile steps
 - AC-13 … site with no listed users
 - AC-14 … not built yet (step 4: upgrade patch)
-- AC-15 … turn POS off guard built; shift list column and filter come with step 3
-- AC-16 … new server messages use `_()`; the frontend strings arrive with step 3
+- AC-15 … turn POS off guard, shift list profile column and filter
+- AC-16 … every new string uses `_()` (server) or `t` (POS picker, header, switch toast)
