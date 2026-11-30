@@ -41,6 +41,8 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 26 | Bulk import from the control site | Slice 13 | in-progress |
 | 27 | Push notifications | Slice 14 | done |
 | 28 | Product analytics with PostHog | Slice 15 | in-progress |
+| 29 | Per user POS profiles | Slice 16 | planned |
+| 30 | Location tracking for income and expenses | Slice 16 | planned |
 
 ## Already built
 
@@ -486,6 +488,20 @@ spec: [0027](../specs/0027-product-analytics-posthog/index.md) · code in `frapp
 - [x] Review it (fresh model): `/check review product analytics with PostHog`
 - [ ] Document it: `/document product analytics with PostHog`
 
+## Slice 16: Multi location shops
+
+Two shop locations, each with its own counter, stock, cash and shift, and a P&L you can view per location or for all locations together. The balance sheet stays combined for the whole site (no balance sheet per location). Stock per location already works.
+
+### 29. Per user POS profiles · needs a decision
+Each POS user works under their own POS profile, so two cashiers can sell from two locations at the same time. Each profile has its own counter cash account and its own shifts, and every POS invoice records the profile and location it was sold from. Today the profile, cash account and open shift are one shared value on Books Pos Settings.
+**Done when:** two users with profiles for different locations sell at the same time, each sale takes stock from its own profile's location; each profile opens, counts and closes its own shift against its own cash account; a POS invoice shows the profile and location it came from; a cashier cannot pick a profile they are not allowed to use (checked on the server); and a site with one profile works as it does today.
+- [ ] Design it (spec): `/architect per user POS profiles`
+
+### 30. Location tracking for income and expenses · needs a decision
+Income and expense postings carry the location they belong to, so P&L and the sales and purchase reports can show one location or all locations together. Assets, liabilities and equity are not split, so the balance sheet stays combined. Builds on feature 29, which gives POS invoices their location.
+**Done when:** every income and expense ledger entry from invoices, expenses, journal entries and the POS shift close records a location; P&L, the sales and purchase lists and their reports filter by one location, with "All locations" giving today's combined totals; the balance sheet is unchanged; existing entries are given a location by a patch or show as "No location"; and a user only sees locations they are allowed to.
+- [ ] Design it (spec): `/architect location tracking for income and expenses`
+
 ## Deferred
 
 - Bulk import: an Update existing mode, an email to the site owner after an import, a workbook of several types sent in order, and an asynchronous dry run if 2,000 rows proves too small (from spec 0025)
@@ -518,6 +534,8 @@ spec: [0027](../specs/0027-product-analytics-posthog/index.md) · code in `frapp
 - An outside heartbeat (an uptime check on a control site URL that reports `last_run_on`), so a stopped control site scheduler alerts you (from spec 0010)
 
 - Small polish from the feature 6 review: clamp a future `issued_at` to now when storing `last_synced_on`, return `plans_error` as a typed object, and send `days_left` in the status so the client stops copying `LOCK_DAY` and `TRIAL_LAST_DAY` (from review 2026-11-18-v16-dashboard-features-trial-lock)
+
+- A balance sheet per location (entries between locations for shared bank, payables and capital), if location level balance sheets are needed (from the slice 16 scope)
 
 - Tax on expenses (a Books Tax per row, posting to tax accounts), if input tax needs claiming back (from spec 0004)
 - Foreign currency expenses with an exchange rate, if foreign bills become common (from spec 0004)
