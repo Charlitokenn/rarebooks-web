@@ -4,8 +4,13 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from frappe_books.accounting.returns import map_return
-from frappe_books.commerce.pos import open_shift_name
-from frappe_books.commerce.pos_profiles import allowed_profiles, check_profile, get_pos_profiles
+from frappe_books.commerce.pos import open_shift_name, transacted_amounts
+from frappe_books.commerce.pos_profiles import (
+	allowed_profiles,
+	check_profile,
+	get_pos_profiles,
+	open_shifts_report,
+)
 from frappe_books.frappe_books.doctype.books_pos_closing_shift.test_books_pos_closing_shift import (
 	cash_amounts,
 	close_shift,
@@ -18,6 +23,7 @@ from frappe_books.frappe_books.doctype.books_pos_opening_shift.test_books_pos_op
 )
 from frappe_books.frappe_books.doctype.books_stock_movement.test_books_stock_movement import make_movement
 from frappe_books.inventory.availability import get_stock_location
+from frappe_books.patches import link_pos_shifts_to_profiles
 from frappe_books.tests.accounting import (
 	ensure_user,
 	make_account,
@@ -284,6 +290,85 @@ class IntegrationTestPosProfiles(IntegrationTestCase):
 			f"open POS shifts for the default counter, {self.profile_a}",
 			settings.save,
 		)
+
+	def test_the_upgrade_patch_links_old_shifts_and_sales(self):
+		# covers: AC-14
+		frappe.db.set_single_value("Books Pos Settings", "pos_profile", self.profile_b)
+		first = self.open_and_sell()
+		close_shift(first[0], 0)
+		second = self.open_and_sell()
+		close_shift(second[0], 0)
+		still_open = self.open_and_sell()
+		gap = self.sell(None, quantity=0)
+		self.make_old(first, "2041-01-01 08:00", "2041-01-01 18:00", "2041-01-01 18:00")
+		self.make_old(second, "2041-01-02 08:00", "2041-01-03 10:00", "2041-01-02 08:00")
+		self.make_old(still_open, "2041-01-03 08:00", None, "2041-01-03 09:00")
+		self.make_old((None, gap), None, None, "2041-01-01 20:00")
+
+		link_pos_shifts_to_profiles.execute()
+
+		for opening, sale in (first, second, still_open):
+			self.assertEqual(self.links(sale), (opening.name, self.profile_b))
+			self.assertEqual(
+				frappe.db.get_value(opening.doctype, opening.name, ["pos_profile", "cash_account"]),
+				(self.profile_b, self.settings_counter),
+			)
+		closing = frappe.db.get_value(
+			"Books Pos Closing Shift", {"opening_shift": first[0].name}, "pos_profile"
+		)
+		self.assertEqual(closing, self.profile_b)
+		# Ends are included, a sale between shifts stays unlinked, and the later shift wins an overlap.
+		self.assertEqual(self.links(gap), (None, None))
+		self.assertEqual(transacted_amounts(still_open[0].name), {"Cash": 10})
+
+		frappe.db.set_single_value("Books Pos Settings", "pos_profile", self.profile_a)
+		frappe.db.set_single_value("Books Pos Settings", "cash_account", None)
+		link_pos_shifts_to_profiles.execute()
+
+		self.assertEqual(self.links(first[1]), (first[0].name, self.profile_b))
+		self.assertEqual(frappe.db.get_value(first[0].doctype, first[0].name, "pos_profile"), self.profile_b)
+
+	def test_the_open_shifts_report_lists_each_open_profile(self):
+		# covers: AC-14
+		opening = self.open_shift(self.profile_a)
+
+		rows = {row["pos_profile"]: row for row in open_shifts_report()}
+
+		self.assertEqual(rows[self.profile_a]["opening_shift"], opening.name)
+		self.assertNotIn(self.profile_b, rows)
+
+	def open_and_sell(self):
+		opening = self.open_shift(None)
+		return opening, self.sell(None, quantity=0)
+
+	def make_old(self, shift_and_sale, opened, closed, sold):
+		"""Turn records into ones from before spec 0028: no profile, counter or shift link."""
+		opening, sale = shift_and_sale
+		if opening:
+			frappe.db.set_value(
+				opening.doctype,
+				opening.name,
+				{"opening_date": opened, "pos_profile": None, "cash_account": None},
+				update_modified=False,
+			)
+			for closing in frappe.get_all(
+				"Books Pos Closing Shift", {"opening_shift": opening.name}, pluck="name"
+			):
+				frappe.db.set_value(
+					"Books Pos Closing Shift",
+					closing,
+					{"closing_date": closed, "pos_profile": None},
+					update_modified=False,
+				)
+		frappe.db.set_value(
+			sale.doctype,
+			sale.name,
+			{"date": sold, "pos_profile": None, "pos_opening_shift": None},
+			update_modified=False,
+		)
+
+	def links(self, sale):
+		return frappe.db.get_value(sale.doctype, sale.name, ["pos_opening_shift", "pos_profile"])
 
 	def make_location(self, label):
 		location = frappe.get_doc({"doctype": "Books Location", "name": unique_name(label)}).insert().name

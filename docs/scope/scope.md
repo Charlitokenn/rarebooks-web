@@ -498,11 +498,11 @@ Each POS user works under their own POS profile, so two cashiers can sell from t
 spec [0028](../specs/0028-per-user-pos-profiles/index.md)
 code in `frappe_books/commerce/pos_profiles.py` and `frontend/src/utils/posProfiles.ts`
 - [x] Design it (spec): `/architect per user POS profiles`
-- [ ] Build it: `/develop per user POS profiles`
+- [x] Build it: `/develop per user POS profiles`
   - [x] Thin thread: users table, shifts and the counter lock per profile, invoices linked to their shift, payment accounts (AC-1, AC-2, AC-4 to AC-8, AC-13)
   - [x] The profile drives the sale: location, customer, pricing, print, stock check, returns, amends and held drafts (AC-8 to AC-11)
   - [x] Picker, header and profile form, shift list column, frozen location and cash account, translations, Playwright on desktop and phone (AC-3, AC-12, AC-15, AC-16)
-  - [ ] Upgrade patch, the turn POS off guard and the rollback check (AC-14, AC-15)
+  - [x] Upgrade patch, the turn POS off guard and the rollback check (AC-14, AC-15)
 - [ ] Verify it: `/check verify per user POS profiles`
 - [ ] Test it: `/test per user POS profiles`
 - [ ] Review it (fresh model): `/check review per user POS profiles`

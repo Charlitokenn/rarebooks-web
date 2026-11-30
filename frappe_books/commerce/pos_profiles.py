@@ -152,3 +152,36 @@ def get_pos_profiles() -> list[dict]:
 		}
 		for profile in allowed_profiles()
 	]
+
+
+def open_shifts_report() -> list[dict]:
+	"""List the open shifts by profile, read only, to confirm none is open before a rollback.
+
+	The code before spec 0028 counts a close by date range across every profile, so a shift left open
+	through a rollback would close with other profiles' sales in it. Run with
+	`bench --site <site> execute frappe_books.commerce.pos_profiles.open_shifts_report`; an empty list
+	means it is safe to roll back.
+	"""
+	from frappe_books.commerce.pos import open_shifts
+
+	shifts = open_shifts()
+	if not shifts:
+		return []
+	details = {
+		row.name: row
+		for row in frappe.get_all(
+			"Books Pos Opening Shift",
+			filters={"name": ["in", list(shifts.values())]},
+			fields=["name", "opening_date", "owner"],
+		)
+	}
+	return [
+		{
+			"pos_profile": profile,
+			"label": profile_label(profile),
+			"opening_shift": shift,
+			"opening_date": str(details[shift].opening_date),
+			"opened_by": details[shift].owner,
+		}
+		for profile, shift in sorted(shifts.items(), key=lambda item: item[0] or "")
+	]
