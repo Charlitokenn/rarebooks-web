@@ -505,7 +505,7 @@ code in `frappe_books/commerce/pos_profiles.py` and `frontend/src/utils/posProfi
   - [x] Upgrade patch, the turn POS off guard and the rollback check (AC-14, AC-15)
 - [x] Verify it: `/check verify per user POS profiles`
 - [x] Test it: `/test per user POS profiles`
-- [ ] Review it (fresh model): `/check review per user POS profiles`
+- [x] Review it (fresh model): `/check review per user POS profiles`
 - [ ] Document it: `/document per user POS profiles`
 
 ### 30. Location tracking for income and expenses · needs a decision
