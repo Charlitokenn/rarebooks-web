@@ -73,7 +73,7 @@ export default defineComponent({
       const { months, has_data } = await getDashboardData<{
         months: MonthlyBalance[];
         has_data: boolean;
-      }>('get_profit_and_loss', this.period);
+      }>('get_profit_and_loss', this.period, this.location);
       this.data = months;
       this.hasData = has_data;
     },

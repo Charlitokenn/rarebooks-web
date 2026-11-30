@@ -71,7 +71,7 @@ export default defineComponent({
     async setData() {
       this.expenses = await getDashboardData<
         { account: string; total: number }[]
-      >('get_top_expenses', this.period);
+      >('get_top_expenses', this.period, this.location);
     },
   },
 });

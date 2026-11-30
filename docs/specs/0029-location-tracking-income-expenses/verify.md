@@ -127,3 +127,45 @@ Slice 1 (thin thread: the switch, the ledger `location`, expenses with their def
 - AC-16 · header hooks, child row conditions, the save refusal, the settings links and the POS profile filter.
 - AC-17 · the server guard on both reports and both balance methods, and the menu, search, card and Chart of Accounts hiding.
 - AC-14, AC-18, AC-19, AC-21 (translations) · not in this slice (dashboard picker, backfill, polish).
+
+## Slices 5 and 6 (the dashboard location picker, the backfill, polish) · added 2026-11-30
+
+### UI / manual
+- [ ] Tracking on, as an unlimited Books Manager, open the dashboard → a Location picker next to the period picker, set to "All locations", listing every location and "No location" → AC-14
+- [ ] Pick Shop A → Cashflow, Profit and Loss, Top expenses, Best sellers and the four invoice cards reload with only Shop A figures; Account balances keeps its rows and reads "All locations, as of <date>" → AC-14
+- [ ] Reload the page → the picker still shows Shop A; sign in as another user in the same browser → that user starts at their own pick, not Shop A → AC-14
+- [ ] Pick "No location" → the cards show only entries without a location; then give yourself a limit on Shop A and reload → the picker shows "All locations", has no "No location", and no request is refused → AC-14
+- [ ] As a user limited to Shop A whose remembered pick was Shop B → the picker drops back to "All locations" → AC-14
+- [ ] "All locations" totals on the dashboard equal the totals with tracking off for the same period → AC-14, AC-19
+- [ ] Tracking off → no picker, and the dashboard requests carry no `location`, even with a pick remembered from before → AC-1, AC-20
+- [ ] On a phone (390 px wide), the picker shows under the header next to the period button; tapping it opens a "Location" sheet; picking a shop changes the button label; no sideways scroll → AC-14, AC-21
+- [ ] On a copy of a site with history, tick "Track income and expenses by location" → a `backfill_locations` job is queued (RQ dashboard or `bench --site <site> show-pending-jobs`) once per turn on, not on later saves → AC-1, AC-18
+- [ ] After the job: POS invoices and their cash journals are at their profile's location; invoices with an automatic shipment are at its location; payments of those invoices are too; manual expenses and journals stay "No location" → AC-18
+- [ ] Balance Sheet and Trial Balance totals are the same before and after the job → AC-19
+
+### Commands
+- [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_location_dashboard` → 6 tests OK → AC-1, AC-14, AC-16, AC-19, AC-20
+- [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_location_backfill` → 5 tests OK → AC-1, AC-18, AC-19
+- [ ] `bench --site <site> run-tests --app frappe_books` → no failures beyond those the same site already had before this change → AC-20
+- [ ] `cd frontend && node --test tests/location-models.test.mjs tests/dashboard.test.mjs` → all pass → AC-14
+- [ ] `cd frontend && yarn test:ui tests/ui/location-tracking.spec.ts` → 11 passed → AC-14, AC-20, AC-21
+- [ ] Run `bench --site <site> execute frappe_books.accounting.locations.backfill_locations` a second time → no ledger row, document or journal row changes (compare a count of empty `location` values before and after) → AC-18
+
+### Value sourcing checks
+- [ ] Dashboard picker memory = browser storage key `books:dashboard-location:<user>`; clear it → the picker starts at "All locations" → AC-14
+- [ ] Picker options = `frappe.get_list("Books Location")` with the user's limit applied, plus "All locations", plus "No location" only when `books.locations.limited` is false → AC-14
+- [ ] Ledger cards filter Books Ledger Entry `location`; Best sellers and the invoice cards filter the invoice header `location` (an invoice at Shop A with ledger rows elsewhere counts at Shop A) → AC-14
+- [ ] Backfill, POS invoice = its `pos_profile` inventory; an invoice with no profile takes POS Settings' inventory → AC-18
+- [ ] Backfill, stock posting = its stock ledger entry locations; a shipment from two shops is posted again as one pair per shop; a cancelled one takes its item rows' location only when they all agree → AC-18
+- [ ] Backfill, invoice = its automatic transfer's rows when they agree; an invoice billing a transfer it didn't make stays empty → AC-18
+- [ ] Backfill, payment = the one location of every invoice it settles; one settling a Shop A and an unlocated invoice stays empty → AC-18
+- [ ] Backfill, cash journal = the profile of the opening or closing shift whose `journal_entry` names it → AC-18
+- [ ] Backfill only fills empty values: set a document's location by hand first → the job keeps it → AC-18
+
+### Acceptance-criteria coverage
+- AC-1 · the turn on queue (once per turn on) and the ignored `location` with tracking off.
+- AC-14 · the picker, its options, memory and drop back, the five methods' `location`, and the Account balances label.
+- AC-18 · the six backfill steps, the chunked commit, only empty values, and the run twice check.
+- AC-19 · "All locations" equals the combined totals; balances unchanged by the backfill.
+- AC-20 · the full suite with tracking off shows no new failures (11 modules already fail on this test site, the same way with or without this change).
+- AC-21 · every new label is a `t` tag or `_()`; the phone picker and sheet.

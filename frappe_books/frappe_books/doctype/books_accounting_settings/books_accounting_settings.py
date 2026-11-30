@@ -10,7 +10,7 @@ from frappe_books.accounting.accounts import (
 	validate_account,
 	validate_changed_accounts,
 )
-from frappe_books.accounting.locations import validate_tracking_switch
+from frappe_books.accounting.locations import queue_backfill, validate_tracking_switch
 from frappe_books.coa import ensure_discount_account
 from frappe_books.regional import validate_gstin
 from frappe_books.settings import company_country, validate_one_way_switches
@@ -94,6 +94,7 @@ class BooksAccountingSettings(Document):
 			self.discount_account = ensure_discount_account()
 
 	def on_update(self):
+		queue_backfill(self)
 		if self.is_enabled_now("enable_point_of_sale_with_out_inventory"):
 			inventory_settings = frappe.get_single("Books Inventory Settings")
 			inventory_settings.update(dict.fromkeys(POINT_OF_SALE_FEATURES, 1))

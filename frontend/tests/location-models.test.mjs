@@ -116,3 +116,56 @@ test('a user limited to some locations has no Balance Sheet or Trial Balance to 
     });
   }
 });
+
+/** A Map backed stand in for the browser's storage, so the test sees what is remembered. */
+function withStorage(run) {
+  const previous = globalThis.localStorage;
+  const store = new Map();
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key) => (store.has(key) ? store.get(key) : null),
+      setItem: (key, value) => store.set(key, String(value)),
+    },
+  });
+  try {
+    run(store);
+  } finally {
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: previous,
+    });
+  }
+}
+
+// covers: AC-14
+test('the dashboard remembers its location per user and drops one no longer allowed', () => {
+  const options = [
+    { label: 'All locations', value: '' },
+    { label: 'Shop A', value: 'Shop A' },
+  ];
+  withStorage((store) => {
+    withLimit({ tracking: true, limited: true }, () => {
+      assert.equal(locations.initialDashboardLocation(), '');
+      locations.rememberDashboardLocation('Shop A');
+      assert.deepEqual([...store.values()], ['Shop A']);
+      assert.match([...store.keys()][0], /^books:dashboard-location:/);
+      assert.equal(locations.initialDashboardLocation(), 'Shop A');
+      assert.equal(
+        locations.settleDashboardLocation(options, 'Shop A'),
+        'Shop A'
+      );
+      assert.equal(locations.settleDashboardLocation(options, 'Shop B'), '');
+
+      // "No location" is never sent for a user who is now limited.
+      locations.rememberDashboardLocation(locations.NO_LOCATION);
+      assert.equal(locations.initialDashboardLocation(), '');
+    });
+    withLimit({ tracking: true, limited: false }, () => {
+      assert.equal(locations.initialDashboardLocation(), locations.NO_LOCATION);
+    });
+    withLimit({ tracking: false, limited: false }, () => {
+      assert.equal(locations.initialDashboardLocation(), '');
+    });
+  });
+});

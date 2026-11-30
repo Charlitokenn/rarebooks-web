@@ -67,3 +67,55 @@ export async function getLocationOptions(): Promise<
   }
   return options;
 }
+
+const DASHBOARD_STORAGE_PREFIX = 'books:dashboard-location:';
+
+function dashboardStorageKey(): string {
+  return DASHBOARD_STORAGE_PREFIX + (fyo.user ?? '');
+}
+
+/** The dashboard location this browser remembers for this user; '' is "All locations". */
+export function rememberedDashboardLocation(): string {
+  try {
+    const stored = globalThis.localStorage?.getItem(dashboardStorageKey());
+    return typeof stored === 'string' ? stored : '';
+  } catch {
+    return '';
+  }
+}
+
+/** Remember the dashboard location pick in this browser, per user (spec 0029 AC-14). */
+export function rememberDashboardLocation(location: string) {
+  try {
+    globalThis.localStorage?.setItem(dashboardStorageKey(), location);
+  } catch {
+    // Without storage the pick lasts until the page reloads.
+  }
+}
+
+/**
+ * The pick the cards first load with, before the location list arrives: the
+ * remembered one while tracking is on, but never "No location" for a user
+ * who may no longer see it.
+ */
+export function initialDashboardLocation(): string {
+  if (!locationTrackingOn()) {
+    return '';
+  }
+
+  const remembered = rememberedDashboardLocation();
+  return remembered === NO_LOCATION && isLocationLimited() ? '' : remembered;
+}
+
+/**
+ * The pick the dashboard settles on once the list arrives: the remembered one while the user may
+ * still see it, else "All locations" (spec 0029 AC-14).
+ */
+export function settleDashboardLocation(
+  options: { value: string }[],
+  remembered: string
+): string {
+  return options.some((option) => option.value === remembered)
+    ? remembered
+    : '';
+}

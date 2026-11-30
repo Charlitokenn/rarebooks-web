@@ -5,7 +5,7 @@ from frappe import _
 from frappe.utils import add_days, add_months, get_first_day, getdate, month_diff
 
 from frappe_books.accounting.accounts import DASHBOARD_ROOT_TYPES
-from frappe_books.accounting.locations import check_sees_every_location
+from frappe_books.accounting.locations import check_sees_every_location, location_conditions
 from frappe_books.accounting.money import as_decimal, rounded, sum_decimal
 from frappe_books.reports.filters import datetime_conditions
 from frappe_books.reports.periods import get_fiscal_year
@@ -35,11 +35,15 @@ def get_period_dates(period: str) -> tuple:
 
 
 @frappe.whitelist()
-def get_cashflow(period: str) -> dict:
-	"""Return the cash and bank inflow and outflow of each month, and whether the period has any."""
+def get_cashflow(period: str, location: str | None = None) -> dict:
+	"""Return the cash and bank inflow and outflow of each month, and whether the period has any.
+
+	`location` is the dashboard's location pick (spec 0029 AC-14): empty for all locations, `__none__` for
+	entries with no location. It is ignored while tracking is off.
+	"""
 	from_date, to_date = get_period_dates(period)
 	fields = [*MONTH_FIELDS, {"SUM": "debit", "as": "inflow"}, {"SUM": "credit", "as": "outflow"}]
-	totals = _monthly_totals(from_date, to_date, CASH_ACCOUNTS, fields)
+	totals = _monthly_totals(from_date, to_date, _at(CASH_ACCOUNTS, location), fields)
 	months = [
 		{
 			"yearmonth": month,
@@ -52,14 +56,20 @@ def get_cashflow(period: str) -> dict:
 
 
 @frappe.whitelist()
-def get_profit_and_loss(period: str) -> dict:
-	"""Return the profit of each month: its income less its expenses."""
+def get_profit_and_loss(period: str, location: str | None = None) -> dict:
+	"""Return the profit of each month: its income less its expenses, at the picked location (AC-14)."""
 	from_date, to_date = get_period_dates(period)
 	income = _monthly_totals(
-		from_date, to_date, {"account.root_type": "Income"}, [*MONTH_FIELDS, CREDIT_MINUS_DEBIT]
+		from_date,
+		to_date,
+		_at({"account.root_type": "Income"}, location),
+		[*MONTH_FIELDS, CREDIT_MINUS_DEBIT],
 	)
 	expense = _monthly_totals(
-		from_date, to_date, {"account.root_type": "Expense"}, [*MONTH_FIELDS, DEBIT_MINUS_CREDIT]
+		from_date,
+		to_date,
+		_at({"account.root_type": "Expense"}, location),
+		[*MONTH_FIELDS, DEBIT_MINUS_CREDIT],
 	)
 	months = [
 		{"yearmonth": month, "balance": _balance(income, month) - _balance(expense, month)}
@@ -69,12 +79,12 @@ def get_profit_and_loss(period: str) -> dict:
 
 
 @frappe.whitelist()
-def get_top_expenses(period: str) -> list[dict]:
-	"""Return the five expense accounts with the most spent in the period, and the rest as Others."""
+def get_top_expenses(period: str, location: str | None = None) -> list[dict]:
+	"""Return the five expense accounts with the most spent in the period, and the rest as Others (AC-14)."""
 	from_date, to_date = get_period_dates(period)
 	rows = frappe.get_list(
 		LEDGER,
-		filters=_ledger_filters(from_date, to_date, {"account.root_type": "Expense"}),
+		filters=_ledger_filters(from_date, to_date, _at({"account.root_type": "Expense"}, location)),
 		fields=["account", DEBIT_MINUS_CREDIT],
 		group_by="account",
 		order_by="account",
@@ -88,11 +98,15 @@ def get_top_expenses(period: str) -> list[dict]:
 
 
 @frappe.whitelist()
-def get_best_sellers(period: str) -> dict:
-	"""Return the five items with the most sales in the period, and the total sales of every item."""
+def get_best_sellers(period: str, location: str | None = None) -> dict:
+	"""Return the five items with the most sales in the period, and the total sales of every item.
+
+	The location is the invoice's (spec 0029 AC-14).
+	"""
 	frappe.has_permission(SALES_INVOICE, "read", throw=True)
 	from_date, to_date = get_period_dates(period)
-	amounts = {item: rounded(amount) for item, amount in _item_sales(from_date, to_date).items()}
+	sales = _item_sales(from_date, to_date, location_conditions(location))
+	amounts = {item: rounded(amount) for item, amount in sales.items()}
 	sold = sorted(
 		((item, amount) for item, amount in amounts.items() if amount > 0),
 		key=lambda sale: (-sale[1], sale[0]),
@@ -126,15 +140,20 @@ def get_cash_balances() -> dict:
 
 
 @frappe.whitelist()
-def get_invoice_summary(doctype: str, period: str) -> dict:
+def get_invoice_summary(doctype: str, period: str, location: str | None = None) -> dict:
 	"""Return the paid and unpaid amounts and counts of the period's submitted invoices.
 
 	Credit notes are negative, so they reduce the amounts. `from_date` and `before_date` bound the invoice dates.
+	Only invoices at the picked location count (spec 0029 AC-14).
 	"""
 	if doctype not in INVOICE_DOCTYPES:
 		frappe.throw(_("{0} is not an invoice.").format(doctype))
 	from_date, to_date = get_period_dates(period)
-	conditions = [["docstatus", "=", 1], *datetime_conditions("date", from_date, to_date)]
+	conditions = [
+		["docstatus", "=", 1],
+		*datetime_conditions("date", from_date, to_date),
+		*location_conditions(location),
+	]
 	totals = _invoice_totals(doctype, conditions)
 	total, unpaid = as_decimal(totals.total), as_decimal(totals.outstanding)
 	paid_count, unpaid_count = (
@@ -184,11 +203,11 @@ def _dashboard_accounts() -> list[str]:
 	)
 
 
-def _item_sales(from_date, to_date) -> dict[str, Decimal]:
+def _item_sales(from_date, to_date, conditions=()) -> dict[str, Decimal]:
 	"""Return each item's base currency sales in the period, after the row discount and before tax."""
 	rows = frappe.get_list(
 		SALES_INVOICE,
-		filters=[["docstatus", "=", 1], *datetime_conditions("date", from_date, to_date)],
+		filters=[["docstatus", "=", 1], *datetime_conditions("date", from_date, to_date), *conditions],
 		fields=[
 			f"`{SALES_ITEM}`.item",
 			"exchange_rate",
@@ -236,6 +255,14 @@ def _months(from_date, to_date):
 
 def _balance(totals, month):
 	return rounded(totals[month].balance if month in totals else 0)
+
+
+def _at(filters: dict, location: str | None) -> dict:
+	"""Add the ledger condition of a location pick, none while tracking is off (spec 0029 AC-1, AC-14)."""
+	return {
+		**filters,
+		**{field: [operator, value] for field, operator, value in location_conditions(location)},
+	}
 
 
 def _ledger_filters(from_date, to_date, filters):

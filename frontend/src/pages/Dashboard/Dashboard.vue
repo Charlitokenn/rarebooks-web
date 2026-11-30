@@ -4,7 +4,15 @@
       <template #mobile>
         <MobileCreateMenu />
       </template>
-      <PeriodSelector :value="period" @change="(value) => (period = value)" />
+      <div class="flex items-center gap-2">
+        <LocationSelector
+          v-if="locationOptions.length"
+          :value="location"
+          :options="locationOptions"
+          @change="setLocation"
+        />
+        <PeriodSelector :value="period" @change="(value) => (period = value)" />
+      </div>
     </PageHeader>
 
     <!-- Phones scroll in the shell. -->
@@ -16,11 +24,18 @@
       <div
         class="space-y-4 px-4 pb-10 pt-3 md:mx-auto md:max-w-4xl md:space-y-6 md:p-0"
       >
-        <PeriodSelector
-          v-if="isMobile"
-          :value="period"
-          @change="(value) => (period = value)"
-        />
+        <div v-if="isMobile" class="flex flex-wrap gap-2">
+          <PeriodSelector
+            :value="period"
+            @change="(value) => (period = value)"
+          />
+          <LocationSelector
+            v-if="locationOptions.length"
+            :value="location"
+            :options="locationOptions"
+            @change="setLocation"
+          />
+        </div>
         <DashboardGreeting />
         <div
           class="grid grid-cols-2 gap-3 md:gap-x-8 md:gap-y-6 xl:grid-cols-4"
@@ -31,6 +46,7 @@
             :paid-title="t`Paid sales`"
             :unpaid-title="t`Unpaid sales`"
             :period="period"
+            :location="location"
           />
           <InvoiceCards
             v-if="canRead.purchases"
@@ -38,16 +54,29 @@
             :paid-title="t`Paid purchases`"
             :unpaid-title="t`Unpaid purchases`"
             :period="period"
+            :location="location"
           />
         </div>
         <!-- The charts total the ledger. -->
         <template v-if="canRead.ledger">
           <div class="border-t border-outline-gray-2 max-md:hidden" />
-          <Cashflow class="h-64 md:h-72" :period="period" />
+          <Cashflow
+            class="h-64 md:h-72"
+            :period="period"
+            :location="location"
+          />
           <div class="border-t border-outline-gray-2 max-md:hidden" />
           <div class="grid gap-4 md:gap-8 lg:grid-cols-2">
-            <ProfitAndLoss class="h-64 min-w-0 md:h-80" :period="period" />
-            <Expenses class="h-96 min-w-0 md:h-80" :period="period" />
+            <ProfitAndLoss
+              class="h-64 min-w-0 md:h-80"
+              :period="period"
+              :location="location"
+            />
+            <Expenses
+              class="h-96 min-w-0 md:h-80"
+              :period="period"
+              :location="location"
+            />
           </div>
         </template>
         <template v-if="canRead.balances || canRead.sales">
@@ -67,6 +96,7 @@
               v-if="canRead.sales"
               class="h-96 min-w-0 md:h-80"
               :period="period"
+              :location="location"
             />
           </div>
         </template>
@@ -85,12 +115,20 @@ import Cashflow from './Cashflow.vue';
 import DashboardGreeting from './DashboardGreeting.vue';
 import Expenses from './Expenses.vue';
 import InvoiceCards from './InvoiceCards.vue';
+import LocationSelector from './LocationSelector.vue';
 import MobileCreateMenu from './MobileCreateMenu.vue';
 import PeriodSelector from './PeriodSelector.vue';
 import ProfitAndLoss from './ProfitAndLoss.vue';
 import { fyo } from 'src/initFyo';
 import { docsPathMap } from 'src/utils/docs';
-import { seesOnlySomeLocations } from 'src/utils/locations';
+import {
+  getLocationOptions,
+  locationTrackingOn,
+  rememberDashboardLocation,
+  initialDashboardLocation,
+  seesOnlySomeLocations,
+  settleDashboardLocation,
+} from 'src/utils/locations';
 import { docsPathRef } from 'src/utils/refs';
 import { isMobile } from 'src/utils/viewport';
 
@@ -106,6 +144,7 @@ export default {
     ProfitAndLoss,
     Expenses,
     InvoiceCards,
+    LocationSelector,
     MobileCreateMenu,
     PeriodSelector,
   },
@@ -129,13 +168,47 @@ export default {
     return { isMobile, canRead };
   },
   data() {
-    return { period: 'This Year' };
+    return {
+      period: 'This Year',
+      // '' is "All locations" (spec 0029 AC-14).
+      location: initialDashboardLocation(),
+      locationOptions: [],
+    };
   },
   activated() {
     docsPathRef.value = docsPathMap.Dashboard ?? '';
+    void this.loadLocations();
   },
   deactivated() {
     docsPathRef.value = '';
+  },
+  methods: {
+    /**
+     * With tracking on, list the locations the user may see and drop a
+     * remembered pick they may no longer see (spec 0029 AC-14). With it off
+     * the picker is hidden and the cards show every location.
+     */
+    async loadLocations() {
+      if (!locationTrackingOn()) {
+        this.locationOptions = [];
+        this.location = '';
+        return;
+      }
+
+      try {
+        const options = await getLocationOptions();
+        this.locationOptions = options;
+        this.location = settleDashboardLocation(options, this.location);
+      } catch (error) {
+        console.error(error);
+        this.locationOptions = [];
+        this.location = '';
+      }
+    },
+    setLocation(location) {
+      this.location = location;
+      rememberDashboardLocation(location);
+    },
   },
 };
 </script>

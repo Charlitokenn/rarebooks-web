@@ -103,6 +103,7 @@ import { DateTime } from 'luxon';
 import { ModelNameEnum } from 'models/types';
 import { fyo } from 'src/initFyo';
 import { getCashBalances, type AccountBalance } from 'src/utils/dashboard';
+import { locationTrackingOn } from 'src/utils/locations';
 import { settingsDialog } from 'src/utils/refs';
 import { defineComponent } from 'vue';
 import type { RouteLocationRaw } from 'vue-router';
@@ -159,11 +160,17 @@ export default defineComponent({
     },
     /** Names the date the server used, so a card left open past midnight does not claim today. */
     subtitle(): string {
-      return this.asOf
-        ? t`As of ${DateTime.fromISO(this.asOf).toLocaleString(
-            DateTime.DATE_MED
-          )}`
-        : t`As of today`;
+      const date = this.asOf
+        ? DateTime.fromISO(this.asOf).toLocaleString(DateTime.DATE_MED)
+        : '';
+      // The balances ignore the location picker, so the card says so (spec 0029 AC-14).
+      if (locationTrackingOn()) {
+        return date
+          ? t`All locations, as of ${date}`
+          : t`All locations, as of today`;
+      }
+
+      return date ? t`As of ${date}` : t`As of today`;
     },
   },
   methods: {

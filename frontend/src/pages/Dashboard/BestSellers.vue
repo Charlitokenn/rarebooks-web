@@ -70,7 +70,7 @@ export default defineComponent({
   },
   methods: {
     async setData() {
-      const { items, total } = await getBestSellers(this.period);
+      const { items, total } = await getBestSellers(this.period, this.location);
       this.items = items;
       this.total = total;
     },

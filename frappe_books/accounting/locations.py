@@ -322,3 +322,236 @@ def boot_block() -> dict:
 		# The boot must never fail over this; the screens treat a missing block as tracking off.
 		frappe.log_error(title="Books locations boot")
 		return {"enabled": False, "limited": False, "default": None}
+
+
+# The backfill of spec 0029 AC-18: run once tracking is turned on, never at upgrade, so a one shop site's
+# history isn't put at that shop before a second one exists.
+BACKFILL_JOB = "frappe_books.accounting.locations.backfill_locations"
+BACKFILL_CHUNK = 500
+LEDGER = "Books Ledger Entry"
+SALES_INVOICE = "Books Sales Invoice"
+INVOICES = (SALES_INVOICE, "Books Purchase Invoice")
+PAYMENT = "Books Payment"
+JOURNAL_ENTRY = "Books Journal Entry"
+# The documents whose header location is the location of every ledger row they post.
+HEADER_DOCTYPES = (*INVOICES, "Books Expense", PAYMENT)
+STOCK_DOCTYPES = ("Books Shipment", "Books Purchase Receipt", "Books Stock Movement")
+SHIFT_DOCTYPES = ("Books Pos Opening Shift", "Books Pos Closing Shift")
+
+
+def queue_backfill(settings):
+	"""Turning tracking on (again) fills in the locations history can be given (spec 0029 AC-1, AC-18)."""
+	if settings.enable_location_tracking and settings.has_value_changed("enable_location_tracking"):
+		frappe.enqueue(
+			BACKFILL_JOB,
+			queue="long",
+			timeout=3600,
+			enqueue_after_commit=True,
+			job_id="books_location_backfill",
+			deduplicate=True,
+		)
+
+
+def backfill_locations():
+	"""Give history a location where it can be worked out (spec 0029 AC-18).
+
+	Only empty values are filled, so it can run again safely; the rest shows as "No location". Submitted and
+	cancelled documents alike are written with `frappe.db.set_value`, in chunks with a commit after each.
+	"""
+	if not tracking_enabled() or frappe.db.count(LOCATION) < 2:
+		return
+	_backfill_pos_invoices()
+	_backfill_stock_postings()
+	_backfill_invoices_from_transfers()
+	_backfill_payments()
+	_backfill_cash_journals()
+	_backfill_ledger_rows()
+
+
+def _backfill_pos_invoices():
+	"""Step 1: a POS sale is at its profile's location, as AC-4 sets it today."""
+	from frappe_books.commerce.pos_profiles import invoice_profile, profile_value
+
+	rows = frappe.get_all(
+		SALES_INVOICE,
+		filters={**_unlocated_filters(), "is_pos": 1},
+		fields=["name", "pos_profile"],
+		order_by="creation asc",
+	)
+
+	def stamp(row):
+		_stamp(SALES_INVOICE, row.name, profile_value(invoice_profile(row), "inventory"))
+
+	_in_chunks(rows, stamp)
+
+
+def _backfill_stock_postings():
+	"""Step 2: a stock posting is at the locations its stock ledger entries moved stock (AC-8)."""
+	for doctype in STOCK_DOCTYPES:
+		_in_chunks(
+			_unlocated_vouchers(doctype), lambda name, doctype=doctype: _stamp_stock_posting(doctype, name)
+		)
+
+
+def _stamp_stock_posting(doctype, name):
+	from frappe_books.accounting import ledger
+	from frappe_books.inventory import stock_posting, valuation
+
+	docstatus = frappe.db.get_value(doctype, name, "docstatus")
+	if docstatus == 2:
+		# A cancelled one's stock ledger entries are gone, so its item rows say where it moved stock.
+		_stamp_ledger(doctype, name, _row_location(doctype, name))
+		return
+	shares = valuation.transaction_location_values(frappe._dict(doctype=doctype, name=name))
+	located = {location for location, share in shares.items() if location and share}
+	if len(located) == 1:
+		_stamp_ledger(doctype, name, located.pop())
+	elif len(located) > 1:
+		# Posted before the split existed: post it again the way `_repost` does, one pair per location.
+		transaction = frappe.get_doc(doctype, name)
+		ledger.delete_entries(transaction)
+		stock_posting._post_stock_value(transaction)
+
+
+def _row_location(doctype, name) -> str | None:
+	row_doctype, parentfield, fieldnames = ROW_LOCATIONS[doctype]
+	rows = frappe.get_all(
+		row_doctype,
+		filters={"parent": name, "parenttype": doctype, "parentfield": parentfield},
+		fields=list(fieldnames),
+	)
+	values = {row.get(fieldname) for row in rows for fieldname in fieldnames} - {None, ""}
+	return values.pop() if len(values) == 1 else None
+
+
+def _backfill_invoices_from_transfers():
+	"""Step 3: an invoice is where its automatic transfer moved its stock (AC-6)."""
+	from frappe_books.inventory.invoice_transfer import linked_doctype
+
+	for doctype in INVOICES:
+		filters = {**_unlocated_filters(), "make_auto_stock_transfer": 1}
+		if frappe.get_meta(doctype).has_field("is_pos"):
+			filters["is_pos"] = 0
+		names = frappe.get_all(doctype, filters=filters, pluck="name", order_by="creation asc")
+		transfer_doctype = linked_doctype(doctype)
+
+		def stamp(name, doctype=doctype, transfer_doctype=transfer_doctype):
+			transfers = frappe.get_all(
+				transfer_doctype, filters={"back_reference": name, "docstatus": ["!=", 0]}, pluck="name"
+			)
+			values = {_row_location(transfer_doctype, transfer) for transfer in transfers}
+			_stamp(doctype, name, shared_location(values))
+
+		_in_chunks(names, stamp)
+
+
+def _backfill_payments():
+	"""Step 4: a payment is at the location every invoice it settles shares (AC-9)."""
+	names = frappe.get_all(PAYMENT, filters=_unlocated_filters(), pluck="name", order_by="creation asc")
+
+	def stamp(name):
+		references = frappe.get_all(
+			"Books Payment For",
+			filters={"parent": name, "parenttype": PAYMENT},
+			fields=["reference_type", "reference_name"],
+		)
+		values = [
+			frappe.db.get_value(row.reference_type, row.reference_name, "location")
+			for row in references
+			if row.reference_type in INVOICES and row.reference_name
+		]
+		_stamp(PAYMENT, name, shared_location(values))
+
+	_in_chunks(names, stamp)
+
+
+def _backfill_cash_journals():
+	"""Step 5: a shift's cash journal is at its profile's location (AC-7)."""
+	from frappe_books.commerce.pos_profiles import normalise, profile_value
+
+	shifts = [
+		row
+		for doctype in SHIFT_DOCTYPES
+		for row in frappe.get_all(
+			doctype,
+			filters={"journal_entry": ["is", "set"]},
+			fields=["journal_entry", "pos_profile"],
+			order_by="creation asc",
+		)
+	]
+
+	def stamp(shift):
+		if location := profile_value(normalise(shift.pos_profile), "inventory"):
+			frappe.db.set_value(
+				"Books Journal Entry Account",
+				{"parent": shift.journal_entry, "parenttype": JOURNAL_ENTRY, "location": ["is", "not set"]},
+				"location",
+				location,
+				update_modified=False,
+			)
+
+	_in_chunks(shifts, stamp)
+
+
+def _backfill_ledger_rows():
+	"""Step 6: each document's ledger rows take its location; a journal's only when its rows agree."""
+	for doctype in HEADER_DOCTYPES:
+		_in_chunks(
+			_unlocated_vouchers(doctype),
+			lambda name, doctype=doctype: _stamp_ledger(
+				doctype, name, frappe.db.get_value(doctype, name, "location")
+			),
+		)
+
+	def stamp_journal(name):
+		rows = frappe.get_all(
+			"Books Journal Entry Account",
+			filters={"parent": name, "parenttype": JOURNAL_ENTRY},
+			pluck="location",
+		)
+		_stamp_ledger(JOURNAL_ENTRY, name, shared_location(rows))
+
+	_in_chunks(_unlocated_vouchers(JOURNAL_ENTRY), stamp_journal)
+
+
+def _unlocated_filters() -> dict:
+	return {"docstatus": ["!=", 0], "location": ["is", "not set"]}
+
+
+def _unlocated_vouchers(doctype) -> list[str]:
+	return frappe.get_all(
+		LEDGER,
+		filters={"voucher_type": doctype, "location": ["is", "not set"]},
+		pluck="voucher_no",
+		distinct=True,
+		order_by="voucher_no asc",
+	)
+
+
+def _stamp(doctype, name, location):
+	if location:
+		frappe.db.set_value(doctype, name, "location", location, update_modified=False)
+
+
+def _stamp_ledger(doctype, name, location):
+	"""Fill the empty ledger rows of a document, reverted ones too, so a cancelled document stays whole."""
+	if location:
+		frappe.db.set_value(
+			LEDGER,
+			{"voucher_type": doctype, "voucher_no": name, "location": ["is", "not set"]},
+			"location",
+			location,
+			update_modified=False,
+		)
+
+
+def _in_chunks(items, stamp):
+	for start in range(0, len(items), BACKFILL_CHUNK):
+		for item in items[start : start + BACKFILL_CHUNK]:
+			stamp(item)
+		_commit()
+
+
+def _commit():
+	# A long job on a big site: each chunk is kept, so a failure part way loses at most one chunk.
+	frappe.db.commit()  # nosemgrep

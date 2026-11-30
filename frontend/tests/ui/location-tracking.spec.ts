@@ -184,6 +184,56 @@ test('the location form lists its users and saves them as user permissions', asy
   await expect.poll(() => getLocationPermissions(page, user)).toEqual([]);
 });
 
+// covers: AC-14
+test('the dashboard picks a location, remembers it, and keeps balances for all', async ({
+  page,
+}) => {
+  await setTracking(page, true);
+  await page.goto('/books');
+  await waitForBooks(page);
+  const picker = page.getByRole('combobox', { name: 'Location' });
+  await expect(picker).toContainText('All locations');
+  await picker.click();
+  for (const name of ['All locations', shopA, shopB, 'No location']) {
+    await expect(page.getByRole('option', { name, exact: true })).toBeVisible();
+  }
+  const reload = page.waitForRequest(
+    (request) =>
+      /get_profit_and_loss/.test(request.url()) &&
+      request.postDataJSON()?.location === shopA
+  );
+  await page.getByRole('option', { name: shopA, exact: true }).click();
+  await reload;
+  await expect(picker).toContainText(shopA);
+  await expect(page.getByText(/^All locations, as of /).first()).toBeVisible();
+
+  // The pick is remembered in this browser.
+  await page.reload();
+  await waitForBooks(page);
+  await expect(page.getByRole('combobox', { name: 'Location' })).toContainText(
+    shopA
+  );
+});
+
+// covers: AC-1, AC-14, AC-20
+test('with tracking off the dashboard has no picker and sends no location', async ({
+  page,
+}) => {
+  await setTracking(page, false);
+  const sent: unknown[] = [];
+  page.on('request', (request) => {
+    if (/reports\.dashboard\.get_profit_and_loss/.test(request.url())) {
+      sent.push(request.postDataJSON()?.location);
+    }
+  });
+  await page.goto('/books');
+  await waitForBooks(page);
+  await expect(page.getByText('Profit and Loss').first()).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Location' })).toHaveCount(0);
+  await expect.poll(() => sent.length).toBeGreaterThan(0);
+  expect(sent.every((location) => location === undefined)).toBe(true);
+});
+
 test.describe('on a phone', () => {
   test.use({
     viewport: { width: 390, height: 844 },
@@ -207,6 +257,26 @@ test.describe('on a phone', () => {
     await waitForBooks(page);
     await expect(page.getByText('Users').first()).toBeVisible();
     await expect(page.getByText('Add row', { exact: true })).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(overflow).toBe(false);
+  });
+  // covers: AC-14, AC-21
+  test('the dashboard location sheet changes the location', async ({
+    page,
+  }) => {
+    await setTracking(page, true);
+    await page.goto('/books');
+    await waitForBooks(page);
+    await page.getByRole('button', { name: 'All locations' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Location' });
+    await expect(
+      sheet.getByRole('option', { name: 'No location' })
+    ).toBeVisible();
+    await sheet.getByRole('option', { name: shopB }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByRole('button', { name: shopB })).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth
     );

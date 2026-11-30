@@ -97,7 +97,11 @@ export default defineComponent({
       };
     },
     async setData() {
-      this.summary = await getInvoiceSummary(this.doctype, this.period);
+      this.summary = await getInvoiceSummary(
+        this.doctype,
+        this.period,
+        this.location
+      );
     },
   },
 });
