@@ -198,7 +198,7 @@ class BooksSalesInvoice(PostingInvoiceController):
 		"""Link the sale, or the refund, to its profile's open shift, under the lock the close takes, so a
 		sale is never linked to a shift that is being closed (spec 0028 AC-8, AC-10)."""
 		lock_counter(self.pos_profile)
-		self.pos_opening_shift = open_shift_name(self.pos_profile)
+		self.pos_opening_shift = open_shift_name(self.pos_profile, lock=True)
 		if self.pos_opening_shift:
 			return
 		if self.return_against:

@@ -76,7 +76,7 @@ class BooksPosOpeningShift(Document):
 		# One open shift per profile, checked under the profile's lock (spec 0028 AC-5); the counter
 		# account in use now is kept, so the close credits the account this opening debits (AC-6).
 		self.cash_account = lock_counter(self.pos_profile)
-		if open_shift_name(self.pos_profile):
+		if open_shift_name(self.pos_profile, lock=True):
 			frappe.throw(_("A POS shift is already open for {0}.").format(profile_label(self.pos_profile)))
 
 	def on_submit(self):

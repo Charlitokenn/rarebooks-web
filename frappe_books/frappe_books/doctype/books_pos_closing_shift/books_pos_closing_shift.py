@@ -61,9 +61,9 @@ class BooksPosClosingShift(Document):
 
 	def before_submit(self):
 		lock_counter(self.pos_profile)
-		if open_shift_name(self.pos_profile) != self.opening_shift:
+		if open_shift_name(self.pos_profile, lock=True) != self.opening_shift:
 			frappe.throw(_("POS shift {0} is not open.").format(self.opening_shift))
-		self.set_closing_amounts()
+		self.set_closing_amounts(lock=True)
 
 	def on_submit(self):
 		cash_rows = self.get_cash_rows()
@@ -80,7 +80,7 @@ class BooksPosClosingShift(Document):
 		# Reopening the shift keeps one open shift per profile (spec 0028 AC-5).
 		check_profile(self.pos_profile)
 		lock_counter(self.pos_profile)
-		if open_shift := open_shift_name(self.pos_profile):
+		if open_shift := open_shift_name(self.pos_profile, lock=True):
 			frappe.throw(_("Close POS shift {0} before reopening another shift.").format(open_shift))
 
 	def on_cancel(self):
@@ -111,14 +111,14 @@ class BooksPosClosingShift(Document):
 		account = frappe.db.get_value("Books Pos Opening Shift", self.opening_shift, "cash_account")
 		return account or counter_cash_account(self.pos_profile)
 
-	def set_closing_amounts(self):
+	def set_closing_amounts(self, lock=False):
 		"""Close the shift now: a row per opening amount, expecting it plus the shift's POS payments.
 
 		A method's row keeps its counted amount and its name, so a preview updates the rows it was sent.
 		"""
 		self.closing_date = now_datetime()
 		opening = frappe.get_doc("Books Pos Opening Shift", self.opening_shift)
-		transactions = transacted_amounts(opening.name)
+		transactions = transacted_amounts(opening.name, lock=lock)
 		counted = {row.payment_method: row for row in self.closing_amounts}
 		rows = []
 		for row in opening.opening_amounts:

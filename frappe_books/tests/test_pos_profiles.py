@@ -16,6 +16,7 @@ from frappe_books.commerce.pos_profiles import (
 from frappe_books.frappe_books.doctype.books_pos_closing_shift.test_books_pos_closing_shift import (
 	cash_amounts,
 	close_shift,
+	make_closing_shift,
 )
 from frappe_books.frappe_books.doctype.books_pos_opening_shift.books_pos_opening_shift import get_open_shift
 from frappe_books.frappe_books.doctype.books_pos_opening_shift.test_books_pos_opening_shift import (
@@ -519,6 +520,9 @@ class IntegrationTestPosCounterLock(IntegrationTestCase):
 	def remove_created(self):
 		frappe.db.rollback()
 		for doctype, name in reversed(self.created):
+			if frappe.db.get_value(doctype, name, "docstatus") == 1:
+				frappe.get_doc(doctype, name).cancel()
+			frappe.db.delete("Books Ledger Entry", {"voucher_no": name})
 			frappe.delete_doc(doctype, name, force=True, ignore_permissions=True)
 		frappe.db.commit()
 
@@ -547,17 +551,81 @@ class IntegrationTestPosCounterLock(IntegrationTestCase):
 		with self.secondary_connection():
 			short_lock_wait()
 			clear_allowed_profiles()
-			sale = frappe.get_doc(
-				{
-					"doctype": "Books Sales Invoice",
-					"party": self.party,
-					"account": self.receivable,
-					"is_pos": 1,
-					"pos_profile": self.profile,
-					"items": [{"item": self.item, "account": self.income, "rate": 10, "quantity": 1}],
-				}
-			).insert()
+			sale = self.new_sale().insert()
 			self.assertRaises(frappe.QueryTimeoutError, sale.submit)
+
+	@timeout(20, "The second open never got the counter lock")
+	def test_an_open_after_the_wait_sees_the_shift_just_opened(self):
+		# covers: AC-5
+		first, second = (
+			self.keep(make_opening_shift(0).update({"pos_profile": self.profile}).insert()) for _ in range(2)
+		)
+		frappe.db.commit()
+		with self.secondary_connection():
+			# The request reads first, so its snapshot is older than the other open.
+			second = frappe.get_doc(second.doctype, second.name)
+			self.assertIsNone(open_shift_name(self.profile))
+
+		with self.primary_connection():
+			frappe.get_doc(first.doctype, first.name).submit()
+			frappe.db.commit()
+
+		with self.secondary_connection():
+			self.assertRaisesRegex(frappe.ValidationError, "already open", second.submit)
+
+	@timeout(20, "The sale never got the counter lock")
+	def test_a_sale_after_the_wait_sees_its_shift_closed(self):
+		# covers: AC-8
+		opening = self.keep(make_opening_shift(0).update({"pos_profile": self.profile}).insert())
+		opening.submit()
+		closing = self.keep(make_closing_shift(opening, 0).insert())
+		frappe.db.commit()
+		with self.secondary_connection():
+			clear_allowed_profiles()
+			sale = self.new_sale().insert()
+			self.assertEqual(open_shift_name(self.profile), opening.name)
+
+		with self.primary_connection():
+			frappe.get_doc(closing.doctype, closing.name).submit()
+			frappe.db.commit()
+
+		with self.secondary_connection():
+			self.assertRaisesRegex(frappe.ValidationError, "Open a POS shift for", sale.submit)
+
+	@timeout(20, "The close never got the counter lock")
+	def test_a_close_after_the_wait_counts_the_sale_just_made(self):
+		# covers: AC-7, AC-8
+		opening = self.keep(make_opening_shift(0).update({"pos_profile": self.profile}).insert())
+		opening.submit()
+		closing = self.keep(make_closing_shift(opening, 0).insert())
+		frappe.db.commit()
+		with self.secondary_connection():
+			closing = frappe.get_doc(closing.doctype, closing.name)
+
+		with self.primary_connection():
+			sale = self.keep(self.new_sale().insert())
+			sale.append("payments", {"payment_method": "Cash", "amount": sale.grand_total})
+			sale.save()
+			sale.submit()
+			for payment in frappe.get_all("Books Payment For", {"reference_name": sale.name}, pluck="parent"):
+				self.keep(frappe.get_doc("Books Payment", payment))
+			frappe.db.commit()
+
+		with self.secondary_connection():
+			closing.submit()
+			self.assertEqual(cash_amounts(closing).expected_amount, 10)
+
+	def new_sale(self):
+		return frappe.get_doc(
+			{
+				"doctype": "Books Sales Invoice",
+				"party": self.party,
+				"account": self.receivable,
+				"is_pos": 1,
+				"pos_profile": self.profile,
+				"items": [{"item": self.item, "account": self.income, "rate": 10, "quantity": 1}],
+			}
+		)
 
 
 def short_lock_wait():

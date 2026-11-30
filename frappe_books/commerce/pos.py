@@ -5,7 +5,6 @@ from collections import defaultdict
 import frappe
 from frappe import _
 from frappe.query_builder import Order
-from frappe.query_builder.functions import Coalesce
 from frappe.utils import getdate
 
 from frappe_books.accounting import settlement
@@ -15,16 +14,26 @@ from frappe_books.commerce.pos_profiles import invoice_counter_account, settings
 _SETTINGS_PROFILE = object()
 
 
-def open_shift_name(profile=_SETTINGS_PROFILE):
+def open_shift_name(profile=_SETTINGS_PROFILE, lock=False):
 	"""Return the profile's submitted opening shift that has no submitted closing shift.
 
 	`None` is the default counter, which matches shifts with an empty profile (spec 0028 AC-5). With no
 	profile given it is the POS Settings one, as for any POS call that sends none (AC-2).
+
+	Pass `lock` once the counter lock is held. A plain read sees the transaction's snapshot, which can
+	be older than the lock wait, so it would miss a shift opened or closed while this request waited
+	(AC-5, AC-8). A locking read sees the latest committed rows, and only this profile's, by the index.
 	"""
 	if profile is _SETTINGS_PROFILE:
 		profile = settings_profile()
 	query, opening = _open_shifts_query()
-	names = query.where(Coalesce(opening.pos_profile, "") == (profile or "")).limit(1).run(pluck=True)
+	if profile:
+		query = query.where(opening.pos_profile == profile)
+	else:
+		query = query.where(opening.pos_profile.isnull() | (opening.pos_profile == ""))
+	if lock:
+		query = query.for_update()
+	names = query.limit(1).run(pluck=True)
 	return names[0] if names else None
 
 
@@ -85,25 +94,31 @@ def counter_payment_amounts(rows, due):
 	return [(row, paid) for row, paid in amounts if paid]
 
 
-def transacted_amounts(opening_shift):
-	"""Return the payments per method of the POS invoices sold under the opening shift (spec 0028 AC-7)."""
-	invoices = frappe.get_all(
+def transacted_amounts(opening_shift, lock=False):
+	"""Return the payments per method of the POS invoices sold under the opening shift (spec 0028 AC-7).
+
+	The close passes `lock` once it holds the counter lock, so a sale committed while it waited is
+	counted: a plain read would see the snapshot from before the wait (AC-8).
+	"""
+	invoices = _read(
 		"Books Sales Invoice",
-		filters={"is_pos": 1, "docstatus": 1, "pos_opening_shift": opening_shift},
-		fields=["name", "return_against"],
+		{"is_pos": 1, "docstatus": 1, "pos_opening_shift": opening_shift},
+		["name", "return_against"],
+		lock,
 	)
 	if not invoices:
 		return {}
-	references = frappe.get_all(
+	references = _read(
 		"Books Payment For",
-		filters={
+		{
 			"parenttype": "Books Payment",
 			"reference_type": "Books Sales Invoice",
 			"reference_name": ["in", [invoice.name for invoice in invoices]],
 		},
-		fields=["parent", "reference_name", "amount"],
+		["parent", "reference_name", "amount"],
+		lock,
 	)
-	methods = _submitted_payment_methods({reference.parent for reference in references})
+	methods = _submitted_payment_methods({reference.parent for reference in references}, lock)
 	invoices = {invoice.name: invoice for invoice in invoices}
 	result = defaultdict(as_decimal)
 	for reference in references:
@@ -111,6 +126,10 @@ def transacted_amounts(opening_shift):
 		if method:
 			result[method] += settlement.signed(invoices[reference.reference_name], reference.amount)
 	return {method: rounded(amount) for method, amount in result.items()}
+
+
+def _read(doctype, filters, fields, lock):
+	return frappe.qb.get_query(doctype, fields=fields, filters=filters, for_update=lock).run(as_dict=True)
 
 
 def validate_cash_rows(rows):
@@ -162,14 +181,10 @@ def cancel_cash_journal(name):
 	journal.cancel()
 
 
-def _submitted_payment_methods(names):
+def _submitted_payment_methods(names, lock=False):
 	if not names:
 		return {}
-	return dict(
-		frappe.get_all(
-			"Books Payment",
-			filters={"name": ["in", sorted(names)], "docstatus": 1},
-			fields=["name", "payment_method"],
-			as_list=True,
-		)
+	rows = _read(
+		"Books Payment", {"name": ["in", sorted(names)], "docstatus": 1}, ["name", "payment_method"], lock
 	)
+	return {row.name: row.payment_method for row in rows}
