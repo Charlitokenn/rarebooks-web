@@ -520,7 +520,7 @@ code in `frappe_books/accounting/locations.py` and `frontend/src/utils/locations
   - [x] Access: the Users table on Books Location synced to User Permissions, the permission hooks, and the Balance Sheet, Trial Balance and balances guard (AC-15 to AC-17)
   - [x] Dashboard location picker, then the backfill when tracking is turned on, translations and Playwright on desktop and phone (AC-1, AC-14, AC-18 to AC-21)
 - [x] Verify it: `/check verify location tracking for income and expenses`
-- [ ] Test it: `/test location tracking for income and expenses`
+- [x] Test it: `/test location tracking for income and expenses`
 - [ ] Review it (fresh model): `/check review location tracking for income and expenses`
 - [ ] Document it: `/document location tracking for income and expenses`
 

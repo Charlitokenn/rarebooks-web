@@ -137,6 +137,41 @@ class IntegrationTestLocationBackfill(LocationPostingTestCase):
 		self.assertEqual(_location(history.invoice), self.shop_b)
 		self.assertEqual(ledger_locations(history.invoice), {self.shop_b})
 
+	def test_a_payment_settling_a_located_and_an_unlocated_invoice_stays_empty(self):
+		# covers: AC-18
+		located = self.service_invoice()
+		unlocated = self.service_invoice()
+		frappe.db.set_value(SALES, located.name, "location", self.shop_a)
+		payment = frappe.get_doc(
+			{
+				"doctype": "Books Payment",
+				"party": self.party.name,
+				"date": now_datetime(),
+				"payment_method": "Cash",
+				"payment_account": self.cash,
+				"payment_references": [
+					{"reference_type": SALES, "reference_name": located.name},
+					{"reference_type": SALES, "reference_name": unlocated.name},
+				],
+			}
+		).insert()
+		payment.submit()
+		set_tracking(True)
+		locations.backfill_locations()
+
+		self.assertIsNone(_location(payment))
+		self.assertEqual(ledger_locations(payment), {None})
+		self.assertEqual(ledger_locations(located), {self.shop_a})
+
+	def test_backfill_does_nothing_with_fewer_than_two_locations(self):
+		# covers: AC-1, AC-18
+		history = self.make_history()
+		set_tracking(True)
+		with patch.object(locations.frappe.db, "count", return_value=1):
+			locations.backfill_locations()
+		self.assertIsNone(_location(history.pos_sale))
+		self.assertEqual(ledger_locations(history.pos_sale), {None})
+
 	def test_turning_tracking_on_queues_the_backfill(self):
 		# covers: AC-1, AC-18
 		settings = frappe.get_single(SETTINGS)

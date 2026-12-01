@@ -9,6 +9,7 @@ import {
   newFrappeDoc,
 } from './helpers/frappe.mjs';
 import { loadFrappeModels } from './helpers/models.mjs';
+import { stubServer } from './helpers/server.mjs';
 
 await loadFrappeModels();
 
@@ -169,3 +170,123 @@ test('the dashboard remembers its location per user and drops one no longer allo
     });
   });
 });
+
+// covers: AC-11, AC-14
+test('location options start with all locations and offer no location only to an unlimited user', async () => {
+  const previousFetch = globalThis.fetch;
+  const calls = stubServer(() => [{ name: 'Shop A' }, { name: 'Shop B' }]);
+  try {
+    let options;
+    await withLimitAsync({ tracking: true, limited: false }, async () => {
+      options = await locations.getLocationOptions();
+    });
+    assert.deepEqual(
+      options.map((option) => option.value),
+      ['', 'Shop A', 'Shop B', locations.NO_LOCATION]
+    );
+    assert.equal(options[0].label, 'All locations');
+
+    await withLimitAsync({ tracking: true, limited: true }, async () => {
+      options = await locations.getLocationOptions();
+    });
+    assert.deepEqual(
+      options.map((option) => option.value),
+      ['', 'Shop A', 'Shop B']
+    );
+    // The server applies the user's limit, so the list comes from get_list.
+    assert.equal(calls[0].method, 'frappe.client.get_list');
+    assert.equal(calls[0].args.doctype, 'Books Location');
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+// covers: AC-1
+test('tracking follows the saved settings, and the boot block before they load', () => {
+  const settings = fyo.singles.AccountingSettings;
+  const boot = window.frappe.boot;
+  const previous = boot.books;
+  try {
+    fyo.singles.AccountingSettings = undefined;
+    boot.books = {
+      ...previous,
+      locations: { enabled: true, limited: false, default: null },
+    };
+    assert.equal(locations.locationTrackingOn(), true);
+    boot.books = { ...previous, locations: undefined };
+    assert.equal(locations.locationTrackingOn(), false);
+
+    // Once the settings are loaded, they win over the boot block.
+    boot.books = {
+      ...previous,
+      locations: { enabled: true, limited: false, default: null },
+    };
+    fyo.singles.AccountingSettings = { enable_location_tracking: 0 };
+    assert.equal(locations.locationTrackingOn(), false);
+  } finally {
+    fyo.singles.AccountingSettings = settings;
+    boot.books = previous;
+  }
+});
+
+// covers: AC-14
+test('each user in the same browser keeps their own dashboard location', () => {
+  const user = fyo.user;
+  withStorage(() => {
+    withLimit({ tracking: true, limited: false }, () => {
+      try {
+        fyo.user = 'first@example.com';
+        locations.rememberDashboardLocation('Shop A');
+        fyo.user = 'second@example.com';
+        assert.equal(locations.initialDashboardLocation(), '');
+        locations.rememberDashboardLocation('Shop B');
+        fyo.user = 'first@example.com';
+        assert.equal(locations.initialDashboardLocation(), 'Shop A');
+      } finally {
+        fyo.user = user;
+      }
+    });
+  });
+});
+
+// covers: AC-14
+test('a browser that refuses storage starts at all locations and does not fail', () => {
+  const previous = globalThis.localStorage;
+  const refuse = () => {
+    throw new Error('storage blocked');
+  };
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: { getItem: refuse, setItem: refuse },
+  });
+  try {
+    withLimit({ tracking: true, limited: false }, () => {
+      assert.doesNotThrow(() => locations.rememberDashboardLocation('Shop A'));
+      assert.equal(locations.rememberedDashboardLocation(), '');
+      assert.equal(locations.initialDashboardLocation(), '');
+    });
+  } finally {
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: previous,
+    });
+  }
+});
+
+/** `withLimit` for an async body. */
+async function withLimitAsync({ tracking, limited }, run) {
+  const boot = window.frappe.boot;
+  const previous = boot.books;
+  const settings = fyo.singles.AccountingSettings;
+  boot.books = {
+    ...previous,
+    locations: { enabled: tracking, limited, default: null },
+  };
+  fyo.singles.AccountingSettings = { enable_location_tracking: tracking };
+  try {
+    await run();
+  } finally {
+    boot.books = previous;
+    fyo.singles.AccountingSettings = settings;
+  }
+}

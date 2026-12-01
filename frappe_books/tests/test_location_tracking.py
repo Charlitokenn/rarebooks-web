@@ -8,6 +8,8 @@ from frappe.tests import IntegrationTestCase
 
 from frappe_books.accounting import locations
 from frappe_books.accounting.ledger import LedgerPosting
+from frappe_books.frappe_books.doctype.books_journal_entry.books_journal_entry import JournalPosting
+from frappe_books.inventory.stock_posting import StockPosting
 from frappe_books.tests.accounting import ensure_user, make_account, unique_name
 from frappe_books.tests.test_data_import import _run_import
 
@@ -116,6 +118,38 @@ class IntegrationTestExpenseLocation(LocationTrackingTestCase):
 		frappe.db.set_single_value("Books Inventory Settings", "default_location", self.shop_b)
 		self.assertEqual(self.make_expense(submit=False).location, self.shop_b)
 
+	def test_a_users_only_location_is_their_default_without_the_tick(self):
+		# covers: AC-3
+		user = _user_with_locations("only", [(self.shop_b, 0)])
+		frappe.db.set_single_value("Books Inventory Settings", "default_location", self.shop_a)
+		with self.set_user(user):
+			self.assertEqual(self.make_expense(submit=False).location, self.shop_b)
+
+	def test_two_locations_without_a_default_fall_back_to_the_stock_location(self):
+		# covers: AC-3
+		user = _user_with_locations("two", [(self.shop_a, 0), (self.shop_b, 0)])
+		frappe.db.set_single_value("Books Inventory Settings", "default_location", self.shop_b)
+		self.assertIsNone(locations.user_default_location(user))
+		with self.set_user(user):
+			self.assertEqual(self.make_expense(submit=False).location, self.shop_b)
+
+	def test_one_location_granted_twice_still_counts_as_their_only_one(self):
+		# covers: AC-3
+		user = _user_with_locations("twice", [(self.shop_a, 0)])
+		# A desk row for some doctypes only, on top of the /books one for the same location.
+		frappe.get_doc(
+			{
+				"doctype": "User Permission",
+				"user": user,
+				"allow": "Books Location",
+				"for_value": self.shop_a,
+				"apply_to_all_doctypes": 0,
+				"applicable_for": EXPENSE,
+			}
+		).insert(ignore_permissions=True)
+		frappe.cache.hdel("user_permissions", user)
+		self.assertEqual(locations.user_default_location(user), self.shop_a)
+
 	def test_a_picked_location_is_kept(self):
 		# covers: AC-3
 		frappe.db.set_single_value("Books Inventory Settings", "default_location", self.shop_b)
@@ -199,6 +233,45 @@ class IntegrationTestLedgerLocation(LocationTrackingTestCase):
 		self.assertEqual([key.location for key in posting.debits], [self.shop_b])
 		self.assertEqual([key.location for key in posting.credits], [self.shop_a])
 
+	def test_journal_round_off_lands_at_the_largest_income_or_expense_row(self):
+		# covers: AC-2, AC-7
+		journal = frappe._dict(
+			doctype="Books Journal Entry",
+			name="JE-ROUND",
+			accounts=[
+				frappe._dict(account=self.rent, debit=600, credit=0, location=self.shop_a),
+				frappe._dict(account=self.rent, debit=400, credit=0, location=self.shop_b),
+				# The cash row is larger, but it is not income or expense.
+				frappe._dict(account=self.cash, debit=0, credit=1000, location=self.shop_b),
+			],
+		)
+		self.assertEqual(JournalPosting(journal).round_off_location(), self.shop_a)
+
+	def test_journal_round_off_has_no_location_without_a_located_profit_and_loss_row(self):
+		# covers: AC-2, AC-7
+		only_cash = frappe._dict(
+			doctype="Books Journal Entry",
+			name="JE-CASH",
+			accounts=[
+				frappe._dict(account=self.rent, debit=10, credit=0, location=None),
+				frappe._dict(account=self.cash, debit=0, credit=10, location=self.shop_a),
+			],
+		)
+		self.assertIsNone(JournalPosting(only_cash).round_off_location())
+		unlocated = frappe._dict(
+			doctype="Books Journal Entry",
+			name="JE-NONE",
+			accounts=[frappe._dict(account=self.rent, debit=10, credit=0, location=None)],
+		)
+		self.assertIsNone(JournalPosting(unlocated).round_off_location())
+
+	def test_stock_round_off_lands_at_the_largest_share_by_size(self):
+		# covers: AC-2, AC-8
+		shipment = frappe._dict(doctype="Books Shipment", name="SHP-ROUND")
+		shares = {self.shop_a: Decimal(-30), self.shop_b: Decimal(25)}
+		self.assertEqual(StockPosting(shipment, shares).round_off_location(), self.shop_a)
+		self.assertIsNone(StockPosting(shipment, {}).round_off_location())
+
 
 class IntegrationTestProfitAndLossLocation(LocationTrackingTestCase):
 	def setUp(self):
@@ -260,6 +333,25 @@ class IntegrationTestLocationsBoot(LocationTrackingTestCase):
 		# covers: AC-15
 		self.assertFalse(locations.is_limited("Administrator"))
 
+	def test_administrator_with_a_location_row_is_still_unlimited(self):
+		# covers: AC-15
+		give_location("Administrator", self.shop_a)
+		frappe.cache.hdel("user_permissions", "Administrator")
+		self.addCleanup(frappe.cache.hdel, "user_permissions", "Administrator")
+		self.addCleanup(
+			frappe.db.delete, "User Permission", {"user": "Administrator", "allow": "Books Location"}
+		)
+		self.assertFalse(locations.is_limited("Administrator"))
+
+	def test_a_failing_boot_block_reads_as_tracking_off(self):
+		# covers: AC-1
+		with (
+			patch.object(locations, "tracking_enabled", side_effect=RuntimeError("settings unreadable")),
+			patch.object(locations.frappe, "log_error") as log_error,
+		):
+			self.assertEqual(locations.boot_block(), {"enabled": False, "limited": False, "default": None})
+		log_error.assert_called_once()
+
 
 def _turn_tracking_on():
 	settings = frappe.get_single(SETTINGS)
@@ -267,6 +359,16 @@ def _turn_tracking_on():
 	# A test site skips the setup wizard that fills the company details.
 	settings.flags.ignore_mandatory = True
 	settings.save()
+
+
+def _user_with_locations(label, rows):
+	"""A new Books Manager with the given (location, is_default) rows; each test makes its own user."""
+	user = f"books-location-{label}-{frappe.generate_hash(length=6)}@example.com"
+	ensure_user(user, "Books Manager")
+	for location, is_default in rows:
+		give_location(user, location, is_default)
+	frappe.cache.hdel("user_permissions", user)
+	return user
 
 
 def _ledger_locations(voucher):

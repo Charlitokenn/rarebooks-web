@@ -121,6 +121,31 @@ class IntegrationTestLocationUsersSync(LocationAccessTestCase):
 
 		self.assertTrue(frappe.db.exists(PERMISSION, desk.name))
 
+	def test_a_books_permission_deleted_in_desk_comes_back_on_save(self):
+		# covers: AC-15
+		self.set_users(self.shop_a, [(CLERK, 1)])
+		frappe.db.delete(PERMISSION, {"user": CLERK, "allow": LOCATION, "for_value": self.shop_a})
+		self.set_users(self.shop_a, [(CLERK, 1)])
+
+		self.assertEqual(owned_permissions(self.shop_a), {CLERK: 1})
+		self.assertEqual(locations.user_default_location(CLERK), self.shop_a)
+
+	def test_a_desk_permission_for_every_doctype_on_an_unlisted_user_is_removed(self):
+		# covers: AC-15
+		frappe.get_doc(
+			{
+				"doctype": PERMISSION,
+				"user": CLERK,
+				"allow": LOCATION,
+				"for_value": self.shop_a,
+				"apply_to_all_doctypes": 1,
+			}
+		).insert(ignore_permissions=True)
+		self.set_users(self.shop_a, [(SHOP_MANAGER, 0)])
+
+		self.assertEqual(owned_permissions(self.shop_a), {SHOP_MANAGER: 0})
+		self.assertFalse(locations.is_limited(CLERK))
+
 	def test_a_second_default_location_is_refused(self):
 		# covers: AC-15
 		self.set_users(self.shop_a, [(CLERK, 1)])
