@@ -522,7 +522,7 @@ code in `frappe_books/accounting/locations.py` and `frontend/src/utils/locations
 - [x] Verify it: `/check verify location tracking for income and expenses`
 - [x] Test it: `/test location tracking for income and expenses`
 - [x] Review it (fresh model): `/check review location tracking for income and expenses`
-- [ ] Document it: `/document location tracking for income and expenses`
+- [x] Document it: `/document location tracking for income and expenses`
 
 ## Deferred
 
