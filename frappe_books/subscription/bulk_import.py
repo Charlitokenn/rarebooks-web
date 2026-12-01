@@ -42,24 +42,28 @@ FINISHED = ("Success", "Partial Success", "Error", "Timed Out")
 LOGS_PER_PAGE = 500
 MAX_CELL_LENGTH = 10000
 
-# The types the Import Wizard offers, in its order: `getImportableSchemaNames` in `frontend/src/importer.ts`,
-# as a user who may import everything sees it (AC-15).
+# The types the Import Wizard offers, in its order, each with the Books Accounting Settings switch that must be on
+# for it to be offered (None: always): `getImportableSchemaNames` in `frontend/src/importer.ts`, as a user who may
+# import everything sees it (spec 0025 AC-15, spec 0030 AC-2).
 IMPORTABLE = (
-	"SalesInvoice",
-	"PurchaseInvoice",
-	"Payment",
-	"Expense",
-	"Party",
-	"Item",
-	"JournalEntry",
-	"Tax",
-	"Account",
-	"Address",
-	"NumberSeries",
+	("SalesInvoice", None),
+	("PurchaseInvoice", None),
+	("Payment", None),
+	("Expense", None),
+	("Party", None),
+	("Item", None),
+	("PriceList", "enable_price_list"),
+	("JournalEntry", None),
+	("Tax", None),
+	("Account", None),
+	("Address", None),
+	("NumberSeries", None),
+	("StockMovement", "enable_inventory"),
+	("Shipment", "enable_inventory"),
+	("PurchaseReceipt", "enable_inventory"),
+	("Location", "enable_inventory"),
 )
-# Offered only while Accounting Settings has inventory on.
-STOCK_IMPORTABLE = ("StockMovement", "Shipment", "PurchaseReceipt", "Location")
-INVENTORY_SETTINGS = "Books Accounting Settings"
+GATE_SETTINGS = "Books Accounting Settings"
 # The wizard's template columns per type, written by `frontend/tests/import-templates.test.mjs`.
 TEMPLATES_FILE = Path(__file__).with_name("import_templates.json")
 
@@ -198,17 +202,26 @@ def delete_finished_import_file(doc, method=None):
 		frappe.delete_doc("File", file, ignore_permissions=True, force=True)
 
 
+def known_doctypes() -> list[str]:
+	"""Every DocType the site's list names, whatever its gate, in the wizard's order (spec 0030 AC-8)."""
+	return _doctypes(schema for schema, _gate in IMPORTABLE)
+
+
 def importable_doctypes() -> list[str]:
-	"""The DocTypes this site imports from the control site, in the wizard's order (AC-3, AC-13)."""
-	names = list(IMPORTABLE)
-	if frappe.db.get_single_value(INVENTORY_SETTINGS, "enable_inventory"):
-		names += STOCK_IMPORTABLE
-	by_schema = {template["schema_name"]: template["doctype"] for template in _templates()}
-	return [by_schema[name] for name in names if name in by_schema]
+	"""The DocTypes this site imports from the control site right now: the known ones whose gate is on, in the
+	wizard's order (spec 0025 AC-3, AC-13, spec 0030 AC-2)."""
+	gates = {gate for _schema, gate in IMPORTABLE if gate}
+	on = {gate for gate in gates if frappe.db.get_single_value(GATE_SETTINGS, gate)}
+	return _doctypes(schema for schema, gate in IMPORTABLE if not gate or gate in on)
+
+
+def is_known(doctype) -> bool:
+	"""Whether the site's list names this DocType at all: never User, Role or any other (AC-13)."""
+	return isinstance(doctype, str) and doctype in known_doctypes()
 
 
 def is_importable(doctype) -> bool:
-	"""Whether a call may name this DocType: only the site's own list, never User, Role or any other (AC-13)."""
+	"""Whether a call may name this DocType now: a known type whose gate is on (AC-13, spec 0030 AC-8)."""
 	return isinstance(doctype, str) and doctype in importable_doctypes()
 
 
@@ -312,13 +325,20 @@ def _site_locked(call: SignedCall) -> Response:
 
 def _refused_write(call: SignedCall) -> Response | None:
 	"""The answer that stops a dry run or a start before any write: a locked site, a body over 2 MB, a type
-	outside the site's list, or rows that aren't the site's shape (AC-11, AC-12, AC-13)."""
+	outside the site's list, a known type not offered now, or rows that aren't the site's shape (AC-11, AC-12,
+	AC-13, spec 0030 AC-8)."""
 	if clock.is_locked():
 		return _site_locked(call)
 	if body_too_large():
 		return call.answer({"status": "too_large"}, TOO_LARGE)
 	doctype = call.body.get("import_type")
-	if not is_importable(doctype) or not valid_rows(call.body.get("rows"), doctype):
+	if not is_known(doctype):
+		return call.answer({"status": "bad_request"}, BAD_REQUEST)
+	if not is_importable(doctype):
+		# A type the site imports only while a setting is on, and it is off: the customer's choice, not a bug
+		# (spec 0030 AC-8). Checked before the rows, so a type not offered never reaches its columns.
+		return call.answer({"status": "type_not_offered"}, CONFLICT)
+	if not valid_rows(call.body.get("rows"), doctype):
 		return call.answer({"status": "bad_request"}, BAD_REQUEST)
 	return None
 
@@ -539,6 +559,12 @@ def _templates() -> list[dict]:
 
 def _template(doctype: str) -> dict:
 	return next(template for template in _templates() if template["doctype"] == doctype)
+
+
+def _doctypes(schema_names) -> list[str]:
+	"""The DocType of each schema name that has a wizard template, in the order given."""
+	by_schema = {template["schema_name"]: template["doctype"] for template in _templates()}
+	return [by_schema[name] for name in schema_names if name in by_schema]
 
 
 def _public_type(doctype: str) -> dict:

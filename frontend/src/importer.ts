@@ -26,32 +26,37 @@ import { getValueMapFromList } from 'utils/index';
 
 export type TemplateField = Field & TemplateFieldProps;
 
+/** An Accounting Settings switch that must be on for the wizard to offer a type. */
+type ImportGate = 'enable_price_list' | 'enable_inventory';
+
 /** The schemas the Import Wizard offers that the user may import. */
 export function getImportableSchemaNames(fyo: Fyo): ModelNameEnum[] {
-  const importables = [
-    ModelNameEnum.SalesInvoice,
-    ModelNameEnum.PurchaseInvoice,
-    ModelNameEnum.Payment,
-    ModelNameEnum.Expense,
-    ModelNameEnum.Party,
-    ModelNameEnum.Item,
-    ModelNameEnum.JournalEntry,
-    ModelNameEnum.Tax,
-    ModelNameEnum.Account,
-    ModelNameEnum.Address,
-    ModelNameEnum.NumberSeries,
+  // In the wizard's order, each with its gate. `IMPORTABLE` in
+  // frappe_books/subscription/bulk_import.py is the same table (spec 0030 AC-2, AC-9).
+  const importables: [ModelNameEnum, ImportGate?][] = [
+    [ModelNameEnum.SalesInvoice],
+    [ModelNameEnum.PurchaseInvoice],
+    [ModelNameEnum.Payment],
+    [ModelNameEnum.Expense],
+    [ModelNameEnum.Party],
+    [ModelNameEnum.Item],
+    [ModelNameEnum.PriceList, 'enable_price_list'],
+    [ModelNameEnum.JournalEntry],
+    [ModelNameEnum.Tax],
+    [ModelNameEnum.Account],
+    [ModelNameEnum.Address],
+    [ModelNameEnum.NumberSeries],
+    [ModelNameEnum.StockMovement, 'enable_inventory'],
+    [ModelNameEnum.Shipment, 'enable_inventory'],
+    [ModelNameEnum.PurchaseReceipt, 'enable_inventory'],
+    [ModelNameEnum.Location, 'enable_inventory'],
   ];
 
-  if (fyo.singles.AccountingSettings?.enable_inventory) {
-    importables.push(
-      ModelNameEnum.StockMovement,
-      ModelNameEnum.Shipment,
-      ModelNameEnum.PurchaseReceipt,
-      ModelNameEnum.Location
-    );
-  }
-
-  return importables.filter((schemaName) => fyo.can(schemaName, 'import'));
+  const settings = fyo.singles.AccountingSettings;
+  return importables
+    .filter(([, gate]) => !gate || !!settings?.[gate])
+    .map(([schemaName]) => schemaName)
+    .filter((schemaName) => fyo.can(schemaName, 'import'));
 }
 
 /** A CSV that Frappe's Data Import reads, and the grid row of each of its data rows. */

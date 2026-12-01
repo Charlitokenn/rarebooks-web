@@ -43,13 +43,26 @@ def lapse_site():
 	)
 
 
-def wizard_schema_names() -> tuple[list[str], list[str]]:
-	"""The schema names `getImportableSchemaNames` lists, and the ones it adds with inventory on."""
+def wizard_schema_names() -> list[tuple[str, str | None]]:
+	"""The `[schema name, gate]` pairs `getImportableSchemaNames` lists, in its order (spec 0030 AC-9)."""
 	source = IMPORTER_TS.read_text()
 	body = re.search(r"function getImportableSchemaNames.*?\n}\n", source, re.S).group(0)
-	listed, stock = body.split("enable_inventory", 1)
-	pick = lambda text: re.findall(r"ModelNameEnum\.(\w+)", text)  # noqa: E731
-	return pick(listed), pick(stock)
+	pairs = re.findall(r"\[ModelNameEnum\.(\w+)(?:,\s*'(\w+)')?\]", body)
+	return [(schema, gate or None) for schema, gate in pairs]
+
+
+def set_gate(test, field: str, enabled: int):
+	"""Set a Books Accounting Settings switch for one test and commit it, since the test client reads only what
+	is committed. Cleanup puts the old value back."""
+	saved = frappe.db.get_single_value(bulk_import.GATE_SETTINGS, field)
+	frappe.db.set_single_value(bulk_import.GATE_SETTINGS, field, enabled)
+	frappe.db.commit()
+
+	def restore():
+		frappe.db.set_single_value(bulk_import.GATE_SETTINGS, field, saved)
+		frappe.db.commit()
+
+	test.addCleanup(restore)
 
 
 def csv_rows(text: str) -> list[list[str]]:
@@ -82,20 +95,10 @@ class IntegrationTestBulkImportColumns(SubscriptionTestMixin, IntegrationTestCas
 		frappe.cache.delete_keys("rl:")
 		unlock_site()
 
-	def set_inventory(self, enabled: int):
-		saved = frappe.db.get_single_value(bulk_import.INVENTORY_SETTINGS, "enable_inventory")
-		frappe.db.set_single_value(bulk_import.INVENTORY_SETTINGS, "enable_inventory", enabled)
-		frappe.db.commit()
-
-		def restore():
-			frappe.db.set_single_value(bulk_import.INVENTORY_SETTINGS, "enable_inventory", saved)
-			frappe.db.commit()
-
-		self.addCleanup(restore)
-
 	def test_import_columns_lists_the_wizard_types_with_their_columns(self):
 		# covers: AC-3
-		self.set_inventory(0)
+		set_gate(self, "enable_inventory", 0)
+		set_gate(self, "enable_price_list", 0)
 		body, response = site_call("import_columns")
 		self.assertEqual(response.status_code, 200)
 		answer = signed_json(response)
@@ -105,6 +108,7 @@ class IntegrationTestBulkImportColumns(SubscriptionTestMixin, IntegrationTestCas
 		doctypes = [kind["doctype"] for kind in answer["types"]]
 		self.assertEqual(doctypes[:2], ["Books Sales Invoice", "Books Purchase Invoice"])
 		self.assertFalse(set(STOCK_DOCTYPES) & set(doctypes))
+		self.assertNotIn("Books Price List", doctypes)
 
 		item = next(kind for kind in answer["types"] if kind["doctype"] == "Books Item")
 		self.assertEqual(item["schema_name"], "Item")
@@ -125,10 +129,41 @@ class IntegrationTestBulkImportColumns(SubscriptionTestMixin, IntegrationTestCas
 
 	def test_the_stock_types_show_only_with_inventory_on(self):
 		# covers: AC-3
-		self.set_inventory(1)
+		set_gate(self, "enable_inventory", 1)
 		_body, response = site_call("import_columns")
 		doctypes = [kind["doctype"] for kind in signed_json(response)["types"]]
 		self.assertEqual(doctypes[-4:], STOCK_DOCTYPES)
+
+	def test_price_lists_show_right_after_item_only_with_price_lists_on(self):
+		# covers: spec 0030 AC-2, AC-3, AC-7
+		set_gate(self, "enable_price_list", 1)
+		_body, response = site_call("import_columns")
+		types = signed_json(response)["types"]
+		doctypes = [kind["doctype"] for kind in types]
+		self.assertEqual(doctypes.index("Books Price List"), doctypes.index("Books Item") + 1)
+		price_list = types[doctypes.index("Books Price List")]
+		self.assertEqual((price_list["schema_name"], price_list["submittable"]), ("PriceList", False))
+		self.assertEqual(
+			[(column["key"], column["required"]) for column in price_list["columns"]],
+			[
+				("name", True),
+				("is_enabled", False),
+				("is_sales", False),
+				("is_purchase", False),
+				("price_list_item.name", False),
+				("price_list_item.item", False),
+				("price_list_item.unit", False),
+				("price_list_item.rate", False),
+			],
+		)
+		labels = {column["key"]: column["label"] for column in price_list["columns"]}
+		self.assertEqual(labels["price_list_item.item"], "Item (Item Prices)")
+		self.assertEqual(labels["price_list_item.unit"], "Unit Type (Item Prices)")
+		self.assertEqual(labels["price_list_item.rate"], "Rate (Item Prices)")
+
+		set_gate(self, "enable_price_list", 0)
+		_body, response = site_call("import_columns")
+		self.assertNotIn("Books Price List", [kind["doctype"] for kind in signed_json(response)["types"]])
 
 	def test_a_locked_or_lapsed_site_answers_site_locked(self):
 		# covers: AC-11
@@ -160,12 +195,27 @@ class IntegrationTestBulkImportColumns(SubscriptionTestMixin, IntegrationTestCas
 
 class IntegrationTestBulkImportRules(IntegrationTestCase):
 	def test_the_type_list_matches_the_wizard(self):
-		# covers: AC-15
-		listed, stock = wizard_schema_names()
-		self.assertEqual(list(bulk_import.IMPORTABLE), listed)
-		self.assertEqual(list(bulk_import.STOCK_IMPORTABLE), stock)
+		# covers: AC-15, spec 0030 AC-2, AC-9
+		wizard = wizard_schema_names()
+		self.assertEqual(list(bulk_import.IMPORTABLE), wizard)
+		self.assertIn(("PriceList", "enable_price_list"), wizard)
 		templates = [template["schema_name"] for template in bulk_import._templates()]
-		self.assertEqual(templates, listed + stock)
+		self.assertEqual(templates, [schema for schema, _gate in wizard])
+
+	def test_a_gate_turned_off_hides_a_type_the_site_still_knows(self):
+		# covers: spec 0030 AC-2, AC-8
+		gated = ["Books Price List", *STOCK_DOCTYPES]
+		with patch.object(bulk_import.frappe.db, "get_single_value", return_value=0):
+			offered = bulk_import.importable_doctypes()
+			self.assertFalse(bulk_import.is_importable("Books Price List"))
+		self.assertFalse(set(gated) & set(offered))
+		self.assertEqual(bulk_import.known_doctypes(), [*offered[:6], gated[0], *offered[6:], *gated[1:]])
+		for doctype in gated:
+			with self.subTest(doctype):
+				self.assertTrue(bulk_import.is_known(doctype))
+		for doctype in ("User", None, ["Books Item"]):
+			with self.subTest(doctype):
+				self.assertFalse(bulk_import.is_known(doctype))
 
 	def test_every_listed_doctype_allows_import(self):
 		# covers: AC-15
@@ -616,3 +666,181 @@ class IntegrationTestBulkImportCalls(SubscriptionTestMixin, IntegrationTestCase)
 		self.assertEqual(response.status_code, 400)
 		_body, response = site_call("import_report", {"data_import": "CTRL-BIMP-99999-1"})
 		self.assertEqual(response.status_code, 404)
+
+
+def price_row(row_id: str, name: str, item: str, rate: str, **cells) -> dict:
+	"""One rate row of a price list, with the list name on it (spec 0030 AC-3)."""
+	return {
+		"id": row_id,
+		"cells": {"name": name, "price_list_item.item": item, "price_list_item.rate": rate, **cells},
+	}
+
+
+class IntegrationTestBulkImportPriceLists(SubscriptionTestMixin, IntegrationTestCase):
+	"""Price lists through the site's signed calls (spec 0030)."""
+
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		income = make_account("Price Income", root_type="Income", account_type="Income Account").name
+		expense = make_account("Price Expense", root_type="Expense", account_type="Expense Account").name
+		cls.pen = make_item(income, expense, unit="Kg").name
+		cls.ink = make_item(income, expense).name
+		# An item with no unit at all, as an old item or one saved by script can be.
+		cls.loose = make_item(income, expense).name
+		frappe.db.set_value("Books Item", cls.loose, "unit", None)
+		frappe.db.commit()
+
+	def setUp(self):
+		super().setUp()
+		for patcher in (
+			managed_site(),
+			patch("frappe_books.subscription.remote.site_secret", return_value=TEST_SECRET),
+		):
+			patcher.__enter__()
+			self.addCleanup(patcher.__exit__, None, None, None)
+		frappe.cache.delete_keys("rl:")
+		unlock_site()
+		set_gate(self, "enable_price_list", 1)
+
+	def preview(self, rows, doctype="Books Price List"):
+		return site_call("preview_import", {"import_type": doctype, "rows": rows})
+
+	def start(self, ref, rows, doctype="Books Price List"):
+		return site_call(
+			"start_import", {"import_ref": ref, "import_type": doctype, "submit": 0, "rows": rows}
+		)
+
+	def logs(self, ref) -> list[dict]:
+		_body, report = site_call("import_report", {"data_import": f"CTRL-{ref}"})
+		self.assertEqual(report.status_code, 200)
+		return signed_json(report)["logs"]
+
+	def test_price_lists_import_with_the_item_unit_and_the_defaults(self):
+		# covers: spec 0030 AC-3, AC-4, AC-7
+		retail, trade = unique_name("Retail"), unique_name("Trade")
+		rows = [
+			price_row("r1", retail, self.pen, "1.50"),
+			price_row("t1", trade, self.pen, "10", **{"is_sales": "0", "is_purchase": "1"}),
+			price_row("r2", retail, self.ink, "2.25", **{"price_list_item.unit": "Gram"}),
+			price_row("r3", retail, self.loose, "3"),
+			# An empty list is allowed, as the controller allows it.
+			{"id": "e1", "cells": {"name": unique_name("Empty")}},
+		]
+		empty = rows[-1]["cells"]["name"]
+
+		_body, response = self.preview(rows)
+		self.assertEqual(response.status_code, 200)
+		self.assertFalse([warning for warning in signed_json(response)["warnings"] if warning["blocking"]])
+
+		ref = new_ref()
+		_body, response = self.start(ref, rows)
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(frappe.db.get_value("Data Import", f"CTRL-{ref}", "status"), "Success")
+		logs = self.logs(ref)
+		self.assertEqual(
+			[(log["row_ids"], log["docname"], log["success"]) for log in logs],
+			[(["r1", "r2", "r3"], retail, True), (["t1"], trade, True), (["e1"], empty, True)],
+		)
+
+		stored = frappe.get_doc("Books Price List", retail)
+		self.assertEqual((stored.is_enabled, stored.is_sales, stored.is_purchase), (1, 1, 0))
+		self.assertEqual(
+			[(row.item, row.unit, row.rate) for row in stored.price_list_item],
+			[(self.pen, "Kg", 1.5), (self.ink, "Gram", 2.25), (self.loose, None, 3)],
+		)
+		stored = frappe.get_doc("Books Price List", trade)
+		self.assertEqual((stored.is_enabled, stored.is_sales, stored.is_purchase), (1, 0, 1))
+		self.assertEqual(frappe.db.get_value("Books Price List", retail, "owner"), "Administrator")
+		self.assertFalse(frappe.get_doc("Books Price List", empty).price_list_item)
+
+	def test_an_existing_price_list_name_fails_and_the_list_stays(self):
+		# covers: spec 0030 AC-5
+		existing = frappe.get_doc(
+			{
+				"doctype": "Books Price List",
+				"__newname": unique_name("Retail"),
+				"price_list_item": [{"item": self.pen, "rate": 4}],
+			}
+		).insert()
+		frappe.db.commit()
+		rows = [price_row("a1", existing.name, self.pen, "9"), price_row("a2", existing.name, self.ink, "8")]
+
+		_body, response = self.preview(rows)
+		self.assertFalse([warning for warning in signed_json(response)["warnings"] if warning["blocking"]])
+		ref = new_ref()
+		_body, response = self.start(ref, rows)
+		self.assertEqual(response.status_code, 200)
+		[log] = self.logs(ref)
+		self.assertEqual((log["row_ids"], log["success"]), (["a1", "a2"], False))
+		self.assertTrue(log["message"])
+		stored = frappe.get_doc("Books Price List", existing.name)
+		self.assertEqual([(row.item, row.rate) for row in stored.price_list_item], [(self.pen, 4)])
+
+	def test_a_duplicate_item_and_unit_passes_the_dry_run_and_fails_its_whole_list(self):
+		# covers: spec 0030 AC-6
+		twice, fine = unique_name("Twice"), unique_name("Fine")
+		rows = [
+			price_row("d1", twice, self.pen, "1"),
+			price_row("f1", fine, self.pen, "1"),
+			price_row("d2", twice, self.ink, "2"),
+			price_row("d3", twice, self.pen, "3", **{"price_list_item.unit": "Kg"}),
+		]
+		_body, response = self.preview(rows)
+		self.assertFalse([warning for warning in signed_json(response)["warnings"] if warning["blocking"]])
+
+		ref = new_ref()
+		self.start(ref, rows)
+		failed, saved = self.logs(ref)
+		self.assertEqual((failed["row_ids"], failed["success"]), (["d1", "d2", "d3"], False))
+		self.assertIn(f"Row 3: {self.pen} already has a price in Kg.", failed["message"])
+		self.assertEqual((saved["row_ids"], saved["docname"], saved["success"]), (["f1"], fine, True))
+		self.assertFalse(frappe.db.exists("Books Price List", twice))
+
+		# The control site sends again only the rows without a success, fixed (spec 0025 AC-10).
+		again = new_ref()
+		fixed = [row for row in rows if row["id"] != "d3"]
+		self.start(again, [row for row in fixed if row["id"] != "f1"])
+		self.assertEqual([log["success"] for log in self.logs(again)], [True])
+		# The import saved on the test client's connection: end this one's read snapshot to see it.
+		frappe.db.commit()
+		self.assertEqual(len(frappe.get_doc("Books Price List", twice).price_list_item), 2)
+
+	def test_a_known_type_not_offered_answers_409_before_any_write(self):
+		# covers: spec 0030 AC-8
+		set_gate(self, "enable_price_list", 0)
+		set_gate(self, "enable_inventory", 0)
+		rows = [price_row("a1", unique_name("Retail"), self.pen, "1")]
+		cases = {
+			"Books Price List": rows,
+			"Books Stock Movement": [{"id": "a1", "cells": {"name": "SM-1"}}],
+			# Checked before the rows, so even rows that aren't the type's shape get the 409.
+			"Books Shipment": [{"id": "a1", "cells": {"owner": "x"}}],
+		}
+		before = counts()
+		for doctype, type_rows in cases.items():
+			for method, call in {"preview_import": self.preview, "start_import": self.start}.items():
+				with self.subTest(doctype=doctype, method=method):
+					args = (
+						(type_rows, doctype)
+						if method == "preview_import"
+						else (new_ref(), type_rows, doctype)
+					)
+					_body, response = call(*args)
+					self.assertEqual(response.status_code, 409)
+					answer = signed_json(response)
+					self.assertEqual(answer["status"], "type_not_offered")
+					# The body carries only the status, no row values.
+					self.assertNotIn(
+						type_rows[0]["cells"]["name" if "name" in type_rows[0]["cells"] else "owner"],
+						response.get_data(as_text=True),
+					)
+		self.assertEqual(counts(), before)
+
+		# A type the site never imports, or a known one with bad rows while offered, is still a bad request.
+		_body, response = self.start(new_ref(), rows, doctype="User")
+		self.assertEqual(response.status_code, 400)
+		set_gate(self, "enable_price_list", 1)
+		_body, response = self.preview([{"id": "a1", "cells": {"owner": "x"}}])
+		self.assertEqual(response.status_code, 400)
+		self.assertEqual(counts(), before)

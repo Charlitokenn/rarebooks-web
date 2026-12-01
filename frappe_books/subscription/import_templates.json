@@ -1052,6 +1052,80 @@
   ]
  },
  {
+  "schema_name": "PriceList",
+  "doctype": "Books Price List",
+  "label": "Price List",
+  "naming": "manual",
+  "name_key": "name",
+  "submittable": false,
+  "columns": [
+   {
+    "key": "name",
+    "label": "Name",
+    "required": true,
+    "table": null,
+    "table_label": null,
+    "csv_key": "name"
+   },
+   {
+    "key": "is_enabled",
+    "label": "Is Price List Enabled",
+    "required": false,
+    "table": null,
+    "table_label": null,
+    "csv_key": "is_enabled"
+   },
+   {
+    "key": "is_sales",
+    "label": "For Sales",
+    "required": false,
+    "table": null,
+    "table_label": null,
+    "csv_key": "is_sales"
+   },
+   {
+    "key": "is_purchase",
+    "label": "For Purchase",
+    "required": false,
+    "table": null,
+    "table_label": null,
+    "csv_key": "is_purchase"
+   },
+   {
+    "key": "price_list_item.name",
+    "label": "ID (Item Prices)",
+    "required": false,
+    "table": "price_list_item",
+    "table_label": "Item Prices",
+    "csv_key": null
+   },
+   {
+    "key": "price_list_item.item",
+    "label": "Item (Item Prices)",
+    "required": false,
+    "table": "price_list_item",
+    "table_label": "Item Prices",
+    "csv_key": "price_list_item.item"
+   },
+   {
+    "key": "price_list_item.unit",
+    "label": "Unit Type (Item Prices)",
+    "required": false,
+    "table": "price_list_item",
+    "table_label": "Item Prices",
+    "csv_key": "price_list_item.unit"
+   },
+   {
+    "key": "price_list_item.rate",
+    "label": "Rate (Item Prices)",
+    "required": false,
+    "table": "price_list_item",
+    "table_label": "Item Prices",
+    "csv_key": "price_list_item.rate"
+   }
+  ]
+ },
+ {
   "schema_name": "JournalEntry",
   "doctype": "Books Journal Entry",
   "label": "Journal Entry",

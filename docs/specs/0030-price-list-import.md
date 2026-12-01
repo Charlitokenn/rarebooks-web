@@ -1,7 +1,7 @@
 # 0030. Price List import in the Import Wizard and the control site
 
 **Date**: 2026-12-01
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 
