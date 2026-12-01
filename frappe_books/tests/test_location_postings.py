@@ -122,6 +122,16 @@ class IntegrationTestInvoiceLocation(LocationPostingTestCase):
 		credit_note.insert()
 		self.assertEqual(credit_note.location, self.shop_b)
 
+	def test_return_of_an_invoice_from_before_tracking_takes_the_default_chain(self):
+		# covers: AC-3, AC-5
+		original = self.service_invoice()
+		self.assertIsNone(original.location)
+		set_tracking(True)
+		credit_note = map_return(SALES, original.name)
+		credit_note.insert()
+		# Books Defaults ships from Shop A, the sales fallback of the default chain.
+		self.assertEqual(credit_note.location, self.shop_a)
+
 	def test_invoice_takes_the_users_default_then_the_shipment_location(self):
 		# covers: AC-3
 		set_tracking(True)

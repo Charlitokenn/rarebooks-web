@@ -253,14 +253,17 @@ def set_invoice_location(invoice):
 
 	A POS sale or refund is at its profile's location, tracked or not (AC-4, AC-5). Any other return is at
 	its original's (AC-5). Both overwrite what the client sent. Other invoices keep what was picked, and
-	with tracking on an empty one comes from the default chain (AC-3).
+	with tracking on an empty one comes from the default chain (AC-3). So does the return of an original
+	with no location, made before tracking was on, or it could never be saved.
 	"""
 	if invoice.get("is_pos"):
 		invoice.location = profile_value(invoice_profile(invoice), "inventory") or None
-	elif invoice.get("return_against"):
-		invoice.location = frappe.db.get_value(invoice.doctype, invoice.return_against, "location")
-	else:
-		fill_location(invoice, invoice_fallbacks(invoice))
+		return
+	if invoice.get("return_against"):
+		if original := frappe.db.get_value(invoice.doctype, invoice.return_against, "location"):
+			invoice.location = original
+			return
+	fill_location(invoice, invoice_fallbacks(invoice))
 
 
 def calculate_invoice(invoice):
