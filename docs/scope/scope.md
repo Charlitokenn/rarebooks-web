@@ -538,8 +538,8 @@ spec [0030](../specs/0030-price-list-import/index.md) · code in `frappe_books/s
   - [x] Edges and the control site: an existing name, a duplicate rate and the resend, one grid import end to end (AC-5, AC-6, AC-7)
   - [x] Docs and translations: the import section in `masters/price-list.mdx` in rarebooks-site (AC-10)
 - [x] Verify it: `/check verify bulk upload of price lists`
-- [ ] Test it: `/test bulk upload of price lists`
-- [ ] Review it (fresh model): `/check review bulk upload of price lists`
+- [x] Test it: `/test bulk upload of price lists`
+- [x] Review it (fresh model): `/check review bulk upload of price lists`
 - [ ] Document it: `/document bulk upload of price lists`
 
 ## Deferred
