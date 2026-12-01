@@ -9,6 +9,7 @@ from frappe_books.accounting import locations
 from frappe_books.frappe_books.doctype.books_pos_opening_shift.test_books_pos_opening_shift import (
 	make_opening_shift,
 )
+from frappe_books.inventory import stock_posting
 from frappe_books.tests import test_location_postings
 from frappe_books.tests.test_location_postings import (
 	LEDGER,
@@ -136,6 +137,27 @@ class IntegrationTestLocationBackfill(LocationPostingTestCase):
 		locations.backfill_locations()
 		self.assertEqual(_location(history.invoice), self.shop_b)
 		self.assertEqual(ledger_locations(history.invoice), {self.shop_b})
+
+	def test_one_document_that_fails_is_logged_and_the_rest_still_backfill(self):
+		# covers: AC-18
+		history = self.make_history()
+		unsplit = _debits(history.split)
+		set_tracking(True)
+		with (
+			patch.object(
+				stock_posting, "_post_stock_value", side_effect=frappe.ValidationError("no accounts")
+			),
+			patch.object(locations.frappe, "log_error") as log_error,
+		):
+			locations.backfill_locations()
+
+		# The failed shipment is left as it was, its old rows not deleted.
+		self.assertEqual(_debits(history.split), unsplit)
+		log_error.assert_called_once()
+		# Every later document and step still ran.
+		self.assertEqual(_all_ledger_locations(history.cancelled), {self.shop_a})
+		self.assertEqual(_location(history.payment), self.shop_a)
+		self.assertEqual(ledger_locations(history.journal), {self.shop_b})
 
 	def test_a_payment_settling_a_located_and_an_unlocated_invoice_stays_empty(self):
 		# covers: AC-18

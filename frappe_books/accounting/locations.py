@@ -328,6 +328,7 @@ def boot_block() -> dict:
 # history isn't put at that shop before a second one exists.
 BACKFILL_JOB = "frappe_books.accounting.locations.backfill_locations"
 BACKFILL_CHUNK = 500
+BACKFILL_SAVEPOINT = "books_location_backfill"
 LEDGER = "Books Ledger Entry"
 SALES_INVOICE = "Books Sales Invoice"
 INVOICES = (SALES_INVOICE, "Books Purchase Invoice")
@@ -548,8 +549,22 @@ def _stamp_ledger(doctype, name, location):
 def _in_chunks(items, stamp):
 	for start in range(0, len(items), BACKFILL_CHUNK):
 		for item in items[start : start + BACKFILL_CHUNK]:
-			stamp(item)
+			_stamp_one(stamp, item)
 		_commit()
+
+
+def _stamp_one(stamp, item):
+	"""One document that fails, say a split shipment that can't post again, is undone and logged; the rest of
+	the job still runs (spec 0029 AC-18). Left empty, it shows as "No location" and a later run tries again."""
+	frappe.db.savepoint(BACKFILL_SAVEPOINT)
+	try:
+		stamp(item)
+	except Exception:
+		frappe.db.rollback(save_point=BACKFILL_SAVEPOINT)
+		name = item.get("journal_entry") or item.get("name") if isinstance(item, dict) else item
+		frappe.log_error(title=f"Books location backfill: {name}")
+	else:
+		frappe.db.release_savepoint(BACKFILL_SAVEPOINT)
 
 
 def _commit():
