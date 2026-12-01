@@ -11,9 +11,9 @@ Built by `/develop` in one run. Ticked steps were run during the build; the rest
 - [x] Import a file with two lists whose rows are mixed together, one row with a blank unit and blank Check cells → both lists save; the blank unit shows the item's unit; the blank Checks show enabled on, for sales on, for purchase off → AC-3, AC-4
 - [x] Import a list whose name already exists → that list fails on each of its rows; the stored list's rates are unchanged → AC-5
 - [x] Import a list with the same item and unit twice → the dry run passes; the import fails the whole list with "Row 3: <item> already has a price in <unit>."; **Fix failed**, fix the row, import again → the list saves once → AC-6
-- [ ] On the control site, as a Billing Manager, pick a site with price lists on → **Price List** is offered; fill the grid with a wrong item → Check marks the cell; fix it, Check, Import → the rows land on that one site and the report maps them back to grid rows → AC-7
-- [ ] On the control site, Check a Price List import, then turn **Enable Price List** off on the site and press Import → the import is Refused with "Site <site> no longer imports Books Price List.", the rows stay, no ops email → AC-8
-- [ ] Turn **Enable Price List** on again and Check → the import goes back to Checked and sends → AC-8
+- [x] On the control site, as a Billing Manager, pick a site with price lists on → **Price List** is offered; fill the grid with a wrong item → Check marks the cell; fix it, Check, Import → the rows land on that one site and the report maps them back to grid rows → AC-7
+- [x] On the control site, Check a Price List import, then turn **Enable Price List** off on the site and press Import → the import is Refused with "Site <site> no longer imports Books Price List.", the rows stay, no ops email → AC-8
+- [x] Turn **Enable Price List** on again and Check → the import goes back to Checked and sends → AC-8
 - [x] Read `masters/price-list.mdx` on the docs site → an **Import Price Lists** section with the row rule, the blank unit, existing names, Managers only and the setting → AC-10
 
 ## Commands
