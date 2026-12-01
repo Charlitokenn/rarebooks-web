@@ -533,10 +533,10 @@ Let you load many Price Lists, each with its item rates, from a spreadsheet: in 
 spec [0030](../specs/0030-price-list-import.md) · code in `frappe_books/subscription/bulk_import.py`, `frontend/src/importer.ts`, the Books Price List DocType, and `bulk_import.py` in the `rarebooks_control` repo
 - [x] Design it (spec): `/architect bulk upload of price lists` (settle who may import Price Lists (Books Price List has no import permission today), what happens when a price list name already exists (Update existing is deferred in spec 0025), one row per item rate with the parent repeated or one row per list, and whether this amends spec 0025 or gets its own spec)
 - [ ] Build it: `/develop bulk upload of price lists`
-  - [ ] The thread, one price list end to end: the import right, Price List in both lists, the template fixture, a blank unit and defaults, Books User refused (AC-1, AC-3, AC-4)
-  - [ ] The gate and its refusal: one gate table on `enable_price_list`, the drift tests, a signed 409 `type_not_offered` on the site and Refused on the control site (AC-2, AC-8, AC-9)
+  - [x] The thread, one price list end to end: the import right, Price List in both lists, the template fixture, a blank unit and defaults, Books User refused (AC-1, AC-3, AC-4)
+  - [x] The gate and its refusal: one gate table on `enable_price_list`, the drift tests, a signed 409 `type_not_offered` on the site and Refused on the control site (AC-2, AC-8, AC-9)
   - [ ] Edges and the control site: an existing name, a duplicate rate and the resend, one grid import end to end (AC-5, AC-6, AC-7)
-  - [ ] Docs and translations: the import section in `masters/price-list.mdx` in rarebooks-site (AC-10)
+  - [x] Docs and translations: the import section in `masters/price-list.mdx` in rarebooks-site (AC-10)
 - [ ] Verify it: `/check verify bulk upload of price lists`
 - [ ] Test it: `/test bulk upload of price lists`
 - [ ] Review it (fresh model): `/check review bulk upload of price lists`
