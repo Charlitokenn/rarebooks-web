@@ -540,7 +540,7 @@ spec [0030](../specs/0030-price-list-import/index.md) · code in `frappe_books/s
 - [x] Verify it: `/check verify bulk upload of price lists`
 - [x] Test it: `/test bulk upload of price lists`
 - [x] Review it (fresh model): `/check review bulk upload of price lists`
-- [ ] Document it: `/document bulk upload of price lists`
+- [x] Document it: `/document bulk upload of price lists`
 
 ## Deferred
 
