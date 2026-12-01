@@ -43,6 +43,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 28 | Product analytics with PostHog | Slice 15 | in-progress |
 | 29 | Per user POS profiles | Slice 16 | done |
 | 30 | Location tracking for income and expenses | Slice 16 | done |
+| 31 | Bulk upload of Price Lists | Slice 17 | planned |
 
 ## Already built
 
@@ -523,6 +524,13 @@ code in `frappe_books/accounting/locations.py` and `frontend/src/utils/locations
 - [x] Test it: `/test location tracking for income and expenses`
 - [x] Review it (fresh model): `/check review location tracking for income and expenses`
 - [x] Document it: `/document location tracking for income and expenses`
+
+## Slice 17: Price List import
+
+### 31. Bulk upload of Price Lists · needs a decision
+Let you load many Price Lists, each with its item rates, from a spreadsheet: in the site's Import Wizard, and in the control site's bulk import grid (feature 26), which picks the type up from the site's importable list.
+**Done when:** a user with the right role sees Price List in the Import Wizard and imports price lists with their item, unit and rate rows through the controller's rules; a Billing Manager can pick Price List in the control site grid, sees wrong cells marked before sending, and gets the rows imported into the one picked site; a user without import rights on Price List, or an unsigned call, imports nothing.
+- [ ] Design it (spec): `/architect bulk upload of price lists` (settle who may import Price Lists (Books Price List has no import permission today), what happens when a price list name already exists (Update existing is deferred in spec 0025), one row per item rate with the parent repeated or one row per list, and whether this amends spec 0025 or gets its own spec)
 
 ## Deferred
 
