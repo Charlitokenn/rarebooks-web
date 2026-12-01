@@ -33,7 +33,7 @@ Built by `/develop` in one run. Ticked steps were run during the build; the rest
 - [x] Price List columns and labels = `import_templates.json` plus live meta: the answer matches the wizard's template keys and labels → AC-3
 - [x] Blank `unit` = the item's `unit` by `fetch_from`: an item with `Kg` gives `Kg`, an item with no unit stays blank, a typed unit wins → AC-4
 - [x] Blank `is_enabled`, `is_sales`, `is_purchase` = the DocType defaults (1, 1, 0); set ones (0, 1) are kept → AC-4
-- [ ] `rate` currency = the company currency: on a site whose company currency is not USD, the saved rate shows in that currency → AC-4
+- [x] `rate` currency = the company currency: on a site whose company currency is not USD, the saved rate shows in that currency → AC-4
 - [x] Price list name = the name column (autoname Prompt): the saved list has the name from the file → AC-3
 - [x] Duplicate message = `BooksPriceList.validate`, carried in the Data Import Log and mapped to every row id of that list → AC-6
 - [x] 409 `type_not_offered` = known but not offered: a known type with its gate off gets 409; an unknown type gets 400; known, offered and bad rows get 400 → AC-8
