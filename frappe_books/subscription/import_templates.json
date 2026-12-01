@@ -1496,6 +1496,14 @@
     "csv_key": "movement_type"
    },
    {
+    "key": "is_opening_stock",
+    "label": "Opening stock",
+    "required": false,
+    "table": null,
+    "table_label": null,
+    "csv_key": "is_opening_stock"
+   },
+   {
     "key": "date",
     "label": "Date",
     "required": true,

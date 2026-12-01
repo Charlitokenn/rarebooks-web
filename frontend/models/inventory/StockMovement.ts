@@ -23,6 +23,7 @@ export class StockMovement extends FrappeDoc {
       'number_series',
       'date',
       'movement_type',
+      'is_opening_stock',
       'amount',
       'items',
     ],
@@ -40,6 +41,7 @@ export class StockMovement extends FrappeDoc {
       'name',
       'number_series',
       'movement_type',
+      'is_opening_stock',
       'date',
       'items',
       'amount',
@@ -72,6 +74,15 @@ export class StockMovement extends FrappeDoc {
           fieldtype: 'Select',
           display(value): string {
             return movementTypeMap[value as MovementTypeEnum] ?? '';
+          },
+        },
+        {
+          // Opening stock credits equity instead of Stock Adjustment (spec 0031 AC-14).
+          label: fyo.t`Opening stock`,
+          fieldname: 'is_opening_stock',
+          fieldtype: 'Check',
+          display(value): string {
+            return value ? fyo.t`Yes` : '';
           },
         },
       ],

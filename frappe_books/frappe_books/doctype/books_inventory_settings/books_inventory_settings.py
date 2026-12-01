@@ -17,6 +17,7 @@ ACCOUNT_TYPES = {
 	"stock_received_but_not_billed": {"account_types": ("Stock Received But Not Billed",)},
 	"cost_of_goods_sold": {"account_types": ("Cost of Goods Sold",)},
 	"stock_adjustment": {"account_types": ("Stock Adjustment",)},
+	"opening_stock_equity": {"root_types": ("Equity",)},
 }
 
 
@@ -36,6 +37,7 @@ class BooksInventorySettings(Document):
 		enable_point_of_sale: DF.Check
 		enable_serial_number: DF.Check
 		enable_uom_conversions: DF.Check
+		opening_stock_equity: DF.Link | None
 		stock_adjustment: DF.Link | None
 		stock_in_hand: DF.Link | None
 		stock_received_but_not_billed: DF.Link | None
@@ -48,6 +50,15 @@ class BooksInventorySettings(Document):
 		validate_changed_accounts(self, ACCOUNT_TYPES)
 		if self.has_value_changed("enable_point_of_sale") and not self.enable_point_of_sale:
 			self.validate_no_open_shifts()
+		if self.has_value_changed("opening_stock_equity") and not self.opening_stock_equity:
+			self.validate_no_opening_stock()
+
+	def validate_no_opening_stock(self):
+		"""A later repost of an opening receipt needs the account, so it stays set once used (spec 0031 AC-12)."""
+		if frappe.db.exists("Books Stock Movement", {"docstatus": 1, "is_opening_stock": 1}):
+			frappe.throw(
+				_("Opening Stock Equity is used by submitted opening stock receipts and cannot be cleared.")
+			)
 
 	def validate_no_open_shifts(self):
 		"""Every profile's shift is closed before POS is turned off (spec 0028 AC-15)."""

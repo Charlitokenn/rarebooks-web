@@ -17,6 +17,7 @@ from frappe_books.coa import (
 )
 from frappe_books.currency import currency_precision
 from frappe_books.formats import books_date_format
+from frappe_books.inventory.opening_stock import default_equity_account
 from frappe_books.regional import ensure_regional_records
 from frappe_books.series import NUMBER_SERIES
 from frappe_books.settings import update_frappe_settings
@@ -150,6 +151,7 @@ def _update_inventory_settings(accounts):
 			"stock_received_but_not_billed": accounts["stock_received_but_not_billed"],
 			"cost_of_goods_sold": accounts["cost_of_goods_sold"],
 			"stock_adjustment": accounts["stock_adjustment"],
+			"opening_stock_equity": default_equity_account(),
 		}
 	)
 	settings.save(ignore_permissions=True)

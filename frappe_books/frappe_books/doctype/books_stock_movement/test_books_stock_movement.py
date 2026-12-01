@@ -2,18 +2,24 @@
 # See license.txt
 
 import re
+import time
 from decimal import Decimal
+from threading import Event, Thread
+from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, now_datetime
 
+from frappe_books.inventory import opening_stock, stock_posting
 from frappe_books.series import default_series
 from frappe_books.tests.accounting import (
 	ensure_user,
 	ledger_entries,
 	make_account,
+	make_invoice,
 	make_item,
+	make_party,
 	stock_quantity,
 	unique_name,
 )
@@ -450,6 +456,434 @@ class IntegrationTestStockMovementPostings(IntegrationTestCase):
 			balance = balances.get(entry.account, Decimal(0))
 			balances[entry.account] = balance + Decimal(str(entry.debit)) - Decimal(str(entry.credit))
 		return balances
+
+
+BOOKS_USER = "books-opening-stock-user@example.com"
+SYSTEM_MANAGER = "books-opening-stock-admin@example.com"
+IMPORT_MANAGER = "books-opening-stock-import@example.com"
+
+
+class OpeningStockMixin:
+	"""Accounts and a fresh item and location for each opening stock test (spec 0031)."""
+
+	def setUp(self):
+		income = make_account("Income", root_type="Income")
+		self.received = make_account("Received", root_type="Liability").name
+		self.income = income.name
+		self.item = make_item(income.name, self.received, track_item=1).name
+		self.stock = make_account("Stock", account_type="Stock").name
+		self.adjustment = make_account(
+			"Adjustment", root_type="Expense", account_type="Stock Adjustment"
+		).name
+		self.equity = make_account("Opening Equity", root_type="Equity").name
+		frappe.db.set_single_value(
+			"Books Inventory Settings",
+			{
+				"stock_in_hand": self.stock,
+				"stock_adjustment": self.adjustment,
+				"opening_stock_equity": self.equity,
+			},
+		)
+		self.shop = frappe.get_doc({"doctype": "Books Location", "name": unique_name("Shop")}).insert().name
+
+	def row(self, quantity=4, rate=10, item=None, **values):
+		return {
+			"item": item or self.item,
+			"to_location": "Stores",
+			"quantity": quantity,
+			"rate": rate,
+			**values,
+		}
+
+	def opening(self, rows=None, date=None, insert=True):
+		movement = frappe.get_doc(
+			{
+				**movement_values("MaterialReceipt", rows or [self.row()]),
+				"is_opening_stock": 1,
+				"date": date or now_datetime(),
+			}
+		)
+		return movement.insert() if insert else movement
+
+	def plain(self, movement_type, rows, date=None):
+		return frappe.get_doc(
+			{**movement_values(movement_type, rows), "date": date or now_datetime()}
+		).insert()
+
+	def balances(self, document):
+		balances = {}
+		for entry in ledger_entries(document.doctype, document.name):
+			if entry.reverted:
+				continue
+			balance = balances.get(entry.account, Decimal(0))
+			balances[entry.account] = balance + Decimal(str(entry.debit)) - Decimal(str(entry.credit))
+		return balances
+
+
+class IntegrationTestOpeningStock(OpeningStockMixin, IntegrationTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		ensure_user(BOOKS_USER, "Books User")
+		ensure_user(SYSTEM_MANAGER, "System Manager")
+
+	def test_opening_receipt_credits_equity_and_posts_no_stock_adjustment(self):
+		# covers: AC-2
+		other = make_item(self.income, self.received, track_item=1).name
+		receipt = self.opening([self.row(4, 10), self.row(2, 5, item=other)])
+		receipt.submit()
+
+		self.assertEqual(self.balances(receipt), {self.stock: Decimal(50), self.equity: Decimal(-50)})
+		self.assertEqual(stock_quantity(self.item, "Stores"), 4)
+
+	def test_a_plain_receipt_still_posts_to_stock_adjustment(self):
+		# covers: AC-3
+		receipt = self.plain("MaterialReceipt", [self.row(4, 10)])
+		receipt.submit()
+
+		self.assertEqual(receipt.is_opening_stock, 0)
+		self.assertEqual(self.balances(receipt), {self.stock: Decimal(40), self.adjustment: Decimal(-40)})
+
+	def test_only_a_receipt_keeps_the_opening_flag(self):
+		# covers: AC-1
+		self.plain("MaterialReceipt", [self.row(4, 10)]).submit()
+		issue = frappe.get_doc(
+			{
+				**movement_values(
+					"MaterialIssue", [{"item": self.item, "from_location": "Stores", "quantity": 1}]
+				),
+				"is_opening_stock": 1,
+			}
+		).insert()
+		self.assertEqual(issue.is_opening_stock, 0)
+
+		receipt = self.opening(insert=False)
+		receipt.movement_type = "MaterialTransfer"
+		receipt.preview()
+		self.assertEqual(receipt.is_opening_stock, 0)
+
+	def test_a_books_user_saves_opening_stock_but_only_a_manager_submits_it(self):
+		# covers: AC-4
+		with self.set_user(BOOKS_USER):
+			receipt = self.opening()
+			self.assertRaisesRegex(frappe.PermissionError, "Only a Books Manager", receipt.submit)
+		self.assertEqual(frappe.db.get_value(receipt.doctype, receipt.name, "docstatus"), 0)
+
+		with self.set_user(SYSTEM_MANAGER):
+			frappe.get_doc(receipt.doctype, receipt.name).submit()
+		self.assertEqual(frappe.db.get_value(receipt.doctype, receipt.name, "docstatus"), 1)
+
+	def test_opening_rows_need_a_rate_above_zero_after_the_default_fills(self):
+		# covers: AC-5
+		free = make_item(self.income, self.received, track_item=1, rate=0).name
+		priced = make_item(self.income, self.received, track_item=1, rate=50).name
+
+		receipt = self.opening([self.row(1, 0, item=free)], insert=False)
+		self.assertRaisesRegex(frappe.ValidationError, "row 1 needs a rate above zero", receipt.insert)
+		self.assertTrue(self.plain("MaterialReceipt", [self.row(1, 0, item=free)]).name)
+		self.assertEqual(self.opening([self.row(1, 0, item=priced)]).items[0].rate, 50)
+
+	def test_opening_stock_is_refused_where_the_item_already_has_history(self):
+		# covers: AC-6
+		self.plain("MaterialReceipt", [self.row(1, 10)], add_to_date(now_datetime(), days=-5)).submit()
+
+		receipt = self.opening()
+		self.assertRaisesRegex(
+			frappe.ValidationError,
+			re.escape(f"{self.item} already has stock history at Stores"),
+			receipt.submit,
+		)
+		elsewhere = self.opening([self.row(to_location=self.shop)])
+		elsewhere.submit()
+		self.assertEqual(elsewhere.docstatus, 1)
+
+	def test_history_counts_every_batch_of_the_item(self):
+		# covers: AC-6
+		item = make_item(self.income, self.received, track_item=1, has_batch=1).name
+		first, second = (self.batch(item), self.batch(item))
+		self.plain("MaterialReceipt", [self.row(1, 10, item=item, batch=first)], self.days_ago(5)).submit()
+
+		receipt = self.opening([self.row(1, 10, item=item, batch=second)])
+		self.assertRaisesRegex(frappe.ValidationError, "already has stock history", receipt.submit)
+
+	def test_a_serial_number_with_history_anywhere_is_refused(self):
+		# covers: AC-6
+		item = make_item(self.income, self.received, track_item=1, has_serial_number=1).name
+		serial = unique_name("SER")
+		moved = self.plain(
+			"MaterialReceipt", [self.row(1, 10, item=item, serial_number=serial, to_location=self.shop)]
+		)
+		moved.submit()
+		self.plain(
+			"MaterialIssue",
+			[{"item": item, "from_location": self.shop, "quantity": 1, "serial_number": serial}],
+		).submit()
+
+		receipt = self.opening([self.row(1, 10, item=item, serial_number=serial)])
+		self.assertRaisesRegex(frappe.ValidationError, f"Serial number {serial} already has", receipt.submit)
+		fresh = self.opening([self.row(1, 10, item=item, serial_number=unique_name("SER"))])
+		fresh.submit()
+		self.assertEqual(fresh.docstatus, 1)
+
+	def test_two_rows_of_one_receipt_for_the_same_item_and_location_pass(self):
+		# covers: AC-6
+		receipt = self.opening([self.row(2, 10), self.row(3, 10)])
+		receipt.submit()
+		self.assertEqual(stock_quantity(self.item, "Stores"), 5)
+
+	def test_no_stock_document_may_be_dated_at_or_before_an_opening(self):
+		# covers: AC-8
+		opened = self.days_ago(1)
+		self.opening(date=opened).submit()
+		self.plain("MaterialReceipt", [self.row(5, 10, to_location=self.shop)], self.days_ago(3)).submit()
+		message = f"{self.item} at Stores has opening stock from"
+
+		for date in (self.days_ago(2), opened):
+			with self.subTest(date=date):
+				receipt = self.plain("MaterialReceipt", [self.row(1, 10)], date)
+				self.assertRaisesRegex(frappe.ValidationError, message, receipt.submit)
+		transfer = self.plain(
+			"MaterialTransfer",
+			[{"item": self.item, "from_location": self.shop, "to_location": "Stores", "quantity": 1}],
+			self.days_ago(2),
+		)
+		self.assertRaisesRegex(frappe.ValidationError, message, transfer.submit)
+		purchase = frappe.get_doc(
+			{
+				"doctype": "Books Purchase Receipt",
+				"party": self.supplier(),
+				"date": self.days_ago(2),
+				"items": [{"item": self.item, "location": "Stores", "quantity": 1, "rate": 10}],
+			}
+		).insert()
+		self.assertRaisesRegex(frappe.ValidationError, message, purchase.submit)
+
+		later = self.plain("MaterialReceipt", [self.row(1, 10)])
+		later.submit()
+		self.assertEqual(later.docstatus, 1)
+
+	def test_an_invoice_transfer_before_an_opening_names_the_invoice(self):
+		# covers: AC-8
+		self.opening(date=self.days_ago(1)).submit()
+		frappe.db.set_single_value("Books Defaults", "purchase_receipt_location", "Stores")
+		payable = make_account("Opening Payable", root_type="Liability", account_type="Payable").name
+		invoice = make_invoice(
+			"Books Purchase Invoice",
+			self.supplier(payable),
+			payable,
+			self.item,
+			self.received,
+			date=self.days_ago(2),
+			make_auto_stock_transfer=1,
+		)
+
+		self.assertRaisesRegex(
+			frappe.ValidationError,
+			re.escape(f"Invoice {invoice.name}: {self.item} at Stores"),
+			invoice.submit,
+		)
+
+	def test_opening_stock_needs_the_equity_account_but_a_plain_receipt_does_not(self):
+		# covers: AC-9
+		frappe.db.set_single_value("Books Inventory Settings", "opening_stock_equity", None)
+
+		receipt = self.opening()
+		self.assertRaisesRegex(frappe.ValidationError, "Set Opening Stock Equity", receipt.submit)
+		plain = self.plain("MaterialReceipt", [self.row()])
+		plain.submit()
+		self.assertEqual(plain.docstatus, 1)
+
+	def test_cancelling_an_opening_reverses_equity_and_it_can_be_entered_again(self):
+		# covers: AC-10, AC-6
+		item = make_item(self.income, self.received, track_item=1, has_serial_number=1).name
+		serial = unique_name("SER")
+		receipt = self.opening([self.row(1, 10, item=item, serial_number=serial)])
+		receipt.submit()
+
+		receipt.cancel()
+		self.assertEqual(self.balances(receipt), {})
+		self.assertTrue(all(entry.reverted for entry in ledger_entries(receipt.doctype, receipt.name)))
+
+		amended = frappe.copy_doc(receipt)
+		amended.update({"amended_from": receipt.name, "docstatus": 0})
+		amended.insert().submit()
+		self.assertEqual(amended.is_opening_stock, 1)
+		self.assertEqual(self.balances(amended), {self.stock: Decimal(10), self.equity: Decimal(-10)})
+
+	def test_an_opening_cannot_be_cancelled_once_other_stock_moved_there(self):
+		# covers: AC-10
+		receipt = self.opening(date=self.days_ago(1))
+		receipt.submit()
+		self.plain("MaterialReceipt", [self.row(1, 10)]).submit()
+
+		message = f"Cancel the later stock entries for {self.item} at Stores first."
+		self.assertRaisesRegex(frappe.ValidationError, re.escape(message), receipt.cancel)
+
+	def test_a_repost_keeps_crediting_equity(self):
+		# covers: AC-11
+		receipt = self.opening()
+		receipt.submit()
+
+		stock_posting._repost({(receipt.doctype, receipt.name)})
+
+		self.assertEqual(self.balances(receipt), {self.stock: Decimal(40), self.equity: Decimal(-40)})
+
+	def test_a_changed_snapshot_asks_the_user_to_try_again(self):
+		# covers: AC-7. MariaDB 11.8 answers such a locking read with error 1020; 10.11 never does.
+		receipt = self.opening()
+		with patch(
+			"frappe_books.inventory.opening_stock._other_entries_at",
+			side_effect=frappe.QueryDeadlockError("1020"),
+		):
+			self.assertRaisesRegex(opening_stock.StockChangedError, "Try again", receipt.submit)
+
+	def test_an_imported_opening_draft_still_needs_a_manager_to_submit(self):
+		# covers: AC-4. Books User has no import right on Stock Movement, so a manager imports the
+		# draft; the flag survives the import and the server check still refuses a Books User's submit.
+		from frappe_books.tests.test_data_import import _run_import
+
+		ensure_user(IMPORT_MANAGER, "Books Manager")
+		date = "2031-01-05 10:00:00"
+		rows = [
+			"docstatus,movement_type,is_opening_stock,date,items.item,items.to_location,items.quantity,items.rate",
+			f"0,MaterialReceipt,1,{date},{self.item},Stores,3,10",
+		]
+		with self.set_user(IMPORT_MANAGER):
+			_run_import("Books Stock Movement", "\r\n".join(rows), submit=False)
+		name = frappe.db.get_value(
+			"Books Stock Movement", {"date": date, "is_opening_stock": 1, "docstatus": 0}
+		)
+		self.assertTrue(name)
+
+		with self.set_user(BOOKS_USER):
+			receipt = frappe.get_doc("Books Stock Movement", name)
+			self.assertRaisesRegex(frappe.PermissionError, "Only a Books Manager", receipt.submit)
+
+	def batch(self, item):
+		return (
+			frappe.get_doc({"doctype": "Books Batch", "name": unique_name("BATCH"), "item": item})
+			.insert()
+			.name
+		)
+
+	def supplier(self, payable=None):
+		payable = (
+			payable or make_account("Opening Payable", root_type="Liability", account_type="Payable").name
+		)
+		return make_party(payable, role="Supplier").name
+
+	def days_ago(self, days):
+		return add_to_date(now_datetime(), days=-days)
+
+
+class IntegrationTestOpeningStockSettings(OpeningStockMixin, IntegrationTestCase):
+	"""In its own class, since another class's opening receipts would block clearing the account."""
+
+	def test_the_account_must_be_an_equity_ledger(self):
+		# covers: AC-12
+		settings = frappe.get_single("Books Inventory Settings")
+		for account in (make_account("Not Equity", root_type="Asset").name, opening_equity_group()):
+			with self.subTest(account=account):
+				settings.opening_stock_equity = account
+				self.assertRaises(frappe.ValidationError, settings.save)
+				settings.reload()
+
+	def test_the_account_can_be_cleared_only_while_no_opening_receipt_exists(self):
+		# covers: AC-12. A browser test run leaves committed opening receipts on the site, so this
+		# test unmarks them first; the class rolls that back.
+		frappe.db.set_value("Books Stock Movement", {"is_opening_stock": 1}, "is_opening_stock", 0)
+		settings = frappe.get_single("Books Inventory Settings")
+		settings.opening_stock_equity = None
+		settings.save()
+		settings.opening_stock_equity = self.equity
+		settings.save()
+
+		self.opening().submit()
+		settings.opening_stock_equity = None
+		self.assertRaisesRegex(frappe.ValidationError, "cannot be cleared", settings.save)
+
+		changed = make_account("New Opening Equity", root_type="Equity").name
+		settings.reload()
+		settings.opening_stock_equity = changed
+		settings.save()
+		self.assertEqual(
+			frappe.db.get_single_value("Books Inventory Settings", "opening_stock_equity"), changed
+		)
+
+
+class IntegrationTestOpeningStockConcurrency(OpeningStockMixin, IntegrationTestCase):
+	"""Two connections submit opening stock for one item and location at once (AC-7).
+
+	The second connection reads only what is committed, so the fixtures are committed and deleted again.
+	"""
+
+	def setUp(self):
+		self.saved_settings = frappe.db.get_value(
+			"Books Inventory Settings",
+			None,
+			["stock_in_hand", "stock_adjustment", "opening_stock_equity"],
+			as_dict=True,
+		)
+		super().setUp()
+		self.receipts = [self.opening(), self.opening()]
+		frappe.db.commit()
+
+	def tearDown(self):
+		frappe.db.rollback()
+		for receipt in self.receipts:
+			receipt.reload()
+			if receipt.docstatus == 1:
+				receipt.cancel()
+			frappe.delete_doc(receipt.doctype, receipt.name, force=True)
+		frappe.delete_doc("Books Item", self.item, force=True)
+		frappe.delete_doc("Books Location", self.shop, force=True)
+		for account in (self.stock, self.adjustment, self.equity, self.income, self.received):
+			frappe.delete_doc("Books Account", account, force=True)
+		frappe.db.set_single_value("Books Inventory Settings", self.saved_settings)
+		frappe.db.commit()
+
+	def test_the_second_of_two_openings_at_once_is_refused(self):
+		# covers: AC-7
+		first, second = self.receipts
+		site, sites_path = frappe.local.site, frappe.local.sites_path
+		started, errors, finished = Event(), [], []
+
+		def submit_second():
+			frappe.init(site, sites_path=sites_path)
+			frappe.connect()
+			try:
+				started.set()
+				# This waits on the item lock the first submit holds, then reads what it committed.
+				frappe.get_doc(second.doctype, second.name).submit()
+				frappe.db.commit()
+			except frappe.ValidationError as error:
+				errors.append(error)
+				frappe.db.rollback()
+			finally:
+				finished.append(time.monotonic())
+				frappe.destroy()
+
+		first.reload().submit()
+		thread = Thread(target=submit_second)
+		thread.start()
+		try:
+			self.assertTrue(started.wait(10))
+			time.sleep(1)
+			committed = time.monotonic()
+			frappe.db.commit()
+		finally:
+			thread.join(60)
+
+		# It started before the commit and ended after it, so its locking reads ran after the wait.
+		self.assertGreater(finished[0], committed, "The second submit did not wait on the item lock.")
+		self.assertEqual(len(errors), 1)
+		self.assertRegex(str(errors[0]), "already has stock history|Try again")
+		submitted = [receipt.name for receipt in self.receipts if receipt.reload().docstatus == 1]
+		self.assertEqual(submitted, [first.name])
+
+
+def opening_equity_group():
+	return make_account("Equity Group", root_type="Equity", is_group=1).name
 
 
 def make_movement(movement_type, items):

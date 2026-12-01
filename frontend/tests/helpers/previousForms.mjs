@@ -214,6 +214,7 @@ export const previousForms = {
       layout: [
         'number_series | Number Series |  | Default | ',
         'movement_type | Movement Type |  | Default | ',
+        'is_opening_stock | Opening stock |  | Default | ',
         'date | Date |  | Default | ',
         'items | Items |  | Items | ',
         'amount | Total Amount |  | Items | ',
@@ -222,6 +223,7 @@ export const previousForms = {
         'number_series',
         'date',
         'movement_type',
+        'is_opening_stock',
         'amount',
         'items',
       ],

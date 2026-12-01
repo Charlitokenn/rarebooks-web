@@ -20,6 +20,7 @@ class BooksStockMovement(StockMovementController):
 		amended_from: DF.Link | None
 		amount: DF.Currency
 		date: DF.Datetime
+		is_opening_stock: DF.Check
 		items: DF.Table[BooksStockMovementItem]
 		movement_type: DF.Literal["MaterialIssue", "MaterialReceipt", "MaterialTransfer", "Manufacture"]
 		number_series: DF.Link

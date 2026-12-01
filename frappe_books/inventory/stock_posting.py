@@ -142,7 +142,7 @@ def _post_stock_value(transaction):
 	_validate_value_direction(transaction, value)
 	settings = frappe.get_single("Books Inventory Settings")
 	stock = settings.stock_in_hand
-	counter = settings.get(STOCK_COUNTER_ACCOUNTS[transaction.doctype])
+	counter = counter_account(transaction, settings)
 	if not stock or not counter:
 		frappe.throw(_("Set all inventory ledger accounts in Books Inventory Settings."))
 	posting = StockPosting(transaction, shares)
@@ -153,6 +153,29 @@ def _post_stock_value(transaction):
 		posting.debit(debit, abs(share), location=location)
 		posting.credit(credit, abs(share), location=location)
 	posting.post()
+
+
+def counter_account(transaction, settings):
+	"""Return the account the transaction moves its stock value against.
+
+	It depends on the transaction, not only its doctype, so the first post, a cancel and every repost
+	after a backdated entry pick the same account: opening stock always credits equity (spec 0031 AC-2,
+	AC-11). Shipments and purchase receipts have no opening flag.
+	"""
+	if transaction.get("is_opening_stock"):
+		return opening_stock_equity(settings)
+	return settings.get(STOCK_COUNTER_ACCOUNTS[transaction.doctype])
+
+
+def opening_stock_equity(settings) -> str:
+	"""Return the equity account opening stock credits, or refuse while it is not set (spec 0031 AC-9).
+
+	Submit checks it first; here it is a backstop for a repost, since the setting cannot be cleared
+	while it is in use (AC-12).
+	"""
+	if not settings.opening_stock_equity:
+		frappe.throw(_("Set Opening Stock Equity in Books Inventory Settings."))
+	return settings.opening_stock_equity
 
 
 class StockPosting(ledger.LedgerPosting):
@@ -182,6 +205,7 @@ def _validate_value_direction(transaction, value):
 def _repost(restated):
 	"""Revalue the stock valued from restated transactions, then post the value of every changed one again."""
 	for doctype, name in sorted(_revalue_dependents(restated)):
+		# Only tells which doctypes post stock value; `counter_account` picks the account.
 		if doctype in STOCK_COUNTER_ACCOUNTS:
 			transaction = frappe.get_doc(doctype, name)
 			ledger.delete_entries(transaction)

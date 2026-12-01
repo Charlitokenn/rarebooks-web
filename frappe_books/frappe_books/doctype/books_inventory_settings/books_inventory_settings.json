@@ -13,6 +13,7 @@
   "stock_received_but_not_billed",
   "cost_of_goods_sold",
   "stock_adjustment",
+  "opening_stock_equity",
   "features_section_break_7",
   "enable_barcodes",
   "enable_batches",
@@ -100,13 +101,19 @@
    "fieldname": "enable_point_of_sale",
    "fieldtype": "Check",
    "label": "Enable Point of Sale"
+  },
+  {
+   "fieldname": "opening_stock_equity",
+   "fieldtype": "Link",
+   "label": "Opening Stock Equity",
+   "options": "Books Account"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-11-30 18:00:00.000000",
+ "modified": "2026-12-01 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe Books",
  "name": "Books Inventory Settings",

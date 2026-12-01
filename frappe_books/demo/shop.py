@@ -312,11 +312,17 @@ class DemoShop:
 		entry.submit()
 
 	def open_stock(self):
-		"""One stock entry 31 days ago, before the 30 days of profit and loss the shots show."""
+		"""One opening stock receipt 31 days ago, before the 30 days of profit and loss the shots show.
+
+		It credits Opening Balance Equity, since opening stock is the owner's capital, not income
+		(spec 0031 AC-15).
+		"""
+		frappe.db.set_single_value("Books Inventory Settings", "opening_stock_equity", self.equity)
 		movement = frappe.get_doc(
 			{
 				"doctype": "Books Stock Movement",
 				"movement_type": "MaterialReceipt",
+				"is_opening_stock": 1,
 				"date": self.at(31, 8),
 				"items": [
 					{"item": name, "to_location": LOCATION, "quantity": stock, "rate": self.cost(name)}
@@ -325,11 +331,6 @@ class DemoShop:
 			}
 		).insert()
 		movement.submit()
-		# A stock receipt credits Stock Adjustment; opening stock is the owner's capital, not income.
-		adjustment = frappe.db.get_single_value("Books Inventory Settings", "stock_adjustment")
-		self.opening_entry(
-			[{"account": adjustment, "debit": movement.amount}], movement.amount, _("Opening stock")
-		)
 
 	def make_purchases(self):
 		stock = {name: quantity for name, _barcode, *_prices, quantity in ITEMS}

@@ -210,6 +210,8 @@ def _create_auto_transfer(invoice) -> str | None:
 			"items": [{**row, "location": location} for row in rows],
 		}
 	).insert(ignore_permissions=True)
+	# A refusal names the invoice the user submitted, not this transfer (spec 0031 AC-8).
+	transfer.flags.invoice = invoice.name
 	transfer.submit()
 	if not invoice.back_reference:
 		frappe.db.set_value(

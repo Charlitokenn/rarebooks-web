@@ -17,8 +17,9 @@ from frappe_books.frappe_books.doctype.books_pos_settings.books_pos_settings imp
 	ACCOUNT_TYPES as POS_RULES,
 )
 from frappe_books.frappe_books.doctype.books_setup_wizard.books_setup_wizard import complete_setup
+from frappe_books.patches import set_opening_stock_equity
 from frappe_books.setup_service import complete_frappe_setup, default_accounts, run_setup
-from frappe_books.tests.accounting import ensure_user, unique_name
+from frappe_books.tests.accounting import ensure_user, make_account, unique_name
 
 # System Settings fields Frappe's setup fills; tests restore them so cached defaults stay right.
 FRAPPE_SETUP_FIELDS = (
@@ -35,6 +36,7 @@ FRAPPE_SETUP_FIELDS = (
 	"enable_scheduler",
 	"backup_limit",
 )
+INDIA_CHART = "India - Chart of Accounts"
 SETUP_ACCOUNT_RULES = {
 	"write_off": POS_RULES["write_off_account"],
 	"round_off": ACCOUNTING_RULES["round_off_account"],
@@ -78,6 +80,10 @@ class IntegrationTestBooksSetupWizard(IntegrationTestCase):
 		for fieldname in payment_accounts:
 			self.assertFalse(frappe.db.get_single_value("Books Defaults", fieldname), fieldname)
 		self.assert_gst_heads()
+		self.assertEqual(
+			frappe.db.get_single_value("Books Inventory Settings", "opening_stock_equity"),
+			"Opening Balance Equity",
+		)
 		self.assertTrue(frappe.db.exists("Books Tax", "GST-18"))
 		gst = frappe.get_doc("Books Tax", "GST-18")
 		self.assertEqual([(row.account, row.rate) for row in gst.details], [("CGST", 9), ("SGST", 9)])
@@ -115,6 +121,39 @@ class IntegrationTestBooksSetupWizard(IntegrationTestCase):
 			frappe.db.get_single_value("Books Inventory Settings", "stock_adjustment"), "Stock Adjustment"
 		)
 		self.assert_gst_heads()
+
+	def test_opening_stock_equity_is_found_by_exact_name_only(self):
+		# covers: spec 0031 AC-13. The India chart has no "Opening Balance Equity"; the test site's own
+		# account of that name is made a non Equity ledger here, so nothing else may be picked.
+		self.assertNotIn("Opening Balance Equity", {account.name for account in load_chart(INDIA_CHART)})
+		self.addCleanup(frappe.db.set_value, "Books Account", "Opening Balance Equity", "root_type", "Equity")
+		frappe.db.set_value("Books Account", "Opening Balance Equity", "root_type", "Asset")
+		frappe.db.set_single_value("Books Inventory Settings", "opening_stock_equity", None)
+		wizard = self._wizard(chart_of_accounts=INDIA_CHART)
+		wizard.save(ignore_permissions=True)
+		run_setup(wizard)
+
+		self.assertFalse(frappe.db.get_single_value("Books Inventory Settings", "opening_stock_equity"))
+
+	def test_opening_stock_equity_patch_fills_only_an_empty_field(self):
+		# covers: spec 0031 AC-13
+		settings = "Books Inventory Settings"
+		frappe.db.set_single_value(settings, "opening_stock_equity", None)
+		set_opening_stock_equity.execute()
+		self.assertEqual(
+			frappe.db.get_single_value(settings, "opening_stock_equity"), "Opening Balance Equity"
+		)
+
+		chosen = make_account("Chosen Equity", root_type="Equity").name
+		frappe.db.set_single_value(settings, "opening_stock_equity", chosen)
+		set_opening_stock_equity.execute()
+		self.assertEqual(frappe.db.get_single_value(settings, "opening_stock_equity"), chosen)
+
+		self.addCleanup(frappe.db.set_value, "Books Account", "Opening Balance Equity", "is_group", 0)
+		frappe.db.set_value("Books Account", "Opening Balance Equity", "is_group", 1)
+		frappe.db.set_single_value(settings, "opening_stock_equity", None)
+		set_opening_stock_equity.execute()
+		self.assertFalse(frappe.db.get_single_value(settings, "opening_stock_equity"))
 
 	def test_setup_adapts_defaults_to_a_numbered_chart(self):
 		wizard = self._wizard(country="Guatemala", currency="GTQ", chart_of_accounts="Guatemala - Cuentas")

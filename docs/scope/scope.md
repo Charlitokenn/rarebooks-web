@@ -44,7 +44,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 29 | Per user POS profiles | Slice 16 | done |
 | 30 | Location tracking for income and expenses | Slice 16 | done |
 | 31 | Bulk upload of Price Lists | Slice 17 | in-progress |
-| 32 | Opening stock on a Material Receipt | Slice 18 | planned |
+| 32 | Opening stock on a Material Receipt | Slice 18 | in-progress |
 
 ## Already built
 
@@ -545,10 +545,20 @@ spec [0030](../specs/0030-price-list-import/index.md) · code in `frappe_books/s
 
 ## Slice 18: Opening stock
 
-### 32. Opening stock on a Material Receipt · needs a decision
+### 32. Opening stock on a Material Receipt · in-progress
 A box you can tick on a Material Receipt to mark it as opening stock (goods the shop already owned when it started using RareBooks). A ticked receipt credits Opening Balance Equity instead of Stock Adjustment, so loading stock no longer shows up as profit in the P&L. A plain receipt, used to correct a stock count, still posts to Stock Adjustment as it does today.
 **Done when:** a Books Manager can tick Opening stock on a Material Receipt and its stock value is credited to Opening Balance Equity, with no Stock Adjustment line in the P&L; the box is off by default and a receipt left unticked posts exactly as before; a Books User or Books Cashier cannot submit a ticked receipt (checked on the server); a ticked row is refused for an item that already has stock history at that location; cancelling a ticked receipt reverses its equity entry; Material Issue, Transfer and Manufacture are unchanged; and opening stock receipts can be told apart on the form and in the list.
-- [ ] Design it (spec): `/architect opening stock on a material receipt` (settle where the equity account is set (Books Inventory Settings or the chart's Opening Balance Equity), what counts as earlier stock history for an item at a location (batches and serial numbers included), how a ticked receipt behaves when a backdated entry restates it, and whether shops with receipts already posted to Stock Adjustment get a fix or only the journal entry recipe in the docs)
+spec [0031](../specs/0031-opening-stock-material-receipt/index.md) · code in `frappe_books/inventory/opening_stock.py`, `inventory/stock_posting.py`, `inventory/transaction.py`
+- [x] Design it (spec): `/architect opening stock on a material receipt`
+- [ ] Build it: `/develop opening stock on a material receipt`
+  - [x] Thin thread: the two fields, `counter_account` in stock posting so post, cancel and repost credit Opening Stock Equity (AC-1 to AC-3, AC-9 to AC-11)
+  - [x] Rules: Manager only submit, rate above zero, history and serial checks as locking reads, the backdating refusal on every stock document and invoice transfer, the cancel guard (AC-4 to AC-8, AC-10)
+  - [ ] Settings, setup wizard and patch for the equity account; the demo shop (AC-12, AC-13, AC-15)
+  - [x] List column and form, Playwright, and the docs pages with the journal entry recipe (AC-14, AC-16)
+- [ ] Verify it: `/check verify opening stock on a material receipt`
+- [ ] Test it: `/test opening stock on a material receipt`
+- [ ] Review it (fresh model): `/check review opening stock on a material receipt`
+- [ ] Document it: `/document opening stock on a material receipt`
 
 ## Deferred
 
@@ -562,6 +572,7 @@ A box you can tick on a Material Receipt to mark it as opening stock (goods the 
 - Docs pages for Sales Quote, the GST reports and Expenses in `rarebooks-site`, then repoint their map entries (from spec 0015)
 
 - Repoint the `docs.frappe.io` link in `rarebooks-site`'s `point-of-sale.mdx` (from spec 0015)
+- After opening stock ships, check how often shops hit the backdating refusal; if it is common, revisit allowing a same day entry (from spec 0031)
 
 - Support chat: load tawk.to at app start for proactive chat if the team wants to reach out first; a widget per language keyed by the user's Frappe language (from spec 0009)
 

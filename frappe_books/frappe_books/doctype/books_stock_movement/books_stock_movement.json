@@ -10,6 +10,7 @@
   "default_section_break_1",
   "number_series",
   "movement_type",
+  "is_opening_stock",
   "date",
   "status",
   "items_section_break_5",
@@ -90,13 +91,20 @@
    "fieldtype": "Currency",
    "label": "Total Amount",
    "read_only": 1
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.movement_type=='MaterialReceipt'",
+   "fieldname": "is_opening_stock",
+   "fieldtype": "Check",
+   "label": "Opening stock"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-10-05 14:00:00.000000",
+ "modified": "2026-12-01 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe Books",
  "name": "Books Stock Movement",
