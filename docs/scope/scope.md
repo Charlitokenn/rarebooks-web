@@ -521,7 +521,7 @@ code in `frappe_books/accounting/locations.py` and `frontend/src/utils/locations
   - [x] Dashboard location picker, then the backfill when tracking is turned on, translations and Playwright on desktop and phone (AC-1, AC-14, AC-18 to AC-21)
 - [x] Verify it: `/check verify location tracking for income and expenses`
 - [x] Test it: `/test location tracking for income and expenses`
-- [ ] Review it (fresh model): `/check review location tracking for income and expenses`
+- [x] Review it (fresh model): `/check review location tracking for income and expenses`
 - [ ] Document it: `/document location tracking for income and expenses`
 
 ## Deferred
