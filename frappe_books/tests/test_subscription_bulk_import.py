@@ -844,3 +844,125 @@ class IntegrationTestBulkImportPriceLists(SubscriptionTestMixin, IntegrationTest
 		_body, response = self.preview([{"id": "a1", "cells": {"owner": "x"}}])
 		self.assertEqual(response.status_code, 400)
 		self.assertEqual(counts(), before)
+
+	def test_a_list_takes_each_check_from_its_last_non_empty_cell(self):
+		# covers: spec 0030 AC-3, AC-4
+		mixed, other = unique_name("Mixed"), unique_name("Other")
+		rows = [
+			price_row("m1", mixed, self.pen, "1", **{"is_sales": "1", "is_purchase": "1"}),
+			price_row("o1", other, self.pen, "5"),
+			# A later "0" is a value, so it wins over the earlier "1"; a later blank cell keeps the earlier value.
+			price_row("m2", mixed, self.ink, "2", **{"is_enabled": "0", "is_sales": "0", "is_purchase": ""}),
+			price_row("m3", mixed, self.loose, "3"),
+		]
+		ref = new_ref()
+		_body, response = self.start(ref, rows)
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(
+			[(log["row_ids"], log["success"]) for log in self.logs(ref)],
+			[(["m1", "m2", "m3"], True), (["o1"], True)],
+		)
+		frappe.db.commit()
+		stored = frappe.get_doc("Books Price List", mixed)
+		self.assertEqual((stored.is_enabled, stored.is_sales, stored.is_purchase), (0, 0, 1))
+		self.assertEqual([row.item for row in stored.price_list_item], [self.pen, self.ink, self.loose])
+		# The other list's rows never borrow this list's cells.
+		stored = frappe.get_doc("Books Price List", other)
+		self.assertEqual((stored.is_enabled, stored.is_sales, stored.is_purchase), (1, 1, 0))
+
+
+PRICE_LIST_FIELD = {"label": "Price Test Region", "fieldname": "priceTestRegion", "fieldtype": "Data"}
+PRICE_ITEM_FIELD = {"label": "Price Test Note", "fieldname": "priceTestNote", "fieldtype": "Data"}
+REGION, NOTE = "custom_books_pricetestregion", "custom_books_pricetestnote"
+
+
+class IntegrationTestBulkImportPriceListCustomFields(SubscriptionTestMixin, IntegrationTestCase):
+	"""A site's own fields on a price list and its rows are grid columns (spec 0030 AC-4, spec 0025).
+
+	Adding a custom field alters the table, and Frappe commits around that DDL, so this class keeps to itself
+	and undoes what it committed, as `test_custom_fields.py` does."""
+
+	def setUp(self):
+		super().setUp()
+		for patcher in (
+			managed_site(),
+			patch("frappe_books.subscription.remote.site_secret", return_value=TEST_SECRET),
+		):
+			patcher.__enter__()
+			self.addCleanup(patcher.__exit__, None, None, None)
+		frappe.cache.delete_keys("rl:")
+		unlock_site()
+		set_gate(self, "enable_price_list", 1)
+		self.addCleanup(self.remove_custom_fields)
+		frappe.db.set_single_value("Books Accounting Settings", "enable_form_customization", 1)
+		for doctype, field in (
+			("Books Price List", PRICE_LIST_FIELD),
+			("Books Price List Item", PRICE_ITEM_FIELD),
+		):
+			frappe.get_doc(
+				{"doctype": "Books Custom Form", "name": doctype, "custom_fields": [dict(field)]}
+			).insert()
+		frappe.db.commit()
+		frappe.clear_cache(doctype="Books Price List")
+		frappe.clear_cache(doctype="Books Price List Item")
+
+	def remove_custom_fields(self):
+		frappe.db.set_single_value("Books Accounting Settings", "enable_form_customization", 0)
+		for name in frappe.get_all("Books Price List", filters={"name": ["like", "Region%"]}, pluck="name"):
+			frappe.delete_doc("Books Price List", name, force=True)
+		for doctype, column in (("Books Price List", REGION), ("Books Price List Item", NOTE)):
+			if frappe.db.exists("Books Custom Form", doctype):
+				frappe.delete_doc("Books Custom Form", doctype)
+			if column in frappe.db.get_table_columns(doctype):
+				frappe.db.sql_ddl(f"alter table `tab{doctype}` drop column `{column}`")
+		frappe.db.commit()  # nosemgrep
+		frappe.clear_cache(doctype="Books Price List")
+		frappe.clear_cache(doctype="Books Price List Item")
+
+	def test_custom_fields_follow_their_parent_or_table_columns_and_import(self):
+		# covers: spec 0030 AC-4
+		_body, response = site_call("import_columns")
+		[price_list] = [
+			kind for kind in signed_json(response)["types"] if kind["doctype"] == "Books Price List"
+		]
+		columns = {column["key"]: column for column in price_list["columns"]}
+		self.assertEqual(
+			[column["key"] for column in price_list["columns"]],
+			[
+				"name",
+				"is_enabled",
+				"is_sales",
+				"is_purchase",
+				REGION,
+				"price_list_item.name",
+				"price_list_item.item",
+				"price_list_item.unit",
+				"price_list_item.rate",
+				f"price_list_item.{NOTE}",
+			],
+		)
+		self.assertEqual(columns[REGION]["label"], "Price Test Region")
+		self.assertEqual(columns[f"price_list_item.{NOTE}"]["label"], "Price Test Note (Item Prices)")
+
+		income = make_account("Region Income", root_type="Income", account_type="Income Account").name
+		expense = make_account("Region Expense", root_type="Expense", account_type="Expense Account").name
+		item = make_item(income, expense).name
+		frappe.db.commit()
+		name = unique_name("Region")
+		ref = new_ref()
+		_body, response = site_call(
+			"start_import",
+			{
+				"import_ref": ref,
+				"import_type": "Books Price List",
+				"submit": 0,
+				"rows": [
+					price_row("c1", name, item, "4", **{REGION: "Coast", f"price_list_item.{NOTE}": "Bulk"})
+				],
+			},
+		)
+		self.assertEqual(response.status_code, 200)
+		frappe.db.commit()
+		stored = frappe.get_doc("Books Price List", name)
+		self.assertEqual(stored.get(REGION), "Coast")
+		self.assertEqual([row.get(NOTE) for row in stored.price_list_item], ["Bulk"])
