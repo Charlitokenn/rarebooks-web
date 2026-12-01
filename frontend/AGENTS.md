@@ -14,6 +14,7 @@ The Books user interface: a Vue 3 + frappe-ui 1.0.0 single page app that renders
 | `src/utils/pushNotifications.ts` | Push notifications for this device: the app menu state, turn on and off, the start up register, the sign out step, and `listenForPushClicks`; the only place that loads `firebase` (lazily, never at start up) (spec 0026) |
 | `src/utils/analytics.ts` | PostHog product analytics: `startAnalytics` from the `books.analytics` boot block, `track`, `trackPageview` (route template), `captureError` and `scrubEvent`; the only module that imports `posthog-js`, and only with a dynamic import after start up (spec 0027) |
 | `src/utils/docs.ts` | Every help link: the RareBooks docs address `DOCS_BASE_URL`, the screen to page map `docsPathMap`, `docsUrl`/`openDocs`, and `holdDocsPath` for overlays (spec 0015) |
+| `src/utils/locations.ts` | Location tracking on the client: `locationTrackingOn`, the limited user check, the location filter options and the dashboard location pick (spec 0029) |
 | `models/index.ts` | `frappeModels`: one model per schema name, extending `FrappeDoc` ([models/README.md](models/README.md)) |
 | `fyo/` | Shared primitives: the `fyo` singleton, translation, formatting, money, observer events ([fyo/README.md](fyo/README.md)) |
 | `src/web/main.ts`, `src/initFyo.ts`, `src/router.ts` | Startup and routes ([src/README.md](src/README.md)) |
@@ -49,6 +50,7 @@ yarn lint        # eslint .
 - The Import Wizard writes Int, Float and Currency cells with `getImportNumberText` in `src/utils/precision.ts`, in the user's import number format (`boot.books.number_format`, not `sysdefaults.number_format`). The site's control site import uses the same rule, checked by the shared `frappe_books/tests/import_csv_cases.json` (spec 0025 AC-17).
 - Usage events go through `track` in `src/utils/analytics.ts`, never `posthog-js` directly, and carry only kinds (the schema name, counts), never a record name, customer, amount or URL with an id; pageviews send the route template, and `scrubEvent` rewrites URLs and error messages before they leave the browser (spec 0027 AC-6, AC-7).
 - The POS sells under the profile from `currentPOSProfile()` in `src/utils/posProfiles.ts` (null is the default counter) and sends it as `pos_profile` on shifts, invoices and the POS read calls; the pick is kept per user in browser storage (`books:pos-profile:<user>`) and the server checks it (spec 0028 AC-3, AC-4).
+- A location field, column or filter shows only while `locationTrackingOn()` is true. It reads Accounting Settings, so the screens follow a save without a reload. A table column that a setting turns off goes in the model's `hiddenTableFields()`. The dashboard location pick is kept per user in browser storage (`books:dashboard-location:<user>`) (spec 0029).
 - Import with the path aliases (`fyo/`, `src/`, `models/`, `utils/`, `reports/`, `schemas/`), not long relative paths.
 - Components are PascalCase `.vue`; utils camelCase `.ts`; tests kebab case `*.test.mjs` and `*.spec.ts`.
 

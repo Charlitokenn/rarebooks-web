@@ -42,7 +42,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 27 | Push notifications | Slice 14 | done |
 | 28 | Product analytics with PostHog | Slice 15 | in-progress |
 | 29 | Per user POS profiles | Slice 16 | done |
-| 30 | Location tracking for income and expenses | Slice 16 | in-progress |
+| 30 | Location tracking for income and expenses | Slice 16 | done |
 
 ## Already built
 
@@ -508,7 +508,7 @@ code in `frappe_books/commerce/pos_profiles.py` and `frontend/src/utils/posProfi
 - [x] Review it (fresh model): `/check review per user POS profiles`
 - [x] Document it: `/document per user POS profiles`
 
-### 30. Location tracking for income and expenses · in-progress
+### 30. Location tracking for income and expenses · done
 Income and expense postings carry the location they belong to, so P&L and the sales and purchase reports can show one location or all locations together. Assets, liabilities and equity are not split, so the balance sheet stays combined. Builds on feature 29, which gives POS invoices their location.
 **Done when:** every income and expense ledger entry from invoices, expenses, journal entries and the POS shift close records a location; P&L, the sales and purchase lists and their reports filter by one location, with "All locations" giving today's combined totals; the balance sheet is unchanged; existing entries are given a location by a patch or show as "No location"; and a user only sees locations they are allowed to.
 spec [0029](../specs/0029-location-tracking-income-expenses/index.md)
