@@ -44,6 +44,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 29 | Per user POS profiles | Slice 16 | done |
 | 30 | Location tracking for income and expenses | Slice 16 | done |
 | 31 | Bulk upload of Price Lists | Slice 17 | in-progress |
+| 32 | Opening stock on a Material Receipt | Slice 18 | planned |
 
 ## Already built
 
@@ -541,6 +542,13 @@ spec [0030](../specs/0030-price-list-import/index.md) · code in `frappe_books/s
 - [x] Test it: `/test bulk upload of price lists`
 - [x] Review it (fresh model): `/check review bulk upload of price lists`
 - [x] Document it: `/document bulk upload of price lists`
+
+## Slice 18: Opening stock
+
+### 32. Opening stock on a Material Receipt · needs a decision
+A box you can tick on a Material Receipt to mark it as opening stock (goods the shop already owned when it started using RareBooks). A ticked receipt credits Opening Balance Equity instead of Stock Adjustment, so loading stock no longer shows up as profit in the P&L. A plain receipt, used to correct a stock count, still posts to Stock Adjustment as it does today.
+**Done when:** a Books Manager can tick Opening stock on a Material Receipt and its stock value is credited to Opening Balance Equity, with no Stock Adjustment line in the P&L; the box is off by default and a receipt left unticked posts exactly as before; a Books User or Books Cashier cannot submit a ticked receipt (checked on the server); a ticked row is refused for an item that already has stock history at that location; cancelling a ticked receipt reverses its equity entry; Material Issue, Transfer and Manufacture are unchanged; and opening stock receipts can be told apart on the form and in the list.
+- [ ] Design it (spec): `/architect opening stock on a material receipt` (settle where the equity account is set (Books Inventory Settings or the chart's Opening Balance Equity), what counts as earlier stock history for an item at a location (batches and serial numbers included), how a ticked receipt behaves when a backdated entry restates it, and whether shops with receipts already posted to Stock Adjustment get a fix or only the journal entry recipe in the docs)
 
 ## Deferred
 
