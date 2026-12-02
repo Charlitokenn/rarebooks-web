@@ -550,10 +550,10 @@ A box you can tick on a Material Receipt to mark it as opening stock (goods the 
 **Done when:** a Books Manager can tick Opening stock on a Material Receipt and its stock value is credited to Opening Balance Equity, with no Stock Adjustment line in the P&L; the box is off by default and a receipt left unticked posts exactly as before; a Books User or Books Cashier cannot submit a ticked receipt (checked on the server); a ticked row is refused for an item that already has stock history at that location; cancelling a ticked receipt reverses its equity entry; Material Issue, Transfer and Manufacture are unchanged; and opening stock receipts can be told apart on the form and in the list.
 spec [0031](../specs/0031-opening-stock-material-receipt/index.md) · code in `frappe_books/inventory/opening_stock.py`, `inventory/stock_posting.py`, `inventory/transaction.py`
 - [x] Design it (spec): `/architect opening stock on a material receipt`
-- [ ] Build it: `/develop opening stock on a material receipt`
+- [x] Build it: `/develop opening stock on a material receipt`
   - [x] Thin thread: the two fields, `counter_account` in stock posting so post, cancel and repost credit Opening Stock Equity (AC-1 to AC-3, AC-9 to AC-11)
   - [x] Rules: Manager only submit, rate above zero, history and serial checks as locking reads, the backdating refusal on every stock document and invoice transfer, the cancel guard (AC-4 to AC-8, AC-10)
-  - [ ] Settings, setup wizard and patch for the equity account; the demo shop (AC-12, AC-13, AC-15)
+  - [x] Settings, setup wizard and patch for the equity account; the demo shop (AC-12, AC-13, AC-15; AC-15 accepted on the code)
   - [x] List column and form, Playwright, and the docs pages with the journal entry recipe (AC-14, AC-16)
 - [x] Verify it: `/check verify opening stock on a material receipt` (on demo-us, 2026-12-02; AC-15 demo seed and the AC-6 batch and serial checks were not run there, accepted by the engineer on the code and automated tests)
 - [x] Test it: `/test opening stock on a material receipt` (2026-12-02: 50 stock movement tests pass on books-test, five value sourcing checks added)

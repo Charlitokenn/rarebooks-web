@@ -33,8 +33,8 @@ Sign in to /books as a Books Manager unless a step says otherwise. Use a new ite
 - [ ] `bench --site <site> migrate` on a site set up with the standard chart → Books Inventory Settings `opening_stock_equity` is "Opening Balance Equity"; running migrate again changes nothing; on a site that already had a value, it is kept → AC-13
 - [ ] Run the setup wizard with a country chart that has no "Opening Balance Equity" (for example India) on a fresh site → `opening_stock_equity` stays empty → AC-13
 - [ ] On a fresh local developer site, `bench --site <site> execute frappe_books.demo.shop.seed --kwargs '{"currency": "TZS"}'` → the opening receipt is ticked, there is no "Opening stock" journal entry, and the Opening Balance Equity and Stock Adjustment balances equal those of an earlier seeded `shots-tzs` site → AC-15
-- [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.frappe_books.doctype.books_stock_movement.test_books_stock_movement` → all pass → AC-1 to AC-12
-- [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.frappe_books.doctype.books_setup_wizard.test_books_setup_wizard` → all pass → AC-13
+- [x] `bench --site <site> run-tests --app frappe_books --module frappe_books.frappe_books.doctype.books_stock_movement.test_books_stock_movement` → all pass → AC-1 to AC-12 (50 passed on books-test, 2026-12-02)
+- [x] `bench --site <site> run-tests --app frappe_books --module frappe_books.frappe_books.doctype.books_setup_wizard.test_books_setup_wizard` → all pass → AC-13 (21 passed on books-test, 2026-12-02)
 - [ ] `cd frontend && npx playwright test tests/ui/stock-forms.spec.ts --trace off` → the opening stock test passes → AC-1, AC-14
 - [ ] On MariaDB 11.8 (CI), run the concurrency test → passes, the second submit refused either way → AC-7
 
