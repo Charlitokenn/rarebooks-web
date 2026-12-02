@@ -26,7 +26,7 @@ Sign in to /books as a Books Manager unless a step says otherwise. Use a new ite
 - [x] After an opening exists, submit a plain receipt dated between two later documents (a backdated entry that restates stock) → the opening's accounting entries still credit Opening Stock Equity → AC-11
 - [x] Inventory Settings: pick an Asset account, then a group Equity account for **Opening Stock Equity** → each refused. Clear it while a submitted opening exists → refused with "… cannot be cleared." Change it to another Equity ledger → saves → AC-12
 - [x] Stock Movement list → an **Opening stock** column shows "Yes" on ticked receipts and blank on others; the Filter dropdown offers **Opening stock** and filters by it; a submitted ticked receipt shows the box ticked and read only → AC-14
-- [ ] rarebooks.cc docs: **Stock Movement** has an **Opening Stock** section with the rules and the correcting journal entry (debit Stock Adjustment, credit Opening Balance Equity); **Inventory Settings** lists **Opening Stock Equity** → AC-16
+- [x] rarebooks.cc docs: **Stock Movement** has an **Opening Stock** section with the rules and the correcting journal entry (debit Stock Adjustment, credit Opening Balance Equity); **Inventory Settings** lists **Opening Stock Equity** → AC-16
 
 ## Commands
 
