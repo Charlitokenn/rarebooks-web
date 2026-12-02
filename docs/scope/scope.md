@@ -555,7 +555,7 @@ spec [0031](../specs/0031-opening-stock-material-receipt/index.md) · code in `f
   - [x] Rules: Manager only submit, rate above zero, history and serial checks as locking reads, the backdating refusal on every stock document and invoice transfer, the cancel guard (AC-4 to AC-8, AC-10)
   - [ ] Settings, setup wizard and patch for the equity account; the demo shop (AC-12, AC-13, AC-15)
   - [x] List column and form, Playwright, and the docs pages with the journal entry recipe (AC-14, AC-16)
-- [ ] Verify it: `/check verify opening stock on a material receipt`
+- [x] Verify it: `/check verify opening stock on a material receipt` (on demo-us, 2026-12-02; AC-15 demo seed and the AC-6 batch and serial checks were not run there, accepted by the engineer on the code and automated tests)
 - [ ] Test it: `/test opening stock on a material receipt`
 - [ ] Review it (fresh model): `/check review opening stock on a material receipt`
 - [ ] Document it: `/document opening stock on a material receipt`

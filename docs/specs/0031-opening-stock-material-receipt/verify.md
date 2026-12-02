@@ -52,6 +52,10 @@ Sign in to /books as a Books Manager unless a step says otherwise. Use a new ite
 - [ ] Setup default is matched by exact name and type only: rename "Opening Balance Equity" or make it a non Equity ledger on a scratch site, then run the patch with the field empty → it stays empty; Retained Earnings is never picked → Value sourcing (setup and patch)
 - [ ] Settings clear check reads only submitted openings: with only a draft or cancelled opening, clear the field → allowed → Value sourcing (settings clear check)
 
+## Not run on a real site
+
+- AC-15 (the demo seed) and the AC-6 batch and serial steps were not run: demo-us is hosted, which the seed refuses, and batches and serial numbers are off there. The engineer accepted them on the code and the automated tests on 2026-12-02.
+
 ## Acceptance criteria coverage
 
 - AC-1: UI steps 1, 2; Playwright command
