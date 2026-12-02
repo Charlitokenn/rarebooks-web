@@ -728,6 +728,17 @@ class IntegrationTestOpeningStock(OpeningStockMixin, IntegrationTestCase):
 		message = f"Cancel the later stock entries for {self.item} at Stores first."
 		self.assertRaisesRegex(frappe.ValidationError, re.escape(message), receipt.cancel)
 
+	def test_an_opening_cancels_when_later_stock_sits_only_at_another_rows_location(self):
+		# covers: AC-10. Stock of one row's item at another row's location does not block the cancel.
+		other = make_item(self.income, self.received, track_item=1).name
+		receipt = self.opening([self.row(), self.row(item=other, to_location=self.shop)], self.days_ago(1))
+		receipt.submit()
+		self.plain("MaterialReceipt", [self.row(1, 10, to_location=self.shop)]).submit()
+
+		receipt.cancel()
+
+		self.assertEqual(receipt.docstatus, 2)
+
 	def test_a_repost_keeps_crediting_equity(self):
 		# covers: AC-11
 		receipt = self.opening()
@@ -811,6 +822,21 @@ class IntegrationTestOpeningStock(OpeningStockMixin, IntegrationTestCase):
 			re.escape(f"{self.item} at {self.shop} has opening stock from {latest.name} on"),
 			receipt.submit,
 		)
+
+	def test_a_backdated_entry_at_another_rows_location_is_not_refused(self):
+		# covers: AC-8. The opening is at (item, Stores) and (other, shop); this entry touches the
+		# swapped pairs, which have no opening, so only the exact pairs may match.
+		other = make_item(self.income, self.received, track_item=1).name
+		self.opening([self.row(), self.row(item=other, to_location=self.shop)], self.days_ago(1)).submit()
+
+		receipt = self.plain(
+			"MaterialReceipt",
+			[self.row(1, 10, to_location=self.shop), self.row(1, 10, item=other)],
+			self.days_ago(3),
+		)
+		receipt.submit()
+
+		self.assertEqual(receipt.docstatus, 1)
 
 	def test_a_receipt_made_by_hand_from_an_invoice_does_not_name_the_invoice(self):
 		# covers: Value sourcing (invoice name). Only an automatic transfer carries the invoice's name.
