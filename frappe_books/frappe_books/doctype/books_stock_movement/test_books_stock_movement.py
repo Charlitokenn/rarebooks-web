@@ -759,6 +759,75 @@ class IntegrationTestOpeningStock(OpeningStockMixin, IntegrationTestCase):
 			receipt = frappe.get_doc("Books Stock Movement", name)
 			self.assertRaisesRegex(frappe.PermissionError, "Only a Books Manager", receipt.submit)
 
+	def test_a_changed_equity_account_credits_new_openings_only(self):
+		# covers: Value sourcing (post, credit account). The account is read when the opening posts.
+		earlier = self.opening()
+		earlier.submit()
+		changed = make_account("Second Opening Equity", root_type="Equity").name
+		frappe.db.set_single_value("Books Inventory Settings", "opening_stock_equity", changed)
+
+		later = self.opening([self.row(2, 5, to_location=self.shop)])
+		later.submit()
+
+		self.assertEqual(self.balances(later), {self.stock: Decimal(10), changed: Decimal(-10)})
+		self.assertEqual(self.balances(earlier), {self.stock: Decimal(40), self.equity: Decimal(-40)})
+
+	def test_each_location_gets_its_own_equity_pair(self):
+		# covers: Value sourcing (amount, row location)
+		receipt = self.opening([self.row(4, 10), self.row(3, 5, to_location=self.shop)])
+		receipt.submit()
+
+		self.assertEqual(
+			located_balances(receipt),
+			{
+				(self.stock, "Stores"): Decimal(40),
+				(self.equity, "Stores"): Decimal(-40),
+				(self.stock, self.shop): Decimal(15),
+				(self.equity, self.shop): Decimal(-15),
+			},
+		)
+
+	def test_a_backdated_entry_names_the_latest_opening(self):
+		# covers: Value sourcing (backdating check). Two openings of the item, each at its own location.
+		self.opening(date=self.days_ago(2)).submit()
+		latest = self.opening([self.row(to_location=self.shop)], date=self.days_ago(1))
+		latest.submit()
+
+		# A receipt touches both locations without needing stock there, unlike a transfer.
+		receipt = self.plain(
+			"MaterialReceipt", [self.row(1, 10), self.row(1, 10, to_location=self.shop)], self.days_ago(3)
+		)
+		self.assertRaisesRegex(
+			frappe.ValidationError,
+			re.escape(f"{self.item} at {self.shop} has opening stock from {latest.name} on"),
+			receipt.submit,
+		)
+
+	def test_a_receipt_made_by_hand_from_an_invoice_does_not_name_the_invoice(self):
+		# covers: Value sourcing (invoice name). Only an automatic transfer carries the invoice's name.
+		from frappe_books.inventory.invoice_transfer import map_invoice_transfer
+
+		self.opening(date=self.days_ago(1)).submit()
+		frappe.db.set_single_value("Books Defaults", "purchase_receipt_location", "Stores")
+		payable = make_account("Opening Payable", root_type="Liability", account_type="Payable").name
+		invoice = make_invoice(
+			"Books Purchase Invoice",
+			self.supplier(payable),
+			payable,
+			self.item,
+			self.received,
+			make_auto_stock_transfer=0,
+		)
+		invoice.submit()
+
+		purchase = map_invoice_transfer(invoice.doctype, invoice.name)
+		purchase.date = self.days_ago(2)
+		purchase.insert()
+		with self.assertRaises(frappe.ValidationError) as refused:
+			purchase.submit()
+		self.assertRegex(str(refused.exception), f"^{re.escape(self.item)} at Stores has opening stock")
+		self.assertNotIn("Invoice", str(refused.exception))
+
 	def batch(self, item):
 		return (
 			frappe.get_doc({"doctype": "Books Batch", "name": unique_name("BATCH"), "item": item})
@@ -809,6 +878,19 @@ class IntegrationTestOpeningStockSettings(OpeningStockMixin, IntegrationTestCase
 		self.assertEqual(
 			frappe.db.get_single_value("Books Inventory Settings", "opening_stock_equity"), changed
 		)
+
+	def test_a_draft_or_cancelled_opening_does_not_keep_the_account_set(self):
+		# covers: Value sourcing (settings clear check). Only a submitted opening can be reposted.
+		frappe.db.set_value("Books Stock Movement", {"is_opening_stock": 1}, "is_opening_stock", 0)
+		self.opening()
+		cancelled = self.opening([self.row(to_location=self.shop)])
+		cancelled.submit()
+		cancelled.cancel()
+
+		settings = frappe.get_single("Books Inventory Settings")
+		settings.opening_stock_equity = None
+		settings.save()
+		self.assertFalse(frappe.db.get_single_value("Books Inventory Settings", "opening_stock_equity"))
 
 
 class IntegrationTestOpeningStockConcurrency(OpeningStockMixin, IntegrationTestCase):
@@ -880,6 +962,19 @@ class IntegrationTestOpeningStockConcurrency(OpeningStockMixin, IntegrationTestC
 		self.assertRegex(str(errors[0]), "already has stock history|Try again")
 		submitted = [receipt.name for receipt in self.receipts if receipt.reload().docstatus == 1]
 		self.assertEqual(submitted, [first.name])
+
+
+def located_balances(document):
+	"""Return each (account, location) balance of a document's live ledger entries."""
+	balances = {}
+	for entry in frappe.get_all(
+		"Books Ledger Entry",
+		filters={"voucher_type": document.doctype, "voucher_no": document.name, "reverted": 0},
+		fields=["account", "location", "debit", "credit"],
+	):
+		key = (entry.account, entry.location)
+		balances[key] = balances.get(key, Decimal(0)) + Decimal(str(entry.debit)) - Decimal(str(entry.credit))
+	return balances
 
 
 def opening_equity_group():
