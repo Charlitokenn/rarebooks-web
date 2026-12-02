@@ -16,6 +16,7 @@ from contextlib import contextmanager
 import frappe
 from frappe import _
 from frappe.utils import format_datetime
+from pypika.terms import Criterion
 
 from frappe_books.inventory.stock import parse_serial_numbers
 
@@ -23,6 +24,9 @@ LEDGER = "Books Stock Ledger Entry"
 MOVEMENT = "Books Stock Movement"
 MANAGER_ROLES = ("Books Manager", "System Manager")
 OPENING_EQUITY_ACCOUNT = "Opening Balance Equity"
+# Made by `books_stock_ledger_entry.on_doctype_update`. Forced so a locking read takes only the entries at
+# the document's (item, location) pairs, never the `date` index's entries of every item.
+PAIR_INDEX = "item_location_batch_date_index"
 
 
 class StockChangedError(frappe.ValidationError):
@@ -121,19 +125,20 @@ def validate_not_before_opening(transaction, invoice=None):
 def _latest_opening(pairs, transaction):
 	"""Return the latest opening entry dated at or after the transaction for any of its item and locations.
 
-	It starts from the ledger's `item` index and reaches each movement by its primary key, so it locks
-	only the entries of these items (already serialised by the item lock), never the movement table.
+	It reads the ledger at the exact (item, location) pairs, through `PAIR_INDEX`, and joins each movement by its primary key. The lock covers the ledger entries it reads and
+	the movement rows those entries belong to, so a document that changed one of them while this
+	request waited on the item lock gets "try again" (AC-7).
 	"""
 	sle = frappe.qb.DocType(LEDGER)
 	movement = frappe.qb.DocType(MOVEMENT)
 	rows = (
 		frappe.qb.from_(sle)
+		.force_index(PAIR_INDEX)
 		.join(movement)
 		.on(movement.name == sle.reference_name)
 		.select(sle.item, sle.location, sle.reference_name, sle.date)
 		.where(
-			sle.item.isin(sorted({item for item, _location in pairs}))
-			& sle.location.isin(sorted({location for _item, location in pairs}))
+			_at_pairs(sle, pairs)
 			& (sle.reference_type == MOVEMENT)
 			& (sle.date >= transaction.date)
 			& _not_this(sle, transaction)
@@ -141,9 +146,10 @@ def _latest_opening(pairs, transaction):
 			& (movement.is_opening_stock == 1)
 		)
 		.orderby(sle.date, order=frappe.qb.desc)
+		.limit(1)
 		.for_update()
 	).run(as_dict=True)
-	return next((row for row in rows if (row.item, row.location) in pairs), None)
+	return rows[0] if rows else None
 
 
 def validate_cancel(movement):
@@ -165,15 +171,17 @@ def _other_entries_at(pairs, movement):
 	sle = frappe.qb.DocType(LEDGER)
 	rows = (
 		frappe.qb.from_(sle)
+		.force_index(PAIR_INDEX)
 		.select(sle.item, sle.location)
-		.where(
-			sle.item.isin(sorted({item for item, _location in pairs}))
-			& sle.location.isin(sorted({location for _item, location in pairs}))
-			& _not_this(sle, movement)
-		)
+		.where(_at_pairs(sle, pairs) & _not_this(sle, movement))
 		.for_update()
 	).run()
-	return sorted({tuple(row) for row in rows if tuple(row) in pairs})
+	return sorted({tuple(row) for row in rows})
+
+
+def _at_pairs(sle, pairs):
+	"""Match only the exact (item, location) pairs, so the lock is not taken on their cross product."""
+	return Criterion.any((sle.item == item) & (sle.location == location) for item, location in sorted(pairs))
 
 
 def _not_this(sle, transaction):
@@ -181,8 +189,9 @@ def _not_this(sle, transaction):
 
 
 def default_equity_account() -> str | None:
-	"""Return the chart's "Opening Balance Equity" ledger, by exact name only (AC-13).
+	"""Return the chart's "Opening Balance Equity" ledger, matched by name only (AC-13).
 
+	MariaDB compares names without case, and they are unique that way, so at most one ledger matches.
 	No fallback by type, so Retained Earnings or Capital is never picked quietly.
 	"""
 	return frappe.db.get_value(

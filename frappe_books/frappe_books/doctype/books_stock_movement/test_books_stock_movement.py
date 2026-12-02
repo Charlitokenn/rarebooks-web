@@ -597,6 +597,15 @@ class IntegrationTestOpeningStock(OpeningStockMixin, IntegrationTestCase):
 		elsewhere.submit()
 		self.assertEqual(elsewhere.docstatus, 1)
 
+	def test_history_is_checked_at_each_row_pair_only(self):
+		# covers: AC-6. History of one row's item at another row's location is not this receipt's history.
+		other = make_item(self.income, self.received, track_item=1).name
+		self.plain("MaterialReceipt", [self.row(1, 10, item=other)], self.days_ago(5)).submit()
+
+		receipt = self.opening([self.row(), self.row(item=other, to_location=self.shop)])
+		receipt.submit()
+		self.assertEqual(receipt.docstatus, 1)
+
 	def test_history_counts_every_batch_of_the_item(self):
 		# covers: AC-6
 		item = make_item(self.income, self.received, track_item=1, has_batch=1).name
@@ -893,8 +902,8 @@ class IntegrationTestOpeningStockSettings(OpeningStockMixin, IntegrationTestCase
 		self.assertFalse(frappe.db.get_single_value("Books Inventory Settings", "opening_stock_equity"))
 
 
-class IntegrationTestOpeningStockConcurrency(OpeningStockMixin, IntegrationTestCase):
-	"""Two connections submit opening stock for one item and location at once (AC-7).
+class ConcurrentSubmitMixin(OpeningStockMixin):
+	"""Two connections submit two receipts of one item and location at once.
 
 	The second connection reads only what is committed, so the fixtures are committed and deleted again.
 	"""
@@ -907,8 +916,11 @@ class IntegrationTestOpeningStockConcurrency(OpeningStockMixin, IntegrationTestC
 			as_dict=True,
 		)
 		super().setUp()
-		self.receipts = [self.opening(), self.opening()]
+		self.receipts = self.make_receipts()
 		frappe.db.commit()
+
+	def make_receipts(self):
+		raise NotImplementedError
 
 	def tearDown(self):
 		frappe.db.rollback()
@@ -924,8 +936,8 @@ class IntegrationTestOpeningStockConcurrency(OpeningStockMixin, IntegrationTestC
 		frappe.db.set_single_value("Books Inventory Settings", self.saved_settings)
 		frappe.db.commit()
 
-	def test_the_second_of_two_openings_at_once_is_refused(self):
-		# covers: AC-7
+	def submit_at_once(self):
+		"""Submit the first receipt here and the second on a connection that waits for it; return its errors."""
 		first, second = self.receipts
 		site, sites_path = frappe.local.site, frappe.local.sites_path
 		started, errors, finished = Event(), [], []
@@ -938,7 +950,8 @@ class IntegrationTestOpeningStockConcurrency(OpeningStockMixin, IntegrationTestC
 				# This waits on the item lock the first submit holds, then reads what it committed.
 				frappe.get_doc(second.doctype, second.name).submit()
 				frappe.db.commit()
-			except frappe.ValidationError as error:
+			except Exception as error:
+				# A raw 1020 counts too, so a test sees every way the second submit can end.
 				errors.append(error)
 				frappe.db.rollback()
 			finally:
@@ -958,10 +971,53 @@ class IntegrationTestOpeningStockConcurrency(OpeningStockMixin, IntegrationTestC
 
 		# It started before the commit and ended after it, so its locking reads ran after the wait.
 		self.assertGreater(finished[0], committed, "The second submit did not wait on the item lock.")
+		return errors
+
+
+class IntegrationTestOpeningStockConcurrency(ConcurrentSubmitMixin, IntegrationTestCase):
+	def make_receipts(self):
+		return [self.opening(), self.opening()]
+
+	def test_the_second_of_two_openings_at_once_is_refused(self):
+		# covers: AC-7
+		errors = self.submit_at_once()
+
 		self.assertEqual(len(errors), 1)
 		self.assertRegex(str(errors[0]), "already has stock history|Try again")
 		submitted = [receipt.name for receipt in self.receipts if receipt.reload().docstatus == 1]
-		self.assertEqual(submitted, [first.name])
+		self.assertEqual(submitted, [self.receipts[0].name])
+
+
+class IntegrationTestPlainStockConcurrency(ConcurrentSubmitMixin, IntegrationTestCase):
+	"""Plain receipts with no opening stock (AC-3, AC-8).
+
+	With `innodb_snapshot_isolation` (on from MariaDB 11.8) the second submit can still fail, on the
+	stock ledger entry's name counter in `tabSeries`, whatever this spec does. So these tests only
+	check that the backdating check never refuses it and that a failed submit writes nothing.
+	"""
+
+	def make_receipts(self):
+		first = self.plain("MaterialReceipt", [self.row()])
+		# Dated before the first, so the backdating check reads the entries the first receipt commits.
+		second = self.plain("MaterialReceipt", [self.row()], add_to_date(first.date, hours=-1))
+		return [first, second]
+
+	def test_a_backdated_plain_receipt_is_never_refused_for_opening_stock(self):
+		# covers: AC-3, AC-8
+		errors = self.submit_at_once()
+
+		self.assertNotRegex(" ".join(map(str, errors)), "has opening stock from")
+		second = self.receipts[1].reload()
+		if errors:
+			self.assertEqual(second.docstatus, 0)
+			self.assertFalse(
+				frappe.db.exists(
+					"Books Stock Ledger Entry",
+					{"reference_type": second.doctype, "reference_name": second.name},
+				)
+			)
+		else:
+			self.assertEqual(second.docstatus, 1)
 
 
 def located_balances(document):
