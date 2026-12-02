@@ -45,6 +45,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 30 | Location tracking for income and expenses | Slice 16 | done |
 | 31 | Bulk upload of Price Lists | Slice 17 | done |
 | 32 | Opening stock on a Material Receipt | Slice 18 | done |
+| 33 | User docs for location tracking, POS profiles and push | Slice 19 | in-progress |
 
 ## Already built
 
@@ -559,6 +560,23 @@ spec [0031](../specs/0031-opening-stock-material-receipt/index.md) · code in `f
 - [x] Test it: `/test opening stock on a material receipt` (2026-12-02: 50 stock movement tests pass on books-test, five value sourcing checks added)
 - [x] Review it (fresh model): `/check review opening stock on a material receipt`
 - [x] Document it: `/document opening stock on a material receipt`
+
+## Slice 19: Docs catch up
+
+### 33. User docs for location tracking, POS profiles and push · in-progress
+Docs pages on rarebooks.cc for three features that shipped without them: a Location Tracking page (spec 0029), a rewrite of the POS profile and shift parts of the Point of Sale page (spec 0028), and a Notifications page (spec 0026), with four screenshots taken by a script from a local demo site and the /books Documentation links mapped to them.
+**Done when:** the Location form, a POS Profile and the Settings Notifications tab open their own docs page; the Point of Sale page says nothing that contradicts per user profiles; the four screenshots can be taken again with one command against a local demo site only; and every existing docs URL, title and canonical is unchanged.
+spec [0032](../specs/0032-docs-locations-pos-push/index.md) · code in `rarebooks-site` (`src/content/docs/settings/`, `src/content/docs/transactions/point-of-sale.mdx`, `scripts/docs-screenshots.mjs`, `public/images/docs/`) and `frontend/src/utils/docs.ts`
+- [x] Design it (spec): `/architect docs for location tracking, POS profiles and push`
+- [ ] Build it: `/develop user docs for location tracking, POS profiles and push`
+  - [ ] Location tracking thread: the page, the capture script with its first two shots, the link map entry and the head snapshot (AC-1, AC-8, AC-9, AC-11, AC-12)
+  - [ ] Location links from ten existing pages and the spec 0029 docs item ticked (AC-2, AC-13)
+  - [ ] Point of Sale rewrite with the profile picker shot and the POS Profile link (AC-3 to AC-5, AC-9, AC-11)
+  - [ ] Notifications page, Reorder level on Items, the Notifications tab shot and link (AC-6, AC-7, AC-9 to AC-12)
+- [ ] Verify it: `/check verify user docs for location tracking, POS profiles and push`
+- [ ] Test it: `/test user docs for location tracking, POS profiles and push`
+- [ ] Review it (fresh model): `/check review user docs for location tracking, POS profiles and push`
+- [ ] Document it: `/document user docs for location tracking, POS profiles and push`
 
 ## Deferred
 
