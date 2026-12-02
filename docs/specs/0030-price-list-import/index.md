@@ -1,7 +1,7 @@
 # 0030. Price List import in the Import Wizard and the control site
 
 **Date**: 2026-12-01
-**Status**: In Progress
+**Status**: Accepted
 **Updated**: 2026-12-01 (AC-8: a refused send keeps its attempt and the next send reuses the same `import_ref` after a lookup, as for `site_locked`; it does not spend the number)
 
 ## Summary

@@ -1,7 +1,7 @@
 # 0031. Opening stock on a Material Receipt
 
 **Date**: 2026-12-01
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 

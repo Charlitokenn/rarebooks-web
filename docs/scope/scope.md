@@ -43,8 +43,8 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 28 | Product analytics with PostHog | Slice 15 | in-progress |
 | 29 | Per user POS profiles | Slice 16 | done |
 | 30 | Location tracking for income and expenses | Slice 16 | done |
-| 31 | Bulk upload of Price Lists | Slice 17 | in-progress |
-| 32 | Opening stock on a Material Receipt | Slice 18 | in-progress |
+| 31 | Bulk upload of Price Lists | Slice 17 | done |
+| 32 | Opening stock on a Material Receipt | Slice 18 | done |
 
 ## Already built
 
@@ -528,7 +528,7 @@ code in `frappe_books/accounting/locations.py` and `frontend/src/utils/locations
 
 ## Slice 17: Price List import
 
-### 31. Bulk upload of Price Lists · in-progress
+### 31. Bulk upload of Price Lists · done
 Let you load many Price Lists, each with its item rates, from a spreadsheet: in the site's Import Wizard, and in the control site's bulk import grid (feature 26), which picks the type up from the site's importable list.
 **Done when:** a user with the right role sees Price List in the Import Wizard and imports price lists with their item, unit and rate rows through the controller's rules; a Billing Manager can pick Price List in the control site grid, sees wrong cells marked before sending, and gets the rows imported into the one picked site; a user without import rights on Price List, or an unsigned call, imports nothing.
 spec [0030](../specs/0030-price-list-import/index.md) · code in `frappe_books/subscription/bulk_import.py`, `frontend/src/importer.ts`, the Books Price List DocType, and `bulk_import.py` in the `rarebooks_control` repo
@@ -545,7 +545,7 @@ spec [0030](../specs/0030-price-list-import/index.md) · code in `frappe_books/s
 
 ## Slice 18: Opening stock
 
-### 32. Opening stock on a Material Receipt · in-progress
+### 32. Opening stock on a Material Receipt · done
 A box you can tick on a Material Receipt to mark it as opening stock (goods the shop already owned when it started using RareBooks). A ticked receipt credits Opening Balance Equity instead of Stock Adjustment, so loading stock no longer shows up as profit in the P&L. A plain receipt, used to correct a stock count, still posts to Stock Adjustment as it does today.
 **Done when:** a Books Manager can tick Opening stock on a Material Receipt and its stock value is credited to Opening Balance Equity, with no Stock Adjustment line in the P&L; the box is off by default and a receipt left unticked posts exactly as before; a Books User or Books Cashier cannot submit a ticked receipt (checked on the server); a ticked row is refused for an item that already has stock history at that location; cancelling a ticked receipt reverses its equity entry; Material Issue, Transfer and Manufacture are unchanged; and opening stock receipts can be told apart on the form and in the list.
 spec [0031](../specs/0031-opening-stock-material-receipt/index.md) · code in `frappe_books/inventory/opening_stock.py`, `inventory/stock_posting.py`, `inventory/transaction.py`

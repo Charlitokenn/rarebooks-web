@@ -41,6 +41,7 @@ bench --site <site> execute frappe_books.subscription.apply_state --kwargs "{'st
 - `get_subscription(with_plans=False)` returns the status alone and never calls the control site; /books uses it to word a lock notice.
 - Dates and phases use the site's System Settings time zone. `trial_started_on` is stored in UTC.
 - Calls to and from the control site are signed with `books_control_secret` in the `X-Books-Signature` header. Never log the secret.
+- A new importable type goes in `IMPORTABLE` in `bulk_import.py` with its Books Accounting Settings gate (None: always offered), in the same order as `getImportableSchemaNames` in `frontend/src/importer.ts`. A known type whose gate is off answers a signed 409 `type_not_offered` (spec 0030 AC-2, AC-8).
 - `import_templates.json` must match what the Import Wizard offers. After a change to an importable type or its fields, refresh it with `UPDATE_IMPORT_TEMPLATES=1 yarn test` in `frontend/` (the node test fails while they differ).
 - `../tests/import_csv_cases.json` holds the grid text in, CSV out cases that both `test_subscription_bulk_import.py` and `frontend/tests/import-csv-cases.test.mjs` run, so the site's CSV builder and the wizard write numbers the same way (spec 0025 AC-17). Add a case there, not in one test alone.
 - `../tests/signing_vectors.json` holds the golden signing vectors and must stay byte for byte identical to `rarebooks_control/tests/signing_vectors.json` in the `rarebooks_control` repo and `tests/onboarding/signing_vectors.json` in `rarebooks-site`. Change all three together.
