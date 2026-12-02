@@ -557,7 +557,7 @@ spec [0031](../specs/0031-opening-stock-material-receipt/index.md) · code in `f
   - [x] List column and form, Playwright, and the docs pages with the journal entry recipe (AC-14, AC-16)
 - [x] Verify it: `/check verify opening stock on a material receipt` (on demo-us, 2026-12-02; AC-15 demo seed and the AC-6 batch and serial checks were not run there, accepted by the engineer on the code and automated tests)
 - [x] Test it: `/test opening stock on a material receipt` (2026-12-02: 50 stock movement tests pass on books-test, five value sourcing checks added)
-- [ ] Review it (fresh model): `/check review opening stock on a material receipt`
+- [x] Review it (fresh model): `/check review opening stock on a material receipt`
 - [ ] Document it: `/document opening stock on a material receipt`
 
 ## Deferred
