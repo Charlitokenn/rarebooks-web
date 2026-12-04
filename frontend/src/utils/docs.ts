@@ -37,6 +37,7 @@ export const docsPathMap: Record<string, string | undefined> = {
   [ModelNameEnum.Lead]: '/transactions/lead/',
   POS: '/transactions/point-of-sale/',
   [ModelNameEnum.POSSettings]: '/transactions/point-of-sale/',
+  [ModelNameEnum.POSProfile]: '/transactions/point-of-sale/',
   [ModelNameEnum.PricingRule]: '/masters/pricing-rule/',
   [ModelNameEnum.CouponCode]: '/masters/coupon-code/',
 
@@ -65,6 +66,8 @@ export const docsPathMap: Record<string, string | undefined> = {
   Settings: '/settings/settings/',
   ChartOfAccounts: '/getting-started/chart-of-accounts/',
   [ModelNameEnum.CustomForm]: '/settings/customize-form/',
+  [ModelNameEnum.Location]: '/settings/location-tracking/',
+  [ModelNameEnum.NotificationSettings]: '/settings/notifications/',
 };
 
 /** A docs link: an empty path opens the docs home, never the bare site (spec 0015 AC-2, AC-4). */

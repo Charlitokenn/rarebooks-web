@@ -3,6 +3,7 @@
   "/basics/dashboard/": [],
   "/financial-reports/balance-sheet/": [],
   "/financial-reports/general-ledger/": [],
+  "/financial-reports/gst-reports/": [],
   "/financial-reports/profit-and-loss-statement/": [],
   "/financial-reports/reports/": [],
   "/financial-reports/trial-balance/": [],
@@ -12,10 +13,13 @@
     "add-sales-items",
     "add-customers"
   ],
+  "/getting-started/create-your-site/": [],
   "/getting-started/getting-started-with-rarebooks/": [],
   "/getting-started/import-wizard/": [],
   "/getting-started/quick-search/": [],
+  "/getting-started/roles-and-permissions/": [],
   "/getting-started/setup-opening-balances/": [],
+  "/getting-started/using-rarebooks-on-a-phone/": [],
   "/inventory/batches/": [],
   "/inventory/introduction-to-inventory/": [],
   "/inventory/inventory-settings/": [],
@@ -33,6 +37,8 @@
   "/masters/pricing-rule/": [],
   "/masters/taxes/": [],
   "/settings/customize-form/": [],
+  "/settings/location-tracking/": [],
+  "/settings/notifications/": [],
   "/settings/number-series/": [],
   "/settings/print-templates/": [],
   "/settings/settings/": [],
@@ -43,8 +49,7 @@
   "/transactions/multicurrency-accounting/": [],
   "/transactions/payments/": [],
   "/transactions/point-of-sale/": [],
-  "/transactions/purchase-invoice/": [
-    "creating-purchase-invoices"
-  ],
-  "/transactions/sales-invoice/": []
+  "/transactions/purchase-invoice/": ["creating-purchase-invoices"],
+  "/transactions/sales-invoice/": [],
+  "/transactions/sales-quotes/": []
 }

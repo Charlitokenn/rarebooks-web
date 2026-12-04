@@ -263,5 +263,5 @@ Tracer Bullet: the first slice runs one document type end to end (posting, switc
 - [ ] Fix "No location" history in bulk (a Manager tool to set the location on old submitted entries), if the backfill leaves too much unlocated.
 - [ ] Location on the GSTR reports, if a shop ever files per branch (kept combined now).
 - [ ] A side by side P&L with one column per location, if comparing shops in one view is wanted (only the filter now).
-- [ ] Docs page for location tracking in `rarebooks-site`, and its entry in the documentation link map (spec 0015). Planned in spec [0032](../0032-docs-locations-pos-push/index.md).
+- [x] Docs page for location tracking in `rarebooks-site` (`/settings/location-tracking/`), and its entry in the documentation link map (spec 0015). Done in spec [0032](../0032-docs-locations-pos-push/index.md).
 - [ ] A read only finance role (P&L without Books Manager's write rights), if shop managers should see their numbers without managing the books.

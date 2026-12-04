@@ -570,7 +570,7 @@ spec [0032](../specs/0032-docs-locations-pos-push/index.md) · code in `rarebook
 - [x] Design it (spec): `/architect docs for location tracking, POS profiles and push`
 - [ ] Build it: `/develop user docs for location tracking, POS profiles and push`
   - [ ] Location tracking thread: the page, the capture script with its first two shots, the link map entry and the head snapshot (AC-1, AC-8, AC-9, AC-11, AC-12)
-  - [ ] Location links from ten existing pages and the spec 0029 docs item ticked (AC-2, AC-13)
+  - [x] Location links from ten existing pages and the spec 0029 docs item ticked (AC-2, AC-13)
   - [ ] Point of Sale rewrite with the profile picker shot and the POS Profile link (AC-3 to AC-5, AC-9, AC-11)
   - [ ] Notifications page, Reorder level on Items, the Notifications tab shot and link (AC-6, AC-7, AC-9 to AC-12)
 - [ ] Verify it: `/check verify user docs for location tracking, POS profiles and push`

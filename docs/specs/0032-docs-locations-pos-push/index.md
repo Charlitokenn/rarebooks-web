@@ -1,7 +1,7 @@
 # 0032. User docs for location tracking, per user POS profiles and push notifications
 
 **Date**: 2026-12-02
-**Status**: Proposed
+**Status**: In Progress
 
 Decision history (context, options and reasoning) lives in [rationale.md](rationale.md).
 
