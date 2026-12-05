@@ -4,11 +4,11 @@ _Steps derived from spec 0032 acceptance criteria. `/check verify` runs these; `
 ## UI / manual
 - [ ] On the local USD demo site with one location, turn on **Track income and expenses by location** in Settings > General → the message matches the Location Tracking page ("Add a second location..."); with two locations it saves → AC-1
 - [x] With tracking on, check the P&L and General Ledger **Location** filter (All locations, each location, No location), the General Ledger Location column, the Location column on the Sales Invoice, Purchase Invoice and Expense lists, and the dashboard picker → each matches the page → AC-1
-- [ ] As a user listed on one location, open the Balance Sheet and Trial Balance → refused, and no Account balances card, as the page says → AC-1
+- [x] As a user listed on one location, open the Balance Sheet and Trial Balance → refused, and no Account balances card, as the page says → AC-1
 - [x] Open each of the ten pages AC-2 names → each has a working link to `/settings/location-tracking/` → AC-2
 - [ ] On a two profile site, open POS as a manager → the **Choose a POS profile** dialog shows each profile's location and shift state, the header shows the profile name and **Switch profile**, one shift per profile, held sales filtered by profile, a return needs the current profile's open shift, and the shift lists filter by **POS Profile** → each matches the Point of Sale page → AC-3, AC-4
 - [x] Read the whole Point of Sale page → no sentence says each user has their own shift, or contradicts spec 0028; a POS sale's location comes from its profile, with a link to Location Tracking → AC-4, AC-5
-- [ ] With placeholder push keys, open the app menu → **Turn on notifications** in the Help group, the toasts, **Turn off notifications**, and the Settings **Notifications** tab with four switches match the Notifications page → AC-6
+- [x] With placeholder push keys, open the app menu → **Turn on notifications** in the Help group, the toasts, **Turn off notifications**, and the Settings **Notifications** tab with four switches match the Notifications page → AC-6
 - [x] Open an item with **Track Inventory** → **Reorder level** shows as the Items page says; the phone page links to Notifications → AC-7
 - [ ] Open Documentation from the Location form, a POS Profile and the Settings Notifications tab → each opens its own page on rarebooks.cc, never a fallback → AC-11
 
@@ -41,3 +41,10 @@ _Steps derived from spec 0032 acceptance criteria. `/check verify` runs these; `
 - AC-11 in the app waits for a deploy: demo-us still runs a build without the new `docsPathMap` entries, so the Location form and a POS Profile open `/masters/master-data/`.
 - AC-8 data steps and AC-10 still need a run of the script on a local seeded site.
 - Outside this spec: the POS order summary on demo-us shows the raw field name `net_total · 0 items`.
+
+## Run notes, 2026-12-05 (demo-us, with writes allowed)
+- AC-1 limited user: Johnson was listed on Second Location through the form (Save asks "Save Second Location?"), then saw no **Account balances** card, no **No location** in the dashboard or P&L filters, and Balance Sheet and Trial Balance refused (HTTP 403, back to the dashboard). Removing him showed "johnson.kipps@test.com can now see every location." Second Location's Users table is empty again.
+- AC-1 one location message: not shown live. Deleting Second Location to trigger it was refused by the session's safety rules; the text matches `locations.py`.
+- AC-3 and AC-4: choosing a profile puts its name and shift date in the header; Profile 2 with no shift asks to **Open POS shift**; two held test sales under Profile 1 showed there and not under Default counter, then were deleted (SINV-1531 and SINV-1532). Returns were not run: **Enable Invoice Returns** is off on demo-us.
+- AC-6: with real push, **Turn on notifications** showed "Notifications are on for this device." and the menu switched to **Turn off notifications**, which showed "Notifications are off for this device." and removed the test device; Johnson's two existing devices were untouched. With the browser blocking notifications, the blocked message matched the page. Needs a persistent (not incognito) Chromium profile; in incognito Chrome has no Push API.
+- The `net_total` label noted above only shows while the POS page loads; it reads **Net Total** after. Not a finding.
