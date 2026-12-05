@@ -19,7 +19,7 @@ _Steps derived from spec 0032 acceptance criteria. `/check verify` runs these; `
 - [x] `file public/images/docs/*-v4.png` for the four new shots → each is 1600 x 1000, and each page's alt text says what it shows → AC-9
 - [x] `cd frontend && node --test tests/docs-links.test.mjs tests/mapped-docs.test.mjs` (rarebooks-web, sibling rarebooks-site checked out) → all pass → AC-11
 - [x] `npm run build && node scripts/docs-head-snapshot.mjs` (rarebooks-site) → the diff against `tests/docs/docs-head-snapshot.json` is empty; the committed diff only added the two new pages → AC-12
-- [ ] `npm test` and `npm run check` (rarebooks-site) → tests pass; check passes (11 errors outside this spec remained on 2026-12-04) → AC-12
+- [x] `npm test` and `npm run check` (rarebooks-site) → tests pass; check passes (the 11 older errors were cleared in rarebooks-site 5f8eef4 on 2026-12-05) → AC-12
 - [x] `grep -n "Docs page for location tracking" docs/specs/0029-location-tracking-income-expenses/index.md` → ticked, pointing to spec 0032 → AC-13
 
 ## Value sourcing
