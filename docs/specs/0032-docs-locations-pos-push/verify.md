@@ -14,7 +14,7 @@ _Steps derived from spec 0032 acceptance criteria. `/check verify` runs these; `
 
 ## Commands
 - [ ] `BOOKS_SHOTS_PASSWORD=... npm run screenshots:docs` on a freshly seeded `shots-usd.localhost` → makes Branch, Branch Counter and the user, turns tracking on, writes four PNGs; a second run creates nothing new → AC-8, AC-9
-- [ ] Same command without the `books_fcm_*` placeholders → three PNGs and a "Skipped" message for the Notifications shot → AC-10
+- [x] Same command without the `books_fcm_*` placeholders → three PNGs and a "Skipped" message for the Notifications shot → AC-10
 - [x] `BOOKS_SHOTS_PASSWORD=x BOOKS_SHOTS_USD_URL=https://demo-us.rarebooks.cc npm run screenshots:docs` → refuses before signing in → AC-8
 - [x] `file public/images/docs/*-v4.png` for the four new shots → each is 1600 x 1000, and each page's alt text says what it shows → AC-9
 - [x] `cd frontend && node --test tests/docs-links.test.mjs tests/mapped-docs.test.mjs` (rarebooks-web, sibling rarebooks-site checked out) → all pass → AC-11
@@ -65,3 +65,13 @@ _Steps derived from spec 0032 acceptance criteria. `/check verify` runs these; `
 - AC-10 FAIL, a spec conflict for `/architect`: the script signs in as Administrator, and `can_use_push` always refuses Administrator, so `boot.books.push` is false and the Notifications shot is always skipped, even with the three `books_fcm_*` placeholders set (checked after a restart: push false, no "Daily low stock reminder" on the page). AC-8 pins Administrator and AC-10 promises the shot with placeholders; both can't hold, so who signs in for that shot is a spec decision. The skip message itself was not reached because the script stops at shot 2.
 - The committed PNGs in rarebooks-site were restored with `git checkout -- public/images/docs/` after each run. The local site keeps Branch, Branch Counter, the demo user, tracking on and the placeholder push keys.
 - Daily reminder hour, partly: the site zone is America/Adak; `site_now` gave 12:58 -10:00 while UTC was 22:58, and `_summary_due` returned 2026-12-05, so the job reads the site hour. The refusal before 08:00 was not observed (no way to move the clock read only). Left open.
+
+## Run notes, 2026-12-06 (fourth verify, after the /debug fixes)
+- Local `shots-usd.localhost` with a fresh `yarn build` of d1ea4db (F1 through dialogs) and rarebooks-site 5fc1f76 (the script waits for the Branch user in its input).
+- AC-11 on desktop now passes for every reachable screen: F1 on the Location form opens `/settings/location-tracking/`, on a POS Profile `/transactions/point-of-sale/`, in the Settings dialog Inventory tab `/inventory/inventory-settings/` and POS Settings tab `/transactions/point-of-sale/`. The Notifications tab is still blocked: Administrator never gets push, and no other local user could be signed in.
+- AC-8 and AC-9, run with the placeholders set: exit 0, three PNGs at 1600 x 1000 (dashboard picker, Branch users, POS profile picker), no "Made" lines (nothing new created), Notifications skipped.
+- Command step 2, run with the three `books_fcm_*` keys removed and the server restarted: exit 0, the same three PNGs, and "Skipped books-docs-notifications-1-settings-tab-v4.png: push is not set up on this site...". Passes.
+- Command step 1 stays open: four PNGs never come out, because the script signs in as Administrator and push is always off for Administrator. Spec conflict between AC-8 and AC-10, for `/architect`. The skip message also blames missing keys even when they are set.
+- AC-3 and AC-4 live again: the picker lists "Kilima Counter, Stores, Shift open | Branch Counter, Branch, No open shift"; choosing Branch Counter shows its name, **Switch profile** and **Open POS shift**. The return refusal with no open shift is still not observed.
+- `npm test` in rarebooks-site 101 of 101. The committed PNGs were restored after each run. The placeholder push keys added in the third run were removed again; the local site keeps the known Administrator password, tracking on, Branch, Branch Counter and the demo user.
+- For review: Escape did not close the desktop Settings dialog in this run (a `[role=dialog]` was still there 600 ms later). The F1 change can't cause it (it only matches F keys), but it's worth a look.
