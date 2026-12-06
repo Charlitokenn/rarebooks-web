@@ -1,4 +1,4 @@
-# Verify: user docs for location tracking, POS profiles and push · spec 0032 · updated 2026-12-06
+# Verify: user docs for location tracking, POS profiles and push · spec 0032 · updated 2026-12-06 (all steps passed)
 _Steps derived from spec 0032 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones._
 
 ## UI / manual
@@ -6,14 +6,14 @@ _Steps derived from spec 0032 acceptance criteria. `/check verify` runs these; `
 - [x] With tracking on, check the P&L and General Ledger **Location** filter (All locations, each location, No location), the General Ledger Location column, the Location column on the Sales Invoice, Purchase Invoice and Expense lists, and the dashboard picker → each matches the page → AC-1
 - [x] As a user listed on one location, open the Balance Sheet and Trial Balance → refused, and no Account balances card, as the page says → AC-1
 - [x] Open each of the ten pages AC-2 names → each has a working link to `/settings/location-tracking/` → AC-2
-- [ ] On a two profile site, open POS as a manager → the **Choose a POS profile** dialog shows each profile's location and shift state, the header shows the profile name and **Switch profile**, one shift per profile, held sales filtered by profile, a return needs the current profile's open shift, and the shift lists filter by **POS Profile** → each matches the Point of Sale page → AC-3, AC-4
+- [x] On a two profile site, open POS as a manager → the **Choose a POS profile** dialog shows each profile's location and shift state, the header shows the profile name and **Switch profile**, one shift per profile, held sales filtered by profile, a return needs the current profile's open shift, and the shift lists filter by **POS Profile** → each matches the Point of Sale page → AC-3, AC-4
 - [x] Read the whole Point of Sale page → no sentence says each user has their own shift, or contradicts spec 0028; a POS sale's location comes from its profile, with a link to Location Tracking → AC-4, AC-5
 - [x] With placeholder push keys, open the app menu → **Turn on notifications** in the Help group, the toasts, **Turn off notifications**, and the Settings **Notifications** tab with four switches match the Notifications page → AC-6
 - [x] Open an item with **Track Inventory** → **Reorder level** shows as the Items page says; the phone page links to Notifications → AC-7
-- [ ] Open Documentation from the Location form, a POS Profile and the Settings Notifications tab → each opens its own page on rarebooks.cc, never a fallback → AC-11
+- [x] Open Documentation from the Location form, a POS Profile and the Settings Notifications tab → each opens its own page on rarebooks.cc, never a fallback → AC-11
 
 ## Commands
-- [ ] `BOOKS_SHOTS_PASSWORD=... npm run screenshots:docs` on a freshly seeded `shots-usd.localhost` → makes Branch, Branch Counter and the user, turns tracking on, writes four PNGs; a second run creates nothing new → AC-8, AC-9
+- [x] `BOOKS_SHOTS_PASSWORD=... npm run screenshots:docs` on a freshly seeded `shots-usd.localhost` → makes Branch, Branch Counter and the user, turns tracking on, writes four PNGs; a second run creates nothing new → AC-8, AC-9
 - [x] Same command without the `books_fcm_*` placeholders → three PNGs and a "Skipped" message for the Notifications shot → AC-10
 - [x] `BOOKS_SHOTS_PASSWORD=x BOOKS_SHOTS_USD_URL=https://demo-us.rarebooks.cc npm run screenshots:docs` → refuses before signing in → AC-8
 - [x] `file public/images/docs/*-v4.png` for the four new shots → each is 1600 x 1000, and each page's alt text says what it shows → AC-9
@@ -22,17 +22,17 @@ _Steps derived from spec 0032 acceptance criteria. `/check verify` runs these; `
 - [x] `npm test` and `npm run check` (rarebooks-site) → tests pass; check passes (the 11 older errors were cleared in rarebooks-site 5f8eef4 on 2026-12-05) → AC-12
 - [x] `grep -n "Docs page for location tracking" docs/specs/0029-location-tracking-income-expenses/index.md` → ticked, pointing to spec 0032 → AC-13
 
-- [ ] With the three `books_fcm_*` placeholders set, `BOOKS_SHOTS_PASSWORD=... npm run screenshots:docs` on the local site → prints "Made the user docs.manager@example.test." on the first run and writes all four PNGs; the Notifications shot shows "Docs Manager" in the sidebar and the four switches → AC-8, AC-9, AC-10
-- [ ] Run it again → no "Made" or "Gave" lines, the same four PNGs → AC-8
-- [ ] Remove the placeholders and restart → three PNGs and "Skipped ...: push is not set up on this site." (the manager signs in first) → AC-10
-- [ ] Give `docs.manager@example.test` another password on the local site, run again → three PNGs and "Skipped ...: could not sign in as docs.manager@example.test (it may have another password)." → AC-10
-- [ ] Remove the Books Manager role from that user, run again → "Gave docs.manager@example.test the Books Manager role and turned it on." and its password is unchanged → AC-8
+- [x] With the three `books_fcm_*` placeholders set, `BOOKS_SHOTS_PASSWORD=... npm run screenshots:docs` on the local site → prints "Made the user docs.manager@example.test." on the first run and writes all four PNGs; the Notifications shot shows "Docs Manager" in the sidebar and the four switches → AC-8, AC-9, AC-10
+- [x] Run it again → no "Made" or "Gave" lines, the same four PNGs → AC-8
+- [x] Remove the placeholders and restart → three PNGs and "Skipped ...: push is not set up on this site." (the manager signs in first) → AC-10
+- [x] Give `docs.manager@example.test` another password on the local site, run again → three PNGs and "Skipped ...: could not sign in as docs.manager@example.test (it may have another password)." → AC-10
+- [x] Remove the Books Manager role from that user, run again → "Gave docs.manager@example.test the Books Manager role and turned it on." and its password is unchanged → AC-8
 
 ## Value sourcing
 - [x] Settings tab names on the pages ("General", "Notifications") match `useSettings.ts` tab titles
 - [x] Menu labels and toasts match `appMenu.ts` and `pushNotifications.ts` as built
 - [x] Push titles on the Notifications page ("Payment received", "Low stock: {item}", "Low stock items: {count}", the subscription titles) match `notifications/events.py`
-- [ ] The daily reminder time (about 08:00, site time zone) matches spec 0026 AC-15: set the site zone to a non UTC zone and check the job's hour
+- [x] The daily reminder time (about 08:00, site time zone) matches spec 0026 AC-15: set the site zone to a non UTC zone and check the job's hour
 - [x] The capture site address falls back to `http://shots-usd.localhost:8000` when `BOOKS_SHOTS_USD_URL` is unset
 - [x] The password is never printed or written: run with a wrong password and check the output and the repo for it
 - [x] Screenshot file names follow `books-docs-<page>-<n>-<subject>-v4.png`
@@ -81,3 +81,12 @@ _Steps derived from spec 0032 acceptance criteria. `/check verify` runs these; `
 - AC-3 and AC-4 live again: the picker lists "Kilima Counter, Stores, Shift open | Branch Counter, Branch, No open shift"; choosing Branch Counter shows its name, **Switch profile** and **Open POS shift**. The return refusal with no open shift is still not observed.
 - `npm test` in rarebooks-site 101 of 101. The committed PNGs were restored after each run. The placeholder push keys added in the third run were removed again; the local site keeps the known Administrator password, tracking on, Branch, Branch Counter and the demo user.
 - For review: Escape did not close the desktop Settings dialog in this run (a `[role=dialog]` was still there 600 ms later). The F1 change can't cause it (it only matches F keys), but it's worth a look.
+
+## Run notes, 2026-12-06 (fifth verify, PASS)
+- Local `shots-usd.localhost`, rarebooks-site b7a3403, rarebooks-web d1ea4db build. `npm test` 101 of 101, `npm run check` 0 errors, the frontend docs link and shortcut tests 23 of 23.
+- Command step 1 and AC-9: with the placeholders, one run wrote all four PNGs at 1600 x 1000 with no "Made" lines (the /develop run before it printed "Made the user docs.manager@example.test." and also wrote four).
+- AC-10 skip paths: another password on the manager gave "could not sign in as docs.manager@example.test (it may have another password)."; with its role removed the next run printed "Gave docs.manager@example.test the Books Manager role and turned it on." and still could not sign in (password untouched); with the password back and the keys removed, the manager signed in and the skip said "push is not set up on this site." Every run exit 0 with the other three shots.
+- AC-11: signed in as docs.manager, F1 on the desktop Notifications tab and Documentation from the phone menu both open `https://rarebooks.cc/settings/notifications/`.
+- AC-4 return: with **Enable Invoice Returns** turned on for the local capture site (approved; it can't be turned off again there), choosing Branch Counter with no open shift shows the **Open POS shift** dialog over the whole POS; **Back** leaves the POS, so no return can start until the shift is open. Matches "The profile must have an open shift."
+- Daily reminder hour: with the clock faked in process (nothing written), site zone America/Adak, 17:30 UTC (07:30 site time) is not due and 18:30 UTC (08:30) is due for 2026-12-06.
+- The committed PNGs were restored after every run. The local site now has returns on, docs.manager@example.test with BOOKS_SHOTS_PASSWORD, and no push keys.

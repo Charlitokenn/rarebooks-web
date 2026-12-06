@@ -573,7 +573,7 @@ spec [0032](../specs/0032-docs-locations-pos-push/index.md) · code in `rarebook
   - [x] Location links from ten existing pages and the spec 0029 docs item ticked (AC-2, AC-13)
   - [x] Point of Sale rewrite with the profile picker shot and the POS Profile link (AC-3 to AC-5, AC-9, AC-11)
   - [x] Notifications page, Reorder level on Items, the Notifications tab shot and link (AC-6, AC-7, AC-9 to AC-12)
-- [ ] Verify it: `/check verify user docs for location tracking, POS profiles and push`
+- [x] Verify it: `/check verify user docs for location tracking, POS profiles and push`
 - [ ] Test it: `/test user docs for location tracking, POS profiles and push`
 - [ ] Review it (fresh model): `/check review user docs for location tracking, POS profiles and push`
 - [ ] Document it: `/document user docs for location tracking, POS profiles and push`
