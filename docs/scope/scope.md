@@ -45,7 +45,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 30 | Location tracking for income and expenses | Slice 16 | done |
 | 31 | Bulk upload of Price Lists | Slice 17 | done |
 | 32 | Opening stock on a Material Receipt | Slice 18 | done |
-| 33 | User docs for location tracking, POS profiles and push | Slice 19 | in-progress |
+| 33 | User docs for location tracking, POS profiles and push | Slice 19 | done |
 
 ## Already built
 
@@ -563,7 +563,7 @@ spec [0031](../specs/0031-opening-stock-material-receipt/index.md) · code in `f
 
 ## Slice 19: Docs catch up
 
-### 33. User docs for location tracking, POS profiles and push · in-progress
+### 33. User docs for location tracking, POS profiles and push · done
 Docs pages on rarebooks.cc for three features that shipped without them: a Location Tracking page (spec 0029), a rewrite of the POS profile and shift parts of the Point of Sale page (spec 0028), and a Notifications page (spec 0026), with four screenshots taken by a script from a local demo site and the /books Documentation links mapped to them.
 **Done when:** the Location form, a POS Profile and the Settings Notifications tab open their own docs page; the Point of Sale page says nothing that contradicts per user profiles; the four screenshots can be taken again with one command against a local demo site only; and every existing docs URL, title and canonical is unchanged.
 spec [0032](../specs/0032-docs-locations-pos-push/index.md) · code in `rarebooks-site` (`src/content/docs/settings/`, `src/content/docs/transactions/point-of-sale.mdx`, `scripts/docs-screenshots.mjs`, `public/images/docs/`) and `frontend/src/utils/docs.ts`
