@@ -46,3 +46,18 @@ No new pages; each existing page gets a section, and no screenshots.
 ## Rationale
 
 The real failure here is the POS page actively telling shops the wrong thing, and two screens linking to a fallback. A dedicated page per feature, under Settings where the switch lives, fixes both and gives `docsPathMap` a target. Keeping it in one new spec avoids reopening three finished features for text work. The engineer chose new screenshots over text only; scripting them on a local demo site keeps the rule from `home-screenshots.mjs` that shots never come from a customer site, and lets them be taken again. The USD shots site matches the currency of the current docs images, and placeholder Firebase values render the Notifications tab without putting a real key near a docs tool.
+
+## Update 2026-12-06: who takes the Notifications shot
+
+`/check verify` found AC-8 and AC-10 could not both hold: the script signs in as Administrator, and `can_use_push` refuses Administrator always (`EXCLUDED_USERS`, 0026 AC-2), so the tab never renders and four PNGs never come out of one run.
+
+Options considered:
+- **A new local manager user, `docs.manager@example.test` (chosen).** The script makes it like the Branch user, with the same password. Pros: no new secret, follows the existing REST pattern, keeps the Branch user a plain limited user for the Location shot. Cons: one more demo user, sharing the Administrator password (local only).
+- **Promote `docs.shots` to Books Manager.** Fewer users, but the Location users shot is about limiting a user, and a manager there muddles it.
+- **The demo seed's manager (`manager@kilima-hardware.example`).** Needs its password in a new env var and ties the script to seed internals.
+- **Drop the shot.** Simplest, but the Notifications page loses its only picture of the four switches.
+- **Let Administrator use push.** Rejected: it changes a product rule (0026 AC-2) to suit a docs tool.
+
+The engineer picked the new manager user. The skip message now names the real cause, since the old one blamed missing keys even when they were set.
+
+A cross check on another model confirmed the gate (an `@example.test` Books Manager gets push and can read the tab; Frappe v16 takes `new_password` on a REST insert) and found five open steps. The engineer applied the recommended fixes: a password policy refusal skips the shot, an existing user gets only its missing role or `enabled` flag, the second context opens the site before signing in and the shot goes last, sign in comes before the push check, and the user is named Docs Manager.

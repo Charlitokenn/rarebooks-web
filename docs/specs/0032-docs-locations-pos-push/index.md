@@ -1,6 +1,6 @@
 # 0032. User docs for location tracking, per user POS profiles and push notifications
 
-**Date**: 2026-12-02
+**Date**: 2026-12-02 (updated 2026-12-06: the Notifications shot user)
 **Status**: In Progress
 
 Decision history (context, options and reasoning) lives in [rationale.md](rationale.md).
@@ -46,9 +46,9 @@ Push notifications (spec 0026):
 - **AC-7**: `masters/items.mdx` documents the **Reorder level** field (shown when the item is tracked, 0 means no alert) and links to the Notifications page; `getting-started/using-rarebooks-on-a-phone.mdx` links to it too.
 
 Screenshots:
-- **AC-8**: A new script `scripts/docs-screenshots.mjs` (run with `npm run screenshots:docs`) signs in to a local seeded demo site, `BOOKS_SHOTS_USD_URL` (default `http://shots-usd.localhost:8000`) as Administrator with `BOOKS_SHOTS_PASSWORD`, and refuses to run against any address that isn't `localhost` or a `*.localhost` host. Before capturing it makes, through the Frappe REST API and only when missing, a second Books Location "Branch", a second Books Pos Profile "Branch Counter" at that location, and a demo user listed on Branch's Users table, and turns location tracking on. Running it twice changes nothing more.
+- **AC-8**: A new script `scripts/docs-screenshots.mjs` (run with `npm run screenshots:docs`) signs in to a local seeded demo site, `BOOKS_SHOTS_USD_URL` (default `http://shots-usd.localhost:8000`) as Administrator with `BOOKS_SHOTS_PASSWORD`, and refuses to run against any address that isn't `localhost` or a `*.localhost` host. Before capturing it makes, through the Frappe REST API and only when missing, a second Books Location "Branch", a second Books Pos Profile "Branch Counter" at that location, a demo user listed on Branch's Users table, and a second demo user `docs.manager@example.test` (first name Docs, last name Manager) with the Books Manager role whose password is set to `BOOKS_SHOTS_PASSWORD` when it is made; if that user already exists, the script only adds the Books Manager role and sets `enabled` 1 when they are missing, and never changes its password. It then turns location tracking on. Running it twice changes nothing more.
 - **AC-9**: The script saves four PNGs to `public/images/docs/`, named in the existing `books-docs-<page>-<n>-<subject>-v4.png` pattern: the dashboard with the location picker open, the Branch Location form with its Users table, the POS profile picker with both profiles, and the Settings Notifications tab. Each is used on its page with alt text that says what it shows.
-- **AC-10**: The Notifications tab shot needs push on, so the script's header comment tells you to set placeholder values for `books_fcm_service_account`, `books_fcm_web_config` and `books_fcm_vapid_key` on the local capture site only. If the tab is missing, the script skips that shot with a clear message instead of failing the other three. No real Firebase key is used.
+- **AC-10**: The Notifications tab shot needs push on, so the script's header comment tells you to set placeholder values for `books_fcm_service_account`, `books_fcm_web_config` and `books_fcm_vapid_key` on the local capture site only. Push is never on for Administrator (0026 AC-2), so the script takes that one shot last, signed in as `docs.manager@example.test` in a second browser context (same 1600 x 1000 viewport, the same tawk.to block, closed after the shot); the other three stay as Administrator. It signs in first and checks `books.push` after, so the causes stay apart. If that shot can't be taken, the script skips it with a message naming the real cause, instead of failing the other three: "the site's password policy refused BOOKS_SHOTS_PASSWORD" (417 when making the user), "could not sign in as docs.manager@example.test (it may have another password)" (401 at sign in), or "push is not set up on this site" (set the placeholders and restart). Any other error stays fatal, as for the other shots. No real Firebase key is used.
 
 Links and guards:
 - **AC-11**: In rarebooks-web `frontend/src/utils/docs.ts`, `docsPathMap` maps `ModelNameEnum.Location` to `/settings/location-tracking/`, `ModelNameEnum.NotificationSettings` (the Settings tab) to `/settings/notifications/`, and `ModelNameEnum.POSProfile` to `/transactions/point-of-sale/`. `frontend/tests/docs_pages.json` lists the two new pages with any anchors the map uses, and the existing docs link tests (`docs-links.test.mjs`, `mapped-docs.test.mjs`) pass against the sibling rarebooks-site checkout.
@@ -72,9 +72,10 @@ The three features get their docs through this one spec, built on rarebooks-site
 | Books Location "Branch" | name | new |
 | Books Pos Profile "Branch Counter" | `inventory` = Branch; other fields copied from "Kilima Counter" | the demo seed's profile (`frappe_books/demo/shop.py` `POS_PROFILE`) |
 | Books Location "Branch" Users row | `user` = a demo user, `is_default` 1 | a User the script creates (`docs.shots@example.test`, Books User) when missing |
+| User `docs.manager@example.test` | first name Docs, last name Manager, role Books Manager, `enabled` 1, `new_password` = `BOOKS_SHOTS_PASSWORD`, `send_welcome_email` 0 | made when missing, for the Notifications shot only. `@example.test` counts as a real email (`has_real_email` only refuses `@example.com`), and Books Manager may use push (0026 AC-2) and read the Notifications tab (0026 AC-8) |
 | Books Accounting Settings | `enable_location_tracking` = 1 | needs Branch to exist first (0029 AC-1) |
 
-**API surface** (the capture script's calls, all Frappe REST on the local site, as Administrator):
+**API surface** (the capture script's calls, all Frappe REST on the local site, as Administrator unless the row says otherwise):
 
 | Call | Method | Key inputs | Key outputs | Auth | Key errors |
 |---|---|---|---|---|---|
@@ -83,6 +84,8 @@ The three features get their docs through this one spec, built on rarebooks-site
 | `/api/resource/Books Pos Profile/Branch Counter` | GET, then POST if 404 | `inventory`, copied fields | the profile | session | as above |
 | `/api/resource/User/docs.shots@example.test` | GET, then POST if 404 | email, first name, role Books User | the user | session | as above |
 | `/api/resource/Books Location/Branch` | PUT | `users` table with the demo user | the location | session | as above |
+| `/api/resource/User/docs.manager@example.test` | GET, then POST if 404; PUT only the missing role or `enabled` if it exists | email, first and last name, role Books Manager, `enabled` 1, `new_password` (POST only), `send_welcome_email` 0 | the user | session | 417 on POST: skip the Notifications shot (password policy); other errors stop |
+| `/api/method/login` (second browser context, after opening the site) | POST | `usr` docs.manager@example.test, `pwd` from `BOOKS_SHOTS_PASSWORD` | session cookie for the Notifications shot | password | 401: skip that shot with "could not sign in as docs.manager@example.test"; other statuses stop |
 | `/api/resource/Books Accounting Settings/Books Accounting Settings` | PUT | `enable_location_tracking` 1 | settings | session | "Add a second location..." means the Branch step failed |
 
 **Value sourcing**:
@@ -109,13 +112,13 @@ The three features get their docs through this one spec, built on rarebooks-site
 **Security model**: Docs are public; they describe roles (Books Manager, System Manager, Books User, Books Cashier) but expose no config key names, secrets or internal hosts. The capture script uses a local Administrator password from the environment only.
 
 **Configuration required**:
-- `BOOKS_SHOTS_PASSWORD`: Administrator password of the local demo site (already used by `screenshots:home`).
+- `BOOKS_SHOTS_PASSWORD`: Administrator password of the local demo site (already used by `screenshots:home`), also given to `docs.manager@example.test` when the script makes it. No second secret.
 - `BOOKS_SHOTS_USD_URL` (optional): the local USD demo site address.
 - Local capture site only: placeholder `books_fcm_service_account`, `books_fcm_web_config`, `books_fcm_vapid_key` in its `site_config.json`, so the Notifications tab renders.
 
 **Critical test scenarios**:
 - Happy path: on a fresh seeded USD shots site, `npm run screenshots:docs` makes Branch, Branch Counter and the user, turns tracking on, and writes four PNGs; a second run writes the same four and creates nothing new, verifies **AC-8**, **AC-9**.
-- Failure case: with no placeholder FCM keys, the script writes three PNGs and prints that the Notifications shot was skipped; with `BOOKS_SHOTS_USD_URL=https://demo-us.rarebooks.cc` it refuses before signing in, verifies **AC-8**, **AC-10**.
+- Failure case: with no placeholder FCM keys, the script writes three PNGs and prints that the Notifications shot was skipped because push is not set up; with the keys set but `docs.manager@example.test` given another password, it writes three PNGs and prints that it could not sign in as that user; with `BOOKS_SHOTS_USD_URL=https://demo-us.rarebooks.cc` it refuses before signing in, verifies **AC-8**, **AC-10**.
 - Links: opening Documentation from the Location form, a POS Profile and the Settings Notifications tab lands on the new or rewritten page, and `docs-links.test.mjs` passes with the sibling checkout, verifies **AC-11**.
 - Guards: `npm test` in rarebooks-site passes with the new snapshot, and the diff of `docs-head-snapshot.json` only adds two entries, verifies **AC-12**.
 
@@ -126,7 +129,7 @@ Tracer Bullet: the first slice takes one page all the way through (text, screens
 1. Location tracking thread: write `settings/location-tracking.mdx`; write `scripts/docs-screenshots.mjs` with the local address guard, the idempotent demo data steps and the dashboard picker and Location Users shots; add `npm run screenshots:docs`; add the `ModelNameEnum.Location` entry to `docsPathMap` and the page to `docs_pages.json`; write the head snapshot again. Satisfies **AC-1**, **AC-8**, **AC-9**, **AC-11**, **AC-12**.
 2. Location links: add the one line links to the ten existing pages and tick spec 0029's docs item. Satisfies **AC-2**, **AC-13**.
 3. POS rewrite: rewrite the profile, shift and shift list parts of `point-of-sale.mdx`, add the location line, add the profile picker shot to the script, and map `ModelNameEnum.POSProfile`. Satisfies **AC-3**, **AC-4**, **AC-5**, **AC-9**, **AC-11**.
-4. Notifications: write `settings/notifications.mdx`, the Reorder level text on `items.mdx`, the link from the phone page, the Notifications tab shot with its skip rule, the `NotificationSettings` map entry, and the snapshot again. Satisfies **AC-6**, **AC-7**, **AC-9**, **AC-10**, **AC-11**, **AC-12**.
+4. Notifications: write `settings/notifications.mdx`, the Reorder level text on `items.mdx`, the link from the phone page, the Notifications tab shot with its skip rule (taken as `docs.manager@example.test`, made when missing, in its own browser session), the `NotificationSettings` map entry, and the snapshot again. Satisfies **AC-6**, **AC-7**, **AC-9**, **AC-10**, **AC-11**, **AC-12**.
 5. Check every page against the running capture site (each label, tab name and message as it appears), run `npm run check`, `npm test`, and the frontend docs link tests, then verify on rarebooks.cc after the site deploys. Satisfies **AC-1** to **AC-7**, **AC-12**.
 
 ## Consequences
@@ -138,6 +141,7 @@ Tracer Bullet: the first slice takes one page all the way through (text, screens
 **Negative / tradeoffs**:
 - The script creates demo data (a second location, profile and user) and turns tracking on for the local USD shots site, which changes how that site looks for `screenshots:home` afterwards (location columns and the picker show). Turn tracking off before taking homepage shots, or use a fresh site.
 - The Notifications shot needs placeholder Firebase values on the capture site, one more manual setup step.
+- The local capture site gains a Books Manager user that shares the Administrator password. Acceptable on a local `*.localhost` site only, which the address guard enforces.
 - Two repos change together (pages in rarebooks-site, map in rarebooks-web); the sibling drift test fails until both are in place.
 
 **Neutral**:
