@@ -1,4 +1,4 @@
-# Verify: user docs for location tracking, POS profiles and push · spec 0032 · updated 2026-12-05
+# Verify: user docs for location tracking, POS profiles and push · spec 0032 · updated 2026-12-06
 _Steps derived from spec 0032 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones._
 
 ## UI / manual
@@ -21,6 +21,12 @@ _Steps derived from spec 0032 acceptance criteria. `/check verify` runs these; `
 - [x] `npm run build && node scripts/docs-head-snapshot.mjs` (rarebooks-site) → the diff against `tests/docs/docs-head-snapshot.json` is empty; the committed diff only added the two new pages → AC-12
 - [x] `npm test` and `npm run check` (rarebooks-site) → tests pass; check passes (the 11 older errors were cleared in rarebooks-site 5f8eef4 on 2026-12-05) → AC-12
 - [x] `grep -n "Docs page for location tracking" docs/specs/0029-location-tracking-income-expenses/index.md` → ticked, pointing to spec 0032 → AC-13
+
+- [ ] With the three `books_fcm_*` placeholders set, `BOOKS_SHOTS_PASSWORD=... npm run screenshots:docs` on the local site → prints "Made the user docs.manager@example.test." on the first run and writes all four PNGs; the Notifications shot shows "Docs Manager" in the sidebar and the four switches → AC-8, AC-9, AC-10
+- [ ] Run it again → no "Made" or "Gave" lines, the same four PNGs → AC-8
+- [ ] Remove the placeholders and restart → three PNGs and "Skipped ...: push is not set up on this site." (the manager signs in first) → AC-10
+- [ ] Give `docs.manager@example.test` another password on the local site, run again → three PNGs and "Skipped ...: could not sign in as docs.manager@example.test (it may have another password)." → AC-10
+- [ ] Remove the Books Manager role from that user, run again → "Gave docs.manager@example.test the Books Manager role and turned it on." and its password is unchanged → AC-8
 
 ## Value sourcing
 - [x] Settings tab names on the pages ("General", "Notifications") match `useSettings.ts` tab titles

@@ -568,11 +568,11 @@ Docs pages on rarebooks.cc for three features that shipped without them: a Locat
 **Done when:** the Location form, a POS Profile and the Settings Notifications tab open their own docs page; the Point of Sale page says nothing that contradicts per user profiles; the four screenshots can be taken again with one command against a local demo site only; and every existing docs URL, title and canonical is unchanged.
 spec [0032](../specs/0032-docs-locations-pos-push/index.md) · code in `rarebooks-site` (`src/content/docs/settings/`, `src/content/docs/transactions/point-of-sale.mdx`, `scripts/docs-screenshots.mjs`, `public/images/docs/`) and `frontend/src/utils/docs.ts`
 - [x] Design it (spec): `/architect docs for location tracking, POS profiles and push`
-- [ ] Build it: `/develop user docs for location tracking, POS profiles and push`
-  - [ ] Location tracking thread: the page, the capture script with its first two shots, the link map entry and the head snapshot (AC-1, AC-8, AC-9, AC-11, AC-12)
+- [x] Build it: `/develop user docs for location tracking, POS profiles and push`
+  - [x] Location tracking thread: the page, the capture script with its first two shots, the link map entry and the head snapshot (AC-1, AC-8, AC-9, AC-11, AC-12)
   - [x] Location links from ten existing pages and the spec 0029 docs item ticked (AC-2, AC-13)
-  - [ ] Point of Sale rewrite with the profile picker shot and the POS Profile link (AC-3 to AC-5, AC-9, AC-11)
-  - [ ] Notifications page, Reorder level on Items, the Notifications tab shot and link (AC-6, AC-7, AC-9 to AC-12)
+  - [x] Point of Sale rewrite with the profile picker shot and the POS Profile link (AC-3 to AC-5, AC-9, AC-11)
+  - [x] Notifications page, Reorder level on Items, the Notifications tab shot and link (AC-6, AC-7, AC-9 to AC-12)
 - [ ] Verify it: `/check verify user docs for location tracking, POS profiles and push`
 - [ ] Test it: `/test user docs for location tracking, POS profiles and push`
 - [ ] Review it (fresh model): `/check review user docs for location tracking, POS profiles and push`
