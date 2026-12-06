@@ -574,9 +574,9 @@ spec [0032](../specs/0032-docs-locations-pos-push/index.md) · code in `rarebook
   - [x] Point of Sale rewrite with the profile picker shot and the POS Profile link (AC-3 to AC-5, AC-9, AC-11)
   - [x] Notifications page, Reorder level on Items, the Notifications tab shot and link (AC-6, AC-7, AC-9 to AC-12)
 - [x] Verify it: `/check verify user docs for location tracking, POS profiles and push`
-- [ ] Test it: `/test user docs for location tracking, POS profiles and push`
-- [ ] Review it (fresh model): `/check review user docs for location tracking, POS profiles and push`
-- [ ] Document it: `/document user docs for location tracking, POS profiles and push`
+- [x] Test it: `/test user docs for location tracking, POS profiles and push` (2026-12-06: 16 tests in rarebooks-site `tests/docs/spec-0032.test.ts`, full suite 117 of 117; the link check found and fixed the `#install-rarebooks` anchor in settings.mdx)
+- [x] Review it (fresh model): `/check review user docs for location tracking, POS profiles and push` (2026-12-06: Changes requested, 1 major, [findings](../reviews/2026-12-06-v16-dashboard-features-docs-locations-pos-push.md))
+- [x] Document it: `/document user docs for location tracking, POS profiles and push`
 
 ## Deferred
 
