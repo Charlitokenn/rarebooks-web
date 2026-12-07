@@ -46,7 +46,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 31 | Bulk upload of Price Lists | Slice 17 | done |
 | 32 | Opening stock on a Material Receipt | Slice 18 | done |
 | 33 | User docs for location tracking, POS profiles and push | Slice 19 | done |
-| 34 | Swahili everywhere on /books | Slice 20 | planned |
+| 34 | Swahili everywhere on /books | Slice 20 | in-progress |
 
 ## Already built
 
@@ -581,10 +581,20 @@ spec [0032](../specs/0032-docs-locations-pos-push/index.md) · code in `rarebook
 
 ## Slice 20: Swahili
 
-### 34. Swahili everywhere on /books · needs a decision
+### 34. Swahili everywhere on /books · in-progress
 Every screen of /books reads in Swahili for a user who picks it, including the labels, buttons and messages that come from Frappe core, not only RareBooks' own strings. Swahili is turned on by default on every site, new and existing, and each user picks their own language from Settings in /books, without opening the desk. A machine drafted `frappe_books/locale/sw.po` (1,768 of 1,942 strings) and a regenerated `main.pot` are already committed locally (29fb314, not pushed) as a starting point.
 **Done when:** a user who picks Swahili in /books Settings sees every /books screen they can open (forms, lists, reports, POS, setup wizard, dialogs, errors, print templates and push notifications) in Swahili after the page reloads, with no English left except brand names and data; Swahili can be picked on every site with no manual step, new sites and existing ones after migrate; a user changes only their own language, checked on the server; right to left and number formats are unchanged; and a native Tanzanian Swahili speaker has reviewed the strings.
-- [ ] Design it (spec): `/architect swahili everywhere on /books` (settle how Frappe core strings /books shows get Swahili, since Frappe ships none; whether Swahili only becomes selectable or also the default language for new sites; where the language picker sits in /books Settings and what a reload looks like; how strings are found that are not in `main.pot` yet; and who reviews the draft and how)
+spec [0033](../specs/0033-swahili-everywhere-books/index.md) · code in `frappe_books/language.py`, `frappe_books/translations/sw.csv`, `frappe_books/locale/sw.po`, `frappe_books/translation_review.py`, `frontend/src/utils/appMenu.ts`, `frontend/src/web/translations.ts` and `frontend/tests/ui/`
+- [x] Design it (spec): `/architect swahili everywhere on /books` (settle how Frappe core strings /books shows get Swahili, since Frappe ships none; whether Swahili only becomes selectable or also the default language for new sites; where the language picker sits in /books Settings and what a reload looks like; how strings are found that are not in `main.pot` yet; and who reviews the draft and how)
+- [ ] Build it: `/develop swahili everywhere on /books`
+  - [ ] Thin thread: enable `sw` on every site, `set_my_language`, the boot list and its cache clear, the app menu picker with the unsaved work guard, reload and other tabs (AC-1 to AC-9)
+  - [ ] Setup wizard Language select and frappe-ui strings through props and the patch (AC-11, AC-12)
+  - [ ] The Swahili walk on every screen for three roles, desktop and phone, filling `sw.csv` and `sw.po` until it passes, prints included (AC-10, AC-13, AC-14, AC-17)
+  - [ ] Review sheet export and apply, then the native speaker's review applied and the Draft tag removed (AC-15, AC-16)
+- [ ] Verify it: `/check verify swahili everywhere on /books`
+- [ ] Test it: `/test swahili everywhere on /books`
+- [ ] Review it (fresh model): `/check review swahili everywhere on /books`
+- [ ] Document it: `/document swahili everywhere on /books`
 
 ## Deferred
 
@@ -607,6 +617,8 @@ Every screen of /books reads in Swahili for a user who picks it, including the l
 - Fiscal (TRA VFD/EFD) receipts for Tanzanian payments (from spec 0008; self serve signup moved to feature 13)
 
 - A "Removed" page so a removed site's URL explains what happened (from spec 0007)
+
+- A "Change your language" docs page in `rarebooks-site`, contributing the core Swahili in `sw.csv` upstream to Frappe, and a check after deploy that the Swahili `.mo` compiled (from spec 0033)
 
 - Anonymize Books Signup rows some time after their site is removed (from spec 0014)
 
