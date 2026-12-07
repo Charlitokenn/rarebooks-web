@@ -733,6 +733,27 @@ index 3d60c2d..160f739 100644
        @click="dismiss"
      />
    </div>
+diff --git a/node_modules/frappe-ui/src/components/Spinner/Spinner.vue b/node_modules/frappe-ui/src/components/Spinner/Spinner.vue
+index 9aff3c8..7eef11e 100644
+--- a/node_modules/frappe-ui/src/components/Spinner/Spinner.vue
++++ b/node_modules/frappe-ui/src/components/Spinner/Spinner.vue
+@@ -4,7 +4,7 @@
+     width="16"
+     height="16"
+     role="status"
+-    aria-label="Loading"
++    :aria-label="__('Loading')"
+     :class="[colorClass, { 'fui-spinner--track': track }]"
+     :style="rootStyle"
+   ></svg>
+@@ -13,6 +13,7 @@
+ <script setup lang="ts">
+ import { computed } from 'vue'
+ import type { SpinnerProps, SpinnerSize } from './types'
++import { __ } from '../../utils/translate'
+ 
+ const props = withDefaults(defineProps<SpinnerProps>(), {
+   track: false,
 diff --git a/node_modules/frappe-ui/src/components/Tree/TreeItem.vue b/node_modules/frappe-ui/src/components/Tree/TreeItem.vue
 index 780978e..8885a1c 100644
 --- a/node_modules/frappe-ui/src/components/Tree/TreeItem.vue

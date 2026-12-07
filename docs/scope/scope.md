@@ -590,7 +590,7 @@ spec [0033](../specs/0033-swahili-everywhere-books/index.md) · code in `frappe_
   - [x] Thin thread: enable `sw` on every site, `set_my_language`, the boot list and its cache clear, the app menu picker with the unsaved work guard, reload and other tabs (AC-1 to AC-9); a locked site may switch language too (build step 3, AC-5)
   - [x] Setup wizard Language select and frappe-ui strings through props and the patch (AC-11, AC-12); the setup wizard select is built (build step 4, AC-12); the frappe-ui strings are built through `window.__` and `frontend/patches/frappe-ui+1.0.0.patch` (build step 5, AC-11)
   - [x] Month and weekday names in the user's language: Intl months and `__()` weekday headers through a `books` dayjs locale and luxon `Settings`, Sunday first, Latin digits, Swahili and English typed months both parse, in the picker and every displayed date (build step 5a, AC-18)
-  - [ ] The Swahili walk on every screen for three roles, desktop and phone, filling `sw.csv` and `sw.po` until it passes, prints included (AC-10, AC-13, AC-14, AC-17)
+  - [x] The Swahili walk on every screen for three roles, desktop and phone, filling `sw.csv` and `sw.po` until it passes, prints included (AC-10, AC-13, AC-14, AC-17); the walk is `frontend/tests/ui/translation-walk.spec.ts` (build step 6), and the review sheet commands are built in `frappe_books/translation_review.py` (build step 7)
   - [ ] Review sheet export and apply, then the native speaker's review applied and the Draft tag removed (AC-15, AC-16)
 - [ ] Verify it: `/check verify swahili everywhere on /books`
 - [ ] Test it: `/test swahili everywhere on /books`

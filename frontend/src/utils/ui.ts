@@ -7,6 +7,7 @@ import type { DocValueMap } from 'fyo/core/types';
 import type { FrappeDoc } from 'src/frappe/document';
 import { Action } from 'fyo/model/types';
 import { getActions } from 'fyo/utils';
+import { translateValue } from 'fyo/utils/translation';
 import { ValueError } from 'fyo/utils/errors';
 import { canOpenLedger, getLedgerLink } from 'models/helpers';
 import { Invoice } from 'models/invoices/Invoice';
@@ -230,7 +231,7 @@ export function getGroupedActionsForDoc(doc?: FrappeDoc): ActionGroup[] {
       acc[ac.group].actions.push(ac);
       return acc;
     },
-    {} as Record<string, ActionGroup>,
+    {} as Record<string, ActionGroup>
   );
 
   const grouped = Object.keys(actionsMap)
@@ -310,13 +311,24 @@ function getNewAction(doc: FrappeDoc): Action {
   };
 }
 
+/** The tab of fields that name none. A key, so it stays English; `tabLabel` shows it. */
+const MAIN_TAB = 'Main';
+
+/**
+ * A tab's label: schema tabs arrive translated, the fallback tab is translated
+ * here, through its Swahili in sw.csv (spec 0033 AC-10).
+ */
+export function tabLabel(tab: string): string {
+  return tab === MAIN_TAB ? translateValue(tab) : tab;
+}
+
 export function getFieldsGroupedByTabAndSection(
   schema: Schema,
-  doc: FrappeDoc,
+  doc: FrappeDoc
 ): UIGroupedFields {
   const grouped: UIGroupedFields = new Map();
   for (const field of doc.getFormFields(schema?.fields ?? [])) {
-    const tab = field.tab ?? 'Main';
+    const tab = field.tab ?? MAIN_TAB;
     const section = field.section ?? 'Default';
     if (!grouped.has(tab)) {
       grouped.set(tab, new Map());
@@ -407,7 +419,7 @@ export function toggleSidebar(value?: boolean) {
 export function focusOrSelectFormControl(
   doc: FrappeDoc,
   ref: unknown,
-  shouldClear = true,
+  shouldClear = true
 ) {
   if (!doc?.fyo) {
     return;
@@ -493,7 +505,7 @@ export enum ShortcutKey {
 
 export async function commonDocDelete(
   doc: FrappeDoc,
-  routeBack = true,
+  routeBack = true
 ): Promise<boolean> {
   const res = await deleteDocWithPrompt(doc);
   if (!res) {
@@ -519,7 +531,7 @@ export async function commonDocCancel(doc: FrappeDoc): Promise<boolean> {
 
 export async function commonDocSync(
   doc: FrappeDoc,
-  useDialog = false,
+  useDialog = false
 ): Promise<boolean> {
   let success: boolean;
   if (useDialog) {

@@ -68,7 +68,7 @@ test('a phone Stock Balance item counts its locations, not its batch rows', () =
     { item: 'Pen', location: 'Stores', batch: 'B2', balance_quantity: 3 },
     { item: 'Pen', location: 'Counter', batch: 'B1', balance_quantity: 1 },
   ].map((row) => report.getReportRow(row));
-  const tree = new MobileTree(report, StockBalance.phoneLayout);
+  const tree = new MobileTree(report, report.phoneLayout);
 
   const [pen] = tree.getRows(tree.getValueColumns());
 

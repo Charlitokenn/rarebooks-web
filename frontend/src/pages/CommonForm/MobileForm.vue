@@ -131,7 +131,7 @@ import MobileFooter from 'src/mobile/MobileFooter.vue';
 import { revealActiveTab } from 'src/mobile/revealActiveTab';
 import { hasFieldValue } from 'src/utils/doc';
 import { UIGroupedFields } from 'src/utils/types';
-import { getActionsForDoc } from 'src/utils/ui';
+import { getActionsForDoc, tabLabel } from 'src/utils/ui';
 import { computed, nextTick, useTemplateRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import MobileFormSection from './MobileFormSection.vue';
@@ -175,7 +175,7 @@ const tabOptions = computed(() => {
           .flat()
           .some((field) => hasFieldValue(props.doc, field))
     )
-    .map(([tab]) => ({ value: tab, label: tab }));
+    .map(([tab]) => ({ value: tab, label: tabLabel(tab) }));
 });
 
 const activeSections = computed(() => {

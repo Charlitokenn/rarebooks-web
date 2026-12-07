@@ -186,6 +186,7 @@ import {
   getPrintRoute,
   isPrintable,
   routeTo,
+  tabLabel,
 } from 'src/utils/ui';
 import { isFormUnsaved, registerUnsavedWork } from 'src/utils/language';
 import { isMobile } from 'src/utils/viewport';
@@ -391,7 +392,7 @@ export default defineComponent({
     tabOptions(): { value: string; label: string }[] {
       return [...(this.groupedFields?.keys() ?? [])].map((value) => ({
         value,
-        label: value,
+        label: tabLabel(value),
       }));
     },
     groupedActions(): ActionGroup[] {
