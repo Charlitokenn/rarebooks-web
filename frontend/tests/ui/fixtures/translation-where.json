@@ -1,0 +1,3303 @@
+{
+  "1 location": [
+    "/report/StockBalance"
+  ],
+  "1 row": [
+    "/edit/Expense/:name",
+    "/edit/SalesInvoice/:name"
+  ],
+  "100 Points → 100 (Factor 1), 50 (Factor 0.5)": [
+    "/edit/LoyaltyProgram/:name"
+  ],
+  "Account": [
+    "/",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/SalesInvoice/:name",
+    "/get-started",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/TrialBalance",
+    "/settings"
+  ],
+  "Account balances": [
+    "/"
+  ],
+  "Account Entries": [
+    "/edit/JournalEntry/:name"
+  ],
+  "Accounting": [
+    "/"
+  ],
+  "Accounts": [
+    "/",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/SalesInvoice/:name",
+    "/get-started",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/TrialBalance",
+    "/settings"
+  ],
+  "Accounts Receivable": [
+    "/report/BalanceSheet",
+    "/report/TrialBalance"
+  ],
+  "Accumulated Depreciation": [
+    "/report/BalanceSheet",
+    "/report/TrialBalance"
+  ],
+  "Actions": [
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/template-builder/:name"
+  ],
+  "Add a few customers to create your first sales invoice": [
+    "/get-started"
+  ],
+  "Add a few suppliers to create your first purchase invoice": [
+    "/get-started"
+  ],
+  "Add customers": [
+    "/get-started"
+  ],
+  "Add items": [
+    "/get-started"
+  ],
+  "Add products or services that you buy from your suppliers": [
+    "/get-started"
+  ],
+  "Add products or services that you sell to your customers": [
+    "/get-started"
+  ],
+  "Add root group": [
+    "/chart-of-accounts"
+  ],
+  "Add row": [
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/settings"
+  ],
+  "Add suppliers": [
+    "/get-started"
+  ],
+  "Add taxes": [
+    "/get-started"
+  ],
+  "Address": [
+    "/edit/Lead/:name",
+    "/edit/Party/:name"
+  ],
+  "Administrative Expenses": [
+    "/report/ProfitAndLoss",
+    "/report/TrialBalance"
+  ],
+  "All": [
+    "/report/GeneralLedger",
+    "/report/StockBalance",
+    "/report/StockLedger"
+  ],
+  "Amount": [
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Payment/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/list/Payment",
+    "/pos",
+    "/print/SalesInvoice/:name"
+  ],
+  "Amounts": [
+    "/edit/Payment/:name"
+  ],
+  "Application of Funds (Assets)": [
+    "/chart-of-accounts",
+    "/report/BalanceSheet",
+    "/report/TrialBalance"
+  ],
+  "Applied": [
+    "/edit/CouponCode/:name",
+    "/edit/LoyaltyProgram/:name"
+  ],
+  "Apps": [
+    "/"
+  ],
+  "Ascending Order": [
+    "/report/GeneralLedger",
+    "/report/StockLedger"
+  ],
+  "Attach file": [
+    "/edit/Payment/:name"
+  ],
+  "Attachment": [
+    "/edit/Expense/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Payment/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name"
+  ],
+  "Back": [
+    "/",
+    "/chart-of-accounts",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/get-started",
+    "/import-wizard",
+    "/list/CouponCode",
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PrintFormat",
+    "/list/PurchaseInvoice",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/list/Tax",
+    "/pos",
+    "/print/SalesInvoice/:name",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance",
+    "/template-builder/:name"
+  ],
+  "Back Reference": [
+    "/edit/PurchaseReceipt/:name",
+    "/edit/Shipment/:name"
+  ],
+  "Balance": [
+    "/",
+    "/report/GeneralLedger"
+  ],
+  "Balance due": [
+    "/edit/PurchaseInvoice/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name"
+  ],
+  "Balance Qty.": [
+    "/report/StockBalance",
+    "/report/StockLedger"
+  ],
+  "Balance Quantity": [
+    "/report/StockBalance",
+    "/report/StockLedger"
+  ],
+  "Balance Sheet": [
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance"
+  ],
+  "Balance Value": [
+    "/report/StockBalance",
+    "/report/StockLedger"
+  ],
+  "Bank Name": [
+    "/",
+    "/settings"
+  ],
+  "Bank Overdraft Account": [
+    "/report/BalanceSheet",
+    "/report/TrialBalance"
+  ],
+  "Base Grand Total": [
+    "/list/SalesInvoice",
+    "/list/SalesQuote"
+  ],
+  "Based On": [
+    "/report/BalanceSheet",
+    "/report/ProfitAndLoss"
+  ],
+  "Batch": [
+    "/report/StockBalance",
+    "/report/StockLedger"
+  ],
+  "Batches": [
+    "/report/StockBalance",
+    "/report/StockLedger"
+  ],
+  "Best sellers": [
+    "/"
+  ],
+  "Billing": [
+    "/edit/Party/:name",
+    "/edit/Payment/:name"
+  ],
+  "Books": [
+    "/",
+    "/chart-of-accounts",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/get-started",
+    "/import-wizard",
+    "/list/CouponCode",
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PrintFormat",
+    "/list/PurchaseInvoice",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/list/Tax",
+    "/print/SalesInvoice/:name",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance",
+    "/template-builder/:name"
+  ],
+  "Both": [
+    "/edit/Item/:name",
+    "/edit/Party/:name"
+  ],
+  "Breadcrumb": [
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name"
+  ],
+  "Cancel": [
+    "/"
+  ],
+  "Capital Stock": [
+    "/report/BalanceSheet",
+    "/report/TrialBalance"
+  ],
+  "Cart": [
+    "/pos"
+  ],
+  "Cash": [
+    "/report/BalanceSheet",
+    "/report/TrialBalance"
+  ],
+  "Cash in drawer": [
+    "/pos"
+  ],
+  "Cash In Hand": [
+    "/report/BalanceSheet",
+    "/report/TrialBalance"
+  ],
+  "Cashflow": [
+    "/"
+  ],
+  "Chart of Accounts": [
+    "/",
+    "/chart-of-accounts",
+    "/edit/NumberSeries/:name",
+    "/edit/Tax/:name",
+    "/import-wizard",
+    "/list/NumberSeries",
+    "/list/PrintFormat",
+    "/list/Tax",
+    "/template-builder/:name"
+  ],
+  "Choose a POS profile": [
+    "/pos"
+  ],
+  "Choose accounts": [
+    "/"
+  ],
+  "Clearance Date": [
+    "/edit/Payment/:name"
+  ],
+  "Close": [
+    "/edit/JournalEntry/:name",
+    "/pos"
+  ],
+  "Close shift": [
+    "/pos"
+  ],
+  "Closing (Cr)": [
+    "/report/TrialBalance"
+  ],
+  "Closing (Dr)": [
+    "/report/TrialBalance"
+  ],
+  "Collection Factor": [
+    "/edit/LoyaltyProgram/:name"
+  ],
+  "Collection Rules": [
+    "/edit/LoyaltyProgram/:name"
+  ],
+  "Column": [
+    "/report/BalanceSheet",
+    "/report/ProfitAndLoss"
+  ],
+  "Common": [
+    "/",
+    "/chart-of-accounts",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/get-started",
+    "/import-wizard",
+    "/list/CouponCode",
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PrintFormat",
+    "/list/PurchaseInvoice",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/list/Tax",
+    "/print/SalesInvoice/:name",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance",
+    "/template-builder/:name"
+  ],
+  "Company Logo": [
+    "/"
+  ],
+  "Company Name": [
+    "/",
+    "/settings"
+  ],
+  "Consolidate Columns": [
+    "/report/ProfitAndLoss"
+  ],
+  "Contact": [
+    "/edit/Lead/:name",
+    "/edit/Party/:name"
+  ],
+  "Contacts": [
+    "/edit/Lead/:name",
+    "/edit/Party/:name"
+  ],
+  "Conversion Factor": [
+    "/edit/Item/:name",
+    "/edit/LoyaltyProgram/:name"
+  ],
+  "Cost of Goods Sold": [
+    "/report/ProfitAndLoss",
+    "/report/TrialBalance"
+  ],
+  "Count": [
+    "/pos"
+  ],
+  "Country": [
+    "/",
+    "/settings"
+  ],
+  "Coupon": [
+    "/edit/SalesInvoice/:name",
+    "/pos"
+  ],
+  "Coupon Code": [
+    "/edit/CouponCode/:name",
+    "/edit/Item/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/list/CouponCode",
+    "/list/Item",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/Party",
+    "/list/Payment",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/print/SalesInvoice/:name"
+  ],
+  "Coupons": [
+    "/edit/SalesInvoice/:name",
+    "/pos"
+  ],
+  "Create": [
+    "/",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name"
+  ],
+  "Create one to get started.": [
+    "/list/CouponCode",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/PurchaseInvoice",
+    "/list/Tax"
+  ],
+  "Create Purchase Invoice": [
+    "/get-started"
+  ],
+  "Create Sales Invoice": [
+    "/get-started"
+  ],
+  "Create your first purchase invoice from the created supplier": [
+    "/get-started"
+  ],
+  "Create your first sales invoice for the created customer": [
+    "/get-started"
+  ],
+  "Credit": [
+    "/edit/JournalEntry/:name",
+    "/report/GeneralLedger",
+    "/report/TrialBalance"
+  ],
+  "Currency": [
+    "/",
+    "/edit/Party/:name"
+  ],
+  "Current": [
+    "/edit/NumberSeries/:name"
+  ],
+  "Current Assets": [
+    "/report/BalanceSheet",
+    "/report/TrialBalance"
+  ],
+  "Current Liabilities": [
+    "/report/BalanceSheet",
+    "/report/TrialBalance"
+  ],
+  "Customer": [
+    "/edit/Party/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/print/SalesInvoice/:name"
+  ],
+  "Customers": [
+    "/edit/CouponCode/:name",
+    "/edit/Item/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/list/CouponCode",
+    "/list/Item",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/Party",
+    "/list/Payment",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/print/SalesInvoice/:name"
+  ],
+  "Customize your invoices by adding a logo and address details": [
+    "/get-started"
+  ],
+  "Dashboard": [
+    "/",
+    "/chart-of-accounts",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/get-started",
+    "/import-wizard",
+    "/list/CouponCode",
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PrintFormat",
+    "/list/PurchaseInvoice",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/list/Tax",
+    "/print/SalesInvoice/:name",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance",
+    "/settings",
+    "/template-builder/:name"
+  ],
+  "Dashboard Accounts": [
+    "/",
+    "/settings"
+  ],
+  "Date": [
+    "/edit/Expense/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/list/Expense",
+    "/list/JournalEntry",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/print/SalesInvoice/:name",
+    "/report/GeneralLedger",
+    "/report/StockLedger"
+  ],
+  "Days that earned points stay valid; 0 for no expiry.": [
+    "/edit/LoyaltyProgram/:name"
+  ],
+  "Debit": [
+    "/edit/JournalEntry/:name",
+    "/report/GeneralLedger",
+    "/report/TrialBalance"
+  ],
+  "Debtors": [
+    "/edit/SalesInvoice/:name",
+    "/report/BalanceSheet",
+    "/report/TrialBalance"
+  ],
+  "Default": [
+    "/",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/settings"
+  ],
+  "Default Account": [
+    "/edit/Party/:name"
+  ],
+  "Default counter": [
+    "/pos"
+  ],
+  "Defaults": [
+    "/",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/settings"
+  ],
+  "Denomination": [
+    "/pos"
+  ],
+  "Description": [
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name"
+  ],
+  "Details": [
+    "/edit/Item/:name",
+    "/edit/Payment/:name",
+    "/edit/Tax/:name"
+  ],
+  "Digits": [
+    "/edit/NumberSeries/:name"
+  ],
+  "Direct Expenses": [
+    "/report/ProfitAndLoss",
+    "/report/TrialBalance"
+  ],
+  "Direct Income": [
+    "/report/ProfitAndLoss",
+    "/report/TrialBalance"
+  ],
+  "Discount Account": [
+    "/",
+    "/settings"
+  ],
+  "Display scale": [
+    "/template-builder/:name"
+  ],
+  "Docs": [
+    "/",
+    "/get-started"
+  ],
+  "Documentation": [
+    "/",
+    "/get-started"
+  ],
+  "Draft": [
+    "/",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name"
+  ],
+  "Draft:language picker": [
+    "/",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name"
+  ],
+  "Drag to resize. Double-click or press Enter to fit contents. Use arrow keys to resize.": [
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance"
+  ],
+  "Drag to resize. Double-click or press Enter to reset. Use arrow keys to resize.": [
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name"
+  ],
+  "Edit the code in the Template Editor on the right to create your own personalized custom template.": [
+    "/template-builder/:name"
+  ],
+  "Email": [
+    "/",
+    "/edit/Lead/:name",
+    "/edit/Party/:name",
+    "/list/Party",
+    "/settings"
+  ],
+  "Enable Discount Accounting": [
+    "/",
+    "/settings"
+  ],
+  "Enable Form Customization": [
+    "/",
+    "/settings"
+  ],
+  "Enable Inventory": [
+    "/",
+    "/settings"
+  ],
+  "Enable Invoice Returns": [
+    "/",
+    "/settings"
+  ],
+  "Enable Item Enquiry": [
+    "/",
+    "/settings"
+  ],
+  "Enable Item Group": [
+    "/",
+    "/settings"
+  ],
+  "Enable Lead": [
+    "/",
+    "/settings"
+  ],
+  "Enable Loyalty Program": [
+    "/",
+    "/settings"
+  ],
+  "Enable Partial Payment": [
+    "/",
+    "/settings"
+  ],
+  "Enable POS Without Inventory": [
+    "/",
+    "/settings"
+  ],
+  "Enable Price List": [
+    "/",
+    "/settings"
+  ],
+  "Enable Pricing Rule": [
+    "/",
+    "/settings"
+  ],
+  "Enabled": [
+    "/edit/CouponCode/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/list/PriceList"
+  ],
+  "Enabled For": [
+    "/list/PriceList"
+  ],
+  "Entry No": [
+    "/edit/JournalEntry/:name",
+    "/list/JournalEntry"
+  ],
+  "Entry No.": [
+    "/edit/JournalEntry/:name",
+    "/list/JournalEntry"
+  ],
+  "Entry Type": [
+    "/edit/JournalEntry/:name",
+    "/list/JournalEntry"
+  ],
+  "Equity": [
+    "/chart-of-accounts",
+    "/report/BalanceSheet",
+    "/report/TrialBalance"
+  ],
+  "Expand": [
+    "/chart-of-accounts"
+  ],
+  "Expense": [
+    "/chart-of-accounts",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/list/Expense",
+    "/list/Item",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PurchaseInvoice",
+    "/report/ProfitAndLoss",
+    "/report/TrialBalance"
+  ],
+  "Expense Account": [
+    "/edit/LoyaltyProgram/:name"
+  ],
+  "Expense No": [
+    "/edit/Expense/:name",
+    "/list/Expense"
+  ],
+  "Expenses": [
+    "/chart-of-accounts",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/list/Expense",
+    "/list/Item",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PurchaseInvoice",
+    "/report/ProfitAndLoss",
+    "/report/TrialBalance"
+  ],
+  "Expiry Duration": [
+    "/edit/LoyaltyProgram/:name"
+  ],
+  "Export": [
+    "/list/CouponCode",
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PrintFormat",
+    "/list/PurchaseInvoice",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/list/Tax",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance"
+  ],
+  "Features": [
+    "/",
+    "/settings"
+  ],
+  "Fill": [
+    "/"
+  ],
+  "Filter": [
+    "/list/CouponCode",
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PrintFormat",
+    "/list/PurchaseInvoice",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/list/Tax"
+  ],
+  "Filters": [
+    "/list/CouponCode",
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PurchaseInvoice",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/list/Tax",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance"
+  ],
+  "Fiscal Year": [
+    "/",
+    "/settings"
+  ],
+  "Fiscal Year End Date": [
+    "/",
+    "/settings"
+  ],
+  "Fiscal Year Start Date": [
+    "/",
+    "/settings"
+  ],
+  "Fixed Assets": [
+    "/report/BalanceSheet",
+    "/report/TrialBalance"
+  ],
+  "For Purchase": [
+    "/edit/PriceList/:name"
+  ],
+  "For Sales": [
+    "/edit/PriceList/:name"
+  ],
+  "Forward": [
+    "/",
+    "/chart-of-accounts",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/get-started",
+    "/import-wizard",
+    "/list/CouponCode",
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PrintFormat",
+    "/list/PurchaseInvoice",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/list/Tax",
+    "/pos",
+    "/print/SalesInvoice/:name",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance",
+    "/template-builder/:name"
+  ],
+  "From": [
+    "/edit/StockMovement/:name"
+  ],
+  "From Account": [
+    "/edit/Payment/:name"
+  ],
+  "From Date": [
+    "/edit/LoyaltyProgram/:name",
+    "/report/GeneralLedger",
+    "/report/StockLedger",
+    "/report/TrialBalance"
+  ],
+  "From Lead": [
+    "/edit/Party/:name"
+  ],
+  "From Loc.": [
+    "/edit/Shipment/:name"
+  ],
+  "Full Name": [
+    "/",
+    "/settings"
+  ],
+  "General": [
+    "/",
+    "/edit/Expense/:name",
+    "/get-started",
+    "/list/Expense",
+    "/pos",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/TrialBalance",
+    "/settings"
+  ],
+  "General Ledger": [
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance"
+  ],
+  "Get Started": [
+    "/",
+    "/chart-of-accounts",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/get-started",
+    "/import-wizard",
+    "/list/CouponCode",
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PrintFormat",
+    "/list/PurchaseInvoice",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/list/Tax",
+    "/print/SalesInvoice/:name",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance",
+    "/template-builder/:name"
+  ],
+  "Grand total": [
+    "/pos"
+  ],
+  "Grand Total": [
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/list/PurchaseReceipt",
+    "/list/Shipment"
+  ],
+  "Grid view": [
+    "/pos"
+  ],
+  "Group By": [
+    "/report/GeneralLedger",
+    "/report/StockLedger"
+  ],
+  "Half Yearly": [
+    "/report/BalanceSheet",
+    "/report/ProfitAndLoss"
+  ],
+  "Has errors": [
+    "/edit/JournalEntry/:name"
+  ],
+  "Held": [
+    "/pos"
+  ],
+  "Hide Group Amounts": [
+    "/report/BalanceSheet",
+    "/report/ProfitAndLoss",
+    "/report/TrialBalance"
+  ],
+  "Hide sidebar": [
+    "/",
+    "/chart-of-accounts",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/get-started",
+    "/import-wizard",
+    "/list/CouponCode",
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PrintFormat",
+    "/list/PurchaseInvoice",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/list/Tax",
+    "/print/SalesInvoice/:name",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance",
+    "/template-builder/:name"
+  ],
+  "Hold": [
+    "/pos"
+  ],
+  "Image": [
+    "/edit/Item/:name",
+    "/edit/Party/:name"
+  ],
+  "Import Wizard": [
+    "/chart-of-accounts",
+    "/edit/NumberSeries/:name",
+    "/edit/Tax/:name",
+    "/import-wizard",
+    "/list/NumberSeries",
+    "/list/PrintFormat",
+    "/list/Tax",
+    "/template-builder/:name"
+  ],
+  "In Qty.": [
+    "/report/StockBalance"
+  ],
+  "In Value": [
+    "/report/StockBalance"
+  ],
+  "Include Cancelled": [
+    "/report/GeneralLedger"
+  ],
+  "Income": [
+    "/chart-of-accounts",
+    "/report/ProfitAndLoss",
+    "/report/TrialBalance"
+  ],
+  "Incoming rate": [
+    "/report/StockLedger"
+  ],
+  "Indirect Expenses": [
+    "/report/ProfitAndLoss",
+    "/report/TrialBalance"
+  ],
+  "Inventory": [
+    "/",
+    "/chart-of-accounts",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/get-started",
+    "/import-wizard",
+    "/list/CouponCode",
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PrintFormat",
+    "/list/PurchaseInvoice",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/list/Tax",
+    "/pos",
+    "/print/SalesInvoice/:name",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance",
+    "/settings",
+    "/template-builder/:name"
+  ],
+  "Invoice": [
+    "/print/SalesInvoice/:name"
+  ],
+  "Invoice No": [
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/print/SalesInvoice/:name"
+  ],
+  "Invoice No.": [
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/print/SalesInvoice/:name"
+  ],
+  "Invoices": [
+    "/print/SalesInvoice/:name"
+  ],
+  "Is Custom": [
+    "/list/PrintFormat"
+  ],
+  "Is Enabled": [
+    "/edit/CouponCode/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/list/PriceList"
+  ],
+  "Is Price List Enabled": [
+    "/edit/PriceList/:name"
+  ],
+  "Item": [
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Party/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Party",
+    "/list/PriceList",
+    "/pos",
+    "/print/SalesInvoice/:name",
+    "/report/StockBalance",
+    "/report/StockLedger"
+  ],
+  "Item Code": [
+    "/edit/Item/:name"
+  ],
+  "Item Group": [
+    "/edit/Item/:name"
+  ],
+  "Item Name": [
+    "/edit/Item/:name",
+    "/list/Item"
+  ],
+  "Item Prices": [
+    "/edit/PriceList/:name"
+  ],
+  "Items": [
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Party/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Party",
+    "/list/PriceList",
+    "/pos",
+    "/print/SalesInvoice/:name",
+    "/report/StockBalance",
+    "/report/StockLedger"
+  ],
+  "Journal Entry": [
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Party/:name",
+    "/edit/PriceList/:name",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Party",
+    "/list/PriceList"
+  ],
+  "Key hints": [
+    "/template-builder/:name"
+  ],
+  "Keyboard shortcuts": [
+    "/"
+  ],
+  "Language": [
+    "/"
+  ],
+  "Lead": [
+    "/edit/CouponCode/:name",
+    "/edit/Item/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/list/CouponCode",
+    "/list/Item",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/Party",
+    "/list/Payment",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/print/SalesInvoice/:name"
+  ],
+  "List view": [
+    "/pos"
+  ],
+  "Load more": [
+    "/list/Expense",
+    "/list/Item",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/SalesInvoice",
+    "/list/StockMovement",
+    "/report/GeneralLedger",
+    "/report/StockLedger"
+  ],
+  "Loans (Liabilities)": [
+    "/report/BalanceSheet",
+    "/report/TrialBalance"
+  ],
+  "Locale": [
+    "/"
+  ],
+  "Location": [
+    "/report/StockBalance",
+    "/report/StockLedger"
+  ],
+  "Log out": [
+    "/"
+  ],
+  "Loyalty Program": [
+    "/edit/CouponCode/:name",
+    "/edit/Item/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/list/CouponCode",
+    "/list/Item",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/Party",
+    "/list/Payment",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/print/SalesInvoice/:name"
+  ],
+  "Make entry": [
+    "/list/CouponCode",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/PurchaseInvoice",
+    "/list/Tax"
+  ],
+  "Manage your settings across the tabs in this dialog.": [
+    "/"
+  ],
+  "Mandatory error": [
+    "/edit/JournalEntry/:name"
+  ],
+  "Max Amount": [
+    "/edit/CouponCode/:name"
+  ],
+  "Maximum Use": [
+    "/edit/CouponCode/:name",
+    "/edit/LoyaltyProgram/:name"
+  ],
+  "Menu": [
+    "/",
+    "/list/CouponCode",
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PurchaseInvoice",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/list/Tax",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance",
+    "/settings"
+  ],
+  "Min Amount": [
+    "/edit/CouponCode/:name"
+  ],
+  "Minimum Total Spent": [
+    "/edit/LoyaltyProgram/:name"
+  ],
+  "Mobile": [
+    "/edit/Lead/:name"
+  ],
+  "Monthly": [
+    "/report/BalanceSheet",
+    "/report/ProfitAndLoss"
+  ],
+  "More": [
+    "/print/SalesInvoice/:name"
+  ],
+  "More actions": [
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name"
+  ],
+  "Movement Type": [
+    "/edit/StockMovement/:name",
+    "/list/StockMovement"
+  ],
+  "Name": [
+    "/edit/CouponCode/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/Tax/:name",
+    "/list/Party",
+    "/list/PriceList"
+  ],
+  "Net Total": [
+    "/edit/PurchaseInvoice/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name"
+  ],
+  "New": [
+    "/list/CouponCode",
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PrintFormat",
+    "/list/PurchaseInvoice",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/list/Tax"
+  ],
+  "New entry": [
+    "/edit/Expense/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Payment/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name"
+  ],
+  "New sale": [
+    "/pos"
+  ],
+  "Next": [
+    "/"
+  ],
+  "Next page": [
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PrintFormat",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/report/GeneralLedger",
+    "/report/StockBalance",
+    "/report/StockLedger"
+  ],
+  "No": [
+    "/edit/JournalEntry/:name"
+  ],
+  "No entries found": [
+    "/list/CouponCode",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/Payment",
+    "/list/PurchaseInvoice",
+    "/list/Tax"
+  ],
+  "No items found": [
+    "/pos"
+  ],
+  "No items yet": [
+    "/pos"
+  ],
+  "No open shift": [
+    "/pos"
+  ],
+  "None": [
+    "/report/GeneralLedger",
+    "/report/StockLedger"
+  ],
+  "Notes": [
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name"
+  ],
+  "Now": [
+    "/edit/NumberSeries/:name"
+  ],
+  "Number Series": [
+    "/chart-of-accounts",
+    "/edit/Expense/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Payment/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/import-wizard",
+    "/list/NumberSeries",
+    "/list/PrintFormat",
+    "/list/Tax",
+    "/template-builder/:name"
+  ],
+  "Numbers are padded with leading zeros to at least this many digits.": [
+    "/edit/NumberSeries/:name"
+  ],
+  "Okay": [
+    "/edit/JournalEntry/:name"
+  ],
+  "Open": [
+    "/edit/Lead/:name"
+  ],
+  "Open linked entry": [
+    "/",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Payment/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/template-builder/:name"
+  ],
+  "Open options": [
+    "/",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/import-wizard",
+    "/pos",
+    "/template-builder/:name"
+  ],
+  "Open POS shift": [
+    "/pos"
+  ],
+  "Open print view": [
+    "/edit/SalesInvoice/:name"
+  ],
+  "Open report print view": [
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance"
+  ],
+  "Open shift": [
+    "/pos"
+  ],
+  "Opening (Cr)": [
+    "/report/TrialBalance"
+  ],
+  "Opening (Dr)": [
+    "/report/TrialBalance"
+  ],
+  "Opening amounts": [
+    "/pos"
+  ],
+  "Opening Balance Equity": [
+    "/report/BalanceSheet",
+    "/report/TrialBalance"
+  ],
+  "Opening balances": [
+    "/get-started"
+  ],
+  "Opening cash": [
+    "/pos"
+  ],
+  "Opening Qty.": [
+    "/report/StockBalance"
+  ],
+  "Opening stock": [
+    "/list/StockMovement"
+  ],
+  "Opening Value": [
+    "/report/StockBalance"
+  ],
+  "Order totals": [
+    "/pos"
+  ],
+  "Organisation": [
+    "/get-started"
+  ],
+  "Out Qty.": [
+    "/report/StockBalance"
+  ],
+  "Out Value": [
+    "/report/StockBalance"
+  ],
+  "Outstanding": [
+    "/edit/PurchaseInvoice/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name"
+  ],
+  "Outstanding Amount": [
+    "/edit/PurchaseInvoice/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/list/Party",
+    "/list/SalesInvoice"
+  ],
+  "Paid From": [
+    "/edit/Expense/:name",
+    "/list/Expense"
+  ],
+  "Paid purchases": [
+    "/"
+  ],
+  "Paid sales": [
+    "/"
+  ],
+  "Party": [
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PurchaseReceipt",
+    "/list/Shipment",
+    "/report/GeneralLedger"
+  ],
+  "Payment": [
+    "/edit/Party/:name",
+    "/edit/Payment/:name"
+  ],
+  "Payment Method": [
+    "/edit/Payment/:name"
+  ],
+  "Payment No": [
+    "/list/Payment"
+  ],
+  "Payment Reference": [
+    "/edit/Payment/:name"
+  ],
+  "Payment Type": [
+    "/edit/Payment/:name"
+  ],
+  "Payments": [
+    "/edit/Party/:name",
+    "/edit/Payment/:name"
+  ],
+  "Periodicity": [
+    "/report/BalanceSheet",
+    "/report/ProfitAndLoss"
+  ],
+  "Phone": [
+    "/edit/Party/:name",
+    "/list/Party"
+  ],
+  "Place": [
+    "/report/StockBalance",
+    "/report/StockLedger"
+  ],
+  "Point of Sale": [
+    "/pos"
+  ],
+  "POS": [
+    "/",
+    "/chart-of-accounts",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/get-started",
+    "/import-wizard",
+    "/list/CouponCode",
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PrintFormat",
+    "/list/PurchaseInvoice",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/list/Tax",
+    "/pos",
+    "/print/SalesInvoice/:name",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance",
+    "/template-builder/:name"
+  ],
+  "POS Profile": [
+    "/pos"
+  ],
+  "POS profiles": [
+    "/pos"
+  ],
+  "POS Settings": [
+    "/",
+    "/settings"
+  ],
+  "Posting Date": [
+    "/edit/Payment/:name",
+    "/list/Payment"
+  ],
+  "Prefix": [
+    "/edit/NumberSeries/:name",
+    "/list/NumberSeries"
+  ],
+  "Previous page": [
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PrintFormat",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/report/GeneralLedger",
+    "/report/StockBalance",
+    "/report/StockLedger"
+  ],
+  "Price list": [
+    "/pos"
+  ],
+  "Price List": [
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Party/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Party",
+    "/list/PriceList"
+  ],
+  "Pricing Rule": [
+    "/edit/CouponCode/:name"
+  ],
+  "Print": [
+    "/",
+    "/edit/SalesInvoice/:name",
+    "/get-started",
+    "/print/SalesInvoice/:name",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance",
+    "/settings",
+    "/template-builder/:name"
+  ],
+  "Print preview": [
+    "/print/SalesInvoice/:name",
+    "/template-builder/:name"
+  ],
+  "Print Templates": [
+    "/chart-of-accounts",
+    "/edit/NumberSeries/:name",
+    "/edit/Tax/:name",
+    "/import-wizard",
+    "/list/NumberSeries",
+    "/list/PrintFormat",
+    "/list/Tax",
+    "/template-builder/:name"
+  ],
+  "Print view": [
+    "/print/SalesInvoice/:name"
+  ],
+  "Product": [
+    "/edit/Item/:name"
+  ],
+  "Profit and Loss": [
+    "/",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance"
+  ],
+  "Provisional Profit / Loss (Credit)": [
+    "/report/BalanceSheet"
+  ],
+  "Purchase": [
+    "/get-started"
+  ],
+  "Purchase Acc.": [
+    "/edit/Item/:name"
+  ],
+  "Purchase Invoice": [
+    "/edit/PurchaseInvoice/:name",
+    "/list/PurchaseInvoice"
+  ],
+  "Purchase Invoices": [
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/list/Expense",
+    "/list/Item",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PurchaseInvoice"
+  ],
+  "Purchase Items": [
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/list/Expense",
+    "/list/Item",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PurchaseInvoice"
+  ],
+  "Purchase Payment": [
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/list/Expense",
+    "/list/Item",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PurchaseInvoice"
+  ],
+  "Purchase Payments": [
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/list/Expense",
+    "/list/Item",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PurchaseInvoice"
+  ],
+  "Purchase Receipt": [
+    "/edit/PurchaseReceipt/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/list/PurchaseReceipt",
+    "/list/Shipment",
+    "/list/StockMovement"
+  ],
+  "Purchases": [
+    "/",
+    "/chart-of-accounts",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/get-started",
+    "/import-wizard",
+    "/list/CouponCode",
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PrintFormat",
+    "/list/PurchaseInvoice",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/list/Tax",
+    "/print/SalesInvoice/:name",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance",
+    "/settings",
+    "/template-builder/:name"
+  ],
+  "Purpose": [
+    "/edit/Item/:name"
+  ],
+  "Qty": [
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/print/SalesInvoice/:name",
+    "/report/StockBalance",
+    "/report/StockLedger"
+  ],
+  "Quantity": [
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/print/SalesInvoice/:name",
+    "/report/StockBalance",
+    "/report/StockLedger"
+  ],
+  "Quarterly": [
+    "/report/BalanceSheet",
+    "/report/ProfitAndLoss"
+  ],
+  "Quotation": [
+    "/edit/SalesQuote/:name",
+    "/list/SalesQuote"
+  ],
+  "Quote": [
+    "/edit/SalesQuote/:name",
+    "/list/SalesQuote"
+  ],
+  "Rate": [
+    "/edit/Item/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/list/Item",
+    "/pos",
+    "/print/SalesInvoice/:name"
+  ],
+  "Receive payment": [
+    "/edit/SalesInvoice/:name"
+  ],
+  "Records": [
+    "/edit/Expense/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name"
+  ],
+  "Ref Name": [
+    "/report/GeneralLedger",
+    "/report/StockLedger"
+  ],
+  "Ref Type": [
+    "/edit/NumberSeries/:name",
+    "/report/GeneralLedger",
+    "/report/StockLedger"
+  ],
+  "Ref. / Cheque No.": [
+    "/edit/Payment/:name"
+  ],
+  "Ref. Date": [
+    "/edit/JournalEntry/:name",
+    "/edit/Payment/:name"
+  ],
+  "Ref. Name": [
+    "/report/GeneralLedger",
+    "/report/StockLedger"
+  ],
+  "Ref. Type": [
+    "/edit/NumberSeries/:name",
+    "/report/GeneralLedger",
+    "/report/StockLedger"
+  ],
+  "Reference": [
+    "/edit/Expense/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name"
+  ],
+  "Reference Date": [
+    "/edit/JournalEntry/:name",
+    "/edit/Payment/:name"
+  ],
+  "Reference Number": [
+    "/edit/Expense/:name",
+    "/edit/JournalEntry/:name",
+    "/list/JournalEntry"
+  ],
+  "Reference Type": [
+    "/edit/NumberSeries/:name",
+    "/report/GeneralLedger",
+    "/report/StockLedger"
+  ],
+  "References": [
+    "/edit/Expense/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name"
+  ],
+  "Remark": [
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name"
+  ],
+  "Report": [
+    "/",
+    "/chart-of-accounts",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/get-started",
+    "/import-wizard",
+    "/list/CouponCode",
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PrintFormat",
+    "/list/PurchaseInvoice",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/list/Tax",
+    "/print/SalesInvoice/:name",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance",
+    "/settings",
+    "/template-builder/:name"
+  ],
+  "Reports": [
+    "/",
+    "/chart-of-accounts",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/get-started",
+    "/import-wizard",
+    "/list/CouponCode",
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PrintFormat",
+    "/list/PurchaseInvoice",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/list/Tax",
+    "/print/SalesInvoice/:name",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance",
+    "/settings",
+    "/template-builder/:name"
+  ],
+  "Return": [
+    "/pos"
+  ],
+  "Return Against": [
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/Shipment/:name"
+  ],
+  "Review accounts": [
+    "/get-started"
+  ],
+  "Review your chart of accounts, add any account or tax heads as needed": [
+    "/get-started"
+  ],
+  "Role": [
+    "/edit/Party/:name"
+  ],
+  "Round Off Account": [
+    "/",
+    "/settings"
+  ],
+  "Sale 100→ 100 (1), 50 (0.5)": [
+    "/edit/LoyaltyProgram/:name"
+  ],
+  "Sales": [
+    "/",
+    "/chart-of-accounts",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/get-started",
+    "/import-wizard",
+    "/list/CouponCode",
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PrintFormat",
+    "/list/PurchaseInvoice",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/list/Tax",
+    "/print/SalesInvoice/:name",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance",
+    "/settings",
+    "/template-builder/:name"
+  ],
+  "Sales Acc.": [
+    "/edit/Item/:name"
+  ],
+  "Sales Invoice": [
+    "/edit/SalesInvoice/:name",
+    "/list/SalesInvoice",
+    "/print/SalesInvoice/:name"
+  ],
+  "Sales invoices": [
+    "/pos"
+  ],
+  "Sales Invoices": [
+    "/edit/CouponCode/:name",
+    "/edit/Item/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/list/CouponCode",
+    "/list/Item",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/Party",
+    "/list/Payment",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/print/SalesInvoice/:name"
+  ],
+  "Sales Items": [
+    "/edit/CouponCode/:name",
+    "/edit/Item/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/list/CouponCode",
+    "/list/Item",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/Party",
+    "/list/Payment",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/print/SalesInvoice/:name"
+  ],
+  "Sales Payment": [
+    "/edit/CouponCode/:name",
+    "/edit/Item/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/list/CouponCode",
+    "/list/Item",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/Party",
+    "/list/Payment",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/print/SalesInvoice/:name"
+  ],
+  "Sales Payments": [
+    "/edit/CouponCode/:name",
+    "/edit/Item/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/list/CouponCode",
+    "/list/Item",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/Party",
+    "/list/Payment",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/print/SalesInvoice/:name"
+  ],
+  "Sales Quotes": [
+    "/edit/CouponCode/:name",
+    "/edit/Item/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/list/CouponCode",
+    "/list/Item",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/Party",
+    "/list/Payment",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/print/SalesInvoice/:name"
+  ],
+  "Sales, stock and the shift follow the profile you sell under.": [
+    "/pos"
+  ],
+  "Save": [
+    "/",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/template-builder/:name"
+  ],
+  "Save as PDF": [
+    "/print/SalesInvoice/:name",
+    "/template-builder/:name"
+  ],
+  "Scan a barcode or pick an item to get started.": [
+    "/pos"
+  ],
+  "Scan barcode": [
+    "/pos"
+  ],
+  "Search": [
+    "/",
+    "/chart-of-accounts",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/get-started",
+    "/import-wizard",
+    "/list/CouponCode",
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PrintFormat",
+    "/list/PurchaseInvoice",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/list/Tax",
+    "/pos",
+    "/print/SalesInvoice/:name",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance",
+    "/settings",
+    "/template-builder/:name"
+  ],
+  "Select": [
+    "/list/Item"
+  ],
+  "Serial Number": [
+    "/report/StockBalance",
+    "/report/StockLedger"
+  ],
+  "Set an import type": [
+    "/import-wizard"
+  ],
+  "Set Cash Denominations in Settings to count cash here.": [
+    "/pos"
+  ],
+  "Set up": [
+    "/get-started"
+  ],
+  "Set up your company information, email, country and fiscal year": [
+    "/get-started"
+  ],
+  "Set up your opening balances before performing any accounting entries": [
+    "/get-started"
+  ],
+  "Set up your organization": [
+    "/"
+  ],
+  "Set up your tax templates for your sales or purchase transactions": [
+    "/get-started"
+  ],
+  "Set up your workspace": [
+    "/get-started"
+  ],
+  "Settings": [
+    "/",
+    "/chart-of-accounts",
+    "/edit/NumberSeries/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Tax/:name",
+    "/import-wizard",
+    "/list/NumberSeries",
+    "/list/PrintFormat",
+    "/list/Tax",
+    "/settings",
+    "/template-builder/:name"
+  ],
+  "Setup": [
+    "/",
+    "/chart-of-accounts",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/get-started",
+    "/import-wizard",
+    "/list/CouponCode",
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PrintFormat",
+    "/list/PurchaseInvoice",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/list/Tax",
+    "/print/SalesInvoice/:name",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance",
+    "/template-builder/:name"
+  ],
+  "Setup system defaults like date format and display precision": [
+    "/get-started"
+  ],
+  "Shipment": [
+    "/edit/PurchaseReceipt/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/list/PurchaseReceipt",
+    "/list/Shipment",
+    "/list/StockMovement"
+  ],
+  "Shipments": [
+    "/edit/PurchaseReceipt/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/list/PurchaseReceipt",
+    "/list/Shipment",
+    "/list/StockMovement"
+  ],
+  "Show": [
+    "/edit/JournalEntry/:name"
+  ],
+  "Show sidebar": [
+    "/pos"
+  ],
+  "Source of Funds (Liabilities)": [
+    "/chart-of-accounts",
+    "/report/BalanceSheet",
+    "/report/TrialBalance"
+  ],
+  "Start": [
+    "/",
+    "/chart-of-accounts",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/get-started",
+    "/import-wizard",
+    "/list/CouponCode",
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PrintFormat",
+    "/list/PurchaseInvoice",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/list/Tax",
+    "/print/SalesInvoice/:name",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance",
+    "/template-builder/:name"
+  ],
+  "Status": [
+    "/edit/Lead/:name",
+    "/list/Expense",
+    "/list/JournalEntry",
+    "/list/Payment",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement"
+  ],
+  "Stock": [
+    "/",
+    "/chart-of-accounts",
+    "/edit/CouponCode/:name",
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Lead/:name",
+    "/edit/LoyaltyProgram/:name",
+    "/edit/NumberSeries/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PriceList/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/edit/Tax/:name",
+    "/get-started",
+    "/import-wizard",
+    "/list/CouponCode",
+    "/list/Expense",
+    "/list/Item",
+    "/list/JournalEntry",
+    "/list/Lead",
+    "/list/LoyaltyProgram",
+    "/list/NumberSeries",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PriceList",
+    "/list/PrintFormat",
+    "/list/PurchaseInvoice",
+    "/list/PurchaseReceipt",
+    "/list/SalesInvoice",
+    "/list/SalesQuote",
+    "/list/Shipment",
+    "/list/StockMovement",
+    "/list/Tax",
+    "/pos",
+    "/print/SalesInvoice/:name",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance",
+    "/settings",
+    "/template-builder/:name"
+  ],
+  "Stock Adjustment": [
+    "/report/ProfitAndLoss",
+    "/report/TrialBalance"
+  ],
+  "Stock Assets": [
+    "/report/BalanceSheet",
+    "/report/TrialBalance"
+  ],
+  "Stock Balance": [
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance"
+  ],
+  "Stock Expenses": [
+    "/report/ProfitAndLoss",
+    "/report/TrialBalance"
+  ],
+  "Stock In Hand": [
+    "/report/BalanceSheet",
+    "/report/TrialBalance"
+  ],
+  "Stock Ledger": [
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance"
+  ],
+  "Stock Movement": [
+    "/edit/PurchaseReceipt/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/list/PurchaseReceipt",
+    "/list/Shipment",
+    "/list/StockMovement"
+  ],
+  "Stock Movement No.": [
+    "/list/StockMovement"
+  ],
+  "Stock Movements": [
+    "/edit/PurchaseReceipt/:name",
+    "/edit/Shipment/:name",
+    "/edit/StockMovement/:name",
+    "/list/PurchaseReceipt",
+    "/list/Shipment",
+    "/list/StockMovement"
+  ],
+  "Stock Not Received": [
+    "/edit/PurchaseInvoice/:name"
+  ],
+  "Stock Not Shipped": [
+    "/edit/SalesInvoice/:name"
+  ],
+  "Submit": [
+    "/"
+  ],
+  "Supplier": [
+    "/edit/Expense/:name",
+    "/edit/Party/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/list/Expense"
+  ],
+  "Suppliers": [
+    "/edit/Expense/:name",
+    "/edit/Item/:name",
+    "/edit/Party/:name",
+    "/edit/Payment/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/list/Expense",
+    "/list/Item",
+    "/list/Party",
+    "/list/Payment",
+    "/list/PurchaseInvoice"
+  ],
+  "Switch profile": [
+    "/pos"
+  ],
+  "System": [
+    "/",
+    "/get-started",
+    "/settings"
+  ],
+  "Tax": [
+    "/edit/Item/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/list/Item"
+  ],
+  "Tax and Totals": [
+    "/edit/PurchaseInvoice/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name"
+  ],
+  "Tax ID": [
+    "/edit/Party/:name"
+  ],
+  "Tax Invoice Account": [
+    "/edit/Tax/:name"
+  ],
+  "Tax Payment Account": [
+    "/edit/Tax/:name"
+  ],
+  "Tax Template": [
+    "/edit/Tax/:name",
+    "/list/Tax"
+  ],
+  "Tax Templates": [
+    "/chart-of-accounts",
+    "/edit/NumberSeries/:name",
+    "/edit/Tax/:name",
+    "/import-wizard",
+    "/list/NumberSeries",
+    "/list/PrintFormat",
+    "/list/Tax",
+    "/template-builder/:name"
+  ],
+  "Taxes": [
+    "/edit/Item/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/list/Item"
+  ],
+  "Template": [
+    "/print/SalesInvoice/:name"
+  ],
+  "Template Name": [
+    "/list/PrintFormat",
+    "/print/SalesInvoice/:name"
+  ],
+  "Thank you! Please visit again.": [
+    "/print/SalesInvoice/:name"
+  ],
+  "The accounts the dashboard's Account balances card lists. Leave empty to list every cash and bank account.": [
+    "/"
+  ],
+  "Theme": [
+    "/"
+  ],
+  "This year": [
+    "/"
+  ],
+  "Tier Name": [
+    "/edit/LoyaltyProgram/:name"
+  ],
+  "To": [
+    "/edit/StockMovement/:name"
+  ],
+  "To Account": [
+    "/edit/Payment/:name"
+  ],
+  "To Date": [
+    "/edit/LoyaltyProgram/:name",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance"
+  ],
+  "To Loc.": [
+    "/edit/PurchaseReceipt/:name"
+  ],
+  "Toggle edit mode": [
+    "/template-builder/:name"
+  ],
+  "Top expenses": [
+    "/"
+  ],
+  "Total": [
+    "/",
+    "/edit/Expense/:name",
+    "/get-started",
+    "/list/Expense",
+    "/pos",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/TrialBalance",
+    "/settings"
+  ],
+  "Total (Credit)": [
+    "/report/BalanceSheet"
+  ],
+  "Total Amount": [
+    "/edit/StockMovement/:name"
+  ],
+  "Total Asset (Debit)": [
+    "/report/BalanceSheet"
+  ],
+  "Total Equity (Credit)": [
+    "/report/BalanceSheet"
+  ],
+  "Total Expense (Debit)": [
+    "/report/ProfitAndLoss"
+  ],
+  "Total Income (Credit)": [
+    "/report/ProfitAndLoss"
+  ],
+  "Total Liability (Credit)": [
+    "/report/BalanceSheet"
+  ],
+  "Total Profit": [
+    "/report/ProfitAndLoss"
+  ],
+  "Track income and expenses by location": [
+    "/",
+    "/settings"
+  ],
+  "Track Inventory": [
+    "/edit/Item/:name"
+  ],
+  "Transfer No": [
+    "/list/PurchaseReceipt",
+    "/list/Shipment"
+  ],
+  "Transfer Type": [
+    "/edit/StockMovement/:name",
+    "/list/StockMovement"
+  ],
+  "Trial Balance": [
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance"
+  ],
+  "Try a different name, code or barcode.": [
+    "/pos"
+  ],
+  "Type": [
+    "/edit/Item/:name",
+    "/edit/Payment/:name",
+    "/edit/SalesQuote/:name",
+    "/list/PrintFormat"
+  ],
+  "Unit": [
+    "/edit/Item/:name",
+    "/pos"
+  ],
+  "Unit Type": [
+    "/edit/Item/:name",
+    "/edit/PriceList/:name",
+    "/list/Item"
+  ],
+  "Unpaid purchases": [
+    "/"
+  ],
+  "Unpaid sales": [
+    "/"
+  ],
+  "Until Date": [
+    "/edit/LoyaltyProgram/:name",
+    "/report/BalanceSheet",
+    "/report/GeneralLedger",
+    "/report/ProfitAndLoss",
+    "/report/StockBalance",
+    "/report/StockLedger",
+    "/report/TrialBalance"
+  ],
+  "UOM": [
+    "/edit/Item/:name",
+    "/pos"
+  ],
+  "UOM Conversions": [
+    "/edit/Item/:name"
+  ],
+  "Upload": [
+    "/",
+    "/edit/Item/:name",
+    "/edit/Party/:name"
+  ],
+  "Upload attachment": [
+    "/edit/Expense/:name",
+    "/edit/JournalEntry/:name",
+    "/edit/Payment/:name",
+    "/edit/PurchaseInvoice/:name",
+    "/edit/PurchaseReceipt/:name",
+    "/edit/SalesInvoice/:name",
+    "/edit/SalesQuote/:name",
+    "/edit/Shipment/:name"
+  ],
+  "Used": [
+    "/edit/CouponCode/:name",
+    "/edit/LoyaltyProgram/:name"
+  ],
+  "User Remark": [
+    "/edit/JournalEntry/:name"
+  ],
+  "Valid From": [
+    "/edit/CouponCode/:name"
+  ],
+  "Valid To": [
+    "/edit/CouponCode/:name"
+  ],
+  "Validity and Usage": [
+    "/edit/CouponCode/:name",
+    "/edit/LoyaltyProgram/:name"
+  ],
+  "Valuation rate": [
+    "/report/StockBalance"
+  ],
+  "Valuation Rate": [
+    "/report/StockLedger"
+  ],
+  "Value": [
+    "/report/StockBalance"
+  ],
+  "Value Change": [
+    "/report/StockLedger"
+  ],
+  "View": [
+    "/edit/SalesInvoice/:name"
+  ],
+  "View paid invoices": [
+    "/"
+  ],
+  "View unpaid invoices": [
+    "/"
+  ],
+  "Write Off": [
+    "/edit/Payment/:name"
+  ],
+  "Write Off Account": [
+    "/",
+    "/settings"
+  ],
+  "Yearly": [
+    "/report/BalanceSheet",
+    "/report/ProfitAndLoss"
+  ],
+  "Yes": [
+    "/edit/JournalEntry/:name"
+  ]
+}
