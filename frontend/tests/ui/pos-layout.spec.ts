@@ -97,10 +97,32 @@ test('leaving a sale with items asks to save or discard it', async ({
 
   const dialog = page.getByRole('dialog', { name: 'Leave this sale?' });
   for (const name of ['Cancel', 'Discard and continue', 'Save and continue']) {
-    await expect(dialog.getByRole('button', { name, exact: true })).toBeVisible();
+    await expect(
+      dialog.getByRole('button', { name, exact: true })
+    ).toBeVisible();
   }
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(dialog).toBeHidden();
+});
+
+// covers: spec 0033 AC-1a
+test('a cart with items holds back a language switch until it is emptied', async ({
+  page,
+}) => {
+  const unsaved = () =>
+    page.evaluate(() => (window as any).posFixture.hasUnsavedWork());
+  expect(await unsaved()).toBe(false);
+  await page.evaluate(() => (window as any).posFixture.fillCart());
+  expect(await unsaved()).toBe(true);
+  await page.evaluate(() => {
+    const fixture = (window as any).posFixture;
+    void fixture.pos.routeToSinvList();
+  });
+  const dialog = page.getByRole('dialog', { name: 'Leave this sale?' });
+  await dialog
+    .getByRole('button', { name: 'Discard and continue', exact: true })
+    .click();
+  await expect.poll(unsaved).toBe(false);
 });
 
 test('discarding a sale on leaving empties the cart', async ({ page }) => {
@@ -134,9 +156,13 @@ test('leaving a submitted sale offers only to leave or stay', async ({
   });
 
   const dialog = page.getByRole('dialog', { name: 'Leave this sale?' });
-  await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible();
+  await expect(
+    dialog.getByRole('button', { name: 'Cancel', exact: true })
+  ).toBeVisible();
   for (const name of ['Save and continue', 'Discard and continue']) {
-    await expect(dialog.getByRole('button', { name, exact: true })).toHaveCount(0);
+    await expect(dialog.getByRole('button', { name, exact: true })).toHaveCount(
+      0
+    );
   }
   await dialog.getByRole('button', { name: 'Leave', exact: true }).click();
   await expect(dialog).toBeHidden();
@@ -262,8 +288,12 @@ test('a submitted invoice from Held offers only its payment', async ({
     })
   );
   const dialog = page.getByRole('dialog', { name: 'Payment' });
-  await expect(dialog.getByRole('button', { name: 'Pay', exact: true })).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Submit unpaid' })).toHaveCount(0);
+  await expect(
+    dialog.getByRole('button', { name: 'Pay', exact: true })
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole('button', { name: 'Submit unpaid' })
+  ).toHaveCount(0);
 });
 
 test('a submitted invoice in the cart offers nothing that changes its totals', async ({
@@ -281,7 +311,9 @@ test('a submitted invoice in the cart offers nothing that changes its totals', a
     'Decrease quantity',
     'Remove item',
   ]) {
-    await expect(cart.getByRole('button', { name, exact: true })).toHaveCount(0);
+    await expect(cart.getByRole('button', { name, exact: true })).toHaveCount(
+      0
+    );
   }
   await expect(cart.getByRole('combobox')).toHaveCount(0);
 
@@ -296,15 +328,18 @@ test('a submitted invoice in the cart offers nothing that changes its totals', a
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
-test('a picked batch shows its stock at the POS location', async ({
-  page,
-}) => {
+test('a picked batch shows its stock at the POS location', async ({ page }) => {
   await page
     .getByLabel('Add Roasted Arabica Coffee Beans', { exact: true })
     .click();
-  const dialog = page.getByRole('dialog', { name: 'Select batch', exact: true });
+  const dialog = page.getByRole('dialog', {
+    name: 'Select batch',
+    exact: true,
+  });
   await dialog.getByRole('combobox').fill('COFFEE');
-  await page.getByRole('option', { name: 'COFFEE-2026-09', exact: true }).click();
+  await page
+    .getByRole('option', { name: 'COFFEE-2026-09', exact: true })
+    .click();
   await dialog.getByRole('button', { name: 'Select', exact: true }).click();
   await expect(dialog).toBeHidden();
 
@@ -417,7 +452,10 @@ for (const modern of [true, false]) {
       .getByRole('list', { name: 'Cart' })
       .getByRole('listitem')
       .first();
-    const remove = row.getByRole('button', { name: 'Remove item', exact: true });
+    const remove = row.getByRole('button', {
+      name: 'Remove item',
+      exact: true,
+    });
     await expect(
       row.getByRole('button', { name: 'Increase quantity', exact: true })
     ).toBeVisible();
@@ -436,9 +474,7 @@ for (const modern of [true, false]) {
     await expect(
       row.getByRole('button', { name: /^Organic Assam Tea/ })
     ).toHaveAttribute('aria-expanded', 'true');
-    await page
-      .getByRole('textbox', { name: 'Quantity', exact: true })
-      .click();
+    await page.getByRole('textbox', { name: 'Quantity', exact: true }).click();
     const keypad = page.getByRole('dialog', { name: 'Quantity', exact: true });
     if (modern) {
       await expect(keypad).toBeVisible();
@@ -592,13 +628,21 @@ async function showModal(page: Page, name: string) {
 }
 
 for (const dark of [false, true]) {
-  test(`link actions share their size and hover styling in ${dark ? 'dark' : 'light'} mode`, async ({ page }) => {
+  test(`link actions share their size and hover styling in ${dark ? 'dark' : 'light'} mode`, async ({
+    page,
+  }) => {
     await page.evaluate((dark) => {
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     }, dark);
-    const clear = page.getByRole('button', { name: 'Clear value', exact: true }).first();
-    const linked = page.getByRole('button', { name: 'Open linked entry', exact: true }).first();
-    const options = clear.locator('..').getByRole('button', { name: 'Open options', exact: true });
+    const clear = page
+      .getByRole('button', { name: 'Clear value', exact: true })
+      .first();
+    const linked = page
+      .getByRole('button', { name: 'Open linked entry', exact: true })
+      .first();
+    const options = clear
+      .locator('..')
+      .getByRole('button', { name: 'Open options', exact: true });
     const preview = page.locator('[data-slot="content"]').filter({
       has: page.getByText('Party', { exact: true }),
     });
@@ -607,13 +651,19 @@ for (const dark of [false, true]) {
     expect(await actionStyle(linked)).toEqual(normal);
     expect(await actionStyle(options)).toEqual(normal);
     await clear.hover();
-    await page.screenshot({ animations: 'disabled', path: test.info().outputPath('clear-hover.png') });
+    await page.screenshot({
+      animations: 'disabled',
+      path: test.info().outputPath('clear-hover.png'),
+    });
     const hovered = await actionStyle(clear);
     expect(hovered.backgroundColor).not.toBe(normal.backgroundColor);
     await linked.hover();
     await expect(preview).toBeVisible();
     await expect.poll(() => actionStyle(linked)).toEqual(hovered);
-    await page.screenshot({ animations: 'disabled', path: test.info().outputPath('linked-hover.png') });
+    await page.screenshot({
+      animations: 'disabled',
+      path: test.info().outputPath('linked-hover.png'),
+    });
     await options.hover();
     await expect.poll(() => actionStyle(options)).toEqual(hovered);
     await expect(preview).toBeHidden();
@@ -625,13 +675,17 @@ for (const dark of [false, true]) {
     await expect(options).toBeFocused();
     await expect(preview).toBeHidden();
     await options.click();
-    await expect(page.getByRole('option', { name: 'Aarav Shah', exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('option', { name: 'Aarav Shah', exact: true })
+    ).toBeVisible();
     await page.keyboard.press('Escape');
     await clear.click();
     await expect(clear).toBeHidden();
     await page.getByRole('option', { name: 'Aarav Shah', exact: true }).click();
     await expect(clear).toBeVisible();
-    expect(await page.evaluate(() => (window as any).posFixture.state.invoice.party)).toBe('Aarav Shah');
+    expect(
+      await page.evaluate(() => (window as any).posFixture.state.invoice.party)
+    ).toBe('Aarav Shah');
     await linked.click();
     await expect(page).toHaveURL(/\/edit\/Party\/Aarav%20Shah/);
   });

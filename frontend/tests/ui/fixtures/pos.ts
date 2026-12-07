@@ -10,6 +10,7 @@ import DialogSheet from 'src/mobile/DialogSheet.vue';
 import { provideMobileFooter } from 'src/mobile/provideMobileFooter';
 import { languageDirectionKey, shortcutsKey } from 'src/utils/injectionKeys';
 import { Shortcuts } from 'src/utils/shortcuts';
+import { hasUnsavedWork } from 'src/utils/language';
 import { isMobile } from 'src/utils/viewport';
 import { newFrappeDoc } from 'src/frappe/documents';
 import { preparePOSData, shift } from './pos-data';
@@ -120,6 +121,8 @@ async function mount() {
     state,
     fyo,
     pos,
+    // A language switch asks first while the cart holds items (spec 0033 AC-1a).
+    hasUnsavedWork,
     showModal(name: string) {
       pos.closeAllModals();
       pos.toggleModal(name, true);

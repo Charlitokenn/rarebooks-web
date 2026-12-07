@@ -127,6 +127,14 @@ test('a cashier on a phone picks Kiswahili, and every open tab reloads in it', a
   await open(page);
   await open(other, '/books/pos');
   const route = page.url();
+  // A price the POS shows, formatted from the site's locale (AC-9).
+  const firstPrice = () =>
+    other
+      .getByText(/^\D*\d[\d,.]*\.\d{2}$/)
+      .first()
+      .textContent();
+  const priceBefore = await firstPrice();
+  expect(priceBefore).toBeTruthy();
   const formatsBefore = await page.evaluate(() => ({
     dir: document.documentElement.dir,
     sysdefaults: JSON.stringify(
@@ -168,6 +176,7 @@ test('a cashier on a phone picks Kiswahili, and every open tab reloads in it', a
   ).toContainText('Rasimu');
 
   // Formats and direction don't follow the language (AC-9).
+  expect(await firstPrice()).toBe(priceBefore);
   expect(
     await page.evaluate(() => ({
       dir: document.documentElement.dir,
