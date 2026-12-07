@@ -98,6 +98,20 @@ _The test site is set up already; to see the wizard, use a fresh site, or answer
 - [ ] First day of the week: with the browser set to a Monday first locale, the grid still starts on Sunday for both languages → AC-18
 - [ ] Prints: covered by the walk (build step 6), since print month names come from the server's `format_date` in `frappe.local.lang` → AC-18, AC-13
 
+## Build steps 6 and 7: the Swahili walk and the review sheet
+- [ ] `yarn build` and `bench build` (compiles `sw.mo`), then `BOOKS_FILTER_TEST_BENCH=<bench> BOOKS_FILTER_TEST_SITE=<site> yarn test:ui tests/ui/translation-walk.spec.ts` → 6 passed (Manager, User, Cashier on desktop and phone) → AC-14, AC-10, AC-13, AC-17
+- [ ] Without the two variables the walk is skipped, not passed: the report says 6 skipped → AC-14 (runs in CI, which sets both)
+- [ ] Break one string on purpose (empty the Swahili for "Save" in `sw.po`, recompile, reload): the walk fails naming "Save" and the route → AC-14
+- [ ] The walk's refused saves: a new Journal Entry saved empty shows "Thamani inakosekana kwa …" (the form's check), and a new Item named "ZZT Walk Item" shows "Bidhaa ZZT Walk Item tayari ipo." (the server's `_()`, with the DocType named in Swahili) → AC-10, AC-14
+- [ ] Prints: as a Kiswahili user open `/books/print/SalesInvoice/<seeded invoice>` and the seeded POS sale's print; headers ("Bidhaa", "Idadi"), totals and "Asante! Karibu tena." read in Swahili, item and customer names stay as stored → AC-13
+- [ ] Report titles and field descriptions: Balance Sheet reads "Mizania" in the header and the phone report switcher; the Loyalty Program form's expiry field shows its Swahili description → AC-10
+- [ ] A full run rewrites `frontend/tests/ui/fixtures/translation-where.json`; a run filtered with `-g` leaves it untouched → AC-15
+- [ ] `bench --site <site> execute frappe_books.translation_review.export_sheet --kwargs "{'path': '/tmp/sheet.csv'}"` → returns the row count; columns `file,source,context,draft,where,fix,note`; "Save" has `where` filled from the walk → AC-15
+- [ ] Apply that sheet unchanged → `{"changed": 0}` and `git diff` shows nothing → AC-15
+- [ ] Fill two `fix` cells (one `sw.po` row, one `sw.csv` row) and apply → `{"changed": 2}`, each file changed only on that string → AC-15
+- [ ] Give one fix a different placeholder ("Kr." for "Cr. {0}") and apply → refused, naming the row, and neither file changes → AC-15
+- [ ] `bench --site <site> run-tests --module frappe_books.tests.test_translation_files` and `--module frappe_books.tests.test_translation_review` → all pass → AC-10, AC-15, AC-17
+
 ## Acceptance-criteria coverage
 - AC-1 … picker steps, Commands 1 to 3, Value sourcing current, stored, reload
 - AC-1a … the three unsaved work steps, pos-layout command
@@ -113,4 +127,6 @@ _The test site is set up already; to see the wizard, use a fresh site, or answer
 - AC-18 … the build step 5a section, its Commands and Value sourcing steps
 - AC-12 … the build step 4 section
 - AC-17 … `sw.po` command (this milestone's strings)
-- AC-10, AC-13 to AC-16 … pending (milestones 2 to 4 and the native review)
+- AC-10, AC-13, AC-14 … the build steps 6 and 7 section (the walk, the refused saves, prints)
+- AC-15 … the build steps 6 and 7 section (export, apply, refusal)
+- AC-16 … pending (the native review, build step 8)
