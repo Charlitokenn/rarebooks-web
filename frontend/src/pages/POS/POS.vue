@@ -484,7 +484,11 @@ export default defineComponent({
 
       const opened = DateTime.fromJSDate(openedAt);
       const time = opened.hasSame(DateTime.now(), 'day')
-        ? opened.toLocaleString(DateTime.TIME_SIMPLE)
+        ? // The browser's clock as before: a language never moves 12 to 24
+          // hours (spec 0033 AC-9), whatever luxon's default locale says.
+          opened.toLocaleString(DateTime.TIME_SIMPLE, {
+            locale: Intl.DateTimeFormat().resolvedOptions().locale,
+          })
         : fyo.format(openedAt, 'Date');
       return t`Shift opened ${time}`;
     },

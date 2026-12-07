@@ -1,7 +1,11 @@
 import { setLanguageMapOnTranslationString } from 'fyo/utils/translation';
 import type { LanguageMap } from 'utils/types';
 
-type Translate = (text: string, args?: unknown[], context?: string) => string;
+type Translate = (
+  text: string,
+  args?: unknown[] | null,
+  context?: string
+) => string;
 
 declare global {
   interface Window {

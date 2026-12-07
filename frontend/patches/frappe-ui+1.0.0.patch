@@ -164,10 +164,10 @@ index 2954bba..0e550dd 100644
  
      <template v-else>
 diff --git a/node_modules/frappe-ui/src/components/DatePicker/CalendarPanel.vue b/node_modules/frappe-ui/src/components/DatePicker/CalendarPanel.vue
-index 22b644f..d157039 100644
+index 22b644f..f2b1afe 100644
 --- a/node_modules/frappe-ui/src/components/DatePicker/CalendarPanel.vue
 +++ b/node_modules/frappe-ui/src/components/DatePicker/CalendarPanel.vue
-@@ -6,7 +6,7 @@
+@@ -6,17 +6,17 @@
      >
        <Button
          :class="{ invisible: hidePrev }"
@@ -176,7 +176,10 @@ index 22b644f..d157039 100644
          variant="ghost"
          icon="lucide-chevron-left"
          @click="emit('prev')"
-@@ -16,7 +16,7 @@
+       />
+       <span class="text-sm-medium text-ink-gray-7">
+-        {{ months[currentMonth] }} {{ currentYear }}
++        {{ monthNames[currentMonth] }} {{ currentYear }}
        </span>
        <Button
          :class="{ invisible: hideNext }"
@@ -185,7 +188,13 @@ index 22b644f..d157039 100644
          variant="ghost"
          icon="lucide-chevron-right"
          @click="emit('next')"
-@@ -35,7 +35,7 @@
+@@ -30,12 +30,12 @@
+         label="cycle-calendar-view"
+         @click="emit('cycleView')"
+       >
+-        {{ months[currentMonth] }} {{ currentYear }}
++        {{ monthNames[currentMonth] }} {{ currentYear }}
+       </Button>
        <div v-if="view === 'date'" class="flex items-center">
          <Button
            v-if="!hidePrev"
@@ -203,7 +212,7 @@ index 22b644f..d157039 100644
            variant="ghost"
            icon="lucide-chevron-right"
            @click="emit('next')"
-@@ -61,7 +61,7 @@
+@@ -61,14 +61,14 @@
          v-if="view === 'date'"
          ref="gridRef"
          role="grid"
@@ -212,6 +221,14 @@ index 22b644f..d157039 100644
          @mouseleave="emit('hoverCell', null)"
        >
          <div
+           class="flex items-center text-xs-medium uppercase text-ink-gray-4 mb-1 gap-0.5"
+         >
+           <div
+-            v-for="(d, di) in WEEKDAYS"
++            v-for="(d, di) in weekdayNames"
+             :key="di"
+             class="flex size-7 items-center justify-center"
+           >
 @@ -147,12 +147,12 @@
            </div>
          </div>
@@ -227,7 +244,7 @@ index 22b644f..d157039 100644
          >
            <button
              v-for="y in years"
-@@ -175,7 +175,7 @@
+@@ -175,10 +175,10 @@
            ref="monthListRef"
            class="relative flex w-1/2 flex-col gap-0.5 overflow-y-auto pl-1.5"
            role="listbox"
@@ -235,8 +252,12 @@ index 22b644f..d157039 100644
 +          :aria-label="__('Select month')"
          >
            <button
-             v-for="(m, i) in months"
-@@ -200,6 +200,7 @@
+-            v-for="(m, i) in months"
++            v-for="(m, i) in monthNames"
+             type="button"
+             :key="m"
+             class="w-full text-ink-gray-8 shrink-0 h-7 rounded-4 py-1 text-sm leading-tighter text-center cursor-pointer transition-colors duration-100"
+@@ -200,10 +200,11 @@
  </template>
  
  <script setup lang="ts">
@@ -244,7 +265,24 @@ index 22b644f..d157039 100644
  import { computed, nextTick, ref, watch } from 'vue'
  import type { Dayjs } from 'dayjs/esm'
  import { Button } from '../Button'
-@@ -396,7 +397,7 @@ function ariaSelected(cell: CalendarPanelCell): 'true' | 'false' {
+-import { months } from './utils'
++import { monthLabels, weekdayLabels } from './utils'
+ import type {
+   CalendarPanelCell,
+   CalendarPanelExposed,
+@@ -387,7 +388,10 @@ function focusInitialCell() {
+ 
+ defineExpose<CalendarPanelExposed>({ focusInitialCell })
+ 
+-const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
++// RareBooks patch (spec 0033 AC-18): month and weekday names follow the
++// global dayjs locale, read when the panel renders.
++const monthNames = computed(() => monthLabels())
++const weekdayNames = computed(() => weekdayLabels())
+ 
+ function ariaSelected(cell: CalendarPanelCell): 'true' | 'false' {
+   return cell.isSelected || cell.isRangeStart || cell.isRangeEnd
+@@ -396,7 +400,7 @@ function ariaSelected(cell: CalendarPanelCell): 'true' | 'false' {
  }
  
  function ariaLabel(cell: CalendarPanelCell): string {
@@ -421,6 +459,64 @@ index aa57cfd..95a2acb 100644
    typeable: true,
    disabled: false,
    clearable: true,
+diff --git a/node_modules/frappe-ui/src/components/DatePicker/composables.ts b/node_modules/frappe-ui/src/components/DatePicker/composables.ts
+index 553986b..44d4d65 100644
+--- a/node_modules/frappe-ui/src/components/DatePicker/composables.ts
++++ b/node_modules/frappe-ui/src/components/DatePicker/composables.ts
+@@ -103,6 +103,14 @@ export function useDateCoercion(getFormat: () => string | undefined) {
+     if (format) {
+       const dStrict = dayjs(raw, format, true)
+       if (dStrict.isValid()) return dStrict
++      // RareBooks patch (spec 0033 AC-18): "DD" takes two digits only, so a
++      // typed "Mac 5, 2026" would fail here and in the browser's own parse,
++      // which knows no month names but English. Try a single digit day too.
++      const singleDigit = format.replace(/DD/g, 'D')
++      if (singleDigit !== format) {
++        const dSingle = dayjs(raw, singleDigit, true)
++        if (dSingle.isValid()) return dSingle
++      }
+     }
+     const dLoose = dayjs(raw)
+     if (dLoose.isValid()) return dLoose
+diff --git a/node_modules/frappe-ui/src/components/DatePicker/utils.ts b/node_modules/frappe-ui/src/components/DatePicker/utils.ts
+index 1060017..cfde790 100644
+--- a/node_modules/frappe-ui/src/components/DatePicker/utils.ts
++++ b/node_modules/frappe-ui/src/components/DatePicker/utils.ts
+@@ -3,7 +3,7 @@ import type { Dayjs } from 'dayjs/esm'
+ import type { DatePickerDateObj as DateObj, DateRangeValue } from './types'
+ import type { CalendarPanelCell } from './calendarTypes'
+ 
+-// Constant list of month labels
++// English month labels, the fallback when the global dayjs locale has none
+ export const months: string[] = [
+   'Jan',
+   'Feb',
+@@ -19,6 +19,25 @@ export const months: string[] = [
+   'Dec',
+ ]
+ 
++/**
++ * RareBooks patch (spec 0033 AC-18): the short month names of the global dayjs
++ * locale, which the app sets from the user's language at boot. Read at render
++ * time, never at module load.
++ */
++export function monthLabels(): string[] {
++  const locale = dayjs.Ls[dayjs.locale()]
++  if (locale?.monthsShort?.length === 12) return locale.monthsShort
++  if (locale?.months?.length === 12) return locale.months.map((m) => m.slice(0, 3))
++  return months
++}
++
++/** RareBooks patch (spec 0033 AC-18): the weekday column headers, Sunday first. */
++export function weekdayLabels(): string[] {
++  const locale = dayjs.Ls[dayjs.locale()]
++  if (locale?.weekdaysMin?.length === 7) return locale.weekdaysMin
++  return ['S', 'M', 'T', 'W', 'T', 'F', 'S']
++}
++
+ // Start of given month (0-indexed month)
+ export function monthStart(year: number, monthIndex: number): Dayjs {
+   return dayjs(`${year}-${monthIndex + 1}-01`)
 diff --git a/node_modules/frappe-ui/src/components/Dialog/Dialog.vue b/node_modules/frappe-ui/src/components/Dialog/Dialog.vue
 index f034a73..2e3daa4 100644
 --- a/node_modules/frappe-ui/src/components/Dialog/Dialog.vue

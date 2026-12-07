@@ -3768,6 +3768,11 @@ msgstr "Imehamishwa kikamilifu"
 msgid "Export {0}"
 msgstr "Hamisha {0}"
 
+#: frontend/src/utils/dateNames.ts:51
+msgctxt "weekday initial: Friday"
+msgid "F"
+msgstr "Iju"
+
 #. Description of the 'Stock Queue' (Long Text) field in DocType 'Books Stock
 #. Ledger Entry'
 #: frappe_books/frappe_books/doctype/books_stock_ledger_entry/books_stock_ledger_entry.json:119
@@ -5473,6 +5478,11 @@ msgstr "Pointi za uaminifu zinazotumika haziwezi kuzidi jumla ya ankara."
 #: frappe_books/frappe_books/doctype/books_loyalty_program/books_loyalty_program.py:63
 msgid "Loyalty tier values cannot be negative."
 msgstr "Thamani za daraja la uaminifu haziwezi kuwa hasi."
+
+#: frontend/src/utils/dateNames.ts:47
+msgctxt "weekday initial: Monday"
+msgid "M"
+msgstr "Jtt"
 
 #. Label of the make_auto_payment (Check) field in DocType 'Books Purchase
 #. Invoice'
@@ -8203,6 +8213,16 @@ msgstr "Safu {0}: chagua mahali kwa {1}."
 msgid "Row {0}: {1} already has a price in {2}."
 msgstr "Safu {0}: {1} tayari ina bei katika {2}."
 
+#: frontend/src/utils/dateNames.ts:52
+msgctxt "weekday initial: Saturday"
+msgid "S"
+msgstr "Jmo"
+
+#: frontend/src/utils/dateNames.ts:46
+msgctxt "weekday initial: Sunday"
+msgid "S"
+msgstr "Jpi"
+
 #. Option for the 'GST Head' (Select) field in DocType 'Books Account'
 #: frappe_books/frappe_books/doctype/books_account/books_account.json:70
 msgid "SGST"
@@ -9424,6 +9444,16 @@ msgstr "Mipangilio ya Mfumo"
 msgid "System Setup"
 msgstr "Usanidi wa Mfumo"
 
+#: frontend/src/utils/dateNames.ts:50
+msgctxt "weekday initial: Thursday"
+msgid "T"
+msgstr "Alh"
+
+#: frontend/src/utils/dateNames.ts:48
+msgctxt "weekday initial: Tuesday"
+msgid "T"
+msgstr "Jnn"
+
 #. Option for the 'Fieldtype' (Select) field in DocType 'Books Custom Field'
 #: frappe_books/frappe_books/doctype/books_custom_field/books_custom_field.json:43
 msgid "Table"
@@ -10561,6 +10591,11 @@ msgstr "Tazama maingizo ya stoku"
 #: frontend/src/pages/Dashboard/InvoiceCards.vue:79
 msgid "View unpaid invoices"
 msgstr "Tazama ankara zisizolipwa"
+
+#: frontend/src/utils/dateNames.ts:49
+msgctxt "weekday initial: Wednesday"
+msgid "W"
+msgstr "Jtn"
 
 #. Label of the weight_enabled_barcode (Check) field in DocType 'Books Pos
 #. Settings'

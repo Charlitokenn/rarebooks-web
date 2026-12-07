@@ -1,10 +1,13 @@
 import { listenForInstallPrompt, registerServiceWorker } from './pwa';
 import { listenForPushClicks } from 'src/utils/pushNotifications';
 import { listenForLanguageChange } from 'src/utils/language';
+import { setDateNames } from 'src/utils/dateNames';
 import { useTranslations } from './translations';
 
 async function start() {
   useTranslations(window.frappe?.boot?.__messages ?? {});
+  // Month and weekday names in the user's language (spec 0033 AC-18).
+  setDateNames(window.frappe?.boot?.lang, window.__);
   // Load models and components after their static labels can be translated.
   await import('./mount');
 }

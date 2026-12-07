@@ -99,7 +99,6 @@
 import { t } from 'fyo';
 import { Button as FrappeButton } from 'frappe-ui';
 import { ChartContainer as FrappeChartContainer } from 'frappe-ui/charts';
-import { DateTime } from 'luxon';
 import { ModelNameEnum } from 'models/types';
 import { fyo } from 'src/initFyo';
 import { getCashBalances, type AccountBalance } from 'src/utils/dashboard';
@@ -160,9 +159,9 @@ export default defineComponent({
     },
     /** Names the date the server used, so a card left open past midnight does not claim today. */
     subtitle(): string {
-      const date = this.asOf
-        ? DateTime.fromISO(this.asOf).toLocaleString(DateTime.DATE_MED)
-        : '';
+      // The site's date format, so a language changes the month name only,
+      // never the order of day, month and year (spec 0033 AC-9, AC-18).
+      const date = this.asOf ? fyo.format(this.asOf, 'Date') : '';
       // The balances ignore the location picker, so the card says so (spec 0029 AC-14).
       if (locationTrackingOn()) {
         return date

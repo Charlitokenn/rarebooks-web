@@ -63,6 +63,16 @@ test('every file the patch touches is patched in node_modules', async () => {
       assert.match(source, /export function __\(/, file);
       continue;
     }
+    // The date picker's names come from the global dayjs locale, not __ (AC-18).
+    if (file.endsWith('DatePicker/utils.ts')) {
+      assert.match(source, /export function monthLabels\(/, file);
+      assert.match(source, /export function weekdayLabels\(/, file);
+      continue;
+    }
+    if (file.endsWith('DatePicker/composables.ts')) {
+      assert.match(source, /format\.replace\(\/DD\/g, 'D'\)/, file);
+      continue;
+    }
     assert.match(
       source,
       /import \{ __ \} from '[./]+(utils\/)?translate'/,
@@ -97,6 +107,24 @@ test('the patch wraps the fixed strings named in AC-11', async () => {
     await read('components/Combobox/Combobox.vue'),
     /__\('Select option'\)/
   );
+});
+
+test('the calendar reads month and weekday names at render time (AC-18)', async () => {
+  const panel = await readFile(
+    path.join(
+      frontend,
+      'node_modules/frappe-ui/src/components/DatePicker/CalendarPanel.vue'
+    ),
+    'utf8'
+  );
+
+  // A module level list would keep English captured before the boot step.
+  assert.doesNotMatch(panel, /const WEEKDAYS = \[/);
+  assert.doesNotMatch(panel, /import \{ months \} from/);
+  assert.match(panel, /computed\(\(\) => monthLabels\(\)\)/);
+  assert.match(panel, /computed\(\(\) => weekdayLabels\(\)\)/);
+  assert.match(panel, /in weekdayNames"/);
+  assert.match(panel, /in monthNames"/);
 });
 
 test('__ translates with Frappe rules: context, placeholders, English fallback', () => {
