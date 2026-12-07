@@ -31,6 +31,9 @@ ALLOWED_METHODS = frozenset(
 		# The claim of a pool site and its owner's link (spec 0014 AC-22, AC-23).
 		"frappe_books.subscription.claim_site",
 		"frappe_books.subscription.owner_link",
+		# Each user's own language, so a locked site's lock notice and pay screen read in it (spec 0033 AC-5).
+		# It writes only the caller's own User row, never books data.
+		"frappe_books.language.set_my_language",
 	}
 )
 # The export job opens its own REPEATABLE READ snapshot and writes only files (spec 0010 AC-5).

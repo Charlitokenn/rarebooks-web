@@ -1,7 +1,7 @@
 # Verify: Swahili everywhere on /books · spec 0033 · updated 2026-12-07
 _Steps derived from spec 0033 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones._
 
-Milestone 1 (the thin thread, build plan steps 1 and 2) is built. Steps for later milestones are marked **pending** and stay unticked until those milestones land.
+Milestone 1 (the thin thread, build plan steps 1 and 2) and build plan step 3 (the locked site) are built. Steps for later milestones are marked **pending** and stay unticked until those milestones land.
 
 ## UI / manual
 - [ ] As a Books Cashier on a phone (390 wide), open the app menu (Menu, then the company name), open Language → every enabled Language row is listed by its own name, sorted, English included, regional codes too (Português Brasileiro for `pt-BR`), Kiswahili with a "Draft" badge, the current one marked → AC-1, AC-2, AC-4
@@ -15,13 +15,14 @@ Milestone 1 (the thin thread, build plan steps 1 and 2) is built. Steps for late
 - [ ] Double tap a language quickly → one `set_my_language` request in the Network tab; the items are disabled while it runs → AC-7
 - [ ] Note a price on POS and an invoice's date and amount in English, switch to Kiswahili → the same text, the same direction (`dir`) → AC-9
 - [ ] As a System Manager in the desk, disable French while a user has it → that user's menu still marks Français but it can't be picked; another user's menu no longer lists it on their next page load → AC-3
-- [ ] **pending (build step 3)** On a locked hosted site, pick Kiswahili → the save succeeds, the page reloads with the lock notice in Swahili; a books write is still refused → AC-5
+- [ ] On a locked hosted site (`bench --site <site> execute frappe_books.tests.subscription.set_hosted_phase --kwargs '{"phase": "locked"}'`), sign in as a Books Cashier and pick Kiswahili → the save succeeds, the page reloads with the lock notice in Swahili; a books write is still refused → AC-5
 
 ## Commands
 - [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_language` → 13 tests OK → AC-1, AC-2, AC-3, AC-4, AC-5, AC-8, AC-9
 - [ ] `cd frontend && node --test tests/language.test.mjs tests/app-menu.test.mjs` → all pass → AC-1, AC-1a, AC-2, AC-3, AC-4, AC-6, AC-7
 - [ ] `cd frontend && yarn test:ui tests/ui/language-picker.spec.ts` (site served, built) → 4 pass → AC-1, AC-1a, AC-5, AC-6, AC-7, AC-9
 - [ ] `cd frontend && yarn test:ui tests/ui/pos-layout.spec.ts -g "language switch"` → passes → AC-1a
+- [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_subscription_lock` → 12 tests OK, including `test_a_user_can_change_their_own_language_on_a_locked_site` and the allowlist test with `set_my_language` → AC-5
 - [ ] `bench --site <site> migrate`, then `select name, enabled, date_format, time_format, number_format, first_day_of_the_week from tabLanguage where name='sw'` → enabled 1, all four blank; migrate again → still enabled, patch not run again → AC-8
 - [ ] On a fresh `bench new-site` with frappe_books installed → `sw` enabled with blank formats → AC-8
 - [ ] Disable `sw` in the desk, run `bench migrate` → it stays disabled → AC-8
@@ -53,7 +54,7 @@ Milestone 1 (the thin thread, build plan steps 1 and 2) is built. Steps for late
 - AC-2 … picker list step, list and name rows
 - AC-3 … desk disable step, pickability row
 - AC-4 … badge in the picker steps, `msgctxt` command
-- AC-5 … role steps, locked site step, who is changed row
+- AC-5 … role steps, locked site step and its lock test command, who is changed row
 - AC-6 … second tab steps, other tabs row
 - AC-7 … offline and double tap steps
 - AC-8 … migrate, fresh site and disable commands
