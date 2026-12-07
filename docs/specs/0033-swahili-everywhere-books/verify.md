@@ -1,0 +1,62 @@
+# Verify: Swahili everywhere on /books · spec 0033 · updated 2026-12-07
+_Steps derived from spec 0033 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones._
+
+Milestone 1 (the thin thread, build plan steps 1 and 2) is built. Steps for later milestones are marked **pending** and stay unticked until those milestones land.
+
+## UI / manual
+- [ ] As a Books Cashier on a phone (390 wide), open the app menu (Menu, then the company name), open Language → every enabled Language row is listed by its own name, sorted, English included, Kiswahili with a "Draft" badge, the current one marked → AC-1, AC-2, AC-4
+- [ ] Pick Kiswahili → the page reloads on the same route in Swahili; the menu item now reads "Lugha" and the badge "Rasimu" → AC-1, AC-4
+- [ ] Do the same as a Books Manager and a Books User on desktop → each can switch; another user's language is unchanged → AC-1, AC-5
+- [ ] With a second /books tab open on another route, switch in the first → the second reloads on its own route in the new language → AC-6
+- [ ] Type into a new Party form, then pick a language in that tab → "You have unsaved changes. Switch language and lose them?" shows; Cancel keeps the text and saves nothing → AC-1a
+- [ ] Type into a form in tab B, then **really switch** (headed browser, click tab A) and pick a language there → tab B does not reload; save the form in B → B reloads in the new language. (The browser test fakes the tab switch with `blur()`; this checks that a real tab switch commits the typed value.) → AC-1a, AC-6
+- [ ] With items in a POS cart in tab B, switch language in tab A → B waits until the cart is held, paid or discarded → AC-1a
+- [ ] Go offline (DevTools) and pick a language → a toast "Your language could not be changed. Check your connection and try again." shows; nothing reloads; the language is unchanged → AC-7
+- [ ] Double tap a language quickly → one `set_my_language` request in the Network tab; the items are disabled while it runs → AC-7
+- [ ] Note a price on POS and an invoice's date and amount in English, switch to Kiswahili → the same text, the same direction (`dir`) → AC-9
+- [ ] As a System Manager in the desk, disable French while a user has it → that user's menu still marks Français but it can't be picked; another user's menu no longer lists it on their next page load → AC-3
+- [ ] On a locked hosted site, try to switch → the lock notice shows and nothing changes (`set_my_language` is not in the lock's allowed methods; the spec is silent on this, so confirm it is acceptable) → AC-5
+
+## Commands
+- [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_language` → 13 tests OK → AC-1, AC-2, AC-3, AC-4, AC-5, AC-8, AC-9
+- [ ] `cd frontend && node --test tests/language.test.mjs tests/app-menu.test.mjs` → all pass → AC-1, AC-1a, AC-2, AC-3, AC-4, AC-6, AC-7
+- [ ] `cd frontend && yarn test:ui tests/ui/language-picker.spec.ts` (site served, built) → 4 pass → AC-1, AC-1a, AC-5, AC-6, AC-7, AC-9
+- [ ] `cd frontend && yarn test:ui tests/ui/pos-layout.spec.ts -g "language switch"` → passes → AC-1a
+- [ ] `bench --site <site> migrate`, then `select name, enabled, date_format, time_format, number_format, first_day_of_the_week from tabLanguage where name='sw'` → enabled 1, all four blank; migrate again → still enabled, patch not run again → AC-8
+- [ ] On a fresh `bench new-site` with frappe_books installed → `sw` enabled with blank formats → AC-8
+- [ ] Disable `sw` in the desk, run `bench migrate` → it stays disabled → AC-8
+- [ ] `grep -c 'msgctxt "language picker"' frappe_books/locale/sw.po` → 1, with its own msgstr; every new string of this milestone has a Swahili msgstr → AC-4, AC-17
+
+## Value sourcing
+- [ ] Language list: equals `select name from tabLanguage where enabled=1` plus the user's disabled current one, regional codes (pt-BR, sr-CS, zh-TW) included → AC-2, AC-3
+- [ ] Name shown: each option shows `language_name` untranslated (Français stays Français in Swahili) → AC-2
+- [ ] Current language: set `User.language` to `fr` in the desk → after reload the picker marks Français; clear it → falls back to System Settings `en` → AC-1
+- [ ] Draft badge: only codes in `DRAFT_LANGUAGES` (`sw`) show it → AC-4
+- [ ] Whether an option can be picked: a disabled current language is shown but disabled; calling `set_my_language` with it is refused → AC-3, AC-5
+- [ ] Who is changed: the request body has only `language`; adding `user` changes nothing but the caller → AC-5
+- [ ] Reload lands on the current URL (try a deep list route with filters) → AC-1
+- [ ] Other tabs: only /books tabs in the same browser reload; another browser stays → AC-6
+- [ ] Unsaved work: an untouched new form does not ask; an edited one, a saved form with edits, and a POS cart with items do → AC-1a
+- [ ] Value stored: picking English stores `en`, never empty → AC-1
+- [ ] Translated strings: a site Translation row for "Language" in `sw` beats `sw.po` after reload → AC-10 (pending, milestone 3)
+- [ ] Numbers and dates: change Books System Settings `locale` → formats follow it in both languages → AC-9
+- [ ] Text direction: follows boot `layout_direction`, unchanged by the pick → AC-9
+- [ ] DatePicker month and day names follow the site `locale` → AC-9 (buttons translated: pending, milestone 2)
+- [ ] frappe-ui fixed strings from `window.__` → AC-11 (pending, milestone 2)
+- [ ] Prints follow the printing user's language unless a print language is set → AC-13 (pending, milestone 3)
+- [ ] Push in each recipient's `User.language` → AC-13 (pending, milestone 3)
+- [ ] Review sheet `where` from the walk's record → AC-15 (pending, milestone 4)
+
+## Acceptance-criteria coverage
+- AC-1 … picker steps, Commands 1 to 3, Value sourcing current, stored, reload
+- AC-1a … the three unsaved work steps, pos-layout command
+- AC-2 … picker list step, list and name rows
+- AC-3 … desk disable step, pickability row
+- AC-4 … badge in the picker steps, `msgctxt` command
+- AC-5 … role steps, locked site step, who is changed row
+- AC-6 … second tab steps, other tabs row
+- AC-7 … offline and double tap steps
+- AC-8 … migrate, fresh site and disable commands
+- AC-9 … price and date step, format and direction rows
+- AC-17 … `sw.po` command (this milestone's strings)
+- AC-10 to AC-16 … pending (milestones 2 to 4 and the native review)
