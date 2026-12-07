@@ -42,6 +42,8 @@ await build({
       export { canOpen, getSidebarConfig } from './src/utils/sidebarConfig';
       export * as locations from './src/utils/locations';
       export { getAppMenuItems } from './src/utils/appMenu';
+      export * as language from './src/utils/language';
+      export { dialog } from 'frappe-ui';
       export * as docs from './src/utils/docs';
       export * as greeting from './src/utils/greeting';
       export { getGetStartedConfig } from './src/utils/getStartedConfig';
@@ -181,6 +183,8 @@ export const {
   parseServerMessages,
   showServerMessages,
   toast,
+  dialog,
+  language,
   frappeModels,
   getRegionalFrappeModels,
   getMappedDoc,

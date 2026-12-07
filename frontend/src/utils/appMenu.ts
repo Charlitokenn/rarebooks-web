@@ -8,6 +8,7 @@ import {
   turnOffPush,
   turnOnPush,
 } from './pushNotifications';
+import { getLanguageItems } from './language';
 import { docsPathRef } from './refs';
 import { endSupportChat, hasSupportChat, openSupportChat } from './supportChat';
 import { deskTheme, setDeskTheme, type DeskTheme } from './theme';
@@ -33,6 +34,11 @@ export function getAppMenuItems(openShortcuts?: () => void): DropdownOptions {
       ]
     : [];
   const notifications = getNotificationItems();
+  const languages = getLanguageItems();
+  // Every role picks their own language here, on desktop and phone (spec 0033 AC-1).
+  const language = languages.length
+    ? [{ label: t`Language`, icon: 'lucide-languages', submenu: languages }]
+    : [];
 
   return [
     {
@@ -53,6 +59,7 @@ export function getAppMenuItems(openShortcuts?: () => void): DropdownOptions {
       group: t`Account`,
       hideLabel: true,
       options: [
+        ...language,
         {
           label: t`Theme`,
           icon: 'lucide-sun-moon',

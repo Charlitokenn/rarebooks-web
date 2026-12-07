@@ -1,5 +1,6 @@
 import { listenForInstallPrompt, registerServiceWorker } from './pwa';
 import { listenForPushClicks } from 'src/utils/pushNotifications';
+import { listenForLanguageChange } from 'src/utils/language';
 import { useTranslations } from './translations';
 
 async function start() {
@@ -22,4 +23,6 @@ listenForInstallPrompt();
 registerServiceWorker();
 // A tapped push moves an open /books tab to its link (spec 0026 AC-11).
 listenForPushClicks();
+// A language picked in another tab reloads this one too (spec 0033 AC-6).
+listenForLanguageChange();
 void start();

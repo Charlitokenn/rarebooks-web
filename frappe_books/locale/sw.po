@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: RareBooks VERSION\n"
 "Report-Msgid-Bugs-To: hello@frappe.io\n"
-"POT-Creation-Date: 2026-12-07 08:26+0000\n"
+"POT-Creation-Date: 2026-12-07 09:30+0000\n"
 "PO-Revision-Date: 2026-12-07 08:26+0000\n"
 "Last-Translator: RareBooks\n"
 "Language: sw\n"
@@ -112,12 +112,8 @@ msgstr "Zamu ya POS tayari iko wazi kwa {0}."
 
 #. Description of a DocType
 #: frappe_books/frappe_books/doctype/books_push_device/books_push_device.json:17
-msgid ""
-"A browser or phone a user turned push notifications on for (spec 0026). "
-"Written only by register_device."
-msgstr ""
-"Kivinjari au simu ambayo mtumiaji amewasha arifa za push (spec 0026). "
-"Huandikwa na register_device pekee."
+msgid "A browser or phone a user turned push notifications on for (spec 0026). Written only by register_device."
+msgstr "Kivinjari au simu ambayo mtumiaji amewasha arifa za push (spec 0026). Huandikwa na register_device pekee."
 
 #: frappe_books/accounting/ledger.py:66
 msgid "A ledger account is required."
@@ -134,12 +130,8 @@ msgstr "Punguzo la bidhaa linahitaji bidhaa ya bure na idadi chanya."
 
 #. Description of the 'Reorder level' (Float) field in DocType 'Books Item'
 #: frappe_books/frappe_books/doctype/books_item/books_item.json:169
-msgid ""
-"A push goes to managers when stock across all locations drops to this. 0 "
-"means no alert."
-msgstr ""
-"Arifa ya push huenda kwa mameneja stoku ya maeneo yote inaposhuka hadi kiasi"
-" hiki. 0 inamaanisha hakuna arifa."
+msgid "A push goes to managers when stock across all locations drops to this. 0 means no alert."
+msgstr "Arifa ya push huenda kwa mameneja stoku ya maeneo yote inaposhuka hadi kiasi hiki. 0 inamaanisha hakuna arifa."
 
 #: frappe_books/inventory/invoice_transfer.py:269
 msgid "A return cannot be billed."
@@ -195,7 +187,7 @@ msgstr "Ingizo linaloweza kuwasilishwa linafutwa tu likiwa limeghairiwa."
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:126
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:155
 #: frontend/src/pages/Dashboard/AccountBalances.vue:48
-#: frontend/src/utils/appMenu.ts:53
+#: frontend/src/utils/appMenu.ts:59
 msgid "Account"
 msgstr "Akaunti"
 
@@ -313,17 +305,11 @@ msgstr "Hai"
 
 #: frontend/src/mobile/InstallSheet.vue:18
 msgid "Add Books to your home screen to open it full screen, like an app."
-msgstr ""
-"Ongeza Books kwenye skrini yako ya mwanzo ili kuifungua skrini nzima, kama "
-"programu."
+msgstr "Ongeza Books kwenye skrini yako ya mwanzo ili kuifungua skrini nzima, kama programu."
 
 #: frontend/src/utils/pushNotifications.ts:144
-msgid ""
-"Add RareBooks to your Home Screen first, then turn on notifications from "
-"there."
-msgstr ""
-"Ongeza RareBooks kwenye Skrini yako ya Mwanzo kwanza, kisha uwashe arifa "
-"kutoka hapo."
+msgid "Add RareBooks to your Home Screen first, then turn on notifications from there."
+msgstr "Ongeza RareBooks kwenye Skrini yako ya Mwanzo kwanza, kisha uwashe arifa kutoka hapo."
 
 #. Label of the taxes_added (Check) field in DocType 'Books Get Started'
 #: frappe_books/frappe_books/doctype/books_get_started/books_get_started.json:114
@@ -425,7 +411,8 @@ msgstr "Ongeza kundi la msingi"
 
 #: frontend/src/components/Controls/MobileTableRows.vue:74
 #: frontend/src/components/Controls/Table.vue:123
-#: frontend/src/pages/ImportWizard.vue:13 frontend/src/pages/ImportWizard.vue:14
+#: frontend/src/pages/ImportWizard.vue:13
+#: frontend/src/pages/ImportWizard.vue:14
 msgid "Add row"
 msgstr "Ongeza safu"
 
@@ -719,7 +706,7 @@ msgstr "Tumia na uone mabadiliko yaliyofanywa kwenye kiolezo cha kuchapisha"
 msgid "Apply coupon code"
 msgstr "Tumia kuponi"
 
-#: frontend/src/utils/appMenu.ts:62
+#: frontend/src/utils/appMenu.ts:69
 msgid "Apps"
 msgstr "Programu"
 
@@ -824,7 +811,7 @@ msgstr ""
 msgid "Autocomplete"
 msgstr ""
 
-#: frontend/src/utils/appMenu.ts:104
+#: frontend/src/utils/appMenu.ts:111
 msgid "Automatic"
 msgstr "Kiotomatiki"
 
@@ -1052,7 +1039,8 @@ msgstr "Bluu"
 
 #. Name of a Workspace
 #: frappe_books/frappe_books/workspace/books/books.json:11
-#: frontend/src/components/Sidebar.vue:5 frontend/src/mobile/MobileNavSheet.vue:2
+#: frontend/src/components/Sidebar.vue:5
+#: frontend/src/mobile/MobileNavSheet.vue:2
 #: frontend/src/mobile/MobileNavSheet.vue:13
 msgid "Books"
 msgstr ""
@@ -1608,9 +1596,7 @@ msgstr "Books haikuweza kuanza"
 
 #: frontend/src/mobile/OfflineScreen.vue:15
 msgid "Books needs an internet connection. Check your network, then try again."
-msgstr ""
-"Books inahitaji muunganisho wa intaneti. Kagua mtandao wako, kisha ujaribu "
-"tena."
+msgstr "Books inahitaji muunganisho wa intaneti. Kagua mtandao wako, kisha ujaribu tena."
 
 #. Option for the 'Purpose' (Select) field in DocType 'Books Item'
 #. Option for the 'Role' (Select) field in DocType 'Books Party'
@@ -1639,12 +1625,8 @@ msgid "CHE-123.456.789"
 msgstr ""
 
 #: frontend/src/mobile/scan/BarcodeScanSheet.vue:53
-msgid ""
-"Camera access is blocked. Allow it in the browser settings, or type the "
-"barcode."
-msgstr ""
-"Ufikiaji wa kamera umezuiwa. Uruhusu kwenye mipangilio ya kivinjari, au "
-"andika msimbopau."
+msgid "Camera access is blocked. Allow it in the browser settings, or type the barcode."
+msgstr "Ufikiaji wa kamera umezuiwa. Uruhusu kwenye mipangilio ya kivinjari, au andika msimbopau."
 
 #. Label of the can_edit_discount (Check) field in DocType 'Books Pos Profile'
 #. Label of the can_edit_discount (Check) field in DocType 'Books Pos Settings'
@@ -1676,13 +1658,14 @@ msgstr ""
 #: frontend/src/pages/POS/ItemEnquiryModal.vue:83
 #: frontend/src/pages/POS/KeyboardModal.vue:24
 #: frontend/src/pages/POS/LoyaltyProgramModal.vue:36
-#: frontend/src/pages/POS/POS.vue:1071 frontend/src/pages/POS/POS.vue:1080
-#: frontend/src/pages/POS/POS.vue:1106
+#: frontend/src/pages/POS/POS.vue:1085 frontend/src/pages/POS/POS.vue:1094
+#: frontend/src/pages/POS/POS.vue:1120
 #: frontend/src/pages/POS/POSProfilePicker.vue:56
 #: frontend/src/pages/POS/PriceListModal.vue:39
 #: frontend/src/pages/POS/ReturnSalesInvoiceModal.vue:43
 #: frontend/src/pages/POS/SavedInvoiceModal.vue:47
-#: frontend/src/pages/SetupWizard/SetupWizard.vue:93 frontend/src/utils/ui.ts:246
+#: frontend/src/pages/SetupWizard/SetupWizard.vue:93
+#: frontend/src/utils/language.ts:156 frontend/src/utils/ui.ts:246
 msgid "Cancel"
 msgstr "Ghairi"
 
@@ -1739,7 +1722,7 @@ msgstr "Imeghairiwa"
 msgid "Cannot Export"
 msgstr "Haiwezi Kuhamisha"
 
-#: frontend/src/pages/POS/POS.vue:872
+#: frontend/src/pages/POS/POS.vue:886
 msgid "Cannot add an item to a submitted invoice."
 msgstr "Huwezi kuongeza bidhaa kwenye ankara iliyowasilishwa."
 
@@ -1807,9 +1790,7 @@ msgstr "Taslimu kwenye droo"
 #: frappe_books/accounting/payment.py:159
 #, python-brace-format
 msgid "Cash payments for POS invoices must use the counter cash account {0}."
-msgstr ""
-"Malipo ya taslimu ya ankara za POS lazima yatumie akaunti ya taslimu ya "
-"kaunta {0}."
+msgstr "Malipo ya taslimu ya ankara za POS lazima yatumie akaunti ya taslimu ya kaunta {0}."
 
 #: frontend/src/pages/Dashboard/Cashflow.vue:4
 msgid "Cashflow"
@@ -1871,7 +1852,7 @@ msgstr "Gumzo halikuweza kupakia. Andika kwa {0}."
 
 #: frontend/src/components/SubscriptionBanner.vue:31
 #: frontend/src/pages/Subscription/Subscription.vue:105
-#: frontend/src/utils/appMenu.ts:29
+#: frontend/src/utils/appMenu.ts:30
 msgid "Chat with support"
 msgstr "Ongea na msaada"
 
@@ -1987,7 +1968,8 @@ msgstr "Funga zamu ya POS {0} kabla ya kufungua zamu nyingine tena."
 msgid "Close options"
 msgstr "Funga machaguo"
 
-#: frontend/src/pages/QuickEditForm.vue:50 frontend/src/pages/QuickEditForm.vue:51
+#: frontend/src/pages/QuickEditForm.vue:50
+#: frontend/src/pages/QuickEditForm.vue:51
 msgid "Close quick edit"
 msgstr "Funga uhariri wa haraka"
 
@@ -2007,12 +1989,8 @@ msgstr "Funga zamu"
 
 #: frappe_books/commerce/pos_profiles.py:166
 #, python-brace-format
-msgid ""
-"Close the open POS shift for {0} before changing its location or cash "
-"account."
-msgstr ""
-"Funga zamu ya POS iliyo wazi ya {0} kabla ya kubadilisha mahali pake au "
-"akaunti ya taslimu."
+msgid "Close the open POS shift for {0} before changing its location or cash account."
+msgstr "Funga zamu ya POS iliyo wazi ya {0} kabla ya kubadilisha mahali pake au akaunti ya taslimu."
 
 #: frappe_books/frappe_books/doctype/books_pos_settings/books_pos_settings.py:63
 #, python-brace-format
@@ -2022,9 +2000,7 @@ msgstr "Funga zamu ya POS iliyo wazi ya {0} kabla ya kubadilisha wasifu wa POS."
 #: frappe_books/accounting/locations.py:235
 #, python-brace-format
 msgid "Close the open POS shift for {0} before removing {1} from this location."
-msgstr ""
-"Funga zamu ya POS iliyo wazi ya {0} kabla ya kumwondoa {1} kwenye mahali "
-"hapa."
+msgstr "Funga zamu ya POS iliyo wazi ya {0} kabla ya kumwondoa {1} kwenye mahali hapa."
 
 #: frappe_books/frappe_books/doctype/books_inventory_settings/books_inventory_settings.py:67
 #, python-brace-format
@@ -2270,12 +2246,8 @@ msgstr "Gharama ya Bidhaa Zilizouzwa"
 
 #: frontend/models/invoices/Invoice.ts:268
 #, python-brace-format
-msgid ""
-"Could not fetch the exchange rate from {0} to {1}. Enter it at the top of "
-"the form."
-msgstr ""
-"Haikuweza kupata kiwango cha kubadilisha fedha kutoka {0} kwenda {1}. "
-"Kiingize juu ya fomu."
+msgid "Could not fetch the exchange rate from {0} to {1}. Enter it at the top of the form."
+msgstr "Haikuweza kupata kiwango cha kubadilisha fedha kutoka {0} kwenda {1}. Kiingize juu ya fomu."
 
 #: frontend/src/pages/CommonForm/LinkedEntries.vue:12
 msgid "Could not load linked entries. Please try again."
@@ -2381,9 +2353,7 @@ msgstr "Kiasi cha juu cha kuponi hakiwezi kuzidi kiwango cha juu cha kanuni ya b
 
 #: frappe_books/frappe_books/doctype/books_coupon_code/books_coupon_code.py:58
 msgid "Coupon minimum amount cannot be below the pricing-rule minimum."
-msgstr ""
-"Kiasi cha chini cha kuponi hakiwezi kuwa chini ya kiwango cha chini cha "
-"kanuni ya bei."
+msgstr "Kiasi cha chini cha kuponi hakiwezi kuwa chini ya kiwango cha chini cha kanuni ya bei."
 
 #: frappe_books/frappe_books/doctype/books_coupon_code/books_coupon_code.py:51
 msgid "Coupon usage cannot exceed its maximum use limit."
@@ -2421,7 +2391,7 @@ msgstr "Kuponi {0} imezimwa."
 msgid "Coupon {0} is not valid for this invoice."
 msgstr "Kuponi {0} si halali kwa ankara hii."
 
-#: frontend/src/pages/POS/POS.vue:505
+#: frontend/src/pages/POS/POS.vue:519
 #, python-brace-format
 msgid "Coupon {0} no longer applies, so it was removed."
 msgstr "Kuponi {0} haitumiki tena, kwa hiyo imeondolewa."
@@ -2444,7 +2414,7 @@ msgstr "Kuponi"
 msgid "Coupons cannot be applied, as pricing rules do not apply to this invoice."
 msgstr "Kuponi haziwezi kutumika, kwa sababu kanuni za bei hazitumiki kwa ankara hii."
 
-#: frontend/src/pages/POS/POS.vue:506
+#: frontend/src/pages/POS/POS.vue:520
 #, python-brace-format
 msgid "Coupons {0} no longer apply, so they were removed."
 msgstr "Kuponi {0} hazitumiki tena, kwa hiyo zimeondolewa."
@@ -2478,8 +2448,9 @@ msgstr ""
 #: frontend/src/pages/ListView/ListView.vue:82
 #: frontend/src/pages/ListView/ListView.vue:91
 #: frontend/src/pages/PrintView/PrintView.vue:282
-#: frontend/src/pages/PrintView/PrintView.vue:297 frontend/src/utils/search.ts:59
-#: frontend/src/utils/ui.ts:279 frontend/src/utils/ui.ts:300
+#: frontend/src/pages/PrintView/PrintView.vue:297
+#: frontend/src/utils/search.ts:59 frontend/src/utils/ui.ts:279
+#: frontend/src/utils/ui.ts:300
 msgid "Create"
 msgstr "Unda"
 
@@ -2670,7 +2641,7 @@ msgstr "Mteja Ameundwa"
 msgid "Customer Currency"
 msgstr "Sarafu ya Mteja"
 
-#: frontend/src/pages/POS/POS.vue:1124
+#: frontend/src/pages/POS/POS.vue:1138
 msgid "Customer has no loyalty points to redeem"
 msgstr "Mteja hana pointi za uaminifu za kutumia"
 
@@ -2716,15 +2687,15 @@ msgstr "Boresha ankara zako kwa kuongeza nembo na maelezo ya anwani"
 msgid "Daily low stock reminder"
 msgstr "Kikumbusho cha kila siku cha stoku ndogo"
 
-#: frontend/src/utils/appMenu.ts:103
+#: frontend/src/utils/appMenu.ts:110
 msgid "Dark"
 msgstr "Giza"
 
 #. Label of the dashboard_section_break (Section Break) field in DocType 'Books
 #. Accounting Settings'
 #: frappe_books/frappe_books/doctype/books_accounting_settings/books_accounting_settings.json:238
-#: frontend/src/pages/Dashboard/Dashboard.vue:3 frontend/src/utils/search.ts:281
-#: frontend/src/utils/sidebarConfig.ts:212
+#: frontend/src/pages/Dashboard/Dashboard.vue:3
+#: frontend/src/utils/search.ts:281 frontend/src/utils/sidebarConfig.ts:212
 msgid "Dashboard"
 msgstr "Dashibodi"
 
@@ -2836,14 +2807,8 @@ msgstr "Wadaiwa"
 #. Description of the 'Display Precision' (Int) field in DocType 'Books System
 #. Settings'
 #: frappe_books/frappe_books/doctype/books_system_settings/books_system_settings.json:77
-msgid ""
-"Decimal places shown for amounts. It is the Currency Precision of Frappe's "
-"System Settings, which only a System Manager can change. Quantities follow "
-"Frappe's float precision."
-msgstr ""
-"Nafasi za desimali zinazoonyeshwa kwa viasi. Ni Usahihi wa Sarafu katika "
-"Mipangilio ya Mfumo ya Frappe, ambayo ni System Manager pekee anayeweza "
-"kuibadilisha. Idadi hufuata usahihi wa desimali wa Frappe."
+msgid "Decimal places shown for amounts. It is the Currency Precision of Frappe's System Settings, which only a System Manager can change. Quantities follow Frappe's float precision."
+msgstr "Nafasi za desimali zinazoonyeshwa kwa viasi. Ni Usahihi wa Sarafu katika Mipangilio ya Mfumo ya Frappe, ambayo ni System Manager pekee anayeweza kuibadilisha. Idadi hufuata usahihi wa desimali wa Frappe."
 
 #: frontend/src/components/POS/NumericKeypad.vue:119
 msgid "Decimal point"
@@ -2927,8 +2892,8 @@ msgstr "Punguza idadi"
 #: frappe_books/frappe_books/doctype/books_stock_movement/books_stock_movement.json:36
 #: frappe_books/frappe_books/doctype/books_system_settings/books_system_settings.json:25
 #: frontend/src/pages/CommonForm/CommonForm.vue:106
-#: frontend/src/pages/CommonForm/CommonForm.vue:240
-#: frontend/src/pages/CommonForm/CommonForm.vue:480
+#: frontend/src/pages/CommonForm/CommonForm.vue:243
+#: frontend/src/pages/CommonForm/CommonForm.vue:483
 #: frontend/src/pages/Settings/Settings.vue:19
 #: frontend/src/pages/Settings/SettingsDialog.vue:49
 #: frontend/src/pages/SetupWizard/SetupWizard.vue:78
@@ -3117,7 +3082,7 @@ msgstr "Mapato ya Moja kwa Moja"
 msgid "Disabled"
 msgstr "Imezimwa"
 
-#: frontend/src/pages/POS/POS.vue:1068 frontend/src/pages/POS/POS.vue:1082
+#: frontend/src/pages/POS/POS.vue:1082 frontend/src/pages/POS/POS.vue:1096
 msgid "Discard and continue"
 msgstr "Acha mabadiliko na uendelee"
 
@@ -3279,7 +3244,7 @@ msgstr "Gawio Lililolipwa"
 msgid "Do not Contact"
 msgstr "Usiwasiliane"
 
-#: frontend/src/pages/CommonForm/CommonForm.vue:337
+#: frontend/src/pages/CommonForm/CommonForm.vue:340
 #, python-brace-format
 msgid "Doc {0} {1} not set"
 msgstr "Hati {0} {1} haijawekwa"
@@ -3292,7 +3257,7 @@ msgstr "Nyaraka"
 msgid "Document types"
 msgstr "Aina za hati"
 
-#: frontend/src/pages/GetStarted.vue:34 frontend/src/utils/appMenu.ts:43
+#: frontend/src/pages/GetStarted.vue:34 frontend/src/utils/appMenu.ts:49
 msgid "Documentation"
 msgstr "Nyaraka"
 
@@ -3302,7 +3267,8 @@ msgstr "Haina"
 
 #: frontend/src/mobile/search/SearchFilterSheet.vue:26
 #: frontend/src/pages/CommonForm/RowEditForm.vue:29
-#: frontend/src/pages/ImportWizard.vue:247 frontend/src/pages/ImportWizard.vue:535
+#: frontend/src/pages/ImportWizard.vue:247
+#: frontend/src/pages/ImportWizard.vue:535
 #: frontend/src/pages/ListView/ListView.vue:26
 #: frontend/src/pages/POS/CouponCodeModal.vue:81
 #: frontend/src/pages/POS/MobilePOSLineSheet.vue:77
@@ -3332,21 +3298,18 @@ msgstr ""
 msgid "Draft"
 msgstr "Rasimu"
 
+#: frappe_books/language.py:50
+msgctxt "language picker"
+msgid "Draft"
+msgstr "Rasimu"
+
 #: frontend/src/components/Report/ReportColumnHeader.vue:8
-msgid ""
-"Drag to resize. Double-click or press Enter to fit contents. Use arrow keys "
-"to resize."
-msgstr ""
-"Buruta ili kubadilisha ukubwa. Bofya mara mbili au bonyeza Enter ili "
-"kutosheleza maudhui. Tumia vitufe vya mishale kubadilisha ukubwa."
+msgid "Drag to resize. Double-click or press Enter to fit contents. Use arrow keys to resize."
+msgstr "Buruta ili kubadilisha ukubwa. Bofya mara mbili au bonyeza Enter ili kutosheleza maudhui. Tumia vitufe vya mishale kubadilisha ukubwa."
 
 #: frontend/src/components/Controls/Table.vue:67
-msgid ""
-"Drag to resize. Double-click or press Enter to reset. Use arrow keys to "
-"resize."
-msgstr ""
-"Buruta ili kubadilisha ukubwa. Bofya mara mbili au bonyeza Enter ili "
-"kurejesha. Tumia vitufe vya mishale kubadilisha ukubwa."
+msgid "Drag to resize. Double-click or press Enter to reset. Use arrow keys to resize."
+msgstr "Buruta ili kubadilisha ukubwa. Bofya mara mbili au bonyeza Enter ili kurejesha. Tumia vitufe vya mishale kubadilisha ukubwa."
 
 #: frontend/src/utils/ui.ts:278
 msgid "Duplicate"
@@ -3385,19 +3348,13 @@ msgstr "Kila safu ya akaunti lazima iwe na debiti au krediti."
 
 #: frappe_books/frappe_books/doctype/books_loyalty_program/books_loyalty_program.py:60
 msgid "Each loyalty tier must have a unique minimum spend."
-msgstr ""
-"Kila daraja la uaminifu lazima liwe na kiwango cha chini cha matumizi "
-"kisichojirudia."
+msgstr "Kila daraja la uaminifu lazima liwe na kiwango cha chini cha matumizi kisichojirudia."
 
 #. Description of the 'Daily low stock reminder' (Check) field in DocType
 #. 'Books Notification Settings'
 #: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:50
-msgid ""
-"Each morning, one reminder listing the items still at or below their reorder"
-" level."
-msgstr ""
-"Kila asubuhi, kikumbusho kimoja kinachoorodhesha bidhaa ambazo bado ziko "
-"kwenye au chini ya kiwango chao cha kuagiza upya."
+msgid "Each morning, one reminder listing the items still at or below their reorder level."
+msgstr "Kila asubuhi, kikumbusho kimoja kinachoorodhesha bidhaa ambazo bado ziko kwenye au chini ya kiwango chao cha kuagiza upya."
 
 #: frappe_books/frappe_books/doctype/books_item/books_item.py:110
 msgid "Each unit can have only one conversion factor."
@@ -3917,9 +3874,7 @@ msgstr "Kamilisha usanidi kwanza."
 
 #: frappe_books/demo/shop.py:122
 msgid "Finish the RareBooks setup wizard before you seed the demo shop."
-msgstr ""
-"Kamilisha mchawi wa usanidi wa RareBooks kabla ya kuweka data ya duka la "
-"mfano."
+msgstr "Kamilisha mchawi wa usanidi wa RareBooks kabla ya kuweka data ya duka la mfano."
 
 #. Label of the fiscal_year_section_break_26 (Section Break) field in DocType
 #. 'Books Accounting Settings'
@@ -3940,9 +3895,7 @@ msgstr "Tarehe ya Mwisho wa Mwaka wa Fedha"
 
 #: frappe_books/frappe_books/doctype/books_setup_wizard/books_setup_wizard.py:70
 msgid "Fiscal Year End Date must be after Fiscal Year Start Date."
-msgstr ""
-"Tarehe ya Mwisho wa Mwaka wa Fedha lazima iwe baada ya Tarehe ya Kuanza "
-"Mwaka wa Fedha."
+msgstr "Tarehe ya Mwisho wa Mwaka wa Fedha lazima iwe baada ya Tarehe ya Kuanza Mwaka wa Fedha."
 
 #. Label of the fiscal_year_start (Date) field in DocType 'Books Accounting
 #. Settings'
@@ -4018,7 +3971,7 @@ msgstr "Kichupo cha Fomu"
 msgid "Form Type"
 msgstr "Aina ya Fomu"
 
-#: frontend/src/pages/CommonForm/CommonForm.vue:399
+#: frontend/src/pages/CommonForm/CommonForm.vue:402
 msgid "Form width"
 msgstr "Upana wa fomu"
 
@@ -4035,22 +3988,14 @@ msgstr ""
 #. Description of the 'Locale' (Autocomplete) field in DocType 'Books System
 #. Settings'
 #: frappe_books/frappe_books/doctype/books_system_settings/books_system_settings.json:69
-msgid ""
-"Frappe's System Settings take its number format. Only a System Manager can "
-"change it."
-msgstr ""
-"Mipangilio ya Mfumo ya Frappe ndiyo huweka muundo wake wa namba. System "
-"Manager pekee anaweza kuubadilisha."
+msgid "Frappe's System Settings take its number format. Only a System Manager can change it."
+msgstr "Mipangilio ya Mfumo ya Frappe ndiyo huweka muundo wake wa namba. System Manager pekee anaweza kuubadilisha."
 
 #. Description of the 'Date Format' (Autocomplete) field in DocType 'Books
 #. System Settings'
 #: frappe_books/frappe_books/doctype/books_system_settings/books_system_settings.json:29
-msgid ""
-"Frappe's System Settings take the closest numeric date format. Only a System"
-" Manager can change it."
-msgstr ""
-"Mipangilio ya Mfumo ya Frappe huchukua muundo wa tarehe wa namba ulio karibu"
-" zaidi. System Manager pekee anaweza kuubadilisha."
+msgid "Frappe's System Settings take the closest numeric date format. Only a System Manager can change it."
+msgstr "Mipangilio ya Mfumo ya Frappe huchukua muundo wa tarehe wa namba ulio karibu zaidi. System Manager pekee anaweza kuubadilisha."
 
 #. Label of the free_item (Link) field in DocType 'Books Pricing Rule'
 #: frappe_books/frappe_books/doctype/books_pricing_rule/books_pricing_rule.json:149
@@ -4115,7 +4060,7 @@ msgstr "Kuanzia Mwaka"
 msgid "Full Name"
 msgstr "Jina Kamili"
 
-#: frontend/src/pages/CommonForm/CommonForm.vue:399
+#: frontend/src/pages/CommonForm/CommonForm.vue:402
 msgid "Full width"
 msgstr "Upana kamili"
 
@@ -4381,7 +4326,7 @@ msgstr "Imesimamishwa"
 msgid "Held Button Colour"
 msgstr "Rangi ya Kitufe cha Kusimamisha"
 
-#: frontend/src/components/SearchBar.vue:135 frontend/src/utils/appMenu.ts:39
+#: frontend/src/components/SearchBar.vue:135 frontend/src/utils/appMenu.ts:45
 msgid "Help"
 msgstr "Msaada"
 
@@ -4427,7 +4372,7 @@ msgstr "Simamisha"
 msgid "Hold Q and type digits to set selected item quantity"
 msgstr "Shikilia Q na uandike tarakimu ili kuweka idadi ya bidhaa iliyochaguliwa"
 
-#: frontend/src/pages/POS/POS.vue:652
+#: frontend/src/pages/POS/POS.vue:666
 msgid "Hold or clear this sale before you switch profile."
 msgstr "Simamisha au futa mauzo haya kabla ya kubadilisha wasifu."
 
@@ -4456,12 +4401,8 @@ msgid "INR"
 msgstr ""
 
 #: frontend/src/components/ShortcutsHelper.vue:200
-msgid ""
-"If any entry form is open, your entry will be canceled. Otherwise the "
-"selected items will be removed."
-msgstr ""
-"Ikiwa fomu yoyote ya ingizo iko wazi, ingizo lako litaghairiwa. Vinginevyo "
-"bidhaa zilizochaguliwa zitaondolewa."
+msgid "If any entry form is open, your entry will be canceled. Otherwise the selected items will be removed."
+msgstr "Ikiwa fomu yoyote ya ingizo iko wazi, ingizo lako litaghairiwa. Vinginevyo bidhaa zilizochaguliwa zitaondolewa."
 
 #. Label of the ignore_pricing_rule (Check) field in DocType 'Books Pos
 #. Profile'
@@ -4933,7 +4874,8 @@ msgstr "Ni Namba Kamili"
 #: frontend/reports/inventory/StockLedger.ts:141
 #: frontend/src/components/POS/ItemsTable.vue:10
 #: frontend/src/pages/Dashboard/MobileCreateMenu.vue:62
-#: frontend/src/pages/POS/ItemEnquiryModal.vue:15 frontend/src/utils/search.ts:128
+#: frontend/src/pages/POS/ItemEnquiryModal.vue:15
+#: frontend/src/utils/search.ts:128
 msgid "Item"
 msgstr "Bidhaa"
 
@@ -5087,15 +5029,14 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_stock_movement/books_stock_movement.json:80
 #: frappe_books/frappe_books/workspace/books/books.json
 #: frontend/src/utils/search.ts:257 frontend/src/utils/search.ts:258
-#: frontend/src/utils/sidebarConfig.ts:347 frontend/src/utils/sidebarConfig.ts:349
+#: frontend/src/utils/sidebarConfig.ts:347
+#: frontend/src/utils/sidebarConfig.ts:349
 msgid "Items"
 msgstr "Bidhaa"
 
 #: frappe_books/reports/gstr_json.py:31
 msgid "JSON export is not available for nil rated, exempted and non-GST supplies."
-msgstr ""
-"Kuhamisha kwa JSON hakupatikani kwa bidhaa zisizotozwa kodi, zilizosamehewa "
-"na zisizo za GST."
+msgstr "Kuhamisha kwa JSON hakupatikani kwa bidhaa zisizotozwa kodi, zilizosamehewa na zisizo za GST."
 
 #. Placeholder of the fullname field in DocType 'Books Setup Wizard'
 #: frappe_books/frappe_books/doctype/books_setup_wizard/books_setup_wizard.json
@@ -5160,7 +5101,7 @@ msgstr "Baki na {0}"
 msgid "Key hints"
 msgstr "Vidokezo vya vitufe"
 
-#: frontend/src/components/Sidebar.vue:54 frontend/src/utils/appMenu.ts:20
+#: frontend/src/components/Sidebar.vue:54 frontend/src/utils/appMenu.ts:21
 msgid "Keyboard shortcuts"
 msgstr "Njia za mkato za kibodi"
 
@@ -5177,6 +5118,10 @@ msgstr "Lebo"
 #: frontend/src/pages/PrintView/ReportPrintView.vue:143
 msgid "Landscape"
 msgstr "Mlalo"
+
+#: frontend/src/utils/appMenu.ts:40
+msgid "Language"
+msgstr "Lugha"
 
 #. Label of the last_low_stock_nudge_on (Date) field in DocType 'Books
 #. Notification Settings'
@@ -5214,11 +5159,11 @@ msgstr "Mwezi uliopita"
 msgid "Lead"
 msgstr "Mteja Mtarajiwa"
 
-#: frontend/src/pages/POS/POS.vue:1102
+#: frontend/src/pages/POS/POS.vue:1116
 msgid "Leave"
 msgstr "Ondoka"
 
-#: frontend/src/pages/POS/POS.vue:1055 frontend/src/pages/POS/POS.vue:1098
+#: frontend/src/pages/POS/POS.vue:1069 frontend/src/pages/POS/POS.vue:1112
 msgid "Leave this sale?"
 msgstr "Uondoke kwenye mauzo haya?"
 
@@ -5253,7 +5198,7 @@ msgstr "Ndogo Kuliko"
 msgid "Liability"
 msgstr "Dhima"
 
-#: frontend/src/utils/appMenu.ts:102
+#: frontend/src/utils/appMenu.ts:109
 msgid "Light"
 msgstr "Mwanga"
 
@@ -5275,7 +5220,7 @@ msgstr "Kiungo"
 msgid "Link validation error"
 msgstr "Hitilafu ya kuhakiki kiungo"
 
-#: frontend/src/pages/CommonForm/CommonForm.vue:407
+#: frontend/src/pages/CommonForm/CommonForm.vue:410
 #: frontend/src/pages/CommonForm/LinkedEntries.vue:150
 #: frontend/src/pages/CommonForm/LinkedEntries.vue:165
 #: frontend/src/pages/CommonForm/MobileForm.vue:232
@@ -5394,7 +5339,7 @@ msgstr "Mahali panahitajika"
 msgid "Locations"
 msgstr "Maeneo"
 
-#: frontend/src/utils/appMenu.ts:66
+#: frontend/src/utils/appMenu.ts:73
 msgid "Log out"
 msgstr "Toka"
 
@@ -5499,9 +5444,7 @@ msgstr "Pointi za uaminifu haziwezi kuwa hasi."
 
 #: frappe_books/frappe_books/doctype/books_loyalty_program/books_loyalty_program.py:44
 msgid "Loyalty program start date must be on or before its end date."
-msgstr ""
-"Tarehe ya kuanza mpango wa uaminifu lazima iwe siku ya au kabla ya tarehe "
-"yake ya mwisho."
+msgstr "Tarehe ya kuanza mpango wa uaminifu lazima iwe siku ya au kabla ya tarehe yake ya mwisho."
 
 #: frappe_books/commerce/loyalty.py:329
 #, python-brace-format
@@ -5871,12 +5814,13 @@ msgstr "Ankara Mpya ya Ununuzi"
 msgid "New Sales Invoice"
 msgstr "Ankara Mpya ya Mauzo"
 
-#: frontend/src/pages/CommonForm/CommonForm.vue:348
-#: frontend/src/pages/CommonForm/CommonForm.vue:351 frontend/src/utils/ui.ts:299
+#: frontend/src/pages/CommonForm/CommonForm.vue:351
+#: frontend/src/pages/CommonForm/CommonForm.vue:354
+#: frontend/src/utils/ui.ts:299
 msgid "New entry"
 msgstr "Ingizo jipya"
 
-#: frontend/src/pages/POS/POS.vue:449
+#: frontend/src/pages/POS/POS.vue:463
 msgid "New sale"
 msgstr "Mauzo mapya"
 
@@ -6061,6 +6005,10 @@ msgstr "Haikupatikana"
 msgid "Not now"
 msgstr "Si sasa"
 
+#: frappe_books/language.py:60
+msgid "Not permitted"
+msgstr "Hairuhusiwi"
+
 #: frappe_books/reports/gst.py:46
 msgid "Note Date"
 msgstr "Tarehe ya Hati"
@@ -6097,9 +6045,7 @@ msgstr "Arifa"
 
 #: frontend/src/utils/pushNotifications.ts:381
 msgid "Notifications are blocked. Allow them for this site in your browser settings."
-msgstr ""
-"Arifa zimezuiwa. Ziruhusu kwa tovuti hii kwenye mipangilio ya kivinjari "
-"chako."
+msgstr "Arifa zimezuiwa. Ziruhusu kwa tovuti hii kwenye mipangilio ya kivinjari chako."
 
 #: frappe_books/notifications/devices.py:31
 msgid "Notifications are not available for this user."
@@ -6230,9 +6176,7 @@ msgstr "Ni Books Manager pekee anayeweza kuwasilisha stoku ya kuanzia."
 
 #: frappe_books/frappe_books/doctype/books_account/books_account.py:85
 msgid "Only group accounts can be root accounts. Select a parent group."
-msgstr ""
-"Ni akaunti za kundi pekee zinazoweza kuwa akaunti za msingi. Chagua kundi "
-"mzazi."
+msgstr "Ni akaunti za kundi pekee zinazoweza kuwa akaunti za msingi. Chagua kundi mzazi."
 
 #: frappe_books/inventory/availability.py:27
 msgid "Only invoices move stock from a default location."
@@ -6256,9 +6200,7 @@ msgstr "Ni ankara za POS zilizowasilishwa pekee zinazoweza kulipwa kwenye kaunta
 
 #: frappe_books/accounting/locations.py:99
 msgid "Only users who can see every location can view entries with no location."
-msgstr ""
-"Ni watumiaji wanaoweza kuona maeneo yote pekee wanaoweza kuona maingizo "
-"yasiyo na mahali."
+msgstr "Ni watumiaji wanaoweza kuona maeneo yote pekee wanaoweza kuona maingizo yasiyo na mahali."
 
 #: frappe_books/accounting/locations.py:194
 msgid "Only users who can see every location can view this report."
@@ -6424,12 +6366,8 @@ msgid "Opening Stock Equity"
 msgstr "Mtaji wa Stoku ya Kuanzia"
 
 #: frappe_books/frappe_books/doctype/books_inventory_settings/books_inventory_settings.py:60
-msgid ""
-"Opening Stock Equity is used by submitted opening stock receipts and cannot "
-"be cleared."
-msgstr ""
-"Mtaji wa Stoku ya Kuanzia unatumiwa na stakabadhi za stoku ya kuanzia "
-"zilizowasilishwa na hauwezi kufutwa."
+msgid "Opening Stock Equity is used by submitted opening stock receipts and cannot be cleared."
+msgstr "Mtaji wa Stoku ya Kuanzia unatumiwa na stakabadhi za stoku ya kuanzia zilizowasilishwa na hauwezi kufutwa."
 
 #: frappe_books/reports/stock.py:71
 msgid "Opening Value"
@@ -6539,7 +6477,7 @@ msgstr "PDF iko tayari. Gusa Chapisha tena."
 msgid "PDF ready. Tap Share again."
 msgstr "PDF iko tayari. Gusa Shiriki tena."
 
-#: frontend/src/pages/POS/POS.vue:433 frontend/src/utils/sidebarConfig.ts:144
+#: frontend/src/pages/POS/POS.vue:447 frontend/src/utils/sidebarConfig.ts:144
 msgid "POS"
 msgstr ""
 
@@ -6554,18 +6492,12 @@ msgstr "Zamu za POS za Kufunga"
 
 #: frappe_books/commerce/pos_profiles.py:120
 #, python-brace-format
-msgid ""
-"POS Counter Cash Account is not set. Please set it on POS Profile {0} or POS"
-" Settings"
-msgstr ""
-"Akaunti ya Taslimu ya Kaunta ya POS haijawekwa. Tafadhali iweke kwenye "
-"Wasifu wa POS {0} au Mipangilio ya POS"
+msgid "POS Counter Cash Account is not set. Please set it on POS Profile {0} or POS Settings"
+msgstr "Akaunti ya Taslimu ya Kaunta ya POS haijawekwa. Tafadhali iweke kwenye Wasifu wa POS {0} au Mipangilio ya POS"
 
 #: frappe_books/commerce/pos_profiles.py:123 frontend/src/utils/posSetup.ts:56
 msgid "POS Counter Cash Account is not set. Please set it on POS Settings"
-msgstr ""
-"Akaunti ya Taslimu ya Kaunta ya POS haijawekwa. Tafadhali iweke kwenye "
-"Mipangilio ya POS"
+msgstr "Akaunti ya Taslimu ya Kaunta ya POS haijawekwa. Tafadhali iweke kwenye Mipangilio ya POS"
 
 #. Label of the pos_customer (Link) field in DocType 'Books Defaults'
 #. Label of the pos_customer (Link) field in DocType 'Books Pos Profile'
@@ -6577,9 +6509,7 @@ msgstr "Mteja wa POS"
 #: frappe_books/inventory/invoice_transfer.py:377
 #: frontend/src/utils/posSetup.ts:48
 msgid "POS Inventory is not set. Please set it on POS Settings"
-msgstr ""
-"Mahali pa Stoku ya POS hapajawekwa. Tafadhali papange kwenye Mipangilio ya "
-"POS"
+msgstr "Mahali pa Stoku ya POS hapajawekwa. Tafadhali papange kwenye Mipangilio ya POS"
 
 #. Label of the pos_opening_shift (Link) field in DocType 'Books Sales Invoice'
 #: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:353
@@ -6637,9 +6567,7 @@ msgstr "Kiolesura cha POS"
 #: frappe_books/frappe_books/doctype/books_pos_closing_shift/books_pos_closing_shift.py:180
 #: frontend/src/utils/posSetup.ts:63
 msgid "POS Write Off Account is not set. Please set it on POS Settings"
-msgstr ""
-"Akaunti ya Kufuta Deni ya POS haijawekwa. Tafadhali iweke kwenye Mipangilio "
-"ya POS"
+msgstr "Akaunti ya Kufuta Deni ya POS haijawekwa. Tafadhali iweke kwenye Mipangilio ya POS"
 
 #: frontend/src/pages/POS/MobilePOSMenu.vue:7
 msgid "POS actions"
@@ -6657,9 +6585,7 @@ msgstr "Zamu ya POS ya kufunga {0}"
 #: frappe_books/commerce/pos_profiles.py:150
 #, python-brace-format
 msgid "POS counter {0} changed while this request waited. Please try again."
-msgstr ""
-"Kaunta ya POS {0} ilibadilika wakati ombi hili likisubiri. Tafadhali jaribu "
-"tena."
+msgstr "Kaunta ya POS {0} ilibadilika wakati ombi hili likisubiri. Tafadhali jaribu tena."
 
 #: frappe_books/frappe_books/doctype/books_pos_opening_shift/books_pos_opening_shift.py:93
 #, python-brace-format
@@ -6828,7 +6754,8 @@ msgstr "Inalipwa"
 #: frappe_books/frappe_books/print_format/business___payment/business___payment.json:57
 #: frontend/models/baseModels/Payment/Payment.ts:26
 #: frontend/models/baseModels/PrintFormat.ts:18 frontend/models/helpers.ts:172
-#: frontend/src/pages/POS/POS.vue:436 frontend/src/pages/POS/PaymentModal.vue:173
+#: frontend/src/pages/POS/POS.vue:450
+#: frontend/src/pages/POS/PaymentModal.vue:173
 msgid "Payment"
 msgstr "Malipo"
 
@@ -6895,12 +6822,8 @@ msgid "Payment Type"
 msgstr "Aina ya Malipo"
 
 #: frappe_books/accounting/payment.py:250
-msgid ""
-"Payment allocations cannot exceed the settled amount, including the write-"
-"off."
-msgstr ""
-"Mgawanyo wa malipo hauwezi kuzidi kiasi kilicholipwa, pamoja na kiasi "
-"kilichofutwa."
+msgid "Payment allocations cannot exceed the settled amount, including the write-off."
+msgstr "Mgawanyo wa malipo hauwezi kuzidi kiasi kilicholipwa, pamoja na kiasi kilichofutwa."
 
 #: frappe_books/accounting/payment.py:126
 msgid "Payment amount must be greater than zero."
@@ -6919,12 +6842,8 @@ msgstr "Njia ya malipo {0} imeorodheshwa zaidi ya mara moja."
 
 #: frontend/models/invoices/Invoice.ts:146
 #, python-brace-format
-msgid ""
-"Payment of {0} will be made from account \"{1}\" to account \"{2}\" on "
-"Submit."
-msgstr ""
-"Malipo ya {0} yatafanywa kutoka akaunti \"{1}\" kwenda akaunti \"{2}\" "
-"wakati wa Kuwasilisha."
+msgid "Payment of {0} will be made from account \"{1}\" to account \"{2}\" on Submit."
+msgstr "Malipo ya {0} yatafanywa kutoka akaunti \"{1}\" kwenda akaunti \"{2}\" wakati wa Kuwasilisha."
 
 #: frontend/models/invoices/Invoice.ts:139
 #, python-brace-format
@@ -6938,9 +6857,7 @@ msgstr "Malipo yamechelewa"
 #: frontend/src/pages/Subscription/Subscription.vue:42
 #: frontend/src/utils/subscription.ts:251
 msgid "Payment pending. The lock lifts as soon as your payment is confirmed."
-msgstr ""
-"Malipo yanasubiri. Kufuli kutaondolewa mara tu malipo yako "
-"yatakapothibitishwa."
+msgstr "Malipo yanasubiri. Kufuli kutaondolewa mara tu malipo yako yatakapothibitishwa."
 
 #. Label of the payment_received (Check) field in DocType 'Books Notification
 #. Settings'
@@ -6954,7 +6871,7 @@ msgstr "Malipo yamepokelewa"
 msgid "Payment summary"
 msgstr "Muhtasari wa malipo"
 
-#: frontend/src/pages/POS/POS.vue:989
+#: frontend/src/pages/POS/POS.vue:1003
 #, python-brace-format
 msgid "Payment {0} is Saved"
 msgstr "Malipo {0} Yamehifadhiwa"
@@ -7013,7 +6930,8 @@ msgstr "Chagua mahali."
 msgid "Pick columns"
 msgstr "Chagua safu wima"
 
-#: frontend/src/pages/ImportWizard.vue:208 frontend/src/pages/ImportWizard.vue:557
+#: frontend/src/pages/ImportWizard.vue:208
+#: frontend/src/pages/ImportWizard.vue:557
 msgid "Pick import columns"
 msgstr "Chagua safu wima za kuingiza"
 
@@ -7047,11 +6965,11 @@ msgstr "Mipango"
 msgid "Plants and Machineries"
 msgstr "Mitambo na Mashine"
 
-#: frontend/src/pages/POS/POS.vue:1117
+#: frontend/src/pages/POS/POS.vue:1131
 msgid "Please add a customer before saving"
 msgstr "Tafadhali ongeza mteja kabla ya kuhifadhi"
 
-#: frontend/src/pages/POS/POS.vue:1126
+#: frontend/src/pages/POS/POS.vue:1140
 msgid "Please add items"
 msgstr "Tafadhali ongeza bidhaa"
 
@@ -7084,7 +7002,7 @@ msgstr "Tafadhali chagua bechi kwanza"
 msgid "Please select a clearance date."
 msgstr "Tafadhali chagua tarehe ya kukamilika."
 
-#: frontend/src/pages/POS/POS.vue:1128
+#: frontend/src/pages/POS/POS.vue:1142
 msgid "Please select a customer"
 msgstr "Tafadhali chagua mteja"
 
@@ -7265,7 +7183,8 @@ msgstr ""
 #: frontend/src/pages/PrintView/PrintView.vue:111
 #: frontend/src/pages/PrintView/ReportPrintView.vue:5
 #: frontend/src/pages/PrintView/ReportPrintView.vue:183
-#: frontend/src/pages/Report.vue:12 frontend/src/pages/Settings/useSettings.ts:171
+#: frontend/src/pages/Report.vue:12
+#: frontend/src/pages/Settings/useSettings.ts:171
 #: frontend/src/pages/TemplateBuilder/TemplateBuilder.vue:20
 #: frontend/src/utils/getStartedConfig.ts:21
 msgid "Print"
@@ -7300,7 +7219,8 @@ msgstr "Kiolezo cha Kuchapisha ni tupu"
 #. Label of the print_templates_section_break_21 (Section Break) field in
 #. DocType 'Books Defaults'
 #: frappe_books/frappe_books/doctype/books_defaults/books_defaults.json:175
-#: frontend/src/utils/sidebarConfig.ts:405 frontend/src/utils/sidebarConfig.ts:407
+#: frontend/src/utils/sidebarConfig.ts:405
+#: frontend/src/utils/sidebarConfig.ts:407
 msgid "Print Templates"
 msgstr "Violezo vya Kuchapisha"
 
@@ -7461,7 +7381,8 @@ msgid "Purchase Payment Account"
 msgstr "Akaunti ya Malipo ya Ununuzi"
 
 #: frontend/src/utils/search.ts:262 frontend/src/utils/search.ts:263
-#: frontend/src/utils/sidebarConfig.ts:299 frontend/src/utils/sidebarConfig.ts:301
+#: frontend/src/utils/sidebarConfig.ts:299
+#: frontend/src/utils/sidebarConfig.ts:301
 msgid "Purchase Payments"
 msgstr "Malipo ya Ununuzi"
 
@@ -7766,7 +7687,8 @@ msgstr "Pokea"
 msgid "Receive payment"
 msgstr "Pokea malipo"
 
-#: frontend/src/mobile/search/MobileSearch.vue:57 frontend/src/utils/search.ts:64
+#: frontend/src/mobile/search/MobileSearch.vue:57
+#: frontend/src/utils/search.ts:64
 msgid "Recent"
 msgstr "Za hivi karibuni"
 
@@ -7917,7 +7839,8 @@ msgstr "Aina ya Kumbukumbu"
 msgid "References"
 msgstr "Kumbukumbu"
 
-#: frontend/src/pages/POS/MobilePayment.vue:161 frontend/src/pages/POS/POS.vue:436
+#: frontend/src/pages/POS/MobilePayment.vue:161
+#: frontend/src/pages/POS/POS.vue:450
 #: frontend/src/pages/POS/PaymentModal.vue:126
 #: frontend/src/pages/POS/PaymentModal.vue:173
 msgid "Refund"
@@ -8023,7 +7946,8 @@ msgstr "Ondoa bidhaa"
 msgid "Remove price list"
 msgstr "Ondoa orodha ya bei"
 
-#: frontend/src/pages/ImportWizard.vue:132 frontend/src/pages/ImportWizard.vue:133
+#: frontend/src/pages/ImportWizard.vue:132
+#: frontend/src/pages/ImportWizard.vue:133
 #, python-brace-format
 msgid "Remove row {0}"
 msgstr "Ondoa safu {0}"
@@ -8257,7 +8181,8 @@ msgid "Rounding Method"
 msgstr "Njia ya Ukadiriaji"
 
 #: frontend/src/components/Controls/MobileTableRows.vue:41
-#: frontend/src/importer.ts:274 frontend/src/pages/CommonForm/RowEditForm.vue:11
+#: frontend/src/importer.ts:274
+#: frontend/src/pages/CommonForm/RowEditForm.vue:11
 #: frontend/src/pages/CommonForm/RowEditForm.vue:43
 #, python-brace-format
 msgid "Row {0}"
@@ -8351,17 +8276,17 @@ msgstr "Kiolezo cha Kuchapisha Ankara ya Mauzo"
 msgid "Sales Invoice Terms"
 msgstr "Masharti ya Ankara ya Mauzo"
 
-#: frontend/src/pages/POS/POS.vue:773
+#: frontend/src/pages/POS/POS.vue:787
 #, python-brace-format
 msgid "Sales Invoice {0} is Saved"
 msgstr "Ankara ya Mauzo {0} Imehifadhiwa"
 
-#: frontend/src/pages/POS/POS.vue:1000
+#: frontend/src/pages/POS/POS.vue:1014
 #, python-brace-format
 msgid "Sales Invoice {0} is Submitted"
 msgstr "Ankara ya Mauzo {0} Imewasilishwa"
 
-#: frontend/src/pages/POS/POS.vue:999
+#: frontend/src/pages/POS/POS.vue:1013
 #, python-brace-format
 msgid "Sales Invoice {0} submitted with Payment {1}"
 msgstr "Ankara ya Mauzo {0} imewasilishwa pamoja na Malipo {1}"
@@ -8398,7 +8323,8 @@ msgid "Sales Payment Account"
 msgstr "Akaunti ya Malipo ya Mauzo"
 
 #: frontend/src/utils/search.ts:247 frontend/src/utils/search.ts:248
-#: frontend/src/utils/sidebarConfig.ts:236 frontend/src/utils/sidebarConfig.ts:238
+#: frontend/src/utils/sidebarConfig.ts:236
+#: frontend/src/utils/sidebarConfig.ts:238
 msgid "Sales Payments"
 msgstr "Malipo ya Mauzo"
 
@@ -8459,7 +8385,8 @@ msgstr ""
 #: frontend/src/pages/CommonForm/CommonForm.vue:81
 #: frontend/src/pages/CommonForm/MobileForm.vue:92
 #: frontend/src/pages/POS/KeyboardModal.vue:32
-#: frontend/src/pages/QuickEditForm.vue:16 frontend/src/pages/QuickEditForm.vue:41
+#: frontend/src/pages/QuickEditForm.vue:16
+#: frontend/src/pages/QuickEditForm.vue:41
 #: frontend/src/pages/Settings/Settings.vue:49
 #: frontend/src/pages/Settings/SettingsDialog.vue:39
 #: frontend/src/pages/TemplateBuilder/TemplateBuilder.vue:30
@@ -8473,7 +8400,7 @@ msgstr "Hifadhi"
 msgid "Save Button Colour"
 msgstr "Rangi ya Kitufe cha Kuhifadhi"
 
-#: frontend/src/pages/POS/POS.vue:1063 frontend/src/pages/POS/POS.vue:1088
+#: frontend/src/pages/POS/POS.vue:1077 frontend/src/pages/POS/POS.vue:1102
 msgid "Save and continue"
 msgstr "Hifadhi na uendelee"
 
@@ -8505,13 +8432,9 @@ msgstr "Hifadhi kiolezo"
 msgid "Save template file"
 msgstr "Hifadhi faili la kiolezo"
 
-#: frontend/src/pages/POS/POS.vue:1056
-msgid ""
-"Save this sale to resume it later, or discard the selected items and "
-"continue to the invoice list."
-msgstr ""
-"Hifadhi mauzo haya ili uyaendeleze baadaye, au acha bidhaa zilizochaguliwa "
-"na uendelee kwenye orodha ya ankara."
+#: frontend/src/pages/POS/POS.vue:1070
+msgid "Save this sale to resume it later, or discard the selected items and continue to the invoice list."
+msgstr "Hifadhi mauzo haya ili uyaendeleze baadaye, au acha bidhaa zilizochaguliwa na uendelee kwenye orodha ya ankara."
 
 #: frontend/src/utils/ui.ts:588
 #, python-brace-format
@@ -8536,7 +8459,8 @@ msgstr "Hifadhi {0}?"
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:76
 #: frappe_books/frappe_books/doctype/books_shipment/books_shipment.json:78
 #: frappe_books/frappe_books/doctype/books_stock_movement/books_stock_movement.json:72
-#: frontend/models/helpers.ts:327 frontend/src/pages/POS/SavedInvoiceModal.vue:121
+#: frontend/models/helpers.ts:327
+#: frontend/src/pages/POS/SavedInvoiceModal.vue:121
 msgid "Saved"
 msgstr "Imehifadhiwa"
 
@@ -8554,8 +8478,10 @@ msgid "Scan barcode"
 msgstr "Soma msimbopau"
 
 #: frontend/src/components/Controls/AutoComplete.vue:62
-#: frontend/src/components/SearchBar.vue:5 frontend/src/components/SearchBar.vue:6
-#: frontend/src/mobile/MobilePicker.vue:35 frontend/src/mobile/MobileTabs.vue:32
+#: frontend/src/components/SearchBar.vue:5
+#: frontend/src/components/SearchBar.vue:6
+#: frontend/src/mobile/MobilePicker.vue:35
+#: frontend/src/mobile/MobileTabs.vue:32
 #: frontend/src/mobile/search/MobileSearch.vue:3
 #: frontend/src/pages/ListView/MobileListToolbar.vue:12
 #: frontend/src/pages/ListView/MobileListToolbar.vue:13
@@ -8582,7 +8508,8 @@ msgstr "Tafuta kwa jina la bidhaa, msimbo au msimbopau"
 msgid "Search filters"
 msgstr "Vichujio vya utafutaji"
 
-#: frontend/src/pages/POS/MobilePOS.vue:10 frontend/src/pages/POS/MobilePOS.vue:11
+#: frontend/src/pages/POS/MobilePOS.vue:10
+#: frontend/src/pages/POS/MobilePOS.vue:11
 msgid "Search items"
 msgstr "Tafuta bidhaa"
 
@@ -8642,12 +8569,8 @@ msgid "Select a Display Doc to view the template"
 msgstr "Chagua Hati ya Kuonyesha ili kuona kiolezo"
 
 #: frontend/src/pages/TemplateBuilder/SetPrintSize.vue:11
-msgid ""
-"Select a pre-defined page size, or set a custom page size for your Print "
-"Template."
-msgstr ""
-"Chagua ukubwa wa ukurasa uliowekwa, au weka ukubwa maalum wa ukurasa kwa "
-"Kiolezo chako cha Kuchapisha."
+msgid "Select a pre-defined page size, or set a custom page size for your Print Template."
+msgstr "Chagua ukubwa wa ukurasa uliowekwa, au weka ukubwa maalum wa ukurasa kwa Kiolezo chako cha Kuchapisha."
 
 #: frappe_books/frappe_books/doctype/books_pricing_rule/books_pricing_rule.py:127
 msgid "Select a price discount type."
@@ -8674,8 +8597,8 @@ msgstr "Chagua bechi"
 msgid "Select column"
 msgstr "Chagua safu wima"
 
-#: frontend/src/pages/ImportWizard.vue:38 frontend/src/pages/ImportWizard.vue:544
-#: frontend/src/utils/ui.ts:454
+#: frontend/src/pages/ImportWizard.vue:38
+#: frontend/src/pages/ImportWizard.vue:544 frontend/src/utils/ui.ts:454
 msgid "Select file"
 msgstr "Chagua faili"
 
@@ -8694,14 +8617,8 @@ msgstr "Imechaguliwa"
 #. Description of the 'Share usage analytics with RareBooks' (Check) field in
 #. DocType 'Books System Settings'
 #: frappe_books/frappe_books/doctype/books_system_settings/books_system_settings.json:57
-msgid ""
-"Sends RareBooks which screens are opened, which kinds of records are "
-"created, submitted or cancelled, and app errors, under a random id. Never "
-"names, emails, customers or amounts."
-msgstr ""
-"Hutuma kwa RareBooks skrini zipi zinafunguliwa, aina zipi za kumbukumbu "
-"zinaundwa, kuwasilishwa au kughairiwa, na hitilafu za programu, chini ya "
-"kitambulisho cha nasibu. Kamwe si majina, barua pepe, wateja au viasi."
+msgid "Sends RareBooks which screens are opened, which kinds of records are created, submitted or cancelled, and app errors, under a random id. Never names, emails, customers or amounts."
+msgstr "Hutuma kwa RareBooks skrini zipi zinafunguliwa, aina zipi za kumbukumbu zinaundwa, kuwasilishwa au kughairiwa, na hitilafu za programu, chini ya kitambulisho cha nasibu. Kamwe si majina, barua pepe, wateja au viasi."
 
 #. Label of the serial_number (Text) field in DocType 'Books Purchase Invoice
 #. Item'
@@ -8849,9 +8766,7 @@ msgstr "Weka akaunti zote za leja ya stoku kwenye Books Inventory Settings."
 #: frappe_books/accounting/invoice.py:332
 #, python-brace-format
 msgid "Set an exchange rate from {0} to {1} above zero."
-msgstr ""
-"Weka kiwango cha kubadilisha fedha kutoka {0} kwenda {1} kilicho juu ya "
-"sifuri."
+msgstr "Weka kiwango cha kubadilisha fedha kutoka {0} kwenda {1} kilicho juu ya sifuri."
 
 #: frontend/src/pages/ImportWizard.vue:201
 msgid "Set an import type"
@@ -8969,7 +8884,7 @@ msgstr "Shiriki takwimu za matumizi na RareBooks"
 msgid "Shift open"
 msgstr "Zamu iko wazi"
 
-#: frontend/src/pages/POS/POS.vue:475
+#: frontend/src/pages/POS/POS.vue:489
 #, python-brace-format
 msgid "Shift opened {0}"
 msgstr "Zamu ilifunguliwa {0}"
@@ -9300,7 +9215,8 @@ msgstr ""
 #: frontend/src/pages/CommonForm/CommonForm.vue:83
 #: frontend/src/pages/CommonForm/MobileForm.vue:101
 #: frontend/src/pages/POS/ItemEnquiryModal.vue:90
-#: frontend/src/pages/QuickEditForm.vue:23 frontend/src/pages/QuickEditForm.vue:44
+#: frontend/src/pages/QuickEditForm.vue:23
+#: frontend/src/pages/QuickEditForm.vue:44
 #: frontend/src/pages/SetupWizard/SetupWizard.vue:48
 #: frontend/src/pages/SetupWizard/SetupWizard.vue:108
 msgid "Submit"
@@ -9409,7 +9325,8 @@ msgstr "Imefanikiwa"
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:63
 #: frappe_books/frappe_books/print_format/business___expense/business___expense.json:67
 #: frappe_books/frappe_books/print_format/business___purchase_invoice/business___purchase_invoice.json:68
-#: frontend/models/baseModels/Party/Party.ts:106 frontend/src/utils/search.ts:108
+#: frontend/models/baseModels/Party/Party.ts:106
+#: frontend/src/utils/search.ts:108
 msgid "Supplier"
 msgstr "Msambazaji"
 
@@ -9428,6 +9345,10 @@ msgstr "Wasambazaji"
 #: frontend/src/components/Controls/ExchangeRate.vue:42
 msgid "Swap currencies"
 msgstr "Badilishana sarafu"
+
+#: frontend/src/utils/language.ts:155
+msgid "Switch language"
+msgstr "Badilisha lugha"
 
 #: frontend/src/components/POS/POSHeaderActions.vue:35
 #: frontend/src/pages/POS/MobilePOSMenu.vue:133
@@ -9736,9 +9657,7 @@ msgstr "Asante! Karibu tena."
 #. Description of the 'Font' (Select) field in DocType 'Books Print Settings'
 #: frappe_books/frappe_books/doctype/books_print_settings/books_print_settings.json:78
 msgid "The Font of Frappe's Print Settings, which only a System Manager can change."
-msgstr ""
-"Fonti ya Mipangilio ya Kuchapisha ya Frappe, ambayo ni System Manager pekee "
-"anayeweza kuibadilisha."
+msgstr "Fonti ya Mipangilio ya Kuchapisha ya Frappe, ambayo ni System Manager pekee anayeweza kuibadilisha."
 
 #: frappe_books/accounting/payment.py:130
 msgid "The From and To accounts cannot be the same."
@@ -9762,20 +9681,14 @@ msgstr "Wasifu wa POS hauruhusu kuhariri punguzo la {0}."
 #. Description of the 'Dashboard Accounts' (Table) field in DocType 'Books
 #. Accounting Settings'
 #: frappe_books/frappe_books/doctype/books_accounting_settings/books_accounting_settings.json:241
-msgid ""
-"The accounts the dashboard's Account balances card lists. Leave empty to "
-"list every cash and bank account."
-msgstr ""
-"Akaunti ambazo kadi ya Salio za akaunti kwenye dashibodi inaziorodhesha. "
-"Acha tupu ili kuorodhesha kila akaunti ya taslimu na benki."
+msgid "The accounts the dashboard's Account balances card lists. Leave empty to list every cash and bank account."
+msgstr "Akaunti ambazo kadi ya Salio za akaunti kwenye dashibodi inaziorodhesha. Acha tupu ili kuorodhesha kila akaunti ya taslimu na benki."
 
 #. Description of the 'Amount' (Currency) field in DocType 'Books Sales Invoice
 #. Payment'
 #: frappe_books/frappe_books/doctype/books_sales_invoice_payment/books_sales_invoice_payment.json:24
 msgid "The amount tendered. Cash beyond the amount due is given back as change."
-msgstr ""
-"Kiasi kilichotolewa. Taslimu inayozidi kiasi kinachodaiwa hurudishwa kama "
-"chenji."
+msgstr "Kiasi kilichotolewa. Taslimu inayozidi kiasi kinachodaiwa hurudishwa kama chenji."
 
 #: frappe_books/coa.py:189
 #, python-brace-format
@@ -9793,20 +9706,12 @@ msgid "The demo shop is priced in TZS or USD, not {0}."
 msgstr "Duka la mfano lina bei kwa TZS au USD, si {0}."
 
 #: frappe_books/demo/shop.py:118
-msgid ""
-"The demo shop never seeds a hosted site, and this site has books_control_url"
-" set."
-msgstr ""
-"Duka la mfano haliwekwi kamwe kwenye tovuti inayohudumiwa, na tovuti hii ina"
-" books_control_url."
+msgid "The demo shop never seeds a hosted site, and this site has books_control_url set."
+msgstr "Duka la mfano haliwekwi kamwe kwenye tovuti inayohudumiwa, na tovuti hii ina books_control_url."
 
 #: frappe_books/demo/shop.py:120
-msgid ""
-"The demo shop seeds only a fresh site, and this one has submitted sales "
-"invoices."
-msgstr ""
-"Duka la mfano linawekwa kwenye tovuti mpya pekee, na hii ina ankara za mauzo"
-" zilizowasilishwa."
+msgid "The demo shop seeds only a fresh site, and this one has submitted sales invoices."
+msgstr "Duka la mfano linawekwa kwenye tovuti mpya pekee, na hii ina ankara za mauzo zilizowasilishwa."
 
 #: frappe_books/demo/shop.py:116
 msgid "The demo shop seeds only a site in developer mode."
@@ -9853,12 +9758,8 @@ msgstr "Kuponi ile ile haiwezi kutumika zaidi ya mara moja."
 
 #. Description of a DocType
 #: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:4
-msgid ""
-"The site's trial clock and subscription, set only by the billing control "
-"site."
-msgstr ""
-"Saa ya majaribio na usajili wa tovuti, huwekwa na tovuti ya udhibiti wa "
-"malipo pekee."
+msgid "The site's trial clock and subscription, set only by the billing control site."
+msgstr "Saa ya majaribio na usajili wa tovuti, huwekwa na tovuti ya udhibiti wa malipo pekee."
 
 #: frappe_books/commerce/pos.py:171
 msgid "The standard Cash account is required for POS shifts."
@@ -9872,7 +9773,7 @@ msgstr "Usajili unabadilika kupitia huduma ya malipo pekee."
 msgid "The trial start can only move earlier."
 msgstr "Mwanzo wa majaribio unaweza kusogezwa nyuma tu."
 
-#: frontend/src/utils/appMenu.ts:57
+#: frontend/src/utils/appMenu.ts:64
 msgid "Theme"
 msgstr "Mandhari"
 
@@ -9923,7 +9824,7 @@ msgstr "Mwaka huu wa fedha"
 msgid "This invoice is already fully returned."
 msgstr "Ankara hii tayari imerejeshwa kikamilifu."
 
-#: frontend/src/pages/POS/POS.vue:1099
+#: frontend/src/pages/POS/POS.vue:1113
 msgid "This invoice is already submitted. Its payment can be taken later."
 msgstr "Ankara hii tayari imewasilishwa. Malipo yake yanaweza kupokelewa baadaye."
 
@@ -9951,20 +9852,16 @@ msgid "This site is being removed, so it can't be paid for here. Contact support
 msgstr "Tovuti hii inaondolewa, kwa hiyo haiwezi kulipiwa hapa. Wasiliana na msaada."
 
 #: frontend/src/utils/subscription.ts:243
-msgid ""
-"This site is being updated and is read only for a few minutes. Try again "
-"shortly."
-msgstr ""
-"Tovuti hii inasasishwa na inaweza kusomwa tu kwa dakika chache. Jaribu tena "
-"baada ya muda mfupi."
+msgid "This site is being updated and is read only for a few minutes. Try again shortly."
+msgstr "Tovuti hii inasasishwa na inaweza kusomwa tu kwa dakika chache. Jaribu tena baada ya muda mfupi."
 
 #: frappe_books/subscription/api.py:90
 #: frontend/src/pages/Subscription/Subscription.vue:10
 msgid "This site is not on a hosted plan."
 msgstr "Tovuti hii haiko kwenye mpango unaohudumiwa."
 
-#: frappe_books/notifications/devices.py:33 frappe_books/subscription/lock.py:76
-#: frontend/src/utils/subscription.ts:277
+#: frappe_books/notifications/devices.py:33
+#: frappe_books/subscription/lock.py:76 frontend/src/utils/subscription.ts:277
 msgid "This site is read only. Subscribe to make changes again."
 msgstr "Tovuti hii inaweza kusomwa tu. Jisajili ili kufanya mabadiliko tena."
 
@@ -10033,9 +9930,7 @@ msgstr "Hadi Mwaka hauwezi kuwa kabla ya Kuanzia Mwaka."
 
 #: frontend/src/components/ShortcutsHelper.vue:87
 msgid "Toggle Linked Entries widget, not available in Quick Edit view."
-msgstr ""
-"Washa/zima kidirisha cha Maingizo Yaliyounganishwa, hakipatikani kwenye "
-"Uhariri wa Haraka."
+msgstr "Washa/zima kidirisha cha Maingizo Yaliyounganishwa, hakipatikani kwenye Uhariri wa Haraka."
 
 #: frontend/src/components/ShortcutsHelper.vue:164
 msgid "Toggle between grid and list view"
@@ -10260,11 +10155,11 @@ msgstr "Jaribu tena"
 msgid "Trying again"
 msgstr "Inajaribu tena"
 
-#: frontend/src/utils/appMenu.ts:84
+#: frontend/src/utils/appMenu.ts:91
 msgid "Turn off notifications"
 msgstr "Zima arifa"
 
-#: frontend/src/utils/appMenu.ts:93
+#: frontend/src/utils/appMenu.ts:100
 msgid "Turn on notifications"
 msgstr "Washa arifa"
 
@@ -10304,7 +10199,8 @@ msgstr ""
 #. Label of the uom (Link) field in DocType 'Books Uom Conversion Item'
 #: frappe_books/frappe_books/doctype/books_pricing_rule/books_pricing_rule.json:162
 #: frappe_books/frappe_books/doctype/books_uom_conversion_item/books_uom_conversion_item.json:17
-#: frontend/models/baseModels/UOM/UOM.ts:7 frontend/models/baseModels/UOM/UOM.ts:8
+#: frontend/models/baseModels/UOM/UOM.ts:7
+#: frontend/models/baseModels/UOM/UOM.ts:8
 msgid "UOM"
 msgstr "Kipimo"
 
@@ -10342,7 +10238,7 @@ msgstr "UTC. Tovuti inaondolewa baada ya hapa"
 msgid "UTC. When the trial end export email was sent"
 msgstr "UTC. Wakati barua pepe ya nakala ya mwisho wa majaribio ilipotumwa"
 
-#: frontend/src/pages/POS/POS.vue:878
+#: frontend/src/pages/POS/POS.vue:892
 msgid "Unable to add an item to the return invoice."
 msgstr "Haiwezekani kuongeza bidhaa kwenye ankara ya marejesho."
 
@@ -10523,12 +10419,8 @@ msgstr "Watumiaji"
 
 #. Description of the 'Users' (Table) field in DocType 'Books Location'
 #: frappe_books/frappe_books/doctype/books_location/books_location.json:30
-msgid ""
-"Users listed here see only the locations they are listed on. A user on no "
-"location sees every location."
-msgstr ""
-"Watumiaji walioorodheshwa hapa wanaona maeneo waliyoorodheshwa tu. Mtumiaji "
-"asiye kwenye mahali popote anaona kila mahali."
+msgid "Users listed here see only the locations they are listed on. A user on no location sees every location."
+msgstr "Watumiaji walioorodheshwa hapa wanaona maeneo waliyoorodheshwa tu. Mtumiaji asiye kwenye mahali popote anaona kila mahali."
 
 #. Name of a standard account
 #: frappe_books/data/charts/standardCOA.json
@@ -10691,12 +10583,8 @@ msgstr "Bidhaa inayofuatiliwa inapofikia kiwango chake cha kuagiza upya."
 #. Description of the 'Subscription' (Check) field in DocType 'Books
 #. Notification Settings'
 #: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:57
-msgid ""
-"When the trial or the subscription is about to end, and when the site turns "
-"read only."
-msgstr ""
-"Majaribio au usajili unapokaribia kuisha, na tovuti inapogeuka kuwa ya "
-"kusoma tu."
+msgid "When the trial or the subscription is about to end, and when the site turns read only."
+msgstr "Majaribio au usajili unapokaribia kuisha, na tovuti inapogeuka kuwa ya kusoma tu."
 
 #. Description of a DocType
 #: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:17
@@ -10751,7 +10639,8 @@ msgstr "Miaka"
 msgid "Yellow"
 msgstr "Njano"
 
-#: frontend/fyo/utils/format.ts:48 frontend/models/inventory/StockMovement.ts:85
+#: frontend/fyo/utils/format.ts:48
+#: frontend/models/inventory/StockMovement.ts:85
 #: frontend/src/components/Controls/rowDetails.ts:42
 #: frontend/src/components/FilterValueInput.vue:112
 #: frontend/src/components/Report/Mobile/MobileFilters.ts:75
@@ -10763,12 +10652,8 @@ msgid "Yes"
 msgstr "Ndiyo"
 
 #: frappe_books/subscription/api.py:118
-msgid ""
-"You already have an active PayPal subscription. Change your plan from your "
-"PayPal account."
-msgstr ""
-"Tayari una usajili hai wa PayPal. Badilisha mpango wako kutoka kwenye "
-"akaunti yako ya PayPal."
+msgid "You already have an active PayPal subscription. Change your plan from your PayPal account."
+msgstr "Tayari una usajili hai wa PayPal. Badilisha mpango wako kutoka kwenye akaunti yako ya PayPal."
 
 #: frappe_books/permissions.py:42
 msgid "You are not allowed to pick users."
@@ -10787,14 +10672,14 @@ msgstr "Huruhusiwi kufikia ukurasa huu."
 msgid "You are not permitted to pick accounts for an expense."
 msgstr "Huruhusiwi kuchagua akaunti za matumizi."
 
+#: frontend/src/utils/language.ts:152
+msgid "You have unsaved changes. Switch language and lose them?"
+msgstr "Una mabadiliko ambayo hayajahifadhiwa. Ubadilishe lugha na uyapoteze?"
+
 #: frontend/src/utils/subscription.ts:261
 #, python-brace-format
-msgid ""
-"Your books are read only. A copy of your data was emailed to the owner. This"
-" site will be removed after {0}."
-msgstr ""
-"Vitabu vyako vinaweza kusomwa tu. Nakala ya data yako imetumwa kwa barua "
-"pepe kwa mmiliki. Tovuti hii itaondolewa baada ya {0}."
+msgid "Your books are read only. A copy of your data was emailed to the owner. This site will be removed after {0}."
+msgstr "Vitabu vyako vinaweza kusomwa tu. Nakala ya data yako imetumwa kwa barua pepe kwa mmiliki. Tovuti hii itaondolewa baada ya {0}."
 
 #: frontend/src/utils/subscription.ts:256
 msgid "Your books are read only. Contact support."
@@ -10802,13 +10687,8 @@ msgstr "Vitabu vyako vinaweza kusomwa tu. Wasiliana na msaada."
 
 #: frontend/src/utils/subscription.ts:270
 #, python-brace-format
-msgid ""
-"Your books are read only. Renew by {0} to keep this site. After that it is "
-"removed and a copy of your data is emailed to the owner."
-msgstr ""
-"Vitabu vyako vinaweza kusomwa tu. Lipia upya kabla ya {0} ili kubaki na "
-"tovuti hii. Baada ya hapo itaondolewa na nakala ya data yako itatumwa kwa "
-"barua pepe kwa mmiliki."
+msgid "Your books are read only. Renew by {0} to keep this site. After that it is removed and a copy of your data is emailed to the owner."
+msgstr "Vitabu vyako vinaweza kusomwa tu. Lipia upya kabla ya {0} ili kubaki na tovuti hii. Baada ya hapo itaondolewa na nakala ya data yako itatumwa kwa barua pepe kwa mmiliki."
 
 #: frontend/src/utils/subscription.ts:274
 msgid "Your books are read only. Renew to make changes again."
@@ -10816,32 +10696,25 @@ msgstr "Vitabu vyako vinaweza kusomwa tu. Lipia upya ili kufanya mabadiliko tena
 
 #: frontend/src/utils/subscription.ts:266
 #, python-brace-format
-msgid ""
-"Your books are read only. Subscribe by {0} to keep this site. After that it "
-"is removed and a copy of your data is emailed to the owner."
-msgstr ""
-"Vitabu vyako vinaweza kusomwa tu. Jisajili kabla ya {0} ili kubaki na tovuti"
-" hii. Baada ya hapo itaondolewa na nakala ya data yako itatumwa kwa barua "
-"pepe kwa mmiliki."
+msgid "Your books are read only. Subscribe by {0} to keep this site. After that it is removed and a copy of your data is emailed to the owner."
+msgstr "Vitabu vyako vinaweza kusomwa tu. Jisajili kabla ya {0} ili kubaki na tovuti hii. Baada ya hapo itaondolewa na nakala ya data yako itatumwa kwa barua pepe kwa mmiliki."
 
 #: frappe_books/notifications/events.py:315
 msgid "Your books turn read only soon"
 msgstr "Vitabu vyako vitakuwa vya kusoma tu hivi karibuni"
 
 #: frappe_books/subscription/api.py:99 frontend/src/utils/subscription.ts:288
-msgid ""
-"Your first PayPal payment hasn't arrived. Check the payment method in your "
-"PayPal account."
-msgstr ""
-"Malipo yako ya kwanza ya PayPal hayajafika. Kagua njia ya malipo kwenye "
-"akaunti yako ya PayPal."
+msgid "Your first PayPal payment hasn't arrived. Check the payment method in your PayPal account."
+msgstr "Malipo yako ya kwanza ya PayPal hayajafika. Kagua njia ya malipo kwenye akaunti yako ya PayPal."
+
+#: frontend/src/utils/language.ts:168
+msgid "Your language could not be changed. Check your connection and try again."
+msgstr "Lugha yako haikuweza kubadilishwa. Angalia muunganisho wako kisha ujaribu tena."
 
 #: frontend/src/utils/subscription.ts:124
 #, python-brace-format
 msgid "Your subscription ended on {0}. Renew by {1} to keep full access."
-msgstr ""
-"Usajili wako uliisha tarehe {0}. Lipia upya kabla ya {1} ili kuendelea "
-"kupata huduma kamili."
+msgstr "Usajili wako uliisha tarehe {0}. Lipia upya kabla ya {1} ili kuendelea kupata huduma kamili."
 
 #: frappe_books/notifications/events.py:326
 #, python-brace-format
@@ -10851,9 +10724,7 @@ msgstr "Usajili wako umeisha. Lipa kabla ya {0} ili kuendelea kufanya mabadiliko
 #: frontend/src/utils/subscription.ts:119
 #, python-brace-format
 msgid "Your subscription ends on {0}. Renew to keep full access."
-msgstr ""
-"Usajili wako unaisha tarehe {0}. Lipia upya ili kuendelea kupata huduma "
-"kamili."
+msgstr "Usajili wako unaisha tarehe {0}. Lipia upya ili kuendelea kupata huduma kamili."
 
 #: frappe_books/notifications/events.py:321
 #, python-brace-format
@@ -10862,9 +10733,7 @@ msgstr "Usajili wako unaisha tarehe {0}. Lipia upya ili kuendelea kufanya mabadi
 
 #: frappe_books/subscription/api.py:92
 msgid "Your subscription is active. Change your plan from your PayPal account."
-msgstr ""
-"Usajili wako uko hai. Badilisha mpango wako kutoka kwenye akaunti yako ya "
-"PayPal."
+msgstr "Usajili wako uko hai. Badilisha mpango wako kutoka kwenye akaunti yako ya PayPal."
 
 #: frappe_books/subscription/api.py:96 frontend/src/utils/subscription.ts:296
 #, python-brace-format
@@ -10957,11 +10826,12 @@ msgstr "ili kutumia mabadiliko"
 #: frontend/src/pages/POS/MobilePOSCart.vue:168
 #: frontend/src/pages/POS/MobilePOSLineSheet.vue:128
 #: frontend/src/pages/POS/OpenPOSShiftModal.vue:247
-#: frontend/src/pages/POS/POS.vue:597 frontend/src/pages/POS/POS.vue:767
-#: frontend/src/pages/POS/POS.vue:904 frontend/src/pages/POS/POS.vue:937
-#: frontend/src/pages/POS/POS.vue:959 frontend/src/pages/POS/POS.vue:979
-#: frontend/src/pages/POS/POS.vue:1043
-#: frontend/src/pages/POS/PriceListModal.vue:101 frontend/src/utils/posSetup.ts:69
+#: frontend/src/pages/POS/POS.vue:611 frontend/src/pages/POS/POS.vue:781
+#: frontend/src/pages/POS/POS.vue:918 frontend/src/pages/POS/POS.vue:951
+#: frontend/src/pages/POS/POS.vue:973 frontend/src/pages/POS/POS.vue:993
+#: frontend/src/pages/POS/POS.vue:1057
+#: frontend/src/pages/POS/PriceListModal.vue:101
+#: frontend/src/utils/posSetup.ts:69
 #, python-brace-format
 msgid "{0}"
 msgstr ""
@@ -11004,11 +10874,9 @@ msgstr "{0} tayari imewasilishwa"
 #: frappe_books/inventory/opening_stock.py:117
 #, python-brace-format
 msgid "{0} at {1} has opening stock from {2} on {3}. Date this entry after it."
-msgstr ""
-"{0} kwenye {1} ina stoku ya kuanzia kutoka {2} tarehe {3}. Weka tarehe ya "
-"ingizo hili baada yake."
+msgstr "{0} kwenye {1} ina stoku ya kuanzia kutoka {2} tarehe {3}. Weka tarehe ya ingizo hili baada yake."
 
-#: frontend/src/pages/POS/POS.vue:1134
+#: frontend/src/pages/POS/POS.vue:1148
 #, python-brace-format
 msgid "{0} before {1}"
 msgstr "{0} kabla ya {1}"
@@ -11048,7 +10916,8 @@ msgstr "{0} haiwezi kufutwa"
 msgid "{0} cannot be disabled once enabled."
 msgstr "{0} haiwezi kuzimwa baada ya kuwashwa."
 
-#: frappe_books/accounting/accounts.py:24 frappe_books/accounting/accounts.py:58
+#: frappe_books/accounting/accounts.py:24
+#: frappe_books/accounting/accounts.py:58
 #, python-brace-format
 msgid "{0} cannot be the group account {1}."
 msgstr "{0} haiwezi kuwa akaunti ya kundi {1}."
@@ -11167,10 +11036,16 @@ msgstr "{0} si lugha na eneo halali."
 msgid "{0} is not a valid time zone."
 msgstr "{0} si saa za eneo halali."
 
-#: frappe_books/subscription/state.py:160 frappe_books/subscription/state.py:166
+#: frappe_books/subscription/state.py:160
+#: frappe_books/subscription/state.py:166
 #, python-brace-format
 msgid "{0} is not a valid {1}."
 msgstr "{0} si {1} halali."
+
+#: frappe_books/language.py:62
+#, python-brace-format
+msgid "{0} is not an enabled language."
+msgstr "{0} si lugha iliyowezeshwa."
 
 #: frappe_books/reports/dashboard.py:150
 #, python-brace-format
@@ -11183,7 +11058,7 @@ msgid "{0} is on the dashboard more than once."
 msgstr "{0} iko kwenye dashibodi zaidi ya mara moja."
 
 #: frontend/src/frappe/document.ts:688
-#: frontend/src/pages/CommonForm/CommonForm.vue:510
+#: frontend/src/pages/CommonForm/CommonForm.vue:513
 #, python-brace-format
 msgid "{0} is required"
 msgstr "{0} inahitajika"
@@ -11207,21 +11082,13 @@ msgstr "Maeneo {0}"
 
 #: frappe_books/inventory/invoice_transfer.py:303
 #, python-brace-format
-msgid ""
-"{0} moves stock at more than one location. Bill each location on its own "
-"invoice."
-msgstr ""
-"{0} inahamisha stoku katika zaidi ya mahali pamoja. Toza kila mahali kwenye "
-"ankara yake."
+msgid "{0} moves stock at more than one location. Bill each location on its own invoice."
+msgstr "{0} inahamisha stoku katika zaidi ya mahali pamoja. Toza kila mahali kwenye ankara yake."
 
 #: frappe_books/accounting/accounts.py:62
 #, python-brace-format
-msgid ""
-"{0} must be a Cash or Bank account, or a liability with no account type, but"
-" {1} is not."
-msgstr ""
-"{0} lazima iwe akaunti ya Taslimu au Benki, au dhima isiyo na aina ya "
-"akaunti, lakini {1} si hivyo."
+msgid "{0} must be a Cash or Bank account, or a liability with no account type, but {1} is not."
+msgstr "{0} lazima iwe akaunti ya Taslimu au Benki, au dhima isiyo na aina ya akaunti, lakini {1} si hivyo."
 
 #: frappe_books/accounting/accounts.py:155
 #, python-brace-format
@@ -11323,30 +11190,18 @@ msgstr "{0} iliundwa kutoka ankara {1}."
 
 #: frontend/fyo/index.ts:79
 #, python-brace-format
-msgid ""
-"{0} was saved, but the view could not be fully updated. Reload the page "
-"before continuing."
-msgstr ""
-"{0} imehifadhiwa, lakini mwonekano haukuweza kusasishwa kikamilifu. Pakia "
-"upya ukurasa kabla ya kuendelea."
+msgid "{0} was saved, but the view could not be fully updated. Reload the page before continuing."
+msgstr "{0} imehifadhiwa, lakini mwonekano haukuweza kusasishwa kikamilifu. Pakia upya ukurasa kabla ya kuendelea."
 
 #: frontend/fyo/index.ts:80
 #, python-brace-format
-msgid ""
-"{0} was submitted, but the view could not be fully updated. Reload the page "
-"before continuing."
-msgstr ""
-"{0} imewasilishwa, lakini mwonekano haukuweza kusasishwa kikamilifu. Pakia "
-"upya ukurasa kabla ya kuendelea."
+msgid "{0} was submitted, but the view could not be fully updated. Reload the page before continuing."
+msgstr "{0} imewasilishwa, lakini mwonekano haukuweza kusasishwa kikamilifu. Pakia upya ukurasa kabla ya kuendelea."
 
 #: frappe_books/inventory/stock_posting.py:199
 #, python-brace-format
-msgid ""
-"{0} would move stock value the wrong way by {1}. Check its items for "
-"negative stock."
-msgstr ""
-"{0} ingehamisha thamani ya stoku upande usio sahihi kwa {1}. Kagua bidhaa "
-"zake kwa stoku hasi."
+msgid "{0} would move stock value the wrong way by {1}. Check its items for negative stock."
+msgstr "{0} ingehamisha thamani ya stoku upande usio sahihi kwa {1}. Kagua bidhaa zake kwa stoku hasi."
 
 #: frontend/src/utils/index.ts:96
 #, python-brace-format

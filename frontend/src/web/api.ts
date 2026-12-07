@@ -28,6 +28,7 @@ import {
 import type { DeskTheme } from 'src/utils/theme';
 import type { ChartOfAccounts } from 'utils/types';
 import type { LocationsBoot } from 'src/utils/locations';
+import type { LanguageBoot } from 'src/utils/language';
 import { ref } from 'vue';
 import {
   parseServerMessages,
@@ -277,6 +278,8 @@ declare global {
           number_format?: string;
           /** Location tracking, the user's limit and default location (spec 0029). */
           locations?: LocationsBoot;
+          /** The language picker: this user's language and the ones they can pick (spec 0033). */
+          language?: LanguageBoot;
         };
         app_data?: { app_name: string; app_logo_url?: string | null }[];
         docs?: { doctype: string; name: string; symbol?: string | null }[];

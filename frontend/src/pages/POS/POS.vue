@@ -267,7 +267,15 @@ import { shortcutsKey } from 'src/utils/injectionKeys';
 import { docsPathMap } from 'src/utils/docs';
 import { docsPathRef } from 'src/utils/refs';
 import PageHeader from 'src/components/PageHeader.vue';
-import { computed, defineComponent, inject, nextTick, shallowRef } from 'vue';
+import {
+  computed,
+  defineComponent,
+  inject,
+  nextTick,
+  onUnmounted,
+  shallowRef,
+} from 'vue';
+import { registerUnsavedWork } from 'src/utils/language';
 import {
   ModalName,
   modalNames,
@@ -361,6 +369,12 @@ export default defineComponent({
   setup() {
     // Docs are reactive themselves; the ref follows which sale is open.
     const sinvDoc = shallowRef({} as SalesInvoice);
+    // A language switch reloads the page, so it asks first while the cart holds items (spec 0033 AC-1a).
+    onUnmounted(
+      registerUnsavedWork(
+        () => !!sinvDoc.value.items?.length && !sinvDoc.value.isSubmitted
+      )
+    );
     return {
       isMobile,
       shortcuts: inject(shortcutsKey),

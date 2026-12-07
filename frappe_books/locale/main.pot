@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: RareBooks VERSION\n"
 "Report-Msgid-Bugs-To: hello@frappe.io\n"
-"POT-Creation-Date: 2026-12-07 08:26+0000\n"
-"PO-Revision-Date: 2026-12-07 08:26+0000\n"
+"POT-Creation-Date: 2026-12-07 09:30+0000\n"
+"PO-Revision-Date: 2026-12-07 09:30+0000\n"
 "Last-Translator: hello@frappe.io\n"
 "Language-Team: hello@frappe.io\n"
 "MIME-Version: 1.0\n"
@@ -184,7 +184,7 @@ msgstr ""
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:126
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:155
 #: frontend/src/pages/Dashboard/AccountBalances.vue:48
-#: frontend/src/utils/appMenu.ts:53
+#: frontend/src/utils/appMenu.ts:59
 msgid "Account"
 msgstr ""
 
@@ -706,7 +706,7 @@ msgstr ""
 msgid "Apply coupon code"
 msgstr ""
 
-#: frontend/src/utils/appMenu.ts:62
+#: frontend/src/utils/appMenu.ts:69
 msgid "Apps"
 msgstr ""
 
@@ -811,7 +811,7 @@ msgstr ""
 msgid "Autocomplete"
 msgstr ""
 
-#: frontend/src/utils/appMenu.ts:104
+#: frontend/src/utils/appMenu.ts:111
 msgid "Automatic"
 msgstr ""
 
@@ -1660,14 +1660,14 @@ msgstr ""
 #: frontend/src/pages/POS/ItemEnquiryModal.vue:83
 #: frontend/src/pages/POS/KeyboardModal.vue:24
 #: frontend/src/pages/POS/LoyaltyProgramModal.vue:36
-#: frontend/src/pages/POS/POS.vue:1071 frontend/src/pages/POS/POS.vue:1080
-#: frontend/src/pages/POS/POS.vue:1106
+#: frontend/src/pages/POS/POS.vue:1085 frontend/src/pages/POS/POS.vue:1094
+#: frontend/src/pages/POS/POS.vue:1120
 #: frontend/src/pages/POS/POSProfilePicker.vue:56
 #: frontend/src/pages/POS/PriceListModal.vue:39
 #: frontend/src/pages/POS/ReturnSalesInvoiceModal.vue:43
 #: frontend/src/pages/POS/SavedInvoiceModal.vue:47
 #: frontend/src/pages/SetupWizard/SetupWizard.vue:93
-#: frontend/src/utils/ui.ts:246
+#: frontend/src/utils/language.ts:156 frontend/src/utils/ui.ts:246
 msgid "Cancel"
 msgstr ""
 
@@ -1724,7 +1724,7 @@ msgstr ""
 msgid "Cannot Export"
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:872
+#: frontend/src/pages/POS/POS.vue:886
 msgid "Cannot add an item to a submitted invoice."
 msgstr ""
 
@@ -1854,7 +1854,7 @@ msgstr ""
 
 #: frontend/src/components/SubscriptionBanner.vue:31
 #: frontend/src/pages/Subscription/Subscription.vue:105
-#: frontend/src/utils/appMenu.ts:29
+#: frontend/src/utils/appMenu.ts:30
 msgid "Chat with support"
 msgstr ""
 
@@ -2397,7 +2397,7 @@ msgstr ""
 msgid "Coupon {0} is not valid for this invoice."
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:505
+#: frontend/src/pages/POS/POS.vue:519
 #, python-brace-format
 msgid "Coupon {0} no longer applies, so it was removed."
 msgstr ""
@@ -2420,7 +2420,7 @@ msgstr ""
 msgid "Coupons cannot be applied, as pricing rules do not apply to this invoice."
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:506
+#: frontend/src/pages/POS/POS.vue:520
 #, python-brace-format
 msgid "Coupons {0} no longer apply, so they were removed."
 msgstr ""
@@ -2647,7 +2647,7 @@ msgstr ""
 msgid "Customer Currency"
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:1124
+#: frontend/src/pages/POS/POS.vue:1138
 msgid "Customer has no loyalty points to redeem"
 msgstr ""
 
@@ -2693,7 +2693,7 @@ msgstr ""
 msgid "Daily low stock reminder"
 msgstr ""
 
-#: frontend/src/utils/appMenu.ts:103
+#: frontend/src/utils/appMenu.ts:110
 msgid "Dark"
 msgstr ""
 
@@ -2922,8 +2922,8 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_stock_movement/books_stock_movement.json:36
 #: frappe_books/frappe_books/doctype/books_system_settings/books_system_settings.json:25
 #: frontend/src/pages/CommonForm/CommonForm.vue:106
-#: frontend/src/pages/CommonForm/CommonForm.vue:240
-#: frontend/src/pages/CommonForm/CommonForm.vue:480
+#: frontend/src/pages/CommonForm/CommonForm.vue:243
+#: frontend/src/pages/CommonForm/CommonForm.vue:483
 #: frontend/src/pages/Settings/Settings.vue:19
 #: frontend/src/pages/Settings/SettingsDialog.vue:49
 #: frontend/src/pages/SetupWizard/SetupWizard.vue:78
@@ -3114,7 +3114,7 @@ msgstr ""
 msgid "Disabled"
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:1068 frontend/src/pages/POS/POS.vue:1082
+#: frontend/src/pages/POS/POS.vue:1082 frontend/src/pages/POS/POS.vue:1096
 msgid "Discard and continue"
 msgstr ""
 
@@ -3284,7 +3284,7 @@ msgstr ""
 msgid "Do not Contact"
 msgstr ""
 
-#: frontend/src/pages/CommonForm/CommonForm.vue:337
+#: frontend/src/pages/CommonForm/CommonForm.vue:340
 #, python-brace-format
 msgid "Doc {0} {1} not set"
 msgstr ""
@@ -3297,7 +3297,7 @@ msgstr ""
 msgid "Document types"
 msgstr ""
 
-#: frontend/src/pages/GetStarted.vue:34 frontend/src/utils/appMenu.ts:43
+#: frontend/src/pages/GetStarted.vue:34 frontend/src/utils/appMenu.ts:49
 msgid "Documentation"
 msgstr ""
 
@@ -3335,6 +3335,11 @@ msgid "Dr. {0}"
 msgstr ""
 
 #: frontend/models/helpers.ts:322
+msgid "Draft"
+msgstr ""
+
+#: frappe_books/language.py:50
+msgctxt "language picker"
 msgid "Draft"
 msgstr ""
 
@@ -4006,7 +4011,7 @@ msgstr ""
 msgid "Form Type"
 msgstr ""
 
-#: frontend/src/pages/CommonForm/CommonForm.vue:399
+#: frontend/src/pages/CommonForm/CommonForm.vue:402
 msgid "Form width"
 msgstr ""
 
@@ -4095,7 +4100,7 @@ msgstr ""
 msgid "Full Name"
 msgstr ""
 
-#: frontend/src/pages/CommonForm/CommonForm.vue:399
+#: frontend/src/pages/CommonForm/CommonForm.vue:402
 msgid "Full width"
 msgstr ""
 
@@ -4362,7 +4367,7 @@ msgstr ""
 msgid "Held Button Colour"
 msgstr ""
 
-#: frontend/src/components/SearchBar.vue:135 frontend/src/utils/appMenu.ts:39
+#: frontend/src/components/SearchBar.vue:135 frontend/src/utils/appMenu.ts:45
 msgid "Help"
 msgstr ""
 
@@ -4409,7 +4414,7 @@ msgstr ""
 msgid "Hold Q and type digits to set selected item quantity"
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:652
+#: frontend/src/pages/POS/POS.vue:666
 msgid "Hold or clear this sale before you switch profile."
 msgstr ""
 
@@ -5145,7 +5150,7 @@ msgstr ""
 msgid "Key hints"
 msgstr ""
 
-#: frontend/src/components/Sidebar.vue:54 frontend/src/utils/appMenu.ts:20
+#: frontend/src/components/Sidebar.vue:54 frontend/src/utils/appMenu.ts:21
 msgid "Keyboard shortcuts"
 msgstr ""
 
@@ -5161,6 +5166,10 @@ msgstr ""
 
 #: frontend/src/pages/PrintView/ReportPrintView.vue:143
 msgid "Landscape"
+msgstr ""
+
+#: frontend/src/utils/appMenu.ts:40
+msgid "Language"
 msgstr ""
 
 #. Label of the last_low_stock_nudge_on (Date) field in DocType 'Books
@@ -5199,11 +5208,11 @@ msgstr ""
 msgid "Lead"
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:1102
+#: frontend/src/pages/POS/POS.vue:1116
 msgid "Leave"
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:1055 frontend/src/pages/POS/POS.vue:1098
+#: frontend/src/pages/POS/POS.vue:1069 frontend/src/pages/POS/POS.vue:1112
 msgid "Leave this sale?"
 msgstr ""
 
@@ -5238,7 +5247,7 @@ msgstr ""
 msgid "Liability"
 msgstr ""
 
-#: frontend/src/utils/appMenu.ts:102
+#: frontend/src/utils/appMenu.ts:109
 msgid "Light"
 msgstr ""
 
@@ -5260,7 +5269,7 @@ msgstr ""
 msgid "Link validation error"
 msgstr ""
 
-#: frontend/src/pages/CommonForm/CommonForm.vue:407
+#: frontend/src/pages/CommonForm/CommonForm.vue:410
 #: frontend/src/pages/CommonForm/LinkedEntries.vue:150
 #: frontend/src/pages/CommonForm/LinkedEntries.vue:165
 #: frontend/src/pages/CommonForm/MobileForm.vue:232
@@ -5379,7 +5388,7 @@ msgstr ""
 msgid "Locations"
 msgstr ""
 
-#: frontend/src/utils/appMenu.ts:66
+#: frontend/src/utils/appMenu.ts:73
 msgid "Log out"
 msgstr ""
 
@@ -5857,13 +5866,13 @@ msgstr ""
 msgid "New Sales Invoice"
 msgstr ""
 
-#: frontend/src/pages/CommonForm/CommonForm.vue:348
 #: frontend/src/pages/CommonForm/CommonForm.vue:351
+#: frontend/src/pages/CommonForm/CommonForm.vue:354
 #: frontend/src/utils/ui.ts:299
 msgid "New entry"
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:449
+#: frontend/src/pages/POS/POS.vue:463
 msgid "New sale"
 msgstr ""
 
@@ -6047,6 +6056,10 @@ msgstr ""
 
 #: frontend/src/mobile/InstallSheet.vue:46
 msgid "Not now"
+msgstr ""
+
+#: frappe_books/language.py:60
+msgid "Not permitted"
 msgstr ""
 
 #: frappe_books/reports/gst.py:46
@@ -6520,7 +6533,7 @@ msgstr ""
 msgid "PDF ready. Tap Share again."
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:433 frontend/src/utils/sidebarConfig.ts:144
+#: frontend/src/pages/POS/POS.vue:447 frontend/src/utils/sidebarConfig.ts:144
 msgid "POS"
 msgstr ""
 
@@ -6797,7 +6810,7 @@ msgstr ""
 #: frappe_books/frappe_books/print_format/business___payment/business___payment.json:57
 #: frontend/models/baseModels/Payment/Payment.ts:26
 #: frontend/models/baseModels/PrintFormat.ts:18 frontend/models/helpers.ts:172
-#: frontend/src/pages/POS/POS.vue:436
+#: frontend/src/pages/POS/POS.vue:450
 #: frontend/src/pages/POS/PaymentModal.vue:173
 msgid "Payment"
 msgstr ""
@@ -6914,7 +6927,7 @@ msgstr ""
 msgid "Payment summary"
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:989
+#: frontend/src/pages/POS/POS.vue:1003
 #, python-brace-format
 msgid "Payment {0} is Saved"
 msgstr ""
@@ -7008,11 +7021,11 @@ msgstr ""
 msgid "Plants and Machineries"
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:1117
+#: frontend/src/pages/POS/POS.vue:1131
 msgid "Please add a customer before saving"
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:1126
+#: frontend/src/pages/POS/POS.vue:1140
 msgid "Please add items"
 msgstr ""
 
@@ -7045,7 +7058,7 @@ msgstr ""
 msgid "Please select a clearance date."
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:1128
+#: frontend/src/pages/POS/POS.vue:1142
 msgid "Please select a customer"
 msgstr ""
 
@@ -7891,7 +7904,7 @@ msgid "References"
 msgstr ""
 
 #: frontend/src/pages/POS/MobilePayment.vue:161
-#: frontend/src/pages/POS/POS.vue:436
+#: frontend/src/pages/POS/POS.vue:450
 #: frontend/src/pages/POS/PaymentModal.vue:126
 #: frontend/src/pages/POS/PaymentModal.vue:173
 msgid "Refund"
@@ -8327,17 +8340,17 @@ msgstr ""
 msgid "Sales Invoice Terms"
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:773
+#: frontend/src/pages/POS/POS.vue:787
 #, python-brace-format
 msgid "Sales Invoice {0} is Saved"
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:1000
+#: frontend/src/pages/POS/POS.vue:1014
 #, python-brace-format
 msgid "Sales Invoice {0} is Submitted"
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:999
+#: frontend/src/pages/POS/POS.vue:1013
 #, python-brace-format
 msgid "Sales Invoice {0} submitted with Payment {1}"
 msgstr ""
@@ -8451,7 +8464,7 @@ msgstr ""
 msgid "Save Button Colour"
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:1063 frontend/src/pages/POS/POS.vue:1088
+#: frontend/src/pages/POS/POS.vue:1077 frontend/src/pages/POS/POS.vue:1102
 msgid "Save and continue"
 msgstr ""
 
@@ -8483,7 +8496,7 @@ msgstr ""
 msgid "Save template file"
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:1056
+#: frontend/src/pages/POS/POS.vue:1070
 msgid "Save this sale to resume it later, or discard the selected items and continue to the invoice list."
 msgstr ""
 
@@ -8940,7 +8953,7 @@ msgstr ""
 msgid "Shift open"
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:475
+#: frontend/src/pages/POS/POS.vue:489
 #, python-brace-format
 msgid "Shift opened {0}"
 msgstr ""
@@ -9404,6 +9417,10 @@ msgstr ""
 msgid "Swap currencies"
 msgstr ""
 
+#: frontend/src/utils/language.ts:155
+msgid "Switch language"
+msgstr ""
+
 #: frontend/src/components/POS/POSHeaderActions.vue:35
 #: frontend/src/pages/POS/MobilePOSMenu.vue:133
 msgid "Switch profile"
@@ -9829,7 +9846,7 @@ msgstr ""
 msgid "The trial start can only move earlier."
 msgstr ""
 
-#: frontend/src/utils/appMenu.ts:57
+#: frontend/src/utils/appMenu.ts:64
 msgid "Theme"
 msgstr ""
 
@@ -9880,7 +9897,7 @@ msgstr ""
 msgid "This invoice is already fully returned."
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:1099
+#: frontend/src/pages/POS/POS.vue:1113
 msgid "This invoice is already submitted. Its payment can be taken later."
 msgstr ""
 
@@ -10214,11 +10231,11 @@ msgstr ""
 msgid "Trying again"
 msgstr ""
 
-#: frontend/src/utils/appMenu.ts:84
+#: frontend/src/utils/appMenu.ts:91
 msgid "Turn off notifications"
 msgstr ""
 
-#: frontend/src/utils/appMenu.ts:93
+#: frontend/src/utils/appMenu.ts:100
 msgid "Turn on notifications"
 msgstr ""
 
@@ -10299,7 +10316,7 @@ msgstr ""
 msgid "UTC. When the trial end export email was sent"
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:878
+#: frontend/src/pages/POS/POS.vue:892
 msgid "Unable to add an item to the return invoice."
 msgstr ""
 
@@ -10736,6 +10753,10 @@ msgstr ""
 msgid "You are not permitted to pick accounts for an expense."
 msgstr ""
 
+#: frontend/src/utils/language.ts:152
+msgid "You have unsaved changes. Switch language and lose them?"
+msgstr ""
+
 #: frontend/src/utils/subscription.ts:261
 #, python-brace-format
 msgid "Your books are read only. A copy of your data was emailed to the owner. This site will be removed after {0}."
@@ -10765,6 +10786,10 @@ msgstr ""
 
 #: frappe_books/subscription/api.py:99 frontend/src/utils/subscription.ts:288
 msgid "Your first PayPal payment hasn't arrived. Check the payment method in your PayPal account."
+msgstr ""
+
+#: frontend/src/utils/language.ts:168
+msgid "Your language could not be changed. Check your connection and try again."
 msgstr ""
 
 #: frontend/src/utils/subscription.ts:124
@@ -10882,10 +10907,10 @@ msgstr ""
 #: frontend/src/pages/POS/MobilePOSCart.vue:168
 #: frontend/src/pages/POS/MobilePOSLineSheet.vue:128
 #: frontend/src/pages/POS/OpenPOSShiftModal.vue:247
-#: frontend/src/pages/POS/POS.vue:597 frontend/src/pages/POS/POS.vue:767
-#: frontend/src/pages/POS/POS.vue:904 frontend/src/pages/POS/POS.vue:937
-#: frontend/src/pages/POS/POS.vue:959 frontend/src/pages/POS/POS.vue:979
-#: frontend/src/pages/POS/POS.vue:1043
+#: frontend/src/pages/POS/POS.vue:611 frontend/src/pages/POS/POS.vue:781
+#: frontend/src/pages/POS/POS.vue:918 frontend/src/pages/POS/POS.vue:951
+#: frontend/src/pages/POS/POS.vue:973 frontend/src/pages/POS/POS.vue:993
+#: frontend/src/pages/POS/POS.vue:1057
 #: frontend/src/pages/POS/PriceListModal.vue:101
 #: frontend/src/utils/posSetup.ts:69
 #, python-brace-format
@@ -10932,7 +10957,7 @@ msgstr ""
 msgid "{0} at {1} has opening stock from {2} on {3}. Date this entry after it."
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:1134
+#: frontend/src/pages/POS/POS.vue:1148
 #, python-brace-format
 msgid "{0} before {1}"
 msgstr ""
@@ -11098,6 +11123,11 @@ msgstr ""
 msgid "{0} is not a valid {1}."
 msgstr ""
 
+#: frappe_books/language.py:62
+#, python-brace-format
+msgid "{0} is not an enabled language."
+msgstr ""
+
 #: frappe_books/reports/dashboard.py:150
 #, python-brace-format
 msgid "{0} is not an invoice."
@@ -11109,7 +11139,7 @@ msgid "{0} is on the dashboard more than once."
 msgstr ""
 
 #: frontend/src/frappe/document.ts:688
-#: frontend/src/pages/CommonForm/CommonForm.vue:510
+#: frontend/src/pages/CommonForm/CommonForm.vue:513
 #, python-brace-format
 msgid "{0} is required"
 msgstr ""
