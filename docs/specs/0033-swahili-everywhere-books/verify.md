@@ -80,6 +80,23 @@ _The test site is set up already; to see the wizard, use a fresh site, or answer
 - [ ] Switch to English → the picker, list and chart read exactly as before this change → AC-18, AC-9
 - [ ] With an Arabic user (if `ar` is enabled), dates keep Latin digits → AC-18, AC-9
 - [ ] Print a Sales Invoice as the Kiswahili user → its dates show the same Swahili month names as the screen → AC-18, AC-13
+- [ ] The picker's weekday row, as a Kiswahili user, reads the `sw.po` draft "Jpi Jtt Jnn Jtn Alh Iju Jmo" (shown uppercase by CSS), seven distinct headers; as an English user it reads "S M T W T F S" → AC-18
+- [ ] As a Kiswahili user on a site whose `date_format` is numeric (for example `dd-MM-yyyy`), the dashboard AccountBalances "as of" date and a list date show day, month and year in the site's order, never luxon's own Swahili order → AC-9
+- [ ] As a Kiswahili user, open POS with a shift opened today → "Shift opened" shows the time on the same 12 or 24 hour clock as for an English user in the same browser → AC-9
+- [ ] On a phone, the dashboard chart axis reads "Mac" as a Kiswahili user and "Mar" as an English user (a phone's date field is the browser's own input, so its picker follows the browser) → AC-18
+
+### Commands
+- [ ] `cd frontend && node --test tests/date-names.test.mjs` → 6 pass (Swahili and English names, weekday row Sunday first, the three typed forms give 2026-03-05, Latin digits for `ar`, an unknown tag falls back to English) → AC-18, AC-9
+- [ ] `cd frontend && node --test tests/frappe-ui-translations.test.mjs` → 7 pass, including "the calendar reads month and weekday names at render time" → AC-18
+- [ ] `cd frontend && yarn test:ui tests/ui/date-names.spec.ts` → 3 pass (Kiswahili picker, English picker, phone chart axis); the spec puts Administrator's language and the site `date_format` back afterwards → AC-18
+- [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_translation_extractors` → pass, including `test_context_calls_become_messages_with_their_context` → AC-18, AC-17
+- [ ] `grep -c 'weekday initial' frappe_books/locale/main.pot frappe_books/locale/sw.po` → 7 in each, every `sw.po` one with a non empty `msgstr` → AC-17, AC-18
+
+### Value sourcing
+- [ ] Month names: in a Kiswahili session's console, `new Intl.DateTimeFormat('sw-u-nu-latn', { month: 'short' }).format(new Date(Date.UTC(2026, 2, 15)))` gives "Mac", and the picker header and a list date agree with it; change the browser language to French and reload → still "Mac", not "mars" (names come from boot `lang`, never the browser) → AC-18
+- [ ] Weekday headers: in that console, `window.__('S', null, 'weekday initial: Sunday')` gives "Jpi" and `window.__('S', null, 'weekday initial: Saturday')` gives "Jmo" (boot `__messages`, keyed `text:context`) → AC-18
+- [ ] First day of the week: with the browser set to a Monday first locale, the grid still starts on Sunday for both languages → AC-18
+- [ ] Prints: covered by the walk (build step 6), since print month names come from the server's `format_date` in `frappe.local.lang` → AC-18, AC-13
 
 ## Acceptance-criteria coverage
 - AC-1 … picker steps, Commands 1 to 3, Value sourcing current, stored, reload
@@ -93,7 +110,7 @@ _The test site is set up already; to see the wizard, use a fresh site, or answer
 - AC-8 … migrate, fresh site and disable commands
 - AC-9 … price and date step, format and direction rows
 - AC-11 … the build step 5 section
-- AC-18 … the build step 5a section (pending)
+- AC-18 … the build step 5a section, its Commands and Value sourcing steps
 - AC-12 … the build step 4 section
 - AC-17 … `sw.po` command (this milestone's strings)
 - AC-10, AC-13 to AC-16 … pending (milestones 2 to 4 and the native review)
