@@ -43,7 +43,12 @@ jinja = {
 
 # The search palette's index; a new site builds it now, not at Frappe's next three-hourly check.
 sqlite_search = ["frappe_books.search.BooksSearch"]
-after_install = ["frappe_books.setup.bootstrap", "frappe_books.search.build_search_index"]
+after_install = [
+	"frappe_books.setup.bootstrap",
+	"frappe_books.search.build_search_index",
+	# Kiswahili is enabled on every new site, warm pool sites included (spec 0033 AC-8).
+	"frappe_books.language.enable_swahili",
+]
 before_tests = [
 	"frappe_books.setup.before_tests",
 	"frappe_books.tests.accounting.enable_features",
@@ -70,6 +75,8 @@ doc_events = {
 	},
 	# Bulk import (spec 0025 AC-16): a control site import's private CSV goes once its Data Import finishes.
 	"Data Import": {"on_change": "frappe_books.subscription.delete_finished_import_file"},
+	# Enabling or disabling a language clears every user's cached boot, so each picker is current (spec 0033 AC-3).
+	"Language": {"on_update": "frappe_books.language.on_language_update"},
 }
 
 scheduler_events = {

@@ -1,7 +1,7 @@
 # 0033. Swahili everywhere on /books
 
 **Date**: 2026-12-07
-**Status**: Proposed
+**Status**: In Progress
 
 Decision history: [rationale.md](rationale.md).
 

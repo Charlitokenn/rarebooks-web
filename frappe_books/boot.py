@@ -4,6 +4,7 @@ from frappe.utils.jinja_globals import bundled_asset
 from frappe_books.accounting.locations import boot_block as locations_block
 from frappe_books.analytics import boot_block as analytics_block
 from frappe_books.coa import chart_options
+from frappe_books.language import boot_block as language_block
 from frappe_books.notifications import boot_block as push_block
 from frappe_books.regional import INDIAN_STATES
 from frappe_books.settings import regional_code
@@ -32,4 +33,6 @@ def extend_bootinfo(bootinfo):
 		# The number format Frappe's importer reads for this user, which the Import Wizard writes numbers in
 		# (spec 0025 AC-17): the user's Language record, else System Settings.
 		"number_format": get_locale_value("number_format") or "#,###.##",
+		# The language picker: this user's language and the enabled ones they can pick (spec 0033 AC-1 to AC-4)
+		"language": language_block(),
 	}
