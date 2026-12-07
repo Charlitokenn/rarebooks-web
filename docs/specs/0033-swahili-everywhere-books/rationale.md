@@ -64,6 +64,26 @@ The picker goes in the app menu because that is the only place every role reache
 
 English stays the site default, with Swahili and every other enabled language selectable, because nobody's screen should change without them choosing it. A runtime walk is the completeness check rather than hand picking from Frappe's 9,032 core msgids, since only the strings /books actually shows matter and only a walk sees strings built at run time. The review goes through a sheet because a reviewer in Tanzania can open a CSV in any spreadsheet tool, and a script can check placeholders before anything is written back.
 
+## Month and weekday names (update 2026-12-07)
+
+The first version of AC-9 said month and weekday names "follow the site `locale` as today". The code shows that was never true:
+
+- frappe-ui 1.0.0 hardcodes them. `months` in `DatePicker/utils.ts` is a fixed English list ("Jan" to "Dec") and `WEEKDAYS` in `CalendarPanel.vue` is `['S', 'M', 'T', 'W', 'T', 'F', 'S']`. No locale reaches them.
+- Luxon 2.5.2 is never given a locale, so every `MMM` in /books (the default Books `date_format` `MMM d, y`, chart axes `MMM yy`, AccountBalances `DATE_MED`) takes the browser's language, not Books `locale`.
+- Prints already differ: Frappe's `format_date` formats with babel in `frappe.local.lang`, the printing user's language.
+
+So a Swahili user saw English months in the picker, browser language months in lists, and Swahili months on prints, and the walk (AC-14) would have flagged the picker header.
+
+**Options for whose language.** The user's language (chosen), the site `locale` through Intl, or leave the browser. The site `locale` defaults to `en-IN` and also sets number formats, so a Swahili month there means moving the whole site to a Swahili locale, which changes numbers for every user and contradicts "each user picks their own". The browser is not something a user sets in /books. The user's language also matches prints.
+
+**Options for how.** Intl for months with `__()` for weekday headers (chosen), `__()` for both, Intl for both, or dayjs's own locale files. Checked on Node's ICU: `Intl.DateTimeFormat('sw', { month: 'short' })` gives "Jan Feb Mac Apr Mei Jun Jul Ago Sep Okt Nov Des", which matches dayjs's `sw` `monthsShort` and luxon's `setLocale('sw')`. Weekdays do not work through Intl: `weekday: 'narrow'` gives "S M T W T F S" (identical to English) and `'short'` gives full words ("Jumapili"). dayjs `sw` has `weekdaysMin` "J2 J3 J4 J5 Al Ij J1", but nobody has reviewed it, and the file also sets `weekStart: 1`. Seven reviewed `__()` strings are the smallest honest answer.
+
+**Week start.** Intl `sw-TZ` and dayjs `sw` both start the week on Monday. Keeping Sunday holds AC-9 (a language changes words, not formats) and stops a locale from shifting the grid under a header that still starts on Sunday.
+
+**Typed dates.** frappe-ui tries a strict parse with the display format, then `dayjs(raw)`. With the `books` dayjs locale holding Swahili `monthsShort`, the strict parse accepts "Mac"; the loose fallback (the JS Date parser) still accepts "Mar"; numbers parse as before. Users who type English keep working.
+
+**Reach.** DatePicker only was rejected because a Swahili user would see "Mac" in the picker and "Mar" in the field beside it.
+
 ## Evidence from the bench (Frappe 16.60.1)
 
 - `frappe/translate.py` `get_translations_from_apps`: for each installed app in order, merges `translations/<lang>.csv`, then the compiled `.mo`. `sites/apps.txt` order is frappe, frappe_books, rarebooks_control.
@@ -74,4 +94,6 @@ English stays the site default, with Swahili and every other enabled language se
 - `frontend/fyo/utils/format.ts` `getNumberFormatter`: locale from Books System Settings `locale`.
 - `frappe_books/pwa/service_worker.js`: navigations are network first, so a reload always gets a fresh boot.
 - `frappe_books/notifications/sending.py`: push already groups recipients by `User.language`.
-- frappe-ui 1.0.0 source: `__(` appears only in `utils/markdown.ts`; DatePicker, Select, Combobox and Dialog carry fixed English.
+- frappe-ui 1.0.0 source: `__(` appears only in `utils/markdown.ts`; DatePicker, Select, Combobox and Dialog carry fixed English. `DatePicker/utils.ts` `months` and `CalendarPanel.vue` `WEEKDAYS` are fixed English lists; the pickers format and parse through frappe-ui's exported `dayjs` (`utils/dayjs.ts`, `useDateCoercion` in `DatePicker/composables.ts`).
+- `frappe/utils/data.py` `format_date`: `babel.dates.format_date(..., locale=frappe.local.lang)`, so prints name months in the printing user's language.
+- `frontend/node_modules/luxon` 2.5.2: no `Settings.defaultLocale` is set anywhere in `frontend/src` or `frontend/fyo`, and nothing calls `fromFormat`.

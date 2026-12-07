@@ -42,7 +42,7 @@ Milestone 1 (the thin thread, build plan steps 1 and 2), build plan step 3 (the 
 - [ ] Translated strings: a site Translation row for "Language" in `sw` beats `sw.po` after reload → AC-10 (pending, milestone 3)
 - [ ] Numbers and dates: change Books System Settings `locale` → formats follow it in both languages → AC-9
 - [ ] Text direction: follows boot `layout_direction`, unchanged by the pick → AC-9
-- [ ] DatePicker month and day names follow the site `locale` → AC-9 (buttons translated: pending, milestone 2)
+- [ ] Month names in the picker, a list date and a chart axis follow the user's language (Kiswahili shows "Mac"), not the site `locale`; the week still starts on Sunday → AC-18, AC-9 (pending, build step 5a)
 - [ ] frappe-ui fixed strings from `window.__` → AC-11 (pending, milestone 2)
 - [ ] Prints follow the printing user's language unless a print language is set → AC-13 (pending, milestone 3)
 - [ ] Push in each recipient's `User.language` → AC-13 (pending, milestone 3)
@@ -68,10 +68,18 @@ _The test site is set up already; to see the wizard, use a fresh site, or answer
 - [ ] Delete a record (the `dialog.confirm` path) → the buttons read in Swahili ("Futa", "Ghairi") → AC-11
 - [ ] Open a dashboard chart with no data → "Hakuna data ya kuonyesha" → AC-11
 - [ ] Switch back to English → every string above is English again → AC-11
-- [ ] Known gap: the date picker's month names (Jan to Dec) and weekday letters are still English until the spec settles their source → AC-11 (pending)
+- [ ] Month names and weekday letters moved to AC-18; see build step 5a
 - [ ] `cd frontend && node --test tests/frappe-ui-translations.test.mjs` → 5 pass (version pin, every patched file patched, `__` rules) → AC-11
 - [ ] `cd frontend && rm -rf node_modules/frappe-ui && yarn install --frozen-lockfile --check-files` → the log shows `frappe-ui@1.0.0 ✔` → AC-11
 - [ ] Value sourcing, frappe-ui strings: in the browser console of a Kiswahili session, `window.__('Select date')` gives "Chagua tarehe" (from `translations/sw.csv`) and `window.__('Close')` gives "Funga" (from `sw.po`), so both files reach boot `__messages` → AC-11
+
+## Build step 5a: month and weekday names
+- [ ] As a Kiswahili user, open a Date field's picker in March → the header reads "Mac 2026", the month list reads "Jan Feb Mac Apr Mei Jun Jul Ago Sep Okt Nov Des", the first column is Sunday with its reviewed header → AC-18
+- [ ] A list with a Date column (default `date_format` `MMM d, y`) shows "Mac 5, 2026"; the dashboard chart axis shows Swahili months → AC-18
+- [ ] Type "Mac 5, 2026", then "Mar 5, 2026", then "2026-03-05" → each picks 5 March → AC-18
+- [ ] Switch to English → the picker, list and chart read exactly as before this change → AC-18, AC-9
+- [ ] With an Arabic user (if `ar` is enabled), dates keep Latin digits → AC-18, AC-9
+- [ ] Print a Sales Invoice as the Kiswahili user → its dates show the same Swahili month names as the screen → AC-18, AC-13
 
 ## Acceptance-criteria coverage
 - AC-1 … picker steps, Commands 1 to 3, Value sourcing current, stored, reload
@@ -84,7 +92,8 @@ _The test site is set up already; to see the wizard, use a fresh site, or answer
 - AC-7 … offline and double tap steps
 - AC-8 … migrate, fresh site and disable commands
 - AC-9 … price and date step, format and direction rows
-- AC-11 … the build step 5 section (month and weekday names pending)
+- AC-11 … the build step 5 section
+- AC-18 … the build step 5a section (pending)
 - AC-12 … the build step 4 section
 - AC-17 … `sw.po` command (this milestone's strings)
 - AC-10, AC-13 to AC-16 … pending (milestones 2 to 4 and the native review)

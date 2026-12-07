@@ -1,6 +1,6 @@
 # 0033. Swahili everywhere on /books
 
-**Date**: 2026-12-07 (updated 2026-12-07: regional codes, no offline queue, locked site may switch)
+**Date**: 2026-12-07 (updated 2026-12-07: regional codes, no offline queue, locked site may switch; month and weekday names follow the user's language)
 **Status**: In Progress
 
 Decision history: [rationale.md](rationale.md).
@@ -28,9 +28,9 @@ Every user of /books can pick their own language from the app menu (the menu beh
 - **AC-6**: After a change, every other /books tab open in the same browser reloads on its own route, so no tab shows two languages.
 - **AC-7**: When the save fails (offline, server error, or a refused language), the user sees the error as a toast, their language stays as it was, and nothing reloads. While a save is running, the language items are disabled, so a double tap sends one request.
 - **AC-8**: Swahili (`sw`) is enabled on every site with no manual step: `after_install` enables it on new sites (warm pool sites included), and a patch in `patches.txt` enables it on existing sites at `bench migrate`. Both create the `sw` row (`Kiswahili`) if it is missing. Each enables it once; nothing enables it again later, so a System Manager who disables it afterwards is respected. A later migrate never turns it off. Its `date_format`, `time_format`, `number_format` and `first_day_of_the_week` stay blank, and a test proves that enabling or saving the `sw` row never fills them (Frappe's `Language.on_update` copies those fields into the defaults of every user of that language). System Settings `language` is not changed by this feature.
-- **AC-9**: Picking Swahili (or any language) changes no number, currency, date or time format and no text direction. The client keeps formatting from Books System Settings `locale` and `date_format`, and direction comes from boot `layout_direction` as today. Month and weekday names everywhere, the DatePicker included, follow the site `locale` as today; only the DatePicker's buttons and labels ("Today", "Select month", shortcuts) are translated.
+- **AC-9**: Picking Swahili (or any language) changes no number, currency, date or time format and no text direction. The client keeps formatting from Books System Settings `locale` and `date_format`, and direction comes from boot `layout_direction` as today. Month and weekday names are words, not formats: they follow the user's language (AC-18). The order of day, month and year, the separators, the digits and the first day of the week do not change.
 - **AC-10**: The Frappe core strings /books shows (core doctype labels and options, validation and permission errors, `msgprint` texts, desk strings reused in /books) have Swahili from `frappe_books/translations/sw.csv`. Regenerating `main.pot` and updating `sw.po` never drops them.
-- **AC-11**: The fixed English inside the frappe-ui 1.0.0 components /books uses shows in the user's language: through translated props where the component accepts them (`placeholder`, `label` and the like), and through a `patch-package` patch that routes the rest through a global `__()` (DatePicker "Today", its month, year and shortcut labels, Dialog "Close", "Select option", and any others the walk of AC-14 finds).
+- **AC-11**: The fixed English inside the frappe-ui 1.0.0 components /books uses shows in the user's language: through translated props where the component accepts them (`placeholder`, `label` and the like), and through a `patch-package` patch that routes the rest through a global `__()` (DatePicker "Today", its year, shortcut and aria labels, Dialog "Close", "Select option", and any others the walk of AC-14 finds).
 - **AC-12**: The setup wizard opens with a Language select (defaulting to the user's current language, else English), listing the same languages as AC-2. Picking one saves the signed in user's own `User.language` (the owner, or Administrator when they run setup) through the AC-5 method and reloads the wizard in it. `complete_frappe_setup` keeps passing `"language": "English"`, so System Settings `language` is still `en` after setup. Records that setup creates (accounts, item groups and other seed rows) keep their English names; they are data.
 - **AC-13**: Printed views and PDFs render in the language of the user printing, unless a print language is set explicitly (the Print Format's `default_print_language` or a `_lang` passed to the print call), which keeps Frappe's precedence and wins. The test prints a Sales Invoice and a POS receipt with no print language set. Push notifications go out in each recipient's `User.language`, as spec 0026 already does. Both are covered by the walk of AC-14 or a test.
 - **AC-14**: A Playwright walk signs in as a Books Manager, a Books User and a Books Cashier with Swahili, on desktop and on a phone, and opens every screen each can reach: dashboard, every list and form in the sidebar, every report, POS, the Import Wizard, Settings, the setup wizard, print views, the app menu, dialogs and an error from a refused save. It fails when the client `t` lookup recorded a miss, or when visible chrome text matches an English msgid. The matching rules:
@@ -43,6 +43,13 @@ Every user of /books can pick their own language from the app menu (the menu beh
 - **AC-15**: `bench --site <site> execute frappe_books.translation_review.export_sheet --kwargs "{'path': '<file>'}"` writes one CSV with a row per Swahili string from `sw.po` and `sw.csv`, keyed by (`source`, `context`): `file`, `source`, `context`, `draft`, `where` (the routes it shows on, from the committed `frontend/tests/ui/fixtures/translation-where.json` that the walk rewrites, empty for a string not seen), `fix` and `note`. `apply_sheet` with the same arguments writes every non empty `fix` back to the file the row came from, refuses the whole sheet if any fix's `{0}` placeholders don't match its source, and reports rows changed. Applying the reviewed sheet removes `sw` from `DRAFT_LANGUAGES` in the same commit.
 - **AC-16**: The feature is done only after a native Tanzanian Swahili speaker has reviewed the whole sheet and it has been applied (AC-15). Code can merge and deploy before that, with Swahili marked Draft.
 - **AC-17**: Every new user facing string this feature adds is translated at runtime (`t` in TS and Vue, `_()` in Python), is in `main.pot`, and has Swahili in `sw.po`.
+- **AC-18**: Month and weekday names in /books follow the signed in user's language (boot `lang`), never the site `locale` or the browser. This covers the DatePicker, DateRangePicker and DateTimePicker (the month and year header, the month list and the weekday column headers) and every date /books displays through luxon (Date and Datetime values in lists, forms and reports, chart axes, the AccountBalances "as of" date). The rules:
+  - Month names come from `Intl.DateTimeFormat(<lang>-u-nu-latn, { month: 'short' })` (and `'long'` where a long name shows). For Swahili that is "Jan Feb Mac Apr Mei Jun Jul Ago Sep Okt Nov Des". A language Intl doesn't know falls back to English names; nothing errors.
+  - The seven weekday column headers are `__()` strings, Sunday first, msgids "S M T W T F S" with one context per day (`weekday initial: Sunday` … `weekday initial: Saturday`), so the two "S" and two "T" never share a translation. Their Swahili is a machine draft in `sw.po` that the native reviewer settles through the sheet (AC-15, AC-16).
+  - The week starts on Sunday in every language, as today. No locale (dayjs `sw`, Intl `sw-TZ`, both Monday first) may move the grid.
+  - Digits stay Latin in every language (luxon `defaultNumberingSystem` `latn`), so an Arabic speaker's dates keep the digits AC-9 promises.
+  - A date typed into a picker parses when it uses the shown language's month names ("Mac 5, 2026"), English month names ("Mar 5, 2026"), or numbers, and gives the same date in each case.
+  - Picking a language changes the names after the reload (AC-1) and nothing else: an English user sees exactly what they see today.
 
 ## Decision
 
@@ -62,6 +69,10 @@ Every user of /books can pick their own language from the app menu (the menu beh
 - **Miss detection without production cost**: `t` records a miss only when `window.__booksTranslationMisses` is an array, which the Playwright walk sets with an init script. The server side check is the visible text match against both `main.pot` files, so a Frappe `_()` miss is caught where it shows. The allowlist lives at `frontend/tests/ui/fixtures/translation-allowlist.json`. Runner up: wrapping Frappe's `_()` in a test hook, which touches core code paths for a test.
 - **Other tabs reload through a `BroadcastChannel('books-language')`** message, posted after a successful save and handled in `src/web/main.ts`. Runner up: a `storage` event, which needs a throwaway localStorage write.
 - **Review commands live in `frappe_books/translation_review.py`** (`export_sheet`, `apply_sheet`), run with `bench execute`, not whitelisted. `where` comes from the walk's record of screen to string (written to `frontend/tests/ui/.translation-where.json` by the walk), else empty. Runner up: a standalone script, which can't reuse Frappe's Babel catalog helpers.
+- **Month and weekday names from the user's language** (AC-18), set once at boot in `src/utils/dateNames.ts` from boot `lang`, so every screen agrees. Runner up: the site `locale` through Intl, which would force a whole site onto a Swahili locale (changing number formats for everyone) before any one user could see Swahili months, and breaks "each user picks their own".
+- **Intl for months, `__()` for weekday headers.** CLDR's Swahili short months are right and need no upkeep, and every other language gets its own for free. CLDR's Swahili narrow weekdays are "S M T W T F S" (they read as English, and nothing distinguishes them) and its short ones are whole words ("Jumapili"), too wide for a seven column grid, so those seven go to the reviewer. Runner up: `__()` for both, which puts 12 more strings per language in review and loses CLDR names for every language without a reviewer.
+- **One custom dayjs locale, `books`**, built at boot from the English locale with `months`, `monthsShort` and `weekdaysMin` replaced (Intl months, `__()` weekdays) and `weekStart: 0`, then made the global dayjs locale through frappe-ui's exported `dayjs` (the same instance its pickers use). Its `monthsShort` makes the picker's strict parse accept "Mac"; frappe-ui's loose `dayjs(raw)` fallback still accepts "Mar". The `patch-package` patch changes the fixed `months` array in `DatePicker/utils.ts` and `WEEKDAYS` in `CalendarPanel.vue` to read `dayjs.monthsShort()` and `dayjs.weekdaysMin()`. Runner up: load dayjs's own `sw` locale, which ships per language files, sets `weekStart: 1` and brings weekday codes nobody has reviewed.
+- **Luxon** gets `Settings.defaultLocale = lang` and `Settings.defaultNumberingSystem = 'latn'` in the same boot step. /books never parses with luxon `fromFormat`, so only display changes. Runner up: passing a locale at each `toFormat` call, which misses the next call someone adds.
 - **Analytics**: `track('language_changed', { language: code })` after a successful save. A language code is a kind, not personal data (spec 0027 AC-6).
 
 ## Rationale
@@ -111,14 +122,17 @@ Reasoning and options: see [rationale.md](rationale.md).
 | Numbers, dates | Format | Books System Settings `locale` and `date_format` (unchanged) |
 | Text direction | `dir` | boot `layout_direction` (unchanged) |
 | Prints | Language | an explicit print language if set (Print Format `default_print_language`, or `_lang`), else the printing user's request language (`frappe.local.lang`) |
-| DatePicker month and day names | Language | Books System Settings `locale` (unchanged) |
+| DatePicker and luxon dates | Month names | `Intl.DateTimeFormat(<boot lang>-u-nu-latn, { month })`, through the `books` dayjs locale and luxon `Settings.defaultLocale` set in `src/utils/dateNames.ts` (AC-18) |
+| DatePicker | Weekday headers | `__('S', null, 'weekday initial: Sunday')` and the six others, from boot `__messages` (`sw.po`) |
+| DatePicker | First day of the week | fixed Sunday (`weekStart: 0`), not from any locale |
+| Prints | Month names | Frappe's `format_date`, which already formats with babel in `frappe.local.lang` (the printing user's language), so prints and screens agree |
 | Push | Language | each recipient's `User.language` (`notifications/sending.py`, unchanged) |
 | Review sheet | `where` | the walk's screen to string record, else empty |
 
 **Key invariants**:
 - A user's `User.language` changes only by that user's own request (or a System Manager in the desk, as today).
 - `sw` stays enabled on every site after any migrate.
-- Picking a language never changes formats, direction, the site default or any stored record name.
+- Picking a language never changes formats, digits, the first day of the week, direction, the site default or any stored record name. It changes words only, month and weekday names included.
 - `sw.csv` holds only msgids that are not in frappe_books' `main.pot`, so each string has one home. The walk test checks this.
 - Every `{n}` placeholder in a translation matches its source (checked by `apply_sheet` and by a Python test over both files).
 
@@ -138,6 +152,7 @@ Reasoning and options: see [rationale.md](rationale.md).
 - Formats: a sales invoice shows the same amounts and dates in English and Swahili. Verifies **AC-9**.
 - The walk: every screen for every role, desktop and phone, has no unallowed English and no `t` miss. Verifies **AC-10**, **AC-11**, **AC-13**, **AC-14**.
 - Setup: a new owner picks Kiswahili in the wizard, finishes in Swahili, and System Settings still reads `en`. Verifies **AC-12**.
+- Month names: a Kiswahili user sees "Mac" in a picker header, a list's Date column (default `date_format` `MMM d, y`) and a chart axis; the grid still starts on Sunday with the reviewed weekday headers; typing "Mac 5, 2026", "Mar 5, 2026" or "2026-03-05" each picks 5 March. An English user sees today's text unchanged. Verifies **AC-18**, **AC-9**.
 - Review round trip: export, change two fixes, apply; a placeholder mismatch refuses the whole sheet. Verifies **AC-15**.
 
 ## Build plan
@@ -149,6 +164,7 @@ Tracer Bullet: first a thin thread from the server to the menu to a reload in Sw
 3. Locked site: add `frappe_books.language.set_my_language` to `ALLOWED_METHODS` in `frappe_books/subscription/lock.py` (the allowlist test picks it up), and a Python test that a locked site saves the caller's language while a books insert in the same request context is still refused. Satisfies **AC-5**.
 4. Setup wizard: the Language select at the top of `src/pages/SetupWizard/SetupWizard.vue` using the boot list and the same method; Playwright for a full setup in Swahili with System Settings still `en` and seed names in English. Satisfies **AC-12**.
 5. frappe-ui: `window.__` in `src/web/translations.ts`, translated props where components accept them, and the `patch-package` patch for frappe-ui 1.0.0 fixed strings, with a node test that fails if the patch no longer applies. Satisfies **AC-11**.
+5a. Month and weekday names: `src/utils/dateNames.ts` (Intl month names, the seven weekday `__()` strings, the `books` dayjs locale, luxon `Settings`), called once in `src/web/main.ts` after translations load; extend the `patch-package` patch so frappe-ui's `months` and `WEEKDAYS` read the global dayjs locale; add the weekday msgids to `main.pot` and a draft to `sw.po`. Node tests for the names in `sw` and `en`, Sunday first, Latin digits for `ar`, and the three typed forms parsing to one date; Playwright on desktop and phone for the picker and a list date in Kiswahili and English. Satisfies **AC-18**, **AC-9**.
 6. The walk: the `t` miss recorder, the allowlist, and `tests/ui/translation-walk.spec.ts` over every screen for the three roles on desktop and phone, writing the screen to string record. Add every core string it finds to `frappe_books/translations/sw.csv` and every Books string to `main.pot` and `sw.po` until it passes, including print views. Python test that both files have matching placeholders and no msgid in both. Satisfies **AC-10**, **AC-13**, **AC-14**, **AC-17**.
 7. Review tooling: `frappe_books/translation_review.py` with `export_sheet` and `apply_sheet`, plus Python tests for the round trip and the placeholder refusal. Satisfies **AC-15**.
 8. Native review: export the sheet, the reviewer fills `fix` and `note`, apply it, drop `sw` from `DRAFT_LANGUAGES`, run the walk again. Satisfies **AC-15**, **AC-16**.
@@ -175,6 +191,8 @@ Tracer Bullet: first a thin thread from the server to the menu to a reload in Sw
 - The walk is long (three roles, two viewports, every screen) and adds CI time.
 - A site's own Translation rows (desk edits) beat our files, so a site that edited a string keeps its own wording.
 - Strings from `sw.po` need the compiled `.mo`; a deploy that skips `bench build` would show them in English with no error. The Follow-up adds a check after deploy.
+- On one site, two users can see the same date with different month names ("Mar 5, 2026" and "Mac 5, 2026"). Screenshots and spoken references differ by person; the stored date never does.
+- Swahili weekday headers stay a machine draft until the review, and the patch now also reaches into frappe-ui's calendar internals.
 - Enabling or disabling a language clears every user's cached boot, so the next page load for everyone is a little slower. It is rare.
 - Done waits on an outside person (the reviewer).
 
@@ -185,6 +203,7 @@ Tracer Bullet: first a thin thread from the server to the menu to a reload in Sw
 ## Follow-up
 
 - [ ] Find and engage the native Tanzanian Swahili reviewer (retail and accounting vocabulary), and give them the sheet and a short checklist (keep placeholders, keep brand names, prefer shop words). Needed for **AC-16**.
+- [ ] Ask the reviewer to settle the seven weekday headers (context `weekday initial: …`) as one set, so they read as a row and stay distinct. Needed for **AC-18**, **AC-16**.
 - [ ] User docs in `rarebooks-site`: a "Change your language" page, and a `docsPathMap` entry if the picker gets a help link (spec 0015).
 - [ ] Consider contributing the core Swahili in `sw.csv` upstream to Frappe, which would let us shrink that file over time.
 - [ ] The support chat widget per language (spec 0009 follow up) can now key off `User.language`.
