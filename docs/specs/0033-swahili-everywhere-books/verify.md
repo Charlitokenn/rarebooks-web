@@ -62,6 +62,17 @@ _The test site is set up already; to see the wizard, use a fresh site, or answer
 - [ ] Value sourcing, wizard default: set `User.language` to `fr`, reload → the select shows Français; clear it → English → AC-12
 - [ ] Value sourcing, setup language: `complete_frappe_setup` still passes `"language": "English"` (`frappe_books/setup_service.py`) → AC-12
 
+## Build step 5: frappe-ui fixed strings
+- [ ] As a Kiswahili user, open a Date field's picker → the button reads "Leo", the empty field reads "Chagua tarehe"; a Datetime field's picker reads "Sasa" and "Chagua saa" → AC-11
+- [ ] Open any dialog with a close button → it reads "Funga"; open a Select with no value → "Chagua chaguo"; search a Combobox for nonsense → "Hakuna matokeo" → AC-11
+- [ ] Delete a record (the `dialog.confirm` path) → the buttons read in Swahili ("Futa", "Ghairi") → AC-11
+- [ ] Open a dashboard chart with no data → "Hakuna data ya kuonyesha" → AC-11
+- [ ] Switch back to English → every string above is English again → AC-11
+- [ ] Known gap: the date picker's month names (Jan to Dec) and weekday letters are still English until the spec settles their source → AC-11 (pending)
+- [ ] `cd frontend && node --test tests/frappe-ui-translations.test.mjs` → 5 pass (version pin, every patched file patched, `__` rules) → AC-11
+- [ ] `cd frontend && rm -rf node_modules/frappe-ui && yarn install --frozen-lockfile --check-files` → the log shows `frappe-ui@1.0.0 ✔` → AC-11
+- [ ] Value sourcing, frappe-ui strings: in the browser console of a Kiswahili session, `window.__('Select date')` gives "Chagua tarehe" (from `translations/sw.csv`) and `window.__('Close')` gives "Funga" (from `sw.po`), so both files reach boot `__messages` → AC-11
+
 ## Acceptance-criteria coverage
 - AC-1 … picker steps, Commands 1 to 3, Value sourcing current, stored, reload
 - AC-1a … the three unsaved work steps, pos-layout command
@@ -73,6 +84,7 @@ _The test site is set up already; to see the wizard, use a fresh site, or answer
 - AC-7 … offline and double tap steps
 - AC-8 … migrate, fresh site and disable commands
 - AC-9 … price and date step, format and direction rows
+- AC-11 … the build step 5 section (month and weekday names pending)
 - AC-12 … the build step 4 section
 - AC-17 … `sw.po` command (this milestone's strings)
-- AC-10, AC-11, AC-13 to AC-16 … pending (milestones 2 to 4 and the native review)
+- AC-10, AC-13 to AC-16 … pending (milestones 2 to 4 and the native review)
