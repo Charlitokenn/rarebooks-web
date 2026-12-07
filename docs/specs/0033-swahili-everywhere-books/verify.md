@@ -4,7 +4,7 @@ _Steps derived from spec 0033 acceptance criteria. `/check verify` runs these; `
 Milestone 1 (the thin thread, build plan steps 1 and 2) is built. Steps for later milestones are marked **pending** and stay unticked until those milestones land.
 
 ## UI / manual
-- [ ] As a Books Cashier on a phone (390 wide), open the app menu (Menu, then the company name), open Language → every enabled Language row is listed by its own name, sorted, English included, Kiswahili with a "Draft" badge, the current one marked → AC-1, AC-2, AC-4
+- [ ] As a Books Cashier on a phone (390 wide), open the app menu (Menu, then the company name), open Language → every enabled Language row is listed by its own name, sorted, English included, regional codes too (Português Brasileiro for `pt-BR`), Kiswahili with a "Draft" badge, the current one marked → AC-1, AC-2, AC-4
 - [ ] Pick Kiswahili → the page reloads on the same route in Swahili; the menu item now reads "Lugha" and the badge "Rasimu" → AC-1, AC-4
 - [ ] Do the same as a Books Manager and a Books User on desktop → each can switch; another user's language is unchanged → AC-1, AC-5
 - [ ] With a second /books tab open on another route, switch in the first → the second reloads on its own route in the new language → AC-6
@@ -15,7 +15,7 @@ Milestone 1 (the thin thread, build plan steps 1 and 2) is built. Steps for late
 - [ ] Double tap a language quickly → one `set_my_language` request in the Network tab; the items are disabled while it runs → AC-7
 - [ ] Note a price on POS and an invoice's date and amount in English, switch to Kiswahili → the same text, the same direction (`dir`) → AC-9
 - [ ] As a System Manager in the desk, disable French while a user has it → that user's menu still marks Français but it can't be picked; another user's menu no longer lists it on their next page load → AC-3
-- [ ] On a locked hosted site, try to switch → the lock notice shows and nothing changes (`set_my_language` is not in the lock's allowed methods; the spec is silent on this, so confirm it is acceptable) → AC-5
+- [ ] **pending (build step 3)** On a locked hosted site, pick Kiswahili → the save succeeds, the page reloads with the lock notice in Swahili; a books write is still refused → AC-5
 
 ## Commands
 - [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_language` → 13 tests OK → AC-1, AC-2, AC-3, AC-4, AC-5, AC-8, AC-9
