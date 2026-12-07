@@ -30,6 +30,7 @@
       :required="isRequired"
       :placeholder="inputPlaceholder"
       :display-value="linkValue || String(value ?? '')"
+      :data-value="true"
       :invalid="invalid"
       @click="openPicker"
     />

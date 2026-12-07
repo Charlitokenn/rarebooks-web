@@ -6,6 +6,8 @@ export const schemaTranslateables = [
   'label',
   'description',
   'placeholder',
+  // A field's description (spec 0033 AC-10).
+  'sub_label',
   'section',
   'tab',
 ];

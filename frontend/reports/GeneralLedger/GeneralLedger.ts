@@ -8,7 +8,10 @@ import { Field, RawValue } from 'schemas/types';
 import { getLocationOptions, locationTrackingOn } from 'src/utils/locations';
 
 export class GeneralLedger extends Report {
-  static title = t`General Ledger`;
+  // A getter, so the title is translated after the language loads.
+  static get title() {
+    return t`General Ledger`;
+  }
   static reportName = 'general-ledger';
   static serverReportName = 'Books General Ledger';
   static phoneLayout: PhoneLayout = {

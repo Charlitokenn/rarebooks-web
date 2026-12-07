@@ -3410,6 +3410,10 @@ msgstr ""
 msgid "Edit row"
 msgstr ""
 
+#: frontend/src/pages/TemplateBuilder/TemplateBuilder.vue:517
+msgid "Edit the code in the Template Editor on the right to create your own personalized custom template."
+msgstr ""
+
 #. Name of a standard account
 #: frappe_books/data/charts/standardCOA.json
 msgid "Electronic Equipments"
@@ -9859,6 +9863,16 @@ msgstr ""
 msgid "The same coupon cannot be applied more than once."
 msgstr ""
 
+#: frappe_books/translation_review.py:117
+#, python-brace-format
+msgid "The sheet has no {0} column."
+msgstr ""
+
+#: frappe_books/translation_review.py:147
+#, python-brace-format
+msgid "The sheet was not applied: {0}"
+msgstr ""
+
 #. Description of a DocType
 #: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:4
 msgid "The site's trial clock and subscription, set only by the billing control site."
@@ -10925,6 +10939,16 @@ msgstr ""
 #. Rule'
 #: frappe_books/frappe_books/doctype/books_pricing_rule/books_pricing_rule.json:178
 msgid "round"
+msgstr ""
+
+#: frappe_books/translation_review.py:140
+#, python-brace-format
+msgid "row {0}: no such string in {1}"
+msgstr ""
+
+#: frappe_books/translation_review.py:142
+#, python-brace-format
+msgid "row {0}: the placeholders of {1} differ from its source"
 msgstr ""
 
 #: frappe_books/commerce/pos_profiles.py:90

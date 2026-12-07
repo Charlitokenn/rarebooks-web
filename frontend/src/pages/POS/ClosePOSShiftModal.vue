@@ -41,6 +41,7 @@
             <div class="flex items-baseline justify-between gap-3">
               <span
                 class="min-w-0 text-base text-ink-gray-8 [overflow-wrap:anywhere]"
+                data-books-data
               >
                 {{ row.payment_method }}
               </span>

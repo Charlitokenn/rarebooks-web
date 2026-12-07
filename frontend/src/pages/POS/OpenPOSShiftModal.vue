@@ -8,20 +8,23 @@
   >
     <template v-if="isMobile && posShiftDoc">
       <MobileCashCount :heading="t`Opening cash`" :rows="openingCash" />
-      <FormControl
-        v-for="row in otherOpeningAmounts"
-        :key="row.idx"
-        :df="{
-          fieldname: 'amount',
-          fieldtype: 'Currency',
-          label: row.payment_method,
-        }"
-        :value="row.amount"
-        :show-label="true"
-        :border="true"
-        @change="(amount: Money) => row.set('amount', amount)"
-      />
-      <MobileDetailList :details="openingAmountDetails" />
+      <!-- Labelled by payment method names, which are data (spec 0033 AC-14). -->
+      <div class="contents" data-books-data>
+        <FormControl
+          v-for="row in otherOpeningAmounts"
+          :key="row.idx"
+          :df="{
+            fieldname: 'amount',
+            fieldtype: 'Currency',
+            label: row.payment_method,
+          }"
+          :value="row.amount"
+          :show-label="true"
+          :border="true"
+          @change="(amount: Money) => row.set('amount', amount)"
+        />
+        <MobileDetailList :details="openingAmountDetails" />
+      </div>
     </template>
     <div
       v-else-if="posShiftDoc"
@@ -49,7 +52,10 @@
               "
               class="size-4 shrink-0 text-ink-gray-5"
             />
-            <span class="min-w-0 flex-1 truncate text-ink-gray-8">
+            <span
+              class="min-w-0 flex-1 truncate text-ink-gray-8"
+              data-books-data
+            >
               {{ row.payment_method }}
             </span>
             <span

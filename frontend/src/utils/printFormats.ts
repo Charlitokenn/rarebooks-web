@@ -61,7 +61,12 @@ export function getPrintDocument({ html, style }: PrintHTML): string {
   );
 }
 
-export const baseTemplate = `{%- set print = get_print_settings() -%}
+/**
+ * The code a new print template starts from, with its sentence in the user's
+ * language (the caller translates it, since this module loads before them).
+ */
+export function getBaseTemplate(sentence: string): string {
+  return `{%- set print = get_print_settings() -%}
 <style>
   .template table { width: 100%; border-bottom: 1px solid #ededed; }
   .template td { padding: 16px; font-size: 24px; font-weight: bold; }
@@ -78,9 +83,9 @@ export const baseTemplate = `{%- set print = get_print_settings() -%}
   </table>
 
   <p>
-    Edit the code in the Template Editor on the right
-    to create your own personalized custom template.
+    ${sentence}
   </p>
 
 </main>
 `;
+}

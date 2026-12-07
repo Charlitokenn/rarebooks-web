@@ -13,7 +13,7 @@ import {
   registerFrappeModels,
   stubFrappe,
 } from './helpers/frappe.mjs';
-import { baseTemplate } from '../src/utils/printFormats.ts';
+import { getBaseTemplate } from '../src/utils/printFormats.ts';
 import { getLayout } from './helpers/models.mjs';
 import { previousForms } from './helpers/previousForms.mjs';
 
@@ -464,5 +464,5 @@ test("the Print tab font is Frappe's print font, set through its method when cha
 });
 
 test("a new template prints in Frappe's print font", () => {
-  assert.equal(baseTemplate.includes('font-family'), false);
+  assert.equal(getBaseTemplate('').includes('font-family'), false);
 });

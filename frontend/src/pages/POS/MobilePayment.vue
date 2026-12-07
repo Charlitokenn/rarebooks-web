@@ -52,7 +52,9 @@
               :icon="paymentMethodIcons[method.type ?? 'Cash']"
               class="size-5 shrink-0"
             />
-            <span class="min-w-0 flex-1 truncate">{{ method.name }}</span>
+            <span class="min-w-0 flex-1 truncate" data-books-data>{{
+              method.name
+            }}</span>
             <FrappeIcon
               v-if="method.name === posCheckout.tender.payment_method"
               icon="lucide-circle-check"

@@ -27,7 +27,9 @@
           :icon="paymentMethodIcons[method.type ?? 'Cash']"
           class="size-4.5 shrink-0"
         />
-        <span class="w-full truncate text-center">{{ method.name }}</span>
+        <span class="w-full truncate text-center" data-books-data>{{
+          method.name
+        }}</span>
       </button>
     </div>
   </div>

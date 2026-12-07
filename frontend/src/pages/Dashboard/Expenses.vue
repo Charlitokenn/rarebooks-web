@@ -22,7 +22,7 @@
         <div
           class="flex items-baseline justify-center gap-1 text-xs text-ink-gray-5"
         >
-          <span class="min-w-0 truncate">{{ label }}</span>
+          <span class="min-w-0 truncate" data-books-data>{{ label }}</span>
           <span v-if="percent !== undefined" class="shrink-0">
             {{ percent < 1 ? '<1%' : `${Math.round(percent)}%` }}
           </span>

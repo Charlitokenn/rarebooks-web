@@ -7,23 +7,30 @@ import { StockLedger } from './StockLedger';
 import { SerialNumberStatus } from './types';
 
 export class StockBalance extends StockLedger {
-  static title = t`Stock Balance`;
+  // A getter, so the title is translated after the language loads.
+  static get title() {
+    return t`Stock Balance`;
+  }
   static reportName = 'stock-balance';
   static serverReportName = 'Books Stock Balance';
-  static phoneLayout: PhoneLayout = {
-    type: 'tree',
-    label: 'location',
-    groupBy: 'item',
-    describeGroup: (count) =>
-      count === 1 ? t`1 location` : t`${count} locations`,
-    icon: 'lucide-map-pin',
-    values: [
-      { fieldname: 'balance_quantity', label: t`Qty`, width: 52 },
-      { fieldname: 'balance_value', label: t`Value`, width: 112 },
-    ],
-    chips: ['toDate', 'location', 'item'],
-  };
   static isInventory = true;
+
+  // A getter, so the labels are translated after the language loads.
+  override get phoneLayout(): PhoneLayout {
+    return {
+      type: 'tree',
+      label: 'location',
+      groupBy: 'item',
+      describeGroup: (count) =>
+        count === 1 ? t`1 location` : t`${count} locations`,
+      icon: 'lucide-map-pin',
+      values: [
+        { fieldname: 'balance_quantity', label: t`Qty`, width: 52 },
+        { fieldname: 'balance_value', label: t`Value`, width: 112 },
+      ],
+      chips: ['toDate', 'location', 'item'],
+    };
+  }
 
   override ascending = true;
   override referenceType = 'All';

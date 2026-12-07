@@ -37,6 +37,7 @@ export function createTranslate(messages: Record<string, string>): Translate {
   return (text, args, context) => {
     const found =
       (context ? messages[`${text}:${context}`] : undefined) || messages[text];
+    if (!found?.trim()) recordMiss(text);
     const translated = found?.trim() ? found : text;
     if (!args?.length) return translated;
     return translated.replace(/\{(\d+)\}/g, (match, index: string) => {
@@ -44,4 +45,12 @@ export function createTranslate(messages: Record<string, string>): Translate {
       return arg === undefined ? match : String(arg);
     });
   };
+}
+
+/** The `__` side of the walk's miss record (spec 0033 AC-14); see `recordMiss` in fyo. */
+function recordMiss(msgid: string) {
+  const misses = (globalThis as { __booksTranslationMisses?: unknown })
+    .__booksTranslationMisses;
+  if (!Array.isArray(misses)) return;
+  misses.push({ msgid, route: location.pathname + location.hash });
 }

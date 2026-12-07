@@ -12,6 +12,7 @@
       <span
         class="min-w-0 flex-1 truncate"
         :class="displayValue ? 'text-ink-gray-8' : 'text-ink-gray-4'"
+        :data-books-data="dataValue && displayValue ? '' : undefined"
       >
         {{ displayValue || placeholder }}
       </span>
@@ -34,6 +35,8 @@ withDefaults(
     displayValue?: string;
     invalid?: boolean;
     icon?: string;
+    /** The value is a stored record's name (data), not a translated option label (spec 0033 AC-14). */
+    dataValue?: boolean;
   }>(),
   { icon: 'lucide-chevrons-up-down' }
 );

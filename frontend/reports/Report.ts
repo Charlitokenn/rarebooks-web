@@ -24,7 +24,9 @@ import {
 } from './types';
 
 export abstract class Report extends Observable<RawValue> {
-  static title: string;
+  static get title(): string {
+    return '';
+  }
   static reportName: string;
   /** The Script Report that computes this report on the server. */
   static serverReportName: string;

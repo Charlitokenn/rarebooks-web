@@ -38,8 +38,9 @@ export class TranslationString {
     let indexFormat = getIndexFormat(this.args[0] as string);
     indexFormat = getWhitespaceSanitized(indexFormat);
 
-    const translatedIndexFormat =
-      this.languageMap![indexFormat]?.translation ?? indexFormat;
+    const entry = this.languageMap![indexFormat];
+    if (!entry) recordMiss(indexFormat);
+    const translatedIndexFormat = entry?.translation ?? indexFormat;
 
     this.argList = getIndexList(translatedIndexFormat).map(
       (i) => this.argList![i]
@@ -81,6 +82,23 @@ export class TranslationString {
   valueOf() {
     return this.#stitch();
   }
+}
+
+/**
+ * Records a `t` string with no entry in the language map, for the translation
+ * walk (spec 0033 AC-14). The walk sets `window.__booksTranslationMisses` to an
+ * array with an init script; everywhere else it is unset and this does nothing.
+ */
+function recordMiss(indexFormat: string) {
+  const misses = (
+    globalThis as { __booksTranslationMisses?: unknown }
+  ).__booksTranslationMisses;
+  if (!Array.isArray(misses)) return;
+  // Report the msgid as main.pot holds it, with Frappe's {0} placeholders.
+  const msgid = indexFormat.replace(/\$\{(\d+)\}/g, '{$1}');
+  const route =
+    typeof location === 'undefined' ? '' : location.pathname + location.hash;
+  misses.push({ msgid, route });
 }
 
 export function T(...args: string[]): TranslationString {

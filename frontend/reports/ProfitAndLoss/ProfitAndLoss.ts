@@ -6,7 +6,10 @@ import { Field } from 'schemas/types';
 import { getLocationOptions, locationTrackingOn } from 'src/utils/locations';
 
 export class ProfitAndLoss extends AccountReport {
-  static title = t`Profit and Loss`;
+  // A getter, so the title is translated after the language loads.
+  static get title() {
+    return t`Profit and Loss`;
+  }
   static reportName = 'profit-and-loss';
   static serverReportName = 'Books Profit and Loss';
   static phoneLayout: PhoneTreeLayout = {
