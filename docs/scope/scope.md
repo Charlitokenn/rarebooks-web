@@ -46,6 +46,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 31 | Bulk upload of Price Lists | Slice 17 | done |
 | 32 | Opening stock on a Material Receipt | Slice 18 | done |
 | 33 | User docs for location tracking, POS profiles and push | Slice 19 | done |
+| 34 | Swahili everywhere on /books | Slice 20 | planned |
 
 ## Already built
 
@@ -577,6 +578,13 @@ spec [0032](../specs/0032-docs-locations-pos-push/index.md) · code in `rarebook
 - [x] Test it: `/test user docs for location tracking, POS profiles and push` (2026-12-06: 16 tests in rarebooks-site `tests/docs/spec-0032.test.ts`, full suite 117 of 117; the link check found and fixed the `#install-rarebooks` anchor in settings.mdx)
 - [x] Review it (fresh model): `/check review user docs for location tracking, POS profiles and push` (2026-12-06: Changes requested, 1 major, [findings](../reviews/2026-12-06-v16-dashboard-features-docs-locations-pos-push.md))
 - [x] Document it: `/document user docs for location tracking, POS profiles and push`
+
+## Slice 20: Swahili
+
+### 34. Swahili everywhere on /books · needs a decision
+Every screen of /books reads in Swahili for a user who picks it, including the labels, buttons and messages that come from Frappe core, not only RareBooks' own strings. Swahili is turned on by default on every site, new and existing, and each user picks their own language from Settings in /books, without opening the desk. A machine drafted `frappe_books/locale/sw.po` (1,768 of 1,942 strings) and a regenerated `main.pot` are already committed locally (29fb314, not pushed) as a starting point.
+**Done when:** a user who picks Swahili in /books Settings sees every /books screen they can open (forms, lists, reports, POS, setup wizard, dialogs, errors, print templates and push notifications) in Swahili after the page reloads, with no English left except brand names and data; Swahili can be picked on every site with no manual step, new sites and existing ones after migrate; a user changes only their own language, checked on the server; right to left and number formats are unchanged; and a native Tanzanian Swahili speaker has reviewed the strings.
+- [ ] Design it (spec): `/architect swahili everywhere on /books` (settle how Frappe core strings /books shows get Swahili, since Frappe ships none; whether Swahili only becomes selectable or also the default language for new sites; where the language picker sits in /books Settings and what a reload looks like; how strings are found that are not in `main.pot` yet; and who reviews the draft and how)
 
 ## Deferred
 
