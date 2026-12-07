@@ -1,0 +1,759 @@
+diff --git a/node_modules/frappe-ui/src/charts/NumberCard.vue b/node_modules/frappe-ui/src/charts/NumberCard.vue
+index 0ae89b4..4c97179 100644
+--- a/node_modules/frappe-ui/src/charts/NumberCard.vue
++++ b/node_modules/frappe-ui/src/charts/NumberCard.vue
+@@ -132,7 +132,7 @@
+           </span>
+         </div>
+ 
+-        <div v-if="isEmpty" class="text-sm text-ink-gray-5">No data</div>
++        <div v-if="isEmpty" class="text-sm text-ink-gray-5">{{ __('No data') }}</div>
+ 
+         <!-- One text line tall, and no taller: a control in the caption slot is
+              the app's to fit into this row. -->
+@@ -178,6 +178,7 @@
+ </template>
+ 
+ <script setup lang="ts">
++import { __ } from '../utils/translate'
+ import { computed, onBeforeUnmount, ref, watch } from 'vue'
+ import { useReactiveSlots } from '../composables/useReactiveSlots'
+ import {
+diff --git a/node_modules/frappe-ui/src/charts/components/ChartContainer.vue b/node_modules/frappe-ui/src/charts/components/ChartContainer.vue
+index ebc1f6a..58dfdbe 100644
+--- a/node_modules/frappe-ui/src/charts/components/ChartContainer.vue
++++ b/node_modules/frappe-ui/src/charts/components/ChartContainer.vue
+@@ -80,7 +80,7 @@
+       >
+         <!-- Announced by the container, so an app's own placeholder does not
+              have to carry the announcement with it. -->
+-        <span class="sr-only" role="status">Loading chart</span>
++        <span class="sr-only" role="status">{{ __('Loading chart') }}</span>
+         <slot name="loading">
+           <!-- A block the size of the plot, not a spinner in the middle of it.
+                A dashboard fills in a card at a time, and a placeholder holding
+@@ -108,7 +108,7 @@
+ 
+         <template v-else>
+           <slot name="empty">
+-            <span class="text-p-sm text-ink-gray-5">No data to show</span>
++            <span class="text-p-sm text-ink-gray-5">{{ __('No data to show') }}</span>
+           </slot>
+         </template>
+       </div>
+@@ -132,6 +132,7 @@
+ </template>
+ 
+ <script setup lang="ts">
++import { __ } from '../../utils/translate'
+ import { computed } from 'vue'
+ import Skeleton from '#components/Skeleton/Skeleton.vue'
+ import type { ChartContainerProps, ChartContainerSlots } from '../types'
+diff --git a/node_modules/frappe-ui/src/charts/utils.ts b/node_modules/frappe-ui/src/charts/utils.ts
+index 02923b7..3f3bc68 100644
+--- a/node_modules/frappe-ui/src/charts/utils.ts
++++ b/node_modules/frappe-ui/src/charts/utils.ts
+@@ -1,3 +1,4 @@
++import { __ } from '../utils/translate'
+ import { ref } from 'vue'
+ 
+ /**
+@@ -49,7 +50,7 @@ export function mergeDeep<T extends Record<string, any>>(
+  * into. Falls back to a generic name so the region is never left unnamed.
+  */
+ export function chartAriaLabel(title?: string, subtitle?: string): string {
+-  return [title, subtitle].filter(Boolean).join(', ') || 'Chart'
++  return [title, subtitle].filter(Boolean).join(', ') || __('Chart')
+ }
+ 
+ /**
+diff --git a/node_modules/frappe-ui/src/components/Alert/Alert.vue b/node_modules/frappe-ui/src/components/Alert/Alert.vue
+index f2d42f0..4faffaf 100644
+--- a/node_modules/frappe-ui/src/components/Alert/Alert.vue
++++ b/node_modules/frappe-ui/src/components/Alert/Alert.vue
+@@ -1,4 +1,5 @@
+ <script setup lang="ts">
++import { __ } from '../../utils/translate'
+ import { computed, reactive, watchEffect } from 'vue'
+ import { useReactiveSlots } from '../../composables/useReactiveSlots'
+ import Button from '../Button/Button.vue'
+@@ -235,7 +236,7 @@ const bannerSecondaryClass = computed(() =>
+         theme="gray"
+         size="sm"
+         icon="lucide-x"
+-        aria-label="Dismiss"
++        :aria-label="__('Dismiss')"
+         @click="dismiss"
+       />
+     </template>
+@@ -319,7 +320,7 @@ const bannerSecondaryClass = computed(() =>
+         theme="gray"
+         size="xs"
+         icon="lucide-x"
+-        aria-label="Dismiss"
++        :aria-label="__('Dismiss')"
+         @click="dismiss"
+       />
+     </template>
+diff --git a/node_modules/frappe-ui/src/components/BottomSheet/BottomSheet.vue b/node_modules/frappe-ui/src/components/BottomSheet/BottomSheet.vue
+index 2b54269..ac77fc0 100644
+--- a/node_modules/frappe-ui/src/components/BottomSheet/BottomSheet.vue
++++ b/node_modules/frappe-ui/src/components/BottomSheet/BottomSheet.vue
+@@ -22,7 +22,7 @@
+         data-slot="content"
+         :aria-describedby="undefined"
+         class="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90dvh] w-full max-w-2xl flex-col rounded-t-[36px] bg-surface-base shadow-lg [corner-shape:squircle] bottom-sheet-content focus:outline-none after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-screen after:bg-surface-base"
+-        :aria-label="title || 'Bottom sheet'"
++        :aria-label="title || __('Bottom sheet')"
+         @escape-key-down="onDismissAttempt"
+         @interact-outside="onDismissAttempt"
+         @open-auto-focus="onOpenAutoFocus"
+@@ -63,6 +63,7 @@
+ </template>
+ 
+ <script setup lang="ts">
++import { __ } from '../../utils/translate'
+ import { computed, ref } from 'vue'
+ import {
+   DialogRoot,
+diff --git a/node_modules/frappe-ui/src/components/Combobox/Combobox.vue b/node_modules/frappe-ui/src/components/Combobox/Combobox.vue
+index b2d7d44..f929cbf 100644
+--- a/node_modules/frappe-ui/src/components/Combobox/Combobox.vue
++++ b/node_modules/frappe-ui/src/components/Combobox/Combobox.vue
+@@ -1,4 +1,5 @@
+ <script setup lang="ts">
++import { __ } from '../../utils/translate'
+ import { computed, nextTick, ref, useAttrs, useTemplateRef, watch } from 'vue'
+ import {
+   ComboboxAnchor,
+@@ -63,7 +64,7 @@ const props = withDefaults(defineProps<ComboboxProps>(), {
+   trigger: 'input',
+   variant: 'subtle',
+   size: 'sm',
+-  placeholder: 'Select option',
++  placeholder: () => __('Select option'),
+   disabled: false,
+   openOnFocus: false,
+   openOnClick: true,
+@@ -71,7 +72,7 @@ const props = withDefaults(defineProps<ComboboxProps>(), {
+   align: 'start',
+   offset: 4,
+   loading: false,
+-  emptyText: 'No results',
++  emptyText: () => __('No results'),
+   hideSearch: false,
+   filterable: true,
+ })
+diff --git a/node_modules/frappe-ui/src/components/Combobox/ComboboxResults.vue b/node_modules/frappe-ui/src/components/Combobox/ComboboxResults.vue
+index 2954bba..0e550dd 100644
+--- a/node_modules/frappe-ui/src/components/Combobox/ComboboxResults.vue
++++ b/node_modules/frappe-ui/src/components/Combobox/ComboboxResults.vue
+@@ -1,4 +1,5 @@
+ <script setup lang="ts">
++import { __ } from '../../utils/translate'
+ import {
+   ComboboxGroup,
+   ComboboxItem,
+@@ -113,7 +114,7 @@ function handleSelect(item: NormalizedItem, event: Event) {
+       class="flex items-center gap-2 px-2 py-1.5 text-base text-ink-gray-5"
+     >
+       <Spinner class="size-4" />
+-      <span>Loading...</span>
++      <span>{{ __('Loading...') }}</span>
+     </div>
+ 
+     <template v-else>
+diff --git a/node_modules/frappe-ui/src/components/DatePicker/CalendarPanel.vue b/node_modules/frappe-ui/src/components/DatePicker/CalendarPanel.vue
+index 22b644f..d157039 100644
+--- a/node_modules/frappe-ui/src/components/DatePicker/CalendarPanel.vue
++++ b/node_modules/frappe-ui/src/components/DatePicker/CalendarPanel.vue
+@@ -6,7 +6,7 @@
+     >
+       <Button
+         :class="{ invisible: hidePrev }"
+-        label="previous"
++        :label="__('Previous')"
+         variant="ghost"
+         icon="lucide-chevron-left"
+         @click="emit('prev')"
+@@ -16,7 +16,7 @@
+       </span>
+       <Button
+         :class="{ invisible: hideNext }"
+-        label="next"
++        :label="__('Next')"
+         variant="ghost"
+         icon="lucide-chevron-right"
+         @click="emit('next')"
+@@ -35,7 +35,7 @@
+       <div v-if="view === 'date'" class="flex items-center">
+         <Button
+           v-if="!hidePrev"
+-          label="previous"
++          :label="__('Previous')"
+           variant="ghost"
+           icon="lucide-chevron-left"
+           @click="emit('prev')"
+@@ -49,7 +49,7 @@
+         />
+         <Button
+           v-if="!hideNext"
+-          label="next"
++          :label="__('Next')"
+           variant="ghost"
+           icon="lucide-chevron-right"
+           @click="emit('next')"
+@@ -61,7 +61,7 @@
+         v-if="view === 'date'"
+         ref="gridRef"
+         role="grid"
+-        aria-label="Calendar dates"
++        :aria-label="__('Calendar dates')"
+         @mouseleave="emit('hoverCell', null)"
+       >
+         <div
+@@ -147,12 +147,12 @@
+           </div>
+         </div>
+       </div>
+-      <div v-else class="flex h-52 w-52" aria-label="Select month and year">
++      <div v-else class="flex h-52 w-52" :aria-label="__('Select month and year')">
+         <div
+           ref="yearListRef"
+           class="relative flex w-1/2 flex-col gap-0.5 overflow-y-auto"
+           role="listbox"
+-          aria-label="Select year"
++          :aria-label="__('Select year')"
+         >
+           <button
+             v-for="y in years"
+@@ -175,7 +175,7 @@
+           ref="monthListRef"
+           class="relative flex w-1/2 flex-col gap-0.5 overflow-y-auto pl-1.5"
+           role="listbox"
+-          aria-label="Select month"
++          :aria-label="__('Select month')"
+         >
+           <button
+             v-for="(m, i) in months"
+@@ -200,6 +200,7 @@
+ </template>
+ 
+ <script setup lang="ts">
++import { __ } from '../../utils/translate'
+ import { computed, nextTick, ref, watch } from 'vue'
+ import type { Dayjs } from 'dayjs/esm'
+ import { Button } from '../Button'
+@@ -396,7 +397,7 @@ function ariaSelected(cell: CalendarPanelCell): 'true' | 'false' {
+ }
+ 
+ function ariaLabel(cell: CalendarPanelCell): string {
+-  return cell.date.format('YYYY-MM-DD') + (cell.isToday ? ' (Today)' : '')
++  return cell.date.format('YYYY-MM-DD') + (cell.isToday ? ` (${__('Today')})` : '')
+ }
+ 
+ function cellClass(cell: CalendarPanelCell): Array<string | false> {
+diff --git a/node_modules/frappe-ui/src/components/DatePicker/DateCalendar.vue b/node_modules/frappe-ui/src/components/DatePicker/DateCalendar.vue
+index 0232be9..88ecc2a 100644
+--- a/node_modules/frappe-ui/src/components/DatePicker/DateCalendar.vue
++++ b/node_modules/frappe-ui/src/components/DatePicker/DateCalendar.vue
+@@ -21,6 +21,7 @@
+ </template>
+ 
+ <script setup lang="ts">
++import { __ } from '../../utils/translate'
+ import { computed, ref } from 'vue'
+ import type { Dayjs } from 'dayjs/esm'
+ import { dayjs, dayjsLocal } from '../../utils/dayjs'
+@@ -40,7 +41,7 @@ import type {
+ } from './calendarTypes'
+ 
+ const props = withDefaults(defineProps<DateCalendarProps>(), {
+-  todayLabel: 'Today',
++  todayLabel: () => __('Today'),
+ })
+ 
+ const emit = defineEmits<DateCalendarEmits>()
+diff --git a/node_modules/frappe-ui/src/components/DatePicker/DatePicker.vue b/node_modules/frappe-ui/src/components/DatePicker/DatePicker.vue
+index d9aba76..add5ddf 100644
+--- a/node_modules/frappe-ui/src/components/DatePicker/DatePicker.vue
++++ b/node_modules/frappe-ui/src/components/DatePicker/DatePicker.vue
+@@ -46,7 +46,7 @@
+         <aside
+           v-if="$slots.actions"
+           data-slot="actions"
+-          aria-label="Shortcuts"
++          :aria-label="__('Shortcuts')"
+           class="flex flex-col p-2 gap-0.5"
+         >
+           <slot
+@@ -65,7 +65,7 @@
+         <DateCalendar
+           ref="calendarRef"
+           :model-value="selected"
+-          today-label="Today"
++          :today-label="__('Today')"
+           :min="props.min"
+           :max="props.max"
+           :is-date-unavailable="props.isDateUnavailable"
+@@ -78,6 +78,7 @@
+ </template>
+ 
+ <script setup lang="ts">
++import { __ } from '../../utils/translate'
+ import { ref, computed, nextTick, watch } from 'vue'
+ import { dayjs, dayjsLocal } from '../../utils/dayjs'
+ import DateCalendar from './DateCalendar.vue'
+@@ -100,7 +101,7 @@ import type {
+ const props = withDefaults(defineProps<DatePickerProps>(), {
+   modelValue: '',
+   variant: 'subtle',
+-  placeholder: 'Select date',
++  placeholder: () => __('Select date'),
+   typeable: true,
+   disabled: false,
+   clearable: true,
+diff --git a/node_modules/frappe-ui/src/components/DatePicker/DateRangeCalendar.vue b/node_modules/frappe-ui/src/components/DatePicker/DateRangeCalendar.vue
+index 77fb912..530a676 100644
+--- a/node_modules/frappe-ui/src/components/DatePicker/DateRangeCalendar.vue
++++ b/node_modules/frappe-ui/src/components/DatePicker/DateRangeCalendar.vue
+@@ -50,6 +50,7 @@
+ </template>
+ 
+ <script setup lang="ts">
++import { __ } from '../../utils/translate'
+ import { computed, ref } from 'vue'
+ import type { Dayjs } from 'dayjs/esm'
+ import { dayjs, dayjsLocal } from '../../utils/dayjs'
+@@ -70,7 +71,7 @@ import type {
+ import type { DateRangeValue } from './types'
+ 
+ const props = withDefaults(defineProps<DateRangeCalendarProps>(), {
+-  todayLabel: 'Today',
++  todayLabel: () => __('Today'),
+   dualPane: false,
+ })
+ 
+diff --git a/node_modules/frappe-ui/src/components/DatePicker/DateRangePicker.vue b/node_modules/frappe-ui/src/components/DatePicker/DateRangePicker.vue
+index 9de216b..e06cedc 100644
+--- a/node_modules/frappe-ui/src/components/DatePicker/DateRangePicker.vue
++++ b/node_modules/frappe-ui/src/components/DatePicker/DateRangePicker.vue
+@@ -44,7 +44,7 @@
+         <aside
+           v-if="$slots.actions"
+           data-slot="actions"
+-          aria-label="Shortcuts"
++          :aria-label="__('Shortcuts')"
+           class="flex flex-col p-2 gap-0.5"
+         >
+           <slot
+@@ -66,7 +66,7 @@
+           ref="calendarRef"
+           :model-value="[fromDate, toDate]"
+           :dual-pane="props.dualPane"
+-          today-label="Today"
++          :today-label="__('Today')"
+           :min="props.min"
+           :max="props.max"
+           :is-date-unavailable="props.isDateUnavailable"
+@@ -79,6 +79,7 @@
+ </template>
+ 
+ <script setup lang="ts">
++import { __ } from '../../utils/translate'
+ import { ref, computed, nextTick, watch } from 'vue'
+ import { dayjs } from '../../utils/dayjs'
+ import { orderRange, rangeKey, stepRange } from './utils'
+@@ -107,7 +108,7 @@ import type {
+ const props = withDefaults(defineProps<DateRangePickerProps>(), {
+   modelValue: () => [],
+   variant: 'subtle',
+-  placeholder: 'Select range',
++  placeholder: () => __('Select range'),
+   typeable: true,
+   disabled: false,
+   clearable: true,
+diff --git a/node_modules/frappe-ui/src/components/DatePicker/DateTimePicker.vue b/node_modules/frappe-ui/src/components/DatePicker/DateTimePicker.vue
+index aa57cfd..95a2acb 100644
+--- a/node_modules/frappe-ui/src/components/DatePicker/DateTimePicker.vue
++++ b/node_modules/frappe-ui/src/components/DatePicker/DateTimePicker.vue
+@@ -46,7 +46,7 @@
+         <aside
+           v-if="$slots.actions"
+           data-slot="actions"
+-          aria-label="Shortcuts"
++          :aria-label="__('Shortcuts')"
+           class="flex flex-col p-2 gap-0.5"
+         >
+           <slot
+@@ -67,7 +67,7 @@
+           <DateCalendar
+             ref="calendarRef"
+             :model-value="selectedDate"
+-            today-label="Now"
++            :today-label="__('Now')"
+             :min="resolvedMin"
+             :max="resolvedMax"
+             :is-date-unavailable="props.isDateUnavailable"
+@@ -81,7 +81,7 @@
+               :typeable="props.typeable"
+               side="bottom"
+               align="start"
+-              placeholder="Select time"
++              :placeholder="__('Select time')"
+               :min="computedMinTime"
+               :max="computedMaxTime"
+               @change="onTimeChange"
+@@ -94,6 +94,7 @@
+ </template>
+ 
+ <script setup lang="ts">
++import { __ } from '../../utils/translate'
+ import { ref, computed, nextTick, watch } from 'vue'
+ import TimePicker from '../TimePicker/TimePicker.vue'
+ import { dayjs, dayjsLocal, dayjsSystem } from '../../utils/dayjs'
+@@ -120,7 +121,7 @@ import type {
+ const props = withDefaults(defineProps<DateTimePickerProps>(), {
+   modelValue: '',
+   variant: 'subtle',
+-  placeholder: 'Select date & time',
++  placeholder: () => __('Select date & time'),
+   typeable: true,
+   disabled: false,
+   clearable: true,
+diff --git a/node_modules/frappe-ui/src/components/Dialog/Dialog.vue b/node_modules/frappe-ui/src/components/Dialog/Dialog.vue
+index f034a73..2e3daa4 100644
+--- a/node_modules/frappe-ui/src/components/Dialog/Dialog.vue
++++ b/node_modules/frappe-ui/src/components/Dialog/Dialog.vue
+@@ -87,7 +87,7 @@
+                         </DialogTitle>
+                       </div>
+                       <DialogClose v-if="props.showCloseButton" as-child>
+-                        <Button variant="ghost" label="Close">
++                        <Button variant="ghost" :label="__('Close')">
+                           <template #icon>
+                             <span class="lucide-x size-4 text-ink-gray-9" />
+                           </template>
+@@ -142,7 +142,7 @@
+               <Button
+                 class="absolute right-4 top-4 z-10"
+                 variant="ghost"
+-                label="Close"
++                :label="__('Close')"
+               >
+                 <template #icon>
+                   <span class="lucide-x size-4 text-ink-gray-9" />
+@@ -157,6 +157,7 @@
+ </template>
+ 
+ <script setup lang="ts">
++import { __ } from '../../utils/translate'
+ import {
+   DialogRoot,
+   DialogPortal,
+diff --git a/node_modules/frappe-ui/src/components/Dropdown/Dropdown.vue b/node_modules/frappe-ui/src/components/Dropdown/Dropdown.vue
+index 57eabce..4cc85e5 100644
+--- a/node_modules/frappe-ui/src/components/Dropdown/Dropdown.vue
++++ b/node_modules/frappe-ui/src/components/Dropdown/Dropdown.vue
+@@ -20,7 +20,7 @@
+         Button holds the pressed look off that.
+       -->
+       <Button v-else v-bind="{ ...button, ...attrs }">
+-        {{ button?.label || 'Options' }}
++        {{ button?.label || __('Options') }}
+       </Button>
+     </DropdownMenuTrigger>
+ 
+@@ -51,6 +51,7 @@
+ </template>
+ 
+ <script setup lang="ts">
++import { __ } from '../../utils/translate'
+ import { computed, onScopeDispose, useAttrs } from 'vue'
+ import {
+   DropdownMenuContent,
+diff --git a/node_modules/frappe-ui/src/components/KeyboardShortcutsDialog/KeyboardShortcutsDialog.vue b/node_modules/frappe-ui/src/components/KeyboardShortcutsDialog/KeyboardShortcutsDialog.vue
+index f36c395..2e1bc26 100644
+--- a/node_modules/frappe-ui/src/components/KeyboardShortcutsDialog/KeyboardShortcutsDialog.vue
++++ b/node_modules/frappe-ui/src/components/KeyboardShortcutsDialog/KeyboardShortcutsDialog.vue
+@@ -19,8 +19,8 @@
+           <TextInput
+             v-model="searchQuery"
+             type="text"
+-            placeholder="Search shortcuts"
+-            aria-label="Search shortcuts"
++            :placeholder="__('Search shortcuts')"
++            :aria-label="__('Search shortcuts')"
+           />
+         </div>
+       </div>
+@@ -88,6 +88,7 @@
+ </template>
+ 
+ <script setup lang="ts">
++import { __ } from '../../utils/translate'
+ import { computed, ref, watch } from 'vue'
+ import {
+   getShortcutGroups,
+@@ -109,7 +110,7 @@ defineOptions({ name: 'KeyboardShortcutsDialog' })
+ const open = defineModel<boolean>('open', { default: false })
+ 
+ const props = withDefaults(defineProps<KeyboardShortcutsDialogProps>(), {
+-  title: 'Keyboard Shortcuts',
++  title: () => __('Keyboard Shortcuts'),
+   paddingTop: '5vh',
+   searchThreshold: 20,
+ })
+diff --git a/node_modules/frappe-ui/src/components/LoadingText/LoadingText.vue b/node_modules/frappe-ui/src/components/LoadingText/LoadingText.vue
+index 2318206..1902b45 100644
+--- a/node_modules/frappe-ui/src/components/LoadingText/LoadingText.vue
++++ b/node_modules/frappe-ui/src/components/LoadingText/LoadingText.vue
+@@ -5,8 +5,9 @@
+ </template>
+ 
+ <script setup lang="ts">
++import { __ } from '../../utils/translate'
+ import { Spinner } from '../Spinner'
+ import type { LoadingTextProps } from './types'
+ 
+-withDefaults(defineProps<LoadingTextProps>(), { text: 'Loading...' })
++withDefaults(defineProps<LoadingTextProps>(), { text: () => __('Loading...') })
+ </script>
+diff --git a/node_modules/frappe-ui/src/components/PageHeader/PageHeaderBackButton.vue b/node_modules/frappe-ui/src/components/PageHeader/PageHeaderBackButton.vue
+index c268ae3..6829420 100644
+--- a/node_modules/frappe-ui/src/components/PageHeader/PageHeaderBackButton.vue
++++ b/node_modules/frappe-ui/src/components/PageHeader/PageHeaderBackButton.vue
+@@ -9,13 +9,14 @@
+ </template>
+ 
+ <script setup lang="ts">
++import { __ } from '../../utils/translate'
+ import { useRouter } from 'vue-router'
+ import Button from '../Button/Button.vue'
+ import { navigateBack } from './useHeaderBack'
+ import type { PageHeaderBackButtonProps } from './types'
+ 
+ const props = withDefaults(defineProps<PageHeaderBackButtonProps>(), {
+-  label: 'Back',
++  label: () => __('Back'),
+ })
+ 
+ const router = useRouter()
+diff --git a/node_modules/frappe-ui/src/components/Select/Select.vue b/node_modules/frappe-ui/src/components/Select/Select.vue
+index 056fcd2..a427788 100644
+--- a/node_modules/frappe-ui/src/components/Select/Select.vue
++++ b/node_modules/frappe-ui/src/components/Select/Select.vue
+@@ -1,4 +1,5 @@
+ <script setup lang="ts">
++import { __ } from '../../utils/translate'
+ import { computed, useAttrs, useTemplateRef } from 'vue'
+ import { useInputLabeling } from '../../composables/useInputLabeling'
+ import { useReactiveSlots } from '../../composables/useReactiveSlots'
+@@ -61,9 +62,9 @@ const open = defineModel<boolean>('open', { default: false })
+ const props = withDefaults(defineProps<SelectProps>(), {
+   size: 'sm',
+   variant: 'subtle',
+-  placeholder: 'Select option',
++  placeholder: () => __('Select option'),
+   options: () => [],
+-  emptyText: 'No options',
++  emptyText: () => __('No options'),
+ })
+ 
+ const portalTarget = usePortalTarget(() => props.portalTo)
+diff --git a/node_modules/frappe-ui/src/components/SettingsDialog/SettingsDialog.vue b/node_modules/frappe-ui/src/components/SettingsDialog/SettingsDialog.vue
+index 4aa44ac..d467d6f 100644
+--- a/node_modules/frappe-ui/src/components/SettingsDialog/SettingsDialog.vue
++++ b/node_modules/frappe-ui/src/components/SettingsDialog/SettingsDialog.vue
+@@ -15,12 +15,12 @@
+       class="flex h-[100dvh] min-h-0 w-screen flex-col overflow-hidden sm:h-[min(860px,calc(100vh-8rem))] sm:min-h-[560px] sm:w-auto sm:flex-row"
+     >
+       <Dialog.Title as-child>
+-        <h1 class="sr-only"><slot name="title">Settings</slot></h1>
++        <h1 class="sr-only"><slot name="title">{{ __('Settings') }}</slot></h1>
+       </Dialog.Title>
+       <Dialog.Description as-child>
+         <p class="sr-only">
+           <slot name="description"
+-            >Manage your settings across the tabs in this dialog.</slot
++            >{{ __('Manage your settings across the tabs in this dialog.') }}</slot
+           >
+         </p>
+       </Dialog.Description>
+@@ -30,6 +30,7 @@
+ </template>
+ 
+ <script setup lang="ts">
++import { __ } from '../../utils/translate'
+ import { computed } from 'vue'
+ import { TabsRoot } from 'reka-ui'
+ import { Dialog } from '../Dialog'
+@@ -67,7 +68,7 @@ useKeyboardShortcut({
+       ? 'Mod+Shift+Comma'
+       : props.keyboardShortcut,
+   ),
+-  description: 'Toggle settings',
++  description: __('Toggle settings'),
+   enabled: computed(() => props.keyboardShortcut !== false),
+   allowInInput: true,
+   allowInDialog: true,
+diff --git a/node_modules/frappe-ui/src/components/Sidebar/Sidebar.vue b/node_modules/frappe-ui/src/components/Sidebar/Sidebar.vue
+index 322ff8f..b74547e 100644
+--- a/node_modules/frappe-ui/src/components/Sidebar/Sidebar.vue
++++ b/node_modules/frappe-ui/src/components/Sidebar/Sidebar.vue
+@@ -18,6 +18,7 @@
+ </template>
+ 
+ <script setup lang="ts">
++import { __ } from '../../utils/translate'
+ import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
+ import { computed, provide } from 'vue'
+ import { SidebarProps, sidebarCollapsedKey, sidebarToggleKey } from './types'
+@@ -26,7 +27,7 @@ const props = withDefaults(defineProps<SidebarProps>(), {
+   collapsible: true,
+   width: '15rem',
+   collapsedWidth: '3rem',
+-  ariaLabel: 'Main',
++  ariaLabel: () => __('Main'),
+ })
+ 
+ defineSlots<{
+diff --git a/node_modules/frappe-ui/src/components/Sidebar/SidebarCard.vue b/node_modules/frappe-ui/src/components/Sidebar/SidebarCard.vue
+index 3d60c2d..160f739 100644
+--- a/node_modules/frappe-ui/src/components/Sidebar/SidebarCard.vue
++++ b/node_modules/frappe-ui/src/components/Sidebar/SidebarCard.vue
+@@ -1,4 +1,5 @@
+ <script setup lang="ts">
++import { __ } from '../../utils/translate'
+ import { computed, ref, watchEffect } from 'vue'
+ import { useReactiveSlots } from '../../composables/useReactiveSlots'
+ import Button from '../Button/Button.vue'
+@@ -199,7 +200,7 @@ const actionClass = computed(() =>
+       theme="gray"
+       size="xs"
+       icon="lucide-x"
+-      aria-label="Dismiss"
++      :aria-label="__('Dismiss')"
+       @click="dismiss"
+     />
+   </div>
+diff --git a/node_modules/frappe-ui/src/components/Tree/TreeItem.vue b/node_modules/frappe-ui/src/components/Tree/TreeItem.vue
+index 780978e..8885a1c 100644
+--- a/node_modules/frappe-ui/src/components/Tree/TreeItem.vue
++++ b/node_modules/frappe-ui/src/components/Tree/TreeItem.vue
+@@ -43,7 +43,7 @@
+           data-slot="toggle"
+           :data-state="expanded ? 'expanded' : 'collapsed'"
+           class="flex size-5 shrink-0 items-center justify-center rounded-4 text-ink-gray-5 hover:bg-surface-gray-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-outline-gray-3"
+-          :aria-label="expanded ? 'Collapse' : 'Expand'"
++          :aria-label="expanded ? __('Collapse') : __('Expand')"
+           tabindex="-1"
+           @click.stop="ctx.toggle(node)"
+         >
+@@ -106,6 +106,7 @@
+ </template>
+ 
+ <script setup lang="ts">
++import { __ } from '../../utils/translate'
+ import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
+ import { TreeContextKey, type TreeNode, type TreeNodeSlotProps } from './types'
+ 
+diff --git a/node_modules/frappe-ui/src/molecules/list/ListHeader.vue b/node_modules/frappe-ui/src/molecules/list/ListHeader.vue
+index 2a575fc..695b7b1 100644
+--- a/node_modules/frappe-ui/src/molecules/list/ListHeader.vue
++++ b/node_modules/frappe-ui/src/molecules/list/ListHeader.vue
+@@ -16,7 +16,7 @@
+         data-slot="list-header-checkbox"
+         role="checkbox"
+         :aria-checked="ariaChecked"
+-        aria-label="Select all"
++        :aria-label="__('Select all')"
+         tabindex="0"
+         @click.stop.prevent="context.toggleSelectAll"
+         @keydown.enter.prevent="context.toggleSelectAll"
+@@ -42,6 +42,7 @@
+ </template>
+ 
+ <script setup lang="ts">
++import { __ } from '../../utils/translate'
+ import { computed, onBeforeUnmount } from 'vue'
+ import Checkbox from '../../components/Checkbox/Checkbox.vue'
+ import { useListContext } from './list-context'
+diff --git a/node_modules/frappe-ui/src/utils/dialog.ts b/node_modules/frappe-ui/src/utils/dialog.ts
+index 1d16dc7..b3a7c9c 100644
+--- a/node_modules/frappe-ui/src/utils/dialog.ts
++++ b/node_modules/frappe-ui/src/utils/dialog.ts
+@@ -1,3 +1,4 @@
++import { __ } from './translate'
+ import {
+   defineComponent,
+   h,
+@@ -387,14 +388,14 @@ export function confirm(args: ConfirmArgs): DialogHandle {
+     }
+     return h('div', { class: 'flex flex-row-reverse gap-2' }, [
+       h(Button, {
+-        label: args.confirmLabel || 'Confirm',
++        label: args.confirmLabel || __('Confirm'),
+         variant: 'solid',
+         theme: buttonTheme,
+         loading: state.loading,
+         onClick: onConfirm,
+       }),
+       h(Button, {
+-        label: args.cancelLabel || 'Cancel',
++        label: args.cancelLabel || __('Cancel'),
+         variant: 'outline',
+         disabled: state.loading,
+         onClick: onCancel,
+@@ -477,7 +478,7 @@ function createNewOption(
+   return {
+     type: 'custom',
+     key: '__create__',
+-    label: 'Create',
++    label: __('Create'),
+     slot: 'create',
+     condition: ({ query }) => {
+       const trimmed = query.trim()
+@@ -669,14 +670,14 @@ export function prompt(args: PromptArgs): DialogHandle {
+             actions: () =>
+               h('div', { class: 'flex flex-row-reverse gap-2' }, [
+                 h(Button, {
+-                  label: args.confirmLabel || 'Submit',
++                  label: args.confirmLabel || __('Submit'),
+                   variant: 'solid',
+                   theme: buttonTheme,
+                   loading: state.loading,
+                   onClick: onSubmit,
+                 }),
+                 h(Button, {
+-                  label: args.cancelLabel || 'Cancel',
++                  label: args.cancelLabel || __('Cancel'),
+                   variant: 'outline',
+                   disabled: state.loading,
+                   onClick: onCancel,
+@@ -712,7 +713,7 @@ export function danger(args: DangerArgs): DialogHandle {
+   return confirm({
+     ...args,
+     theme: 'red',
+-    confirmLabel: args.confirmLabel ?? 'Delete',
++    confirmLabel: args.confirmLabel ?? __('Delete'),
+   })
+ }
+ 
+diff --git a/node_modules/frappe-ui/src/utils/translate.ts b/node_modules/frappe-ui/src/utils/translate.ts
+new file mode 100644
+index 0000000..1c5c653
+--- /dev/null
++++ b/node_modules/frappe-ui/src/utils/translate.ts
+@@ -0,0 +1,11 @@
++/**
++ * RareBooks patch (spec 0033 AC-11): a fixed English string, in the user's
++ * language. Reads the app's global `__` at call time, so it must be called at
++ * render time (template, computed, prop default factory), never at module load.
++ */
++type Translate = (text: string, args?: unknown[], context?: string) => string
++
++export function __(text: string, args?: unknown[], context?: string): string {
++  const translate = (globalThis as { __?: Translate }).__
++  return typeof translate === 'function' ? translate(text, args, context) : text
++}
