@@ -204,3 +204,27 @@ test('another tab reloads at once, or once its unsaved work is cleared', async (
   t.mock.timers.tick(1_000);
   assert.equal(reloads, 2);
 });
+
+// covers: AC-12, AC-2, AC-4 (the setup wizard lists the same languages as the app menu)
+test('the setup wizard offers every enabled language, the draft one labelled', () => {
+  assert.equal(language.getCurrentLanguage(), 'en');
+  assert.deepEqual(language.getLanguageSelectOptions(), [
+    { value: 'en', label: 'English' },
+    { value: 'sw', label: 'Kiswahili · Rasimu' },
+  ]);
+
+  // A user whose language a Manager has since disabled still sees it chosen.
+  window.frappe.boot.books.language.current = 'fr';
+  assert.equal(language.getCurrentLanguage(), 'fr');
+  assert.deepEqual(
+    language.getLanguageSelectOptions().map(({ value }) => value),
+    ['en', 'sw', 'fr']
+  );
+});
+
+// covers: AC-12 (with no boot block the wizard still opens, in English)
+test('the setup wizard falls back to English without a language boot', () => {
+  delete window.frappe.boot.books.language;
+  assert.equal(language.getCurrentLanguage(), 'en');
+  assert.deepEqual(language.getLanguageSelectOptions(), []);
+});

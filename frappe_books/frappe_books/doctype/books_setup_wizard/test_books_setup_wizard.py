@@ -4,6 +4,7 @@
 from unittest.mock import patch
 
 import frappe
+from frappe import _
 from frappe.tests import IntegrationTestCase
 
 from frappe_books.coa import STANDARD_CHART, chart_options, find_ledger_account, load_chart
@@ -216,6 +217,35 @@ class IntegrationTestBooksSetupWizard(IntegrationTestCase):
 			(settings.date_format, settings.number_format),
 			(frappe.db.get_value("Country", "Switzerland", "date_format"), "#'###.##"),
 		)
+
+	def test_setup_in_swahili_keeps_the_site_and_its_records_in_english(self):
+		# covers: spec 0033 AC-12. The owner picked Kiswahili in the wizard, so setup runs in Swahili.
+		user = frappe.session.user
+		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
+		self.addCleanup(
+			frappe.db.set_value, "User", user, "language", frappe.db.get_value("User", user, "language")
+		)
+		frappe.db.set_value("User", user, "language", "sw")
+		frappe.local.lang = "sw"
+		frappe.db.set_single_value("Books Accounting Settings", "setup_complete", 0)
+		frappe.db.set_value("Installed Application", {"app_name": "frappe"}, "is_setup_complete", 0)
+		frappe.clear_document_cache("Installed Applications", "Installed Applications")
+		self._wizard(country="Tanzania", currency="TZS", time_zone="Africa/Dar_es_Salaam").save()
+
+		with self.restored_system_settings(), patch("frappe.db.commit"):
+			complete_setup()
+			site_language = frappe.db.get_single_value("System Settings", "language")
+
+		self.assertEqual(site_language, "en")
+		self.assertEqual(frappe.db.get_value("User", user, "language"), "sw")
+		# Seed rows are data: every chart account keeps its English name.
+		chart = load_chart(STANDARD_CHART)
+		missing = [account.name for account in chart if not frappe.db.exists("Books Account", account.name)]
+		self.assertEqual(missing, [])
+		translated = {_(account.name, lang="sw") for account in chart} - {account.name for account in chart}
+		# Swahili for these names is in sw.po; an empty set would mean the check below proves nothing.
+		self.assertIn("Wadaiwa", translated)
+		self.assertEqual([name for name in translated if frappe.db.exists("Books Account", name)], [])
 
 	def test_setup_formats_dates_and_numbers_as_the_country_does(self):
 		# Amounts in words follow the number format, e.g. lakh and crore for India.

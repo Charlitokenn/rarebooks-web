@@ -19,6 +19,17 @@
           />
         </div>
       </div>
+      <div v-if="step === 0" class="px-4 pt-4" data-testid="setup-language">
+        <FormControl
+          class="w-full"
+          :show-label="true"
+          :border="true"
+          :df="languageField"
+          :value="currentLanguage"
+          :read-only="savingLanguage"
+          @change="pickLanguage"
+        />
+      </div>
       <CommonFormSection
         v-if="hasDoc"
         class="p-4"
@@ -71,6 +82,20 @@
     </template>
     <template v-if="hasDoc" #body>
       <div class="divide-y divide-outline-gray-1">
+        <div
+          class="grid grid-cols-1 gap-x-8 py-5 md:grid-cols-2"
+          data-testid="setup-language"
+        >
+          <FormControl
+            class="w-full"
+            :show-label="true"
+            :border="true"
+            :df="languageField"
+            :value="currentLanguage"
+            :read-only="savingLanguage"
+            @change="pickLanguage"
+          />
+        </div>
         <CommonFormSection
           v-for="([name, fields], idx) in activeGroup.entries()"
           :key="name + idx"
@@ -86,18 +111,17 @@
     </template>
     <template #footer>
       <div class="flex items-center justify-between">
-        <FrappeButton
-          class="w-24"
-          :disabled="loading"
-          @click="cancel"
-          >{{ t`Cancel` }}</FrappeButton>
+        <FrappeButton class="w-24" :disabled="loading" @click="cancel">{{
+          t`Cancel`
+        }}</FrappeButton>
         <FrappeButton
           v-if="fyo.store.isDevelopment"
           variant="ghost"
           class="w-24 ml-auto mr-4"
           :disabled="loading"
           @click="fill"
-          >{{ t`Fill` }}</FrappeButton>
+          >{{ t`Fill` }}</FrappeButton
+        >
         <FrappeButton
           variant="solid"
           class="w-24"
@@ -105,7 +129,8 @@
           :disabled="!areAllValuesFilled"
           :loading="loading"
           @click="submit"
-          >{{ t`Submit` }}</FrappeButton>
+          >{{ t`Submit` }}</FrappeButton
+        >
       </div>
     </template>
   </FormContainer>
@@ -119,9 +144,18 @@ import {
 } from 'frappe-ui';
 import { DocValue } from 'fyo/core/types';
 import { FrappeDoc } from 'src/frappe/document';
-import { Field } from 'schemas/types';
+import { Field, OptionField } from 'schemas/types';
+import FormControl from 'src/components/Controls/FormControl.vue';
 import FormContainer from 'src/components/FormContainer.vue';
 import { getErrorMessage } from 'src/utils';
+import {
+  getCurrentLanguage,
+  getLanguageSelectOptions,
+  isFormUnsaved,
+  registerUnsavedWork,
+  savingLanguage,
+  switchLanguage,
+} from 'src/utils/language';
 import { showDialog } from 'src/utils/interactive';
 import { getSetupWizardDoc } from 'src/utils/misc';
 import { getFieldsGroupedByTabAndSection } from 'src/utils/ui';
@@ -138,6 +172,7 @@ export default defineComponent({
     FrappePageHeaderTitle,
     FrappeProgress,
     FormContainer,
+    FormControl,
     CommonFormSection,
   },
   provide() {
@@ -147,7 +182,12 @@ export default defineComponent({
   },
   emits: ['setup-complete', 'setup-canceled'],
   setup() {
-    return { isMobile, appIconUrl: getAppIconUrl() };
+    return {
+      isMobile,
+      appIconUrl: getAppIconUrl(),
+      savingLanguage,
+      currentLanguage: getCurrentLanguage(),
+    };
   },
   data() {
     return {
@@ -155,7 +195,9 @@ export default defineComponent({
       errors: {},
       loading: false,
       step: 0,
+      forgetUnsavedWork: () => {},
     } as {
+      forgetUnsavedWork: () => void;
       errors: Record<string, string>;
       docOrNull: null | FrappeDoc;
       loading: boolean;
@@ -194,6 +236,15 @@ export default defineComponent({
     isStepFilled(): boolean {
       return this.hasRequiredValues(this.steps[this.step]?.[1] ?? []);
     },
+    /** Not a wizard field: it saves the owner's own language, never the site's (spec 0033 AC-12). */
+    languageField(): OptionField {
+      return {
+        fieldname: 'language',
+        fieldtype: 'Select',
+        label: this.t`Language`,
+        options: getLanguageSelectOptions(),
+      };
+    },
     activeGroup(): Map<string, Field[]> {
       if (!this.hasDoc) {
         return new Map();
@@ -207,10 +258,25 @@ export default defineComponent({
       return [...groupedFields.values()][0];
     },
   },
+  created() {
+    // Picking a language reloads the wizard, so it asks first once the owner typed something (spec 0033 AC-1a).
+    this.forgetUnsavedWork = registerUnsavedWork(
+      () => this.hasDoc && isFormUnsaved(this.doc)
+    );
+  },
   mounted() {
     this.docOrNull = getSetupWizardDoc();
   },
+  unmounted() {
+    this.forgetUnsavedWork();
+  },
   methods: {
+    /** Saves the owner's own language and reloads the wizard in it (spec 0033 AC-12, AC-5). */
+    async pickLanguage(code: DocValue) {
+      if (typeof code === 'string' && code) {
+        await switchLanguage(code);
+      }
+    },
     hasRequiredValues(fields: Field[]): boolean {
       return fields
         .filter((f) => f.required)

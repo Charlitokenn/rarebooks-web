@@ -1,5 +1,6 @@
 import { t } from 'fyo';
 import { Badge, type DropdownOptions } from 'frappe-ui';
+import type { SelectOption } from 'schemas/types';
 import type { FrappeDoc } from 'src/frappe/document';
 import { call } from 'src/web/api';
 import { h, ref } from 'vue';
@@ -78,6 +79,32 @@ export function getLanguageItems(): DropdownOptions {
     slots: option.draft ? { suffix: badge } : undefined,
     onClick: () => void switchLanguage(option.code),
   }));
+}
+
+/** The language the page loaded in: the user's own, else the site's, else English (AC-12). */
+export function getCurrentLanguage(): string {
+  return languageBoot()?.current || 'en';
+}
+
+/**
+ * The setup wizard's Language select: the same languages as the app menu (AC-2, AC-12). A select
+ * can't hold a badge, so a draft language carries the translated Draft label in its name (AC-4).
+ * Picking the current one, even a disabled one, is a no op in `switchLanguage`.
+ */
+export function getLanguageSelectOptions(): SelectOption[] {
+  const boot = languageBoot();
+  if (!boot) {
+    return [];
+  }
+
+  return boot.options
+    .filter((option) => option.enabled || option.code === boot.current)
+    .map((option) => ({
+      value: option.code,
+      label: option.draft
+        ? `${option.name} · ${boot.draft_label}`
+        : option.name,
+    }));
 }
 
 /**

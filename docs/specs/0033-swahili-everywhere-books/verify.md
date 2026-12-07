@@ -1,7 +1,7 @@
 # Verify: Swahili everywhere on /books · spec 0033 · updated 2026-12-07
 _Steps derived from spec 0033 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones._
 
-Milestone 1 (the thin thread, build plan steps 1 and 2) and build plan step 3 (the locked site) are built. Steps for later milestones are marked **pending** and stay unticked until those milestones land.
+Milestone 1 (the thin thread, build plan steps 1 and 2), build plan step 3 (the locked site) and build plan step 4 (the setup wizard select) are built. Steps for later milestones are marked **pending** and stay unticked until those milestones land.
 
 ## UI / manual
 - [ ] As a Books Cashier on a phone (390 wide), open the app menu (Menu, then the company name), open Language → every enabled Language row is listed by its own name, sorted, English included, regional codes too (Português Brasileiro for `pt-BR`), Kiswahili with a "Draft" badge, the current one marked → AC-1, AC-2, AC-4
@@ -48,6 +48,20 @@ Milestone 1 (the thin thread, build plan steps 1 and 2) and build plan step 3 (t
 - [ ] Push in each recipient's `User.language` → AC-13 (pending, milestone 3)
 - [ ] Review sheet `where` from the walk's record → AC-15 (pending, milestone 4)
 
+## Build step 4: setup wizard Language select
+_The test site is set up already; to see the wizard, use a fresh site, or answer the Books Accounting Settings read with `setup_complete: 0` as `tests/ui/setup-wizard-language.spec.ts` does._
+- [ ] Open the wizard as the owner (a hosted sign up owner holds Books Manager and System Manager), on desktop and at phone width → a Language select sits first (phones: on step 1), on the user's current language, else English → AC-12
+- [ ] Open the select → the same languages as the app menu, by their own names, Kiswahili as "Kiswahili · Draft"; a disabled language shows only while it is the user's own → AC-2, AC-4, AC-12
+- [ ] Pick Kiswahili → the wizard reloads with "Sanidi taasisi yako" as its heading; the owner's `User.language` is `sw`; System Settings `language` is still `en` → AC-5, AC-12
+- [ ] Type a Company Name, then pick a language → "You have unsaved changes. Switch language and lose them?" shows; Cancel keeps the text and saves nothing → AC-1a, AC-12
+- [ ] On a fresh site, finish the whole setup in Swahili → System Settings `language` is `en`; the chart accounts keep their English names (Debtors, not Wadaiwa) → AC-12
+- [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.frappe_books.doctype.books_setup_wizard.test_books_setup_wizard` → 22 tests OK, including `test_setup_in_swahili_keeps_the_site_and_its_records_in_english` (needs `bench build`, which compiles `sw.mo`) → AC-12
+- [ ] `cd frontend && node --test tests/language.test.mjs` → the two setup wizard option tests pass → AC-2, AC-4, AC-12
+- [ ] `cd frontend && yarn test:ui tests/ui/setup-wizard-language.spec.ts` (site served, built) → 3 pass → AC-1a, AC-5, AC-12
+- [ ] Value sourcing, wizard list: the select's options equal the app menu's → AC-2, AC-12
+- [ ] Value sourcing, wizard default: set `User.language` to `fr`, reload → the select shows Français; clear it → English → AC-12
+- [ ] Value sourcing, setup language: `complete_frappe_setup` still passes `"language": "English"` (`frappe_books/setup_service.py`) → AC-12
+
 ## Acceptance-criteria coverage
 - AC-1 … picker steps, Commands 1 to 3, Value sourcing current, stored, reload
 - AC-1a … the three unsaved work steps, pos-layout command
@@ -59,5 +73,6 @@ Milestone 1 (the thin thread, build plan steps 1 and 2) and build plan step 3 (t
 - AC-7 … offline and double tap steps
 - AC-8 … migrate, fresh site and disable commands
 - AC-9 … price and date step, format and direction rows
+- AC-12 … the build step 4 section
 - AC-17 … `sw.po` command (this milestone's strings)
-- AC-10 to AC-16 … pending (milestones 2 to 4 and the native review)
+- AC-10, AC-11, AC-13 to AC-16 … pending (milestones 2 to 4 and the native review)
