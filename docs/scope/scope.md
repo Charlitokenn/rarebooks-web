@@ -605,12 +605,12 @@ When a Tanzanian site (TZS pricing) cannot reach a ClickPesa checkout, because C
 **Done when:** a Tanzanian site whose ClickPesa checkout is not set up or errors out sees the Lipa Namba number, the account name, the amount to send and what to do after paying, in English and Swahili, on desktop and phone; a site whose ClickPesa works sees the normal Subscribe button only; a USD site never sees the Lipa Namba; the number and name live in one place and are not hard coded in the Vue page; and a Lipa Namba payment, once you confirm it, lifts the lock the same way a ClickPesa payment does.
 spec [0034](../specs/0034-lipa-namba-fallback/index.md) · code in `frappe_books/subscription/` (`lipa_namba.py`, `api.py`, `state.py`, `lock.py`), `frontend/src/pages/Subscription/`, and the `rarebooks_control` repo (`api.py`, `billing.py`, Books Lipa Namba Payment)
 - [x] Design it (spec): `/architect lipa namba fallback on the subscription page` (settle which failures count as "not configured or errors out" and who decides it, the control site or this site; where the number and name are stored and who can change them; whether the fallback shows only on failure or always as a second option; how a Lipa Namba payment is reported and confirmed, for example a reference the customer types in and a Billing Manager action on the control site that goes through `billing.confirm_*`, since a payment must never change billing without a check (spec 0008 AC-7); and how the Swahili strings are added)
-- [ ] Build it: `/develop lipa namba fallback on the subscription page`
+- [x] Build it: `/develop lipa namba fallback on the subscription page`
   - [x] Customer site server: the Lipa Namba module, Books Subscription fields, `PaymentUnavailable`, the `lipa_namba` block, `report_lipa_namba` on the lock allowlist (AC-1, AC-3, AC-4, AC-5, AC-6, AC-8, AC-9, AC-14)
   - [x] Control site: Books Lipa Namba Payment, the signed report endpoint with its matrix and cap, `apply_yearly`, confirm with preview, the provider option (AC-7, AC-10, AC-11, AC-13, AC-15, AC-16)
   - [x] The panel end to end: `LipaNambaPanel.vue`, the show rule, pending note, one real report and confirm against a local control bench (AC-1, AC-2, AC-5, AC-9)
   - [x] Reject, the owner email, Swahili strings in both repos, and the Playwright pass on phone and desktop (AC-12, AC-17)
-  - [ ] Removal Manager read only on Books Lipa Namba Payment, with its permission test (AC-13, spec amendment 2026-12-08)
+  - [x] Removal Manager read only on Books Lipa Namba Payment, with its permission test (AC-13, spec amendment 2026-12-08)
 - [ ] Verify it: `/check verify lipa namba fallback on the subscription page`
 - [ ] Test it: `/test lipa namba fallback on the subscription page`
 - [ ] Review it (fresh model): `/check review lipa namba fallback on the subscription page`
