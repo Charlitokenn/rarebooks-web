@@ -29,7 +29,7 @@ Spans two repos: `rarebooks-web` (this repo) and `rarebooks_control`. Builds on 
 - **AC-10**: A Billing Manager confirms a `Reported` (or `Rejected`) record with the amount received and the payment time from the M-Pesa statement. `billing.confirm_lipa_namba` locks the site row, then the record, then checks: the site is not removed or being removed, it has no live PayPal subscription, the payment time is not in the future, the payment time is no more than 30 days before the record's `reported_on`, and the amount equals `amount_expected` (the price saved at report time) in whole TZS. The confirm dialog shows the `paid_until` the confirm would set, and warns when the site's `paid_until` is already more than 30 days ahead. It then sets `paid_until` with `clickpesa_paid_until`, `provider` "Lipa Namba", `provider_reference` the transaction ID, `billing_period` Yearly, `auto_renews` 0, `last_payment_on` the payment time; writes a Books Payment Event (`event_id` `lipa:<record name>`, `event_type` `lipa_namba_confirmed`, outcome `Applied`, linked back on the record); sends the receipt; queues the `payment_confirmed` analytics event; and pushes the state. The customer site accepts the push and its lock lifts within a minute, the same as a ClickPesa payment.
 - **AC-11**: A confirm whose amount differs from `amount_expected` is refused with both amounts in the message, and nothing is written. The amount is typed as whole TZS; commas and spaces are ignored; text, decimals with a fraction, zero or negative numbers are refused.
 - **AC-12**: A Billing Manager rejects a `Reported` record with a required reason. The status becomes `Rejected`, the owner gets one queued email in the site's language (none when `owner_email` is empty) with the reason and a pointer to report again from the Subscription page, and the site's billing is untouched. A rejected record can still be confirmed later.
-- **AC-13**: A Billing Manager can create a Books Lipa Namba Payment by hand in desk (source `Desk`, for a payment sent through the support chat) and confirm it through the same checks. No ops email is sent for a desk created record. A user without Billing Manager can't read, create, confirm or reject one.
+- **AC-13**: A Billing Manager can create a Books Lipa Namba Payment by hand in desk (source `Desk`, for a payment sent through the support chat) and confirm it through the same checks. No ops email is sent for a desk created record. A System Manager or Removal Manager without Billing Manager can read one but can't create, write, confirm or reject it, as for every other billing record; any other user (a Books User, for example) can't read it. Nobody deletes one.
 - **AC-14**: Only `SUBSCRIBER_ROLES` can call `report_lipa_namba` (checked on the server with `frappe.only_for`); others get a permission error. It works on a locked site: it is on the lock allowlist like `start_checkout`.
 - **AC-15**: Two confirms of the same record at the same time apply exactly one year; the second sees `Confirmed` after the lock and is refused. Confirm and reject both lock the site row, then the record. Two first reports of the same ID at the same time give one record (the site row is locked before the duplicate check, and a duplicate entry error maps to the AC-7 matrix, never a 500).
 - **AC-16**: A report never changes billing by itself. Only `confirm_lipa_namba`, run by a Billing Manager, writes `paid_until` (spec 0008 AC-7 adapted for a provider with no API; see Key invariants).
@@ -109,7 +109,7 @@ The number and name are proper nouns, never wrapped in `_()`. `NETWORK` is not t
 | `payment_event` | Link Books Payment Event | no | set by confirm |
 
 Relationships: Books Hosted Site 1:N Books Lipa Namba Payment; a Confirmed one 1:1 Books Payment Event.
-Permissions: Billing Manager and System Manager read, create, write (status and confirm fields read only); nobody deletes. The form JS adds Confirm (dialog: amount received, payment time) and Reject (dialog: reason) buttons while the status allows them.
+Permissions: Billing Manager reads, creates and writes (status and confirm fields read only); System Manager and Removal Manager only read, as for every other billing record (Books Payment Event, Books Checkout); no other role has any right; nobody deletes. The form JS adds Confirm (dialog: amount received, payment time) and Reject (dialog: reason) buttons while the status allows them.
 
 **Provider Select**: add `Lipa Namba` to `Books Hosted Site.provider` and `Books Payment Event.provider`. `Books Checkout` is not touched, and `PROVIDERS` in control `api.py` (the checkout provider list) must NOT gain it. `reconcile.py` filters on `"ClickPesa"` and needs no change.
 
@@ -168,7 +168,7 @@ Customer site refusal messages for `report_lipa_namba`: `reference_used` → "Th
 ### Security model
 
 - Customer site: `report_lipa_namba` checks `SUBSCRIBER_ROLES` on the server. It sends only the ID and the existing site facts, signed with the site secret.
-- Control site: the endpoint is guest, accepts only a valid site signature and is rate limited per site. It never trusts a site name in the body without the signature. Confirm and reject need the Billing Manager role. No delete permission, so the audit trail stays.
+- Control site: the endpoint is guest, accepts only a valid site signature and is rate limited per site. It never trusts a site name in the body without the signature. Confirm and reject need the Billing Manager role. Only a Billing Manager creates or writes a Books Lipa Namba Payment; a System Manager or Removal Manager only reads it. `frappe.only_for` lets Administrator through, as everywhere on the control site. No delete permission, so the audit trail stays.
 - Data: an M-Pesa transaction ID is not personal data on its own. No phone number or payer name is collected or sent to PostHog (spec 0027). The account name on the panel is the business owner's registered Lipa Namba name, shown on purpose.
 
 ### Configuration required
@@ -187,7 +187,7 @@ Customer site refusal messages for `report_lipa_namba`: `reference_used` → "Th
 - Report while the control site is down: AC-8 message and chat button, Books Subscription unchanged. Verifies **AC-8**.
 - Amount mismatch: confirm with TZS 1 less is refused and nothing changes. Verifies **AC-11**.
 - Reject then confirm: owner email queued in Swahili for a `sw` site; later confirm works. Verifies **AC-12**.
-- Desk record by a Billing Manager confirms; a Books User on the control site is denied. Verifies **AC-13**.
+- Desk record by a Billing Manager confirms; a System Manager and a Removal Manager can read it but not create, write or delete it, and a System Manager gets a permission error from confirm, reject and preview; a user with no billing role (a Books User) can't read it. Verifies **AC-13**.
 - A Books User on the customer site gets a permission error; a Books Manager on a locked site can report. Verifies **AC-14**.
 - Two confirms in parallel threads: one `Applied` event, one refusal; two parallel first reports of one ID: one record. Verifies **AC-15**.
 - Re-report a rejected ID: back to `Reported`, one new email; confirm twice after a reject: second refused. Verifies **AC-7**, **AC-12**.
@@ -207,6 +207,7 @@ Tracer Bullet: one report and one confirm end to end first, then the remaining f
 5. [x] Frontend thread: `LipaNambaPanel.vue`, the `showLipaNamba` rule and `exc_type` read in `Subscription.vue`, types and `isLipaNambaPending` in `utils/subscription.ts`, node tests and the `67249290` grep guard. Now run one real report and confirm end to end against a local control bench. Satisfies **AC-1**, **AC-2**, **AC-5**, **AC-9**.
 6. [x] Control site: `reject_lipa_namba`, the Reject button, the owner email (queued, in the site's language), and confirm accepting a `Rejected` record. Tests. Satisfies **AC-12**.
 7. [x] Translations: every new string in `frappe_books/locale/sw.po` (spec 0033 flow) and `rarebooks_control/translations/sw.csv`. Playwright pass at 375px and 1280px, English and Swahili. Satisfies **AC-17**.
+8. [ ] Control site: give Removal Manager read only on Books Lipa Namba Payment (amendment of 2026-12-08), and a test that System Manager and Removal Manager read but can't create, write or delete, and that a Books User can't read. Satisfies **AC-13**.
 
 ## Migration plan
 
