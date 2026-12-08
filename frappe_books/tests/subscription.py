@@ -28,6 +28,9 @@ FACT_FIELDS = (
 	"provider_reference",
 	"exempt",
 	"checkout_started_on",
+	"last_yearly_price",
+	"lipa_namba_reference",
+	"lipa_namba_reported_on",
 	"last_synced_on",
 	"export_sent_on",
 	"removal_hold_until",
@@ -332,7 +335,7 @@ class ControlStub:
 
 	`get_state` echoes the request's `issued_at`, as spec 0008 AC-2 says, unless `state` sets its own.
 	`error` is raised instead of answering (a timeout, a refused connection); `sign_with` signs the answer,
-	so a wrong secret gives a bad response signature. `refusal` answers `create_checkout` with a 409 carrying
+	so a wrong secret gives a bad response signature. `refusal` answers `create_checkout` (or `report_lipa_namba`, spec 0034) with a 409 carrying
 	that code, in spec 0008's unwrapped signed body; `status` answers with another status instead.
 	"""
 
@@ -369,6 +372,8 @@ class ControlStub:
 			}
 		elif self.refusal:
 			status, content = 409, {"refusal": self.refusal}
+		elif url.endswith("report_lipa_namba"):
+			content = {"reference": body["transaction_id"], "status": "Reported"}
 		else:
 			content = {"message": {"checkout_url": self.checkout_url}}
 		response = requests.Response()

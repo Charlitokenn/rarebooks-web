@@ -13,6 +13,9 @@
   "provider_reference",
   "exempt",
   "checkout_started_on",
+  "last_yearly_price",
+  "lipa_namba_reference",
+  "lipa_namba_reported_on",
   "last_synced_on",
   "export_sent_on",
   "removal_hold_until"
@@ -36,7 +39,7 @@
    "fieldname": "provider",
    "fieldtype": "Select",
    "label": "Provider",
-   "options": "\nClickPesa\nPayPal",
+   "options": "\nClickPesa\nPayPal\nLipa Namba",
    "read_only": 1
   },
   {
@@ -93,12 +96,33 @@
    "fieldtype": "Datetime",
    "label": "Removal Hold Until",
    "read_only": 1
+  },
+  {
+   "description": "TZS. The ClickPesa Yearly price from the last good pull",
+   "fieldname": "last_yearly_price",
+   "fieldtype": "Int",
+   "label": "Last Yearly Price",
+   "read_only": 1
+  },
+  {
+   "description": "The last M-Pesa transaction ID this site reported",
+   "fieldname": "lipa_namba_reference",
+   "fieldtype": "Data",
+   "label": "Lipa Namba Reference",
+   "read_only": 1
+  },
+  {
+   "description": "UTC",
+   "fieldname": "lipa_namba_reported_on",
+   "fieldtype": "Datetime",
+   "label": "Lipa Namba Reported On",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
  "issingle": 1,
  "links": [],
- "modified": "2026-11-18 12:00:00.000000",
+ "modified": "2026-12-08 15:48:58.907156",
  "modified_by": "Administrator",
  "module": "Frappe Books",
  "name": "Books Subscription",

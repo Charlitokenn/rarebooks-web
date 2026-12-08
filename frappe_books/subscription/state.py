@@ -8,7 +8,7 @@ from frappe.utils import get_datetime, getdate
 
 from frappe_books.subscription.clock import DOCTYPE, utc_now
 
-PROVIDERS = ("ClickPesa", "PayPal")
+PROVIDERS = ("ClickPesa", "PayPal", "Lipa Namba")
 BILLING_PERIODS = ("Monthly", "Yearly")
 
 
@@ -58,13 +58,21 @@ def apply_state(state: dict):
 	save_facts(facts)
 
 
-def apply_synced_state(state: dict, issued_at) -> bool:
+def apply_synced_state(state: dict, issued_at, yearly_price: int | None = None) -> bool:
 	"""Apply a verified push or pull. One not strictly newer than the last applied one is ignored (AC-11).
 
-	Returns whether it was applied. Raises `InvalidPushError` on a bad value, before anything changes.
+	A pull also passes the ClickPesa Yearly price it fetched, kept for the Lipa Namba amount (spec 0034 AC-6),
+	on the same locked write. Returns whether the state was applied. Raises `InvalidPushError` on a bad value,
+	before anything changes.
 	"""
 	facts = _locked_facts()
+	# Saved only when it changed: every save of the single writes a Version row.
+	price_changed = bool(yearly_price) and yearly_price != facts.last_yearly_price
+	if price_changed:
+		facts.last_yearly_price = yearly_price
 	if facts.last_synced_on and issued_at <= get_datetime(facts.last_synced_on):
+		if price_changed:
+			save_facts(facts)
 		return False
 	set_facts(facts, state)
 	facts.last_synced_on = issued_at
@@ -77,6 +85,18 @@ def mark_checkout_started():
 	facts = _locked_facts()
 	facts.checkout_started_on = utc_now()
 	save_facts(facts)
+
+
+def mark_lipa_namba_reported(reference: str):
+	"""The M-Pesa transaction ID this site just reported, for the waiting note (spec 0034 AC-9).
+
+	Its caller is on the lock allowlist, so this writes on a locked site too.
+	"""
+	facts = _locked_facts()
+	facts.lipa_namba_reference = reference
+	facts.lipa_namba_reported_on = utc_now()
+	save_facts(facts)
+	return facts.lipa_namba_reported_on
 
 
 def set_removal_hold(export_sent_on, removal_hold_until):
@@ -93,11 +113,14 @@ def set_removal_hold(export_sent_on, removal_hold_until):
 def set_facts(facts, state: dict):
 	"""Copy validated push fields onto the single.
 
-	A newer `paid_until` clears the pending checkout and any removal hold (spec 0007 AC-11).
+	A newer `paid_until` clears the pending checkout, the reported Lipa Namba payment (spec 0034 AC-9) and any
+	removal hold (spec 0007 AC-11).
 	"""
 	values = _validated(state)
 	if "paid_until" in values and _is_newer(values["paid_until"], facts.paid_until):
 		facts.checkout_started_on = None
+		facts.lipa_namba_reference = None
+		facts.lipa_namba_reported_on = None
 		facts.export_sent_on = None
 		facts.removal_hold_until = None
 	facts.update(values)

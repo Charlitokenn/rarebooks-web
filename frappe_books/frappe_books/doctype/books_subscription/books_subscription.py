@@ -22,8 +22,11 @@ class BooksSubscription(Document):
 		exempt: DF.Check
 		export_sent_on: DF.Datetime | None
 		last_synced_on: DF.Datetime | None
+		last_yearly_price: DF.Int
+		lipa_namba_reference: DF.Data | None
+		lipa_namba_reported_on: DF.Datetime | None
 		paid_until: DF.Date | None
-		provider: DF.Literal["", "ClickPesa", "PayPal"]
+		provider: DF.Literal["", "ClickPesa", "PayPal", "Lipa Namba"]
 		provider_reference: DF.Data | None
 		removal_hold_until: DF.Datetime | None
 		trial_started_on: DF.Datetime
