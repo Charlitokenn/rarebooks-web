@@ -205,8 +205,8 @@ Tracer Bullet: one report and one confirm end to end first, then the remaining f
 3. [x] Control site: the Books Lipa Namba Payment doctype (with the unique index), the `Lipa Namba` provider option on Books Hosted Site and Books Payment Event (one migration), the signed `report_lipa_namba` endpoint with `REPORT_LIMIT`, the row lock, the AC-7 matrix and the 3 open reports cap, and the `alerts.send_ops` email. Tests. Satisfies **AC-7**, **AC-16**.
 4. [x] Control site: extract `apply_yearly` from `apply_clickpesa` (existing ClickPesa tests must stay green), then `confirm_lipa_namba` with its checks and the Payment Event, `preview_lipa_namba`, and the desk Confirm dialog with the preview and warning. Tests, including the parallel confirm. Satisfies **AC-10**, **AC-11**, **AC-13**, **AC-15**, **AC-16**.
 5. [x] Frontend thread: `LipaNambaPanel.vue`, the `showLipaNamba` rule and `exc_type` read in `Subscription.vue`, types and `isLipaNambaPending` in `utils/subscription.ts`, node tests and the `67249290` grep guard. Now run one real report and confirm end to end against a local control bench. Satisfies **AC-1**, **AC-2**, **AC-5**, **AC-9**.
-6. [ ] Control site: `reject_lipa_namba`, the Reject button, the owner email (queued, in the site's language), and confirm accepting a `Rejected` record. Tests. Satisfies **AC-12**.
-7. [ ] Translations: every new string in `frappe_books/locale/sw.po` (spec 0033 flow) and `rarebooks_control/translations/sw.csv`. Playwright pass at 375px and 1280px, English and Swahili. Satisfies **AC-17**.
+6. [x] Control site: `reject_lipa_namba`, the Reject button, the owner email (queued, in the site's language), and confirm accepting a `Rejected` record. Tests. Satisfies **AC-12**.
+7. [x] Translations: every new string in `frappe_books/locale/sw.po` (spec 0033 flow) and `rarebooks_control/translations/sw.csv`. Playwright pass at 375px and 1280px, English and Swahili. Satisfies **AC-17**.
 
 ## Migration plan
 
