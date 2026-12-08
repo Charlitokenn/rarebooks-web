@@ -522,3 +522,18 @@ export function formatLipaAmount(lipaNamba: LipaNamba): string {
     minimumFractionDigits: 0,
   }).format(lipaNamba.amount);
 }
+
+/**
+ * The waiting note for a reported Lipa Namba payment, while the server says it is pending, else null.
+ * It stays until a newer `paid_until` or 7 days, even when the panel itself is hidden (spec 0034 AC-9).
+ */
+export function getLipaNambaPendingNote(
+  lipaNamba: LipaNamba | null | undefined
+): string | null {
+  if (!lipaNamba?.pending || !lipaNamba.reported_reference) {
+    return null;
+  }
+
+  const reference = lipaNamba.reported_reference;
+  return t`Waiting for confirmation of M-Pesa payment ${reference}. The lock lifts as soon as we confirm it.`;
+}

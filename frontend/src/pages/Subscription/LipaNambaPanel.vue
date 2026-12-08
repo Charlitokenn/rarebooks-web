@@ -66,13 +66,11 @@
     </ol>
 
     <p
-      v-if="details.pending && details.reported_reference"
+      v-if="pendingNote"
       class="mt-4 rounded-4 bg-surface-gray-2 p-3 text-base text-ink-gray-8"
       data-testid="lipa-namba-pending"
     >
-      {{
-        t`Waiting for confirmation of M-Pesa payment ${details.reported_reference}. The lock lifts as soon as we confirm it.`
-      }}
+      {{ pendingNote }}
     </p>
 
     <form class="mt-4 space-y-2" novalidate @submit.prevent="send">
@@ -138,6 +136,7 @@ import { t } from 'fyo';
 import {
   REPORT_UNSENT,
   formatLipaAmount,
+  getLipaNambaPendingNote,
   hasErrorType,
   isValidLipaReference,
   reportLipaNamba,
@@ -160,6 +159,7 @@ const copied = ref(false);
 const canChat = hasSupportChat();
 
 const amount = computed(() => formatLipaAmount(props.details));
+const pendingNote = computed(() => getLipaNambaPendingNote(props.details));
 const payStep = computed(() => {
   const number = props.details.number;
   return amount.value

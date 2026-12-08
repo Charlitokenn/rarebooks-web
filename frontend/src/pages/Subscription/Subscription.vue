@@ -34,6 +34,13 @@
             {{ startsNote }}
           </p>
           <p
+            v-if="lipaNambaNote && !showLipaNamba"
+            class="mt-4 text-base text-ink-gray-7"
+            data-testid="lipa-namba-pending-status"
+          >
+            {{ lipaNambaNote }}
+          </p>
+          <p
             v-if="status.payment_pending"
             class="mt-4 text-base text-ink-gray-7"
             data-testid="payment-pending"
@@ -129,6 +136,7 @@ import { subscriptionStatus } from 'src/utils/refs';
 import {
   formatPlanPrice,
   getPlanLabel,
+  getLipaNambaPendingNote,
   getSubscriptionDetails,
   getSubscriptionStartsNote,
   hasErrorType,
@@ -166,6 +174,10 @@ const showPlans = computed(
     status.value.can_subscribe &&
     status.value.phase !== 'active' &&
     !startsNote.value
+);
+// The panel shows its own copy, so the status card shows the note only while the panel is hidden (spec 0034 AC-9).
+const lipaNambaNote = computed(() =>
+  getLipaNambaPendingNote(status.value?.lipa_namba)
 );
 const showLipaNamba = computed(
   () =>

@@ -784,3 +784,21 @@ test('the amount is whole shillings, and empty when none is known', () => {
   assert.doesNotMatch(formatLipaAmount(lipaNamba()), /\.00/);
   assert.equal(formatLipaAmount(lipaNamba({ amount: null })), '');
 });
+
+test('the waiting note shows while pending, wherever the panel is', () => {
+  // covers: spec 0034 AC-9 (the status card keeps the note after the page opens again)
+  const { getLipaNambaPendingNote } = subscription;
+  assert.equal(
+    getLipaNambaPendingNote(
+      lipaNamba({ pending: true, reported_reference: 'QAB12CD34E' })
+    ),
+    'Waiting for confirmation of M-Pesa payment QAB12CD34E. The lock lifts as soon as we confirm it.'
+  );
+  assert.equal(
+    getLipaNambaPendingNote(
+      lipaNamba({ pending: false, reported_reference: 'QAB12CD34E' })
+    ),
+    null
+  );
+  assert.equal(getLipaNambaPendingNote(null), null);
+});
