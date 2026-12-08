@@ -47,6 +47,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 32 | Opening stock on a Material Receipt | Slice 18 | done |
 | 33 | User docs for location tracking, POS profiles and push | Slice 19 | done |
 | 34 | Swahili everywhere on /books | Slice 20 | in-progress |
+| 35 | Lipa Namba fallback on the Subscription page | Slice 21 | planned |
 
 ## Already built
 
@@ -596,6 +597,13 @@ spec [0033](../specs/0033-swahili-everywhere-books/index.md) · code in `frappe_
 - [ ] Test it: `/test swahili everywhere on /books`
 - [ ] Review it (fresh model): `/check review swahili everywhere on /books`
 - [ ] Document it: `/document swahili everywhere on /books`
+
+## Slice 21: Lipa Namba fallback
+
+### 35. Lipa Namba fallback on the Subscription page · needs a decision · planned
+When a Tanzanian site (TZS pricing) cannot reach a ClickPesa checkout, because ClickPesa is not set up or the checkout call fails, the Subscription page shows a fallback way to pay by M-Pesa Lipa Namba instead of a dead end: Vodacom Lipa Namba `67249290`, name `LIPA CHARLES KENEDY NKONOKI`. International (USD, PayPal) sites never see it.
+**Done when:** a Tanzanian site whose ClickPesa checkout is not set up or errors out sees the Lipa Namba number, the account name, the amount to send and what to do after paying, in English and Swahili, on desktop and phone; a site whose ClickPesa works sees the normal Subscribe button only; a USD site never sees the Lipa Namba; the number and name live in one place and are not hard coded in the Vue page; and a Lipa Namba payment, once you confirm it, lifts the lock the same way a ClickPesa payment does.
+- [ ] Design it (spec): `/architect lipa namba fallback on the subscription page` (settle which failures count as "not configured or errors out" and who decides it, the control site or this site; where the number and name are stored and who can change them; whether the fallback shows only on failure or always as a second option; how a Lipa Namba payment is reported and confirmed, for example a reference the customer types in and a Billing Manager action on the control site that goes through `billing.confirm_*`, since a payment must never change billing without a check (spec 0008 AC-7); and how the Swahili strings are added)
 
 ## Deferred
 
