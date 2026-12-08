@@ -672,3 +672,115 @@ test('only ?checkout=returned counts as the return from checkout', () => {
   assert.equal(subscription.isCheckoutReturn({ checkout: 'cancelled' }), false);
   assert.equal(subscription.isCheckoutReturn({}), false);
 });
+
+/** `get_subscription`'s Lipa Namba block for a Tanzanian site (spec 0034). */
+function lipaNamba(overrides = {}) {
+  return {
+    network: 'Vodacom M-Pesa',
+    number: '00000000',
+    account_name: 'TEST ACCOUNT',
+    amount: 120000,
+    currency: 'TZS',
+    reported_reference: null,
+    reported_on: null,
+    pending: false,
+    ...overrides,
+  };
+}
+
+const CLICKPESA_YEARLY = {
+  provider: 'ClickPesa',
+  billing_period: 'Yearly',
+  amount: 120000,
+  currency: 'TZS',
+  label: null,
+};
+
+test('the Lipa Namba panel shows only on a ClickPesa failure', () => {
+  // covers: spec 0034 AC-1, AC-2, AC-3
+  const { shouldShowLipaNamba } = subscription;
+  const working = trialStatus(27, {
+    plans: [CLICKPESA_YEARLY],
+    plans_error: null,
+    lipa_namba: lipaNamba(),
+  });
+  assert.equal(shouldShowLipaNamba(working, false), false);
+  assert.equal(shouldShowLipaNamba(working, true), true);
+  assert.equal(
+    shouldShowLipaNamba(
+      {
+        ...working,
+        plans: [],
+        plans_error: "Couldn't reach billing. Try again.",
+      },
+      false
+    ),
+    true
+  );
+  assert.equal(shouldShowLipaNamba({ ...working, plans: [] }, false), true);
+  assert.equal(
+    shouldShowLipaNamba({ ...working, lipa_namba: null }, true),
+    false
+  );
+  assert.equal(shouldShowLipaNamba(null, true), false);
+});
+
+test('a transaction ID is trimmed, uppercased and checked like the server does', () => {
+  // covers: spec 0034 AC-7
+  const { isValidLipaReference, normalizeLipaReference } = subscription;
+  assert.equal(normalizeLipaReference(' qab12cd34e '), 'QAB12CD34E');
+  assert.equal(isValidLipaReference(' qab12cd34e '), true);
+  for (const value of [
+    'abc',
+    'QAB12CD34E1X2',
+    'QAB-12CD34',
+    '',
+    'Confirmed QAB12CD34E',
+  ]) {
+    assert.equal(isValidLipaReference(value), false, value);
+  }
+});
+
+test('a status only fetch keeps the Lipa Namba block it always sends null', async () => {
+  // covers: spec 0034 AC-4 (the panel can't vanish on a lock notice fetch)
+  const block = lipaNamba();
+  subscriptionStatus.value = trialStatus(27, {
+    plans: [],
+    plans_error: null,
+    lipa_namba: block,
+  });
+  globalThis.fetch = async () =>
+    Response.json({ message: trialStatus(27, { lipa_namba: null }) });
+  await subscription.refreshSubscriptionStatus({ withPlans: false });
+  assert.deepEqual(subscriptionStatus.value.lipa_namba, block);
+});
+
+test('a report sends the normalized ID by the short path', async () => {
+  // covers: spec 0034 AC-7, AC-14 (the short path is the one on the lock allowlist)
+  const bodies = [];
+  globalThis.fetch = async (url, init) => {
+    bodies.push([String(url), JSON.parse(init?.body ?? '{}')]);
+    return Response.json({
+      message: {
+        reference: 'QAB12CD34E',
+        reported_on: '2026-12-08T10:00:00+00:00',
+      },
+    });
+  };
+  const result = await subscription.reportLipaNamba(' qab12cd34e ');
+  assert.equal(result.reference, 'QAB12CD34E');
+  assert.ok(
+    bodies[0][0].endsWith(
+      '/api/method/frappe_books.subscription.report_lipa_namba'
+    )
+  );
+  assert.equal(bodies[0][1].transaction_id, 'QAB12CD34E');
+});
+
+test('the amount is whole shillings, and empty when none is known', () => {
+  // covers: spec 0034 AC-6
+  const { formatLipaAmount } = subscription;
+  assert.match(formatLipaAmount(lipaNamba()), /120,000/);
+  assert.doesNotMatch(formatLipaAmount(lipaNamba()), /\.00/);
+  assert.equal(formatLipaAmount(lipaNamba({ amount: null })), '');
+});

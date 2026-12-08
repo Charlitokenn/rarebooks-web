@@ -48,6 +48,23 @@ export interface SubscriptionStatus {
   plans?: SubscriptionPlan[];
   /** "Couldn't reach billing. Try again." when the control site couldn't be reached (AC-16). */
   plans_error?: string | null;
+  /** The M-Pesa Lipa Namba fallback for a ClickPesa site, null where it doesn't apply (spec 0034 AC-4). */
+  lipa_namba?: LipaNamba | null;
+}
+
+/** `get_subscription`'s `lipa_namba` block. The number and name come only from the server (spec 0034 AC-5). */
+export interface LipaNamba {
+  network: string;
+  number: string;
+  account_name: string;
+  /** Whole TZS, or null when no price is known (spec 0034 AC-6). */
+  amount: number | null;
+  currency: string;
+  /** The last M-Pesa transaction ID this site reported. */
+  reported_reference: string | null;
+  reported_on: string | null;
+  /** Worked out on the server: reported in the last 7 days, with no newer payment since (spec 0034 AC-9). */
+  pending: boolean;
 }
 
 /** A plan the control site offers this site, with its price. */
@@ -72,6 +89,11 @@ export const BANNER_DISMISSED_KEY = 'books_subscription_banner_dismissed';
 const LOCK_DAY = 26;
 const TRIAL_LAST_DAY = 21;
 const LOCK_ERROR_TYPES = new Set(['SiteLockedError', 'InReadOnlyMode']);
+/** A ClickPesa checkout outage: the page offers Lipa Namba (spec 0034 AC-1). */
+export const PAYMENT_UNAVAILABLE = 'PaymentUnavailable';
+/** A Lipa Namba report the control site didn't take: send it in the support chat (spec 0034 AC-8). */
+export const REPORT_UNSENT = 'ControlSiteUnreachable';
+const LIPA_REFERENCE = /^[A-Z0-9]{8,12}$/;
 
 /** A refused write: the lock's own error, or the read only transaction's (never judged by HTTP status). */
 export function isLockErrorType(excType?: string): boolean {
@@ -338,10 +360,13 @@ export async function refreshSubscriptionStatus({
     args,
     { skipLockStatus: true }
   );
-  // A status only answer carries no plans, so the Subscription page keeps the ones it has.
+  // A status only answer carries no plans and a null Lipa Namba block, so the page keeps the ones it has.
   subscriptionStatus.value = withPlans
     ? status
-    : { ...getKeptPlans(subscriptionStatus.value), ...status };
+    : {
+        ...status,
+        ...getKeptPlans(subscriptionStatus.value),
+      };
   return subscriptionStatus.value;
 }
 
@@ -358,16 +383,23 @@ export function fetchLockStatus(): Promise<SubscriptionStatus> {
   return pendingLockStatus;
 }
 
+type KeptKeys = 'plans' | 'plans_error' | 'lipa_namba';
+
+/** The keys a status only answer can't speak for: the plans, and the Lipa Namba block it always sends null. */
 function getKeptPlans(
   status: SubscriptionStatus | null
-): Pick<SubscriptionStatus, 'plans' | 'plans_error'> {
-  const kept: Pick<SubscriptionStatus, 'plans' | 'plans_error'> = {};
+): Pick<SubscriptionStatus, KeptKeys> {
+  const kept: Pick<SubscriptionStatus, KeptKeys> = {};
   if (status?.plans !== undefined) {
     kept.plans = status.plans;
   }
 
   if (status?.plans_error !== undefined) {
     kept.plans_error = status.plans_error;
+  }
+
+  if (status?.lipa_namba !== undefined) {
+    kept.lipa_namba = status.lipa_namba;
   }
 
   return kept;
@@ -424,4 +456,69 @@ export function dismissBanner(today: string): void {
   } catch {
     // Without storage the banner shows again on the next load.
   }
+}
+
+/** Whether the plans hold the ClickPesa Yearly plan a Tanzanian site subscribes with. */
+export function hasClickPesaYearly(plans: SubscriptionPlan[] | undefined) {
+  return (plans ?? []).some(
+    (plan) => plan.provider === 'ClickPesa' && plan.billing_period === 'Yearly'
+  );
+}
+
+/**
+ * The Lipa Namba panel shows on a site the server offers it to, when the plans failed to load, there is
+ * no ClickPesa Yearly plan, or Subscribe failed with `PaymentUnavailable` (spec 0034 AC-1, AC-2).
+ */
+export function shouldShowLipaNamba(
+  status: SubscriptionStatus | null,
+  checkoutUnavailable: boolean
+): boolean {
+  if (!status?.lipa_namba) {
+    return false;
+  }
+
+  return (
+    !!status.plans_error ||
+    !hasClickPesaYearly(status.plans) ||
+    checkoutUnavailable
+  );
+}
+
+/** The error's server type is this one. */
+export function hasErrorType(error: unknown, excType: string): boolean {
+  return (error as { excType?: string } | null)?.excType === excType;
+}
+
+/** The transaction ID as the server keeps it: trimmed and uppercased. */
+export function normalizeLipaReference(value: string): string {
+  return value.trim().toUpperCase();
+}
+
+/** Mirrors the server's check, so the message shows at the field before a call (spec 0034 AC-7). */
+export function isValidLipaReference(value: string): boolean {
+  return LIPA_REFERENCE.test(normalizeLipaReference(value));
+}
+
+/** Sends the M-Pesa transaction ID; the server keeps it and the control site checks it. */
+export async function reportLipaNamba(
+  transactionId: string
+): Promise<{ reference: string; reported_on: string }> {
+  const { call } = await import('src/web/api');
+  return call('frappe_books.subscription.report_lipa_namba', {
+    transaction_id: normalizeLipaReference(transactionId),
+  });
+}
+
+/** A whole shilling amount, for example "TSh 120,000". */
+export function formatLipaAmount(lipaNamba: LipaNamba): string {
+  if (lipaNamba.amount === null) {
+    return '';
+  }
+
+  return new Intl.NumberFormat(undefined, {
+    style: 'currency',
+    currency: lipaNamba.currency,
+    maximumFractionDigits: 0,
+    minimumFractionDigits: 0,
+  }).format(lipaNamba.amount);
 }

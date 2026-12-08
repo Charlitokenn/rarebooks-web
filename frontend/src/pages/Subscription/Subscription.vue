@@ -95,6 +95,11 @@
             {{ checkoutError }}
           </p>
         </section>
+        <LipaNambaPanel
+          v-if="showLipaNamba && status?.lipa_namba"
+          :details="status.lipa_namba"
+          @reported="refresh()"
+        />
         <section
           v-if="canChat"
           class="flex flex-wrap items-center justify-between gap-3 rounded-6 border border-outline-gray-1 p-4 text-base text-ink-gray-8"
@@ -119,15 +124,19 @@ import {
 } from 'frappe-ui';
 import { t } from 'fyo';
 import PageHeader from 'src/components/PageHeader.vue';
+import LipaNambaPanel from 'src/pages/Subscription/LipaNambaPanel.vue';
 import { subscriptionStatus } from 'src/utils/refs';
 import {
   formatPlanPrice,
   getPlanLabel,
   getSubscriptionDetails,
   getSubscriptionStartsNote,
+  hasErrorType,
   isCheckoutReturn,
   isManaged,
+  PAYMENT_UNAVAILABLE,
   refreshSubscriptionStatus,
+  shouldShowLipaNamba,
   startCheckout,
   type SubscriptionPlan,
 } from 'src/utils/subscription';
@@ -142,6 +151,8 @@ const isRefreshing = ref(false);
 const loadError = ref<string | null>(null);
 const checkoutPeriod = ref<SubscriptionPlan['billing_period'] | null>(null);
 const checkoutError = ref<string | null>(null);
+// Subscribe failed with a ClickPesa outage, so Lipa Namba is offered until the page opens again (spec 0034 AC-1).
+const checkoutUnavailable = ref(false);
 
 // Set once at startup from the boot, so it needs no reactivity.
 const canChat = hasSupportChat();
@@ -155,6 +166,11 @@ const showPlans = computed(
     status.value.can_subscribe &&
     status.value.phase !== 'active' &&
     !startsNote.value
+);
+const showLipaNamba = computed(
+  () =>
+    showPlans.value &&
+    shouldShowLipaNamba(status.value, checkoutUnavailable.value)
 );
 const billingError = computed(
   () => loadError.value ?? status.value?.plans_error ?? null
@@ -182,8 +198,10 @@ async function subscribe(plan: SubscriptionPlan) {
   checkoutError.value = null;
   try {
     window.location.href = await startCheckout(plan.billing_period);
+    checkoutUnavailable.value = false;
   } catch (error) {
     checkoutError.value = (error as Error).message;
+    checkoutUnavailable.value = hasErrorType(error, PAYMENT_UNAVAILABLE);
     checkoutPeriod.value = null;
   }
 }
@@ -192,6 +210,7 @@ async function subscribe(plan: SubscriptionPlan) {
 // the server pulls fresh state from billing, and the shared ref clears the banner without a reload (AC-12).
 onActivated(() => {
   checkoutPeriod.value = null;
+  checkoutUnavailable.value = false;
   const returned = isCheckoutReturn(route.query);
   if (returned) {
     void router.replace({ query: {} });
