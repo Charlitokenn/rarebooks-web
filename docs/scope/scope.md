@@ -606,12 +606,12 @@ When a Tanzanian site (TZS pricing) cannot reach a ClickPesa checkout, because C
 spec [0035](../specs/0035-lipa-namba-image/index.md) (supersedes [0034](../specs/0034-lipa-namba-fallback/index.md)) · code in `frappe_books/subscription/` (`lipa_namba.py`, `api.py`, `state.py`, `lock.py`), `frontend/src/pages/Subscription/`, and the `rarebooks_control` repo (`api.py`, `billing.py`, Books Lipa Namba Payment, Books Lipa Namba Settings)
 - [x] Design it (spec): `/architect lipa namba fallback on the subscription page` (0034 first; redesigned as a swappable image in 0035)
 - [x] Build the 0034 version (typed transaction ID flow), now superseded; its show rule, `PaymentUnavailable`, `last_yearly_price` and desk confirm are kept by 0035
-- [ ] Build it: `/develop lipa namba fallback on the subscription page`
-  - [ ] Control site: Books Lipa Namba Settings with its checks, and the `lipa_namba` block in `get_state` (AC-7, AC-8)
-  - [ ] Customer site: cache the image safely and reshape the `lipa_namba` block, with the WhatsApp link (AC-1 to AC-6, AC-8, AC-9)
-  - [ ] The panel end to end against a local control bench, including the outage case (AC-1 to AC-4, AC-10)
-  - [ ] Retire the 0034 report flow on both sites, and the rejection email wording (AC-11, AC-12)
-  - [ ] Confirm dialog time zone fix, Swahili, layout checks and the number guard (AC-5, AC-13, AC-14)
+- [x] Build it: `/develop lipa namba fallback on the subscription page`
+  - [x] Control site: Books Lipa Namba Settings with its checks, and the `lipa_namba` block in `get_state` (AC-7, AC-8)
+  - [x] Customer site: cache the image safely and reshape the `lipa_namba` block, with the WhatsApp link (AC-1 to AC-6, AC-8, AC-9)
+  - [x] The panel end to end against a local control bench, including the outage case (AC-1 to AC-4, AC-10)
+  - [x] Retire the 0034 report flow on both sites, and the rejection email wording (AC-11, AC-12)
+  - [x] Confirm dialog time zone fix, Swahili, layout checks and the number guard (AC-5, AC-13, AC-14)
 - [ ] Verify it: `/check verify lipa namba fallback on the subscription page`
 - [ ] Test it: `/test lipa namba fallback on the subscription page`
 - [ ] Review it (fresh model): `/check review lipa namba fallback on the subscription page`
