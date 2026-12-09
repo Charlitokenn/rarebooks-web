@@ -14,6 +14,12 @@
   "exempt",
   "checkout_started_on",
   "last_yearly_price",
+  "lipa_namba_image_hash",
+  "lipa_namba_image_url",
+  "lipa_namba_number",
+  "lipa_namba_account_name",
+  "lipa_namba_whatsapp",
+  "lipa_namba_refused_hash",
   "lipa_namba_reference",
   "lipa_namba_reported_on",
   "last_synced_on",
@@ -105,24 +111,67 @@
    "read_only": 1
   },
   {
-   "description": "The last M-Pesa transaction ID this site reported",
+   "description": "The last M-Pesa transaction ID this site reported. Retired by spec 0035, no longer written",
    "fieldname": "lipa_namba_reference",
    "fieldtype": "Data",
+   "hidden": 1,
    "label": "Lipa Namba Reference",
    "read_only": 1
   },
   {
-   "description": "UTC",
+   "description": "UTC. Retired by spec 0035, no longer written",
    "fieldname": "lipa_namba_reported_on",
    "fieldtype": "Datetime",
+   "hidden": 1,
    "label": "Lipa Namba Reported On",
+   "read_only": 1
+  },
+  {
+   "description": "SHA256 of the cached Lipa Namba image (spec 0035)",
+   "fieldname": "lipa_namba_image_hash",
+   "fieldtype": "Data",
+   "label": "Lipa Namba Image Hash",
+   "read_only": 1
+  },
+  {
+   "description": "The cached image, a plain public file with no File document",
+   "fieldname": "lipa_namba_image_url",
+   "fieldtype": "Data",
+   "label": "Lipa Namba Image URL",
+   "read_only": 1
+  },
+  {
+   "description": "Copied from the control site's Books Lipa Namba Settings",
+   "fieldname": "lipa_namba_number",
+   "fieldtype": "Data",
+   "label": "Lipa Namba Number",
+   "read_only": 1
+  },
+  {
+   "fieldname": "lipa_namba_account_name",
+   "fieldtype": "Data",
+   "label": "Lipa Namba Account Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "lipa_namba_whatsapp",
+   "fieldtype": "Data",
+   "label": "Lipa Namba WhatsApp",
+   "read_only": 1
+  },
+  {
+   "description": "The last image hash that failed the checks, sent instead of the cached hash",
+   "fieldname": "lipa_namba_refused_hash",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Lipa Namba Refused Hash",
    "read_only": 1
   }
  ],
  "grid_page_length": 50,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-08 15:48:58.907156",
+ "modified": "2026-12-09 07:47:28.645745",
  "modified_by": "Administrator",
  "module": "Frappe Books",
  "name": "Books Subscription",

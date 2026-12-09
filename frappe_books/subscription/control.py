@@ -24,7 +24,6 @@ ISSUED_AT_WINDOW = timedelta(minutes=5)
 TIMEOUT_SECONDS = 10
 GET_STATE = "rarebooks_control.api.get_state"
 CREATE_CHECKOUT = "rarebooks_control.api.create_checkout"
-REPORT_LIPA_NAMBA = "rarebooks_control.api.report_lipa_namba"
 REFUSAL_STATUS = 409
 
 

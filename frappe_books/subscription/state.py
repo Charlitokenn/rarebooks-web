@@ -10,6 +10,15 @@ from frappe_books.subscription.clock import DOCTYPE, utc_now
 
 PROVIDERS = ("ClickPesa", "PayPal", "Lipa Namba")
 BILLING_PERIODS = ("Monthly", "Yearly")
+# Spec 0035 AC-9: the cached Lipa Namba fields, written only by `save_lipa_namba`.
+LIPA_NAMBA_FIELDS = (
+	"lipa_namba_image_hash",
+	"lipa_namba_image_url",
+	"lipa_namba_number",
+	"lipa_namba_account_name",
+	"lipa_namba_whatsapp",
+	"lipa_namba_refused_hash",
+)
 
 
 class InvalidPushError(frappe.ValidationError):
@@ -87,16 +96,48 @@ def mark_checkout_started():
 	save_facts(facts)
 
 
-def mark_lipa_namba_reported(reference: str):
-	"""The M-Pesa transaction ID this site just reported, for the waiting note (spec 0034 AC-9).
+def save_lipa_namba(values: dict | None, file_url: str | None, refused_hash: str | None = None) -> bool:
+	"""Save the cached Lipa Namba fields from a `get_state` block (spec 0035 AC-9). Returns whether they changed.
 
-	Its caller is on the lock allowlist, so this writes on a locked site too.
+	Separate from `apply_synced_state`, so it runs whether or not the state was newer. `values` is None for
+	`enabled: false`, which clears every field. Otherwise the text follows the block, while the image hash and
+	URL move only with a `file_url` the caller checked and wrote; with none they keep the previous copy. A
+	refused hash is stored, and a block with any other hash clears the stored one.
 	"""
 	facts = _locked_facts()
-	facts.lipa_namba_reference = reference
-	facts.lipa_namba_reported_on = utc_now()
+	before = {field: facts.get(field) or None for field in LIPA_NAMBA_FIELDS}
+	after = dict.fromkeys(LIPA_NAMBA_FIELDS)
+	if values is not None:
+		after.update(before)
+		after.update(
+			{
+				"lipa_namba_number": values["number"],
+				"lipa_namba_account_name": values["account_name"],
+				"lipa_namba_whatsapp": values["whatsapp_number"],
+			}
+		)
+		if file_url:
+			after.update({"lipa_namba_image_hash": values["hash"], "lipa_namba_image_url": file_url})
+		if refused_hash:
+			after["lipa_namba_refused_hash"] = refused_hash
+		elif values["hash"] != before["lipa_namba_refused_hash"]:
+			after["lipa_namba_refused_hash"] = None
+	if after == before:
+		# Every save of the single writes a Version row.
+		return False
+	facts.update(after)
 	save_facts(facts)
-	return facts.lipa_namba_reported_on
+	return True
+
+
+def clear_retired_lipa_namba_reports():
+	"""The patch for spec 0035 AC-11: the 0034 report fields are no longer written, so clear what they hold."""
+	facts = _locked_facts()
+	if not facts.lipa_namba_reference and not facts.lipa_namba_reported_on:
+		return
+	facts.lipa_namba_reference = None
+	facts.lipa_namba_reported_on = None
+	save_facts(facts)
 
 
 def set_removal_hold(export_sent_on, removal_hold_until):
@@ -113,14 +154,11 @@ def set_removal_hold(export_sent_on, removal_hold_until):
 def set_facts(facts, state: dict):
 	"""Copy validated push fields onto the single.
 
-	A newer `paid_until` clears the pending checkout, the reported Lipa Namba payment (spec 0034 AC-9) and any
-	removal hold (spec 0007 AC-11).
+	A newer `paid_until` clears the pending checkout and any removal hold (spec 0007 AC-11).
 	"""
 	values = _validated(state)
 	if "paid_until" in values and _is_newer(values["paid_until"], facts.paid_until):
 		facts.checkout_started_on = None
-		facts.lipa_namba_reference = None
-		facts.lipa_namba_reported_on = None
 		facts.export_sent_on = None
 		facts.removal_hold_until = None
 	facts.update(values)

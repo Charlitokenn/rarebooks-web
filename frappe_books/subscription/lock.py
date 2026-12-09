@@ -24,8 +24,6 @@ ALLOWED_METHODS = frozenset(
 		"frappe_books.frappe_books.doctype.books_setup_wizard.books_setup_wizard.complete_setup",
 		"frappe_books.subscription.get_subscription",
 		"frappe_books.subscription.start_checkout",
-		# A Lipa Namba report is how a locked site pays when ClickPesa is down (spec 0034 AC-14).
-		"frappe_books.subscription.report_lipa_namba",
 		"frappe_books.subscription.receive_state",
 		# The control site's two writers (spec 0010 AC-5). Its read only calls work in a read only transaction.
 		"frappe_books.subscription.mark_export_sent",

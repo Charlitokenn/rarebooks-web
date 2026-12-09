@@ -15,7 +15,6 @@ from frappe_books.subscription.clock import DOCTYPE, SUBSCRIBER_ROLES, current_c
 from frappe_books.subscription.control import (
 	CREATE_CHECKOUT,
 	GET_STATE,
-	REPORT_LIPA_NAMBA,
 	SIGNATURE_HEADER,
 	ControlRefusal,
 	ControlSiteUnreachable,
@@ -33,7 +32,6 @@ from frappe_books.subscription.state import (
 	InvalidPushError,
 	apply_synced_state,
 	mark_checkout_started,
-	mark_lipa_namba_reported,
 	move_trial_start,
 )
 
@@ -62,10 +60,6 @@ class PaymentUnavailable(ControlSiteUnreachable):
 	"""
 
 
-def unsent_report_message() -> str:
-	return _("We couldn't send your transaction ID. Send it to us in the support chat.")
-
-
 # POST too: /books calls every method with a POST, and a POST commits what the pull applied.
 @frappe.whitelist(methods=["GET", "POST"])
 def get_subscription(refresh: bool = False, with_plans: bool = True) -> dict:
@@ -76,7 +70,7 @@ def get_subscription(refresh: bool = False, with_plans: bool = True) -> dict:
 	(spec 0007 AC-7): /books asks for it before it words a lock notice.
 	"""
 	frappe.has_permission(DOCTYPE, "read", throw=True)
-	# The `lipa_namba` key is in every answer, None where the fallback doesn't apply (spec 0034 AC-4).
+	# The `lipa_namba` key is in every answer, None where the fallback doesn't apply (spec 0035 AC-1).
 	if not with_plans:
 		return {**current_clock().status(), "lipa_namba": None}
 
@@ -133,56 +127,6 @@ def _check_payable(subscription_clock):
 		frappe.throw(
 			_("Your first PayPal payment hasn't arrived. Check the payment method in your PayPal account.")
 		)
-
-
-@frappe.whitelist(methods=["POST"])
-def report_lipa_namba(transaction_id: str) -> dict:
-	"""Send the M-Pesa transaction ID of a Lipa Namba payment to the control site (spec 0034 AC-7, AC-8).
-
-	A report changes no billing (AC-16): a Billing Manager confirms it on the control site. Allowed on a
-	locked site (AC-14).
-	"""
-	frappe.only_for(list(SUBSCRIBER_ROLES))
-	subscription_clock = current_clock()
-	provider, _periods = offered_plan()
-	if provider != lipa_namba.PROVIDER:
-		frappe.throw(_("Lipa Namba isn't offered for this site."))
-	_check_payable(subscription_clock)
-	reference = lipa_namba.normalize_reference(transaction_id)
-
-	try:
-		call_control(REPORT_LIPA_NAMBA, {"transaction_id": reference, **site_facts()})
-	except ControlRefusal as refusal:
-		_refuse_report(refusal.code)
-	except ControlSiteUnreachable:
-		# Nothing is saved here; the customer sends the ID through the support chat instead (AC-8).
-		frappe.throw(unsent_report_message(), ControlSiteUnreachable)
-
-	reported_on = mark_lipa_namba_reported(reference)
-	return {"reference": reference, "reported_on": f"{reported_on.isoformat()}+00:00"}
-
-
-def _refuse_report(code: str):
-	"""The message for each refusal of a report. One the support chat can settle is a `ControlSiteUnreachable`,
-	so /books shows the chat button with it (AC-8)."""
-	if code == "reference_used":
-		frappe.throw(_("This transaction ID was already used. Check the ID in your M-Pesa message."))
-	if code == "too_many_reports":
-		frappe.throw(
-			_("You have sent several transaction IDs already. We'll check them and get back to you.")
-		)
-	if code in FINAL_REFUSALS:
-		frappe.throw(_refusal_message(code, "Yearly"))
-	if code == "plan_not_offered":
-		frappe.throw(
-			_("Lipa Namba isn't set up yet. Send your transaction ID to us in the support chat."),
-			ControlSiteUnreachable,
-		)
-	if code != "config_pending":
-		frappe.log_error(
-			"Books billing: report_lipa_namba refused with an unknown code", code, defer_insert=True
-		)
-	frappe.throw(unsent_report_message(), ControlSiteUnreachable)
 
 
 def _refusal_message(code: str, billing_period: str) -> str:
@@ -277,8 +221,13 @@ def pull_state():
 	Raises `ControlSiteUnreachable` when the control site can't be reached or answers badly.
 	"""
 	sent = issued_now()
+	payload = {"issued_at": sent, **site_facts()}
+	# Spec 0035 AC-8: only a ClickPesa site asks for the Lipa Namba block; a PayPal site never sends the key.
+	asks_lipa_namba = offered_plan()[0] == lipa_namba.PROVIDER
+	if asks_lipa_namba:
+		payload[lipa_namba.REQUEST_KEY] = lipa_namba.request_hash(current_clock().facts)
 	try:
-		response = call_control(GET_STATE, {"issued_at": sent, **site_facts()})
+		response = call_control(GET_STATE, payload)
 	except ControlRefusal as refusal:
 		# `config_pending` means the control site hasn't confirmed this site's config yet (spec 0011 AC-5): no
 		# state change, as if unreachable. Any other refusal is a broken answer (spec 0008 AC-2).
@@ -301,9 +250,13 @@ def pull_state():
 		frappe.log_error("Books billing: get_state sent a bad value", defer_insert=True)
 		raise ControlSiteUnreachable(unreachable_message()) from None
 
+	# Spec 0035 AC-9: saved whether or not the state was newer.
+	lipa_changed = asks_lipa_namba and lipa_namba.sync(response.get(lipa_namba.BLOCK_KEY))
+
 	frappe.cache.set_value(PLANS_CACHE_KEY, valid_plans, expires_in_sec=PLANS_CACHE_SECONDS)
-	if applied or yearly_price:
-		# A GET doesn't commit by itself. The price may have changed without the state (spec 0034 AC-6).
+	if applied or yearly_price or lipa_changed:
+		# A GET doesn't commit by itself. The price (spec 0034 AC-6) or the Lipa Namba copy (spec 0035 AC-9)
+		# may have changed without the state.
 		frappe.local.flags.commit = True
 
 
