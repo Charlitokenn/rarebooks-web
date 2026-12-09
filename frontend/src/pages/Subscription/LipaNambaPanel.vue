@@ -72,7 +72,7 @@
       class="mt-2 text-base text-ink-gray-7"
       data-testid="lipa-namba-ask"
     >
-      {{ t`Ask us how to pay by M-Pesa.` }}
+      {{ t`Ask us how to pay.` }}
     </p>
 
     <div

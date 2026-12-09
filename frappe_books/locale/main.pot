@@ -739,7 +739,7 @@ msgid "Ascending Order"
 msgstr ""
 
 #: frontend/src/pages/Subscription/LipaNambaPanel.vue:75
-msgid "Ask us how to pay by M-Pesa."
+msgid "Ask us how to pay."
 msgstr ""
 
 #: frontend/src/components/SubscriptionBanner.vue:26

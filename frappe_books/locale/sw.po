@@ -739,8 +739,8 @@ msgid "Ascending Order"
 msgstr "Mpangilio wa Kupanda"
 
 #: frontend/src/pages/Subscription/LipaNambaPanel.vue:75
-msgid "Ask us how to pay by M-Pesa."
-msgstr "Tuulize jinsi ya kulipa kwa M-Pesa."
+msgid "Ask us how to pay."
+msgstr "Tuulize jinsi ya kulipa."
 
 #: frontend/src/components/SubscriptionBanner.vue:26
 msgid "Ask your administrator to subscribe."

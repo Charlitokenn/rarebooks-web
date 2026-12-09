@@ -18,8 +18,8 @@ Setup used during the build, which you may reuse: a Tanzanian customer site (`sh
 - [ ] With no ClickPesa plan in the cache and `last_yearly_price` empty → no Amount row, and the WhatsApp text reads "I paid by Lipa Namba for <site>. My M-Pesa message:" → AC-4, AC-6 (value source: amount)
 - [ ] Change the plan to 150,000 and reopen once the plans cache expires → the panel and the WhatsApp text say TZS 150,000 → AC-6 (value source: plans cache first)
 - [ ] With support chat set up for the user → Chat with support shows; with chat off and `books_support_email` set → "Email us at ..." shows, next to WhatsApp → AC-4 (value source: support email read from site config)
-- [ ] Turn the settings off on the control site, then open the page after a pull → "Ask us how to pay by M-Pesa.", no payment details, and no `books-lipa-namba-*` file left on the customer site → AC-3
-- [ ] Delete the cached `books-lipa-namba-*` file by hand → the panel falls back to "Ask us how to pay by M-Pesa."; the next pull sends a null `lipa_namba_hash` and downloads the image again → AC-3, AC-8 (value source: the file exists test)
+- [ ] Turn the settings off on the control site, then open the page after a pull → "Ask us how to pay.", no payment details, and no `books-lipa-namba-*` file left on the customer site → AC-3
+- [ ] Delete the cached `books-lipa-namba-*` file by hand → the panel falls back to "Ask us how to pay."; the next pull sends a null `lipa_namba_hash` and downloads the image again → AC-3, AC-8 (value source: the file exists test)
 - [ ] Stop the control site, clear the plans cache, and open the locked site → "Couldn't reach billing. Try again." and the full cached panel with image, number, amount and WhatsApp → AC-10
 - [ ] Swap the image on the control site → the next pull writes the new file once, the old file is gone after the commit, and a later pull sends the new hash and gets no bytes → AC-7, AC-8, AC-9
 - [ ] Change only the number or the WhatsApp number on the control site → the next pull updates them with no image download → AC-7, AC-9
