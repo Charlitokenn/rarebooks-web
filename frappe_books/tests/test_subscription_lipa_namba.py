@@ -113,6 +113,21 @@ class IntegrationTestLipaNambaBlock(SubscriptionTestMixin, IntegrationTestCase):
 		with managed_site(False):
 			self.assertIsNone(get_subscription()["lipa_namba"])
 
+	def test_the_key_is_null_while_a_paypal_first_charge_is_due_or_overdue(self):
+		# covers: spec 0035 AC-1 (`subscription_starts_on` or `first_payment_overdue` set)
+		paypal_waiting = {"paid_until": None, "provider": "PayPal", "auto_renews": 1}
+		cases = (
+			("subscription_starts_on", 21),  # day 22, the first charge day
+			("first_payment_overdue", 22),  # day 23, that charge still missing
+		)
+		for flag, days in cases:
+			with self.subTest(flag=flag):
+				store_facts(**paypal_waiting, trial_started_on=utc_now() - timedelta(days=days))
+				with tanzania():
+					status = get_subscription()
+				self.assertTrue(status[flag])
+				self.assertIsNone(status["lipa_namba"])
+
 	def test_a_pull_keeps_the_yearly_price_for_an_outage(self):
 		# covers: AC-6 (`last_yearly_price` saved on a good pull, read when the plans are gone)
 		with tanzania():
@@ -347,6 +362,42 @@ class IntegrationTestImageCache(LipaNambaCacheTestCase):
 				self.pull(sent)
 				self.assertEqual(self.facts().lipa_namba_number, NUMBER)
 				self.assertEqual(len(cached_files()), 1)
+
+	def test_a_hash_in_the_wrong_shape_is_ignored_not_refused(self):
+		# covers: spec 0035 AC-9 (`hash` must be 64 lowercase hex characters; a bad block changes nothing)
+		self.pull(block())
+		upper = digest(JPEG).upper()
+		cases = (
+			("upper case", block(JPEG, hash=upper)),
+			("too short", block(JPEG, hash=digest(JPEG)[:63])),
+			("no number", block(JPEG, number="  ")),
+		)
+		for label, sent in cases:
+			with self.subTest(label=label):
+				before = error_log_count(REFUSED)
+				self.pull(sent)
+				facts = self.facts()
+				self.assertEqual(
+					(
+						facts.lipa_namba_image_hash,
+						facts.lipa_namba_number,
+						facts.lipa_namba_refused_hash or None,
+					),
+					(digest(PNG), NUMBER, None),
+				)
+				self.assertEqual(cached_files(), [f"books-lipa-namba-{digest(PNG)[:12]}.png"])
+				self.assertEqual(error_log_count(REFUSED), before)
+
+	def test_riff_bytes_that_are_not_webp_are_refused(self):
+		# covers: spec 0035 AC-9 (WebP is `RIFF` and then `WEBP` at byte 8; a WAV is RIFF too)
+		wav = b"RIFF\x10\x00\x00\x00WAVEfmt made up"
+		self.pull(block())
+		self.pull(block(wav))
+		facts = self.facts()
+		self.assertEqual(
+			(facts.lipa_namba_image_hash, facts.lipa_namba_refused_hash), (digest(PNG), digest(wav))
+		)
+		self.assertEqual(cached_files(), [f"books-lipa-namba-{digest(PNG)[:12]}.png"])
 
 	def test_disabled_settings_clear_the_fields_and_files(self):
 		# covers: spec 0035 AC-3, AC-9
