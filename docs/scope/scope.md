@@ -618,7 +618,7 @@ spec [0035](../specs/0035-lipa-namba-image/index.md) (supersedes [0034](../specs
 - [x] Verify it: `/check verify lipa namba fallback on the subscription page`
 - [x] Test it: `/test lipa namba fallback on the subscription page`
 - [x] Review it (fresh model): `/check review lipa namba fallback on the subscription page`
-- [ ] Document it: `/document lipa namba fallback on the subscription page`
+- [x] Document it: `/document lipa namba fallback on the subscription page`
 
 ## Slice 22: Grand slam offers
 
