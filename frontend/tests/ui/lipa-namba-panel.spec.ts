@@ -29,10 +29,23 @@ const IMAGE_URL = '/files/books-lipa-namba-0123456789ab.png';
 const NUMBER = '12345678';
 const ACCOUNT = 'LIPA DUKA LA MFANO';
 const WHATSAPP_URL = `https://wa.me/255700000001?text=${encodeURIComponent(
-  'I paid TZS 120,000 by Lipa Namba for shop.example.com. My M-Pesa message:'
+  'I paid TZS 120,000 by Lipa Namba for shop.example.com. My confirmation message:'
 )}`;
-const INSTRUCTION =
-  'After paying, send us your M-Pesa message so we can unlock your books.';
+// The line after paying: read only says unlock, a subscription that exists says renew, else activate (AC-2).
+const INSTRUCTION = {
+  unlock: {
+    en: 'After paying, send us your confirmation message so we can unlock your books.',
+    sw: 'Baada ya kulipa, tutumie ujumbe wako wa uthibitisho ili tufungue vitabu vyako.',
+  },
+  renew: {
+    en: 'After paying, send us your confirmation message so we can renew your subscription.',
+    sw: 'Baada ya kulipa, tutumie ujumbe wako wa uthibitisho ili tuongeze muda wa usajili wako.',
+  },
+  activate: {
+    en: 'After paying, send us your confirmation message so we can activate your subscription.',
+    sw: 'Baada ya kulipa, tutumie ujumbe wako wa uthibitisho ili tuwezeshe usajili wako.',
+  },
+};
 const BILLING_DOWN = "Couldn't reach billing. Try again.";
 
 /** A tall, valid PNG, so the 70% height cap has something to cut. */
@@ -112,6 +125,46 @@ async function stubStatus(page: Page, values: Record<string, unknown>) {
   );
 }
 
+/**
+ * Runs `body` with the test user's language set to `language`, then puts it back. The site may be locked,
+ * so the language goes through the one method the lock lets a user call for it (spec 0033 AC-5), as a
+ * customer on a locked site would pick it.
+ */
+async function withLanguage(
+  page: Page,
+  language: string,
+  body: () => Promise<void>
+) {
+  const user = `/api/resource/User/${encodeURIComponent(
+    process.env.BOOKS_TEST_USER ?? 'Administrator'
+  )}`;
+  const read = await page.request.get(user);
+  const original = ((await read.json()) as { data: { language: string } }).data
+    .language;
+  const setLanguage = async (value: string) =>
+    expect(
+      (
+        await page.request.post(
+          '/api/method/frappe_books.language.set_my_language',
+          {
+            data: { language: value },
+            headers: {
+              'X-Frappe-CSRF-Token': await page.evaluate(
+                () => (window as any).csrf_token
+              ),
+            },
+          }
+        )
+      ).ok()
+    ).toBe(true);
+  await setLanguage(language);
+  try {
+    await body();
+  } finally {
+    await setLanguage(original || 'en');
+  }
+}
+
 async function openSubscription(page: Page) {
   await page.goto('/books/subscription');
   await waitForBooks(page);
@@ -154,7 +207,9 @@ for (const layout of LAYOUTS) {
       await expect(page.getByTestId('lipa-namba-amount')).toHaveText(
         'TZS 120,000'
       );
-      await expect(panel(page)).toContainText(INSTRUCTION);
+      await expect(page.getByTestId('lipa-namba-instruction')).toHaveText(
+        INSTRUCTION.unlock.en
+      );
       await expect(
         panel(page).getByRole('link', { name: 'Send on WhatsApp' })
       ).toHaveAttribute('href', WHATSAPP_URL);
@@ -194,32 +249,7 @@ for (const layout of LAYOUTS) {
       // covers: AC-14 (Swahili, 375px and 1280px, view open and closed)
       // Only the labels /books renders: the alt text and WhatsApp message come from the server (the
       // Python tests prove their Swahili), and here they are the stub's English.
-      // The site is locked here, so the language goes through the one method the lock lets a user call
-      // for it (spec 0033 AC-5), as a customer on a locked site would pick it.
-      const user = `/api/resource/User/${encodeURIComponent(
-        process.env.BOOKS_TEST_USER ?? 'Administrator'
-      )}`;
-      const read = await page.request.get(user);
-      const original = ((await read.json()) as { data: { language: string } })
-        .data.language;
-      const setLanguage = async (language: string) =>
-        expect(
-          (
-            await page.request.post(
-              '/api/method/frappe_books.language.set_my_language',
-              {
-                data: { language },
-                headers: {
-                  'X-Frappe-CSRF-Token': await page.evaluate(
-                    () => (window as any).csrf_token
-                  ),
-                },
-              }
-            )
-          ).ok()
-        ).toBe(true);
-      await setLanguage('sw');
-      try {
+      await withLanguage(page, 'sw', async () => {
         await stubStatus(page, { lipa_namba: block() });
         await openSubscription(page);
         await expect(
@@ -227,8 +257,8 @@ for (const layout of LAYOUTS) {
             name: 'Lipa kwa M-Pesa Lipa Namba',
           })
         ).toBeVisible();
-        await expect(panel(page)).toContainText(
-          'Baada ya kulipa, tutumie ujumbe wako wa M-Pesa ili tufungue vitabu vyako.'
+        await expect(page.getByTestId('lipa-namba-instruction')).toHaveText(
+          INSTRUCTION.unlock.sw
         );
         await expect(
           panel(page).getByRole('button', { name: 'Nakili' })
@@ -244,9 +274,7 @@ for (const layout of LAYOUTS) {
         await imageButton(page).click();
         await expect(fullView(page)).toBeVisible();
         await expectNoSidewaysScroll(page);
-      } finally {
-        await setLanguage(original || 'en');
-      }
+      });
     });
 
     test('Escape, the close button and the backdrop each close the full screen view', async ({
@@ -358,7 +386,10 @@ for (const layout of LAYOUTS) {
       await expect(page.getByTestId('lipa-namba-number')).toHaveCount(0);
       await expect(page.getByTestId('lipa-namba-amount')).toHaveCount(0);
       await expect(page.getByTestId('lipa-namba-save')).toHaveCount(0);
-      await expect(panel(page)).not.toContainText(INSTRUCTION);
+      await expect(page.getByTestId('lipa-namba-instruction')).toHaveCount(0);
+      for (const line of Object.values(INSTRUCTION)) {
+        await expect(panel(page)).not.toContainText(line.en);
+      }
       await expect(
         panel(page).getByRole('link', { name: 'Send on WhatsApp' })
       ).toBeVisible();
@@ -464,4 +495,37 @@ test.describe('show rule', () => {
     ).toContainText(BILLING_DOWN);
     await expect(panel(page)).toHaveCount(0);
   });
+});
+
+test.describe('instruction line by phase', () => {
+  test.use({ viewport: { width: 375, height: 740 } });
+  test.setTimeout(120_000);
+
+  // The site is really put in each phase, so the line follows the same `locked` and `phase` the rest
+  // of the page shows. The fake control site can't be reached, so each has a plans_error (AC-1).
+  const CASES = [
+    { phase: 'grace', line: INSTRUCTION.renew },
+    { phase: 'renew_soon', line: INSTRUCTION.renew },
+    { phase: 'trial', line: INSTRUCTION.activate },
+  ] as const;
+
+  for (const { phase, line } of CASES) {
+    test(`a ${phase} site that is not read only reads its own line, in English and Swahili`, async ({
+      page,
+    }) => {
+      // covers: AC-2 (the line by read only and phase), AC-14 (Swahili)
+      await setPhase(page, phase);
+      await stubStatus(page, { lipa_namba: block() });
+      await openSubscription(page);
+      const instruction = page.getByTestId('lipa-namba-instruction');
+      await expect(instruction).toHaveText(line.en);
+      await expect(page.getByTestId('lipa-namba-number')).toHaveText(NUMBER);
+
+      await withLanguage(page, 'sw', async () => {
+        await openSubscription(page);
+        await expect(instruction).toHaveText(line.sw);
+        await expectNoSidewaysScroll(page);
+      });
+    });
+  }
 });

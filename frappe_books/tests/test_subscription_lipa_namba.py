@@ -442,7 +442,7 @@ class IntegrationTestDetails(LipaNambaCacheTestCase):
 		self.assertEqual(details["alt"], f"Lipa Namba {NUMBER}, {ACCOUNT}")
 		self.assertEqual((details["number"], details["account_name"]), (NUMBER, ACCOUNT))
 		self.assertEqual((details["amount"], details["amount_text"]), (200000, "TZS 200,000"))
-		message = "I paid TZS 200,000 by Lipa Namba for duka.rarebooks.app. My M-Pesa message:"
+		message = "I paid TZS 200,000 by Lipa Namba for duka.rarebooks.app. My confirmation message:"
 		self.assertEqual(details["whatsapp_url"], f"https://wa.me/{WHATSAPP}?text={quote(message, safe='')}")
 		self.assertIsNone(details["support_email"])
 
@@ -470,7 +470,7 @@ class IntegrationTestDetails(LipaNambaCacheTestCase):
 		self.assertIsNone(details["amount"])
 		with patch.dict(frappe.conf, {"host_name": "https://duka.rarebooks.app"}):
 			url = lipa_namba.whatsapp_url(WHATSAPP, None)
-		message = "I paid by Lipa Namba for duka.rarebooks.app. My M-Pesa message:"
+		message = "I paid by Lipa Namba for duka.rarebooks.app. My confirmation message:"
 		self.assertEqual(url, f"https://wa.me/{WHATSAPP}?text={quote(message, safe='')}")
 
 	def test_the_site_name_falls_back_to_the_frappe_site(self):
@@ -485,14 +485,12 @@ class IntegrationTestDetails(LipaNambaCacheTestCase):
 		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
 		frappe.local.lang = "sw"
 		swahili = self.details()["whatsapp_url"]
-		message = (
-			"Nimelipa TZS 200,000 kwa Lipa Namba kwa ajili ya duka.rarebooks.app. Ujumbe wangu wa M-Pesa:"
-		)
+		message = "Nimelipa TZS 200,000 kwa Lipa Namba kwa ajili ya duka.rarebooks.app. Ujumbe wangu wa uthibitisho:"
 		self.assertEqual(swahili, f"https://wa.me/{WHATSAPP}?text={quote(message, safe='')}")
 		self.assertNotEqual(english, swahili)
 		with patch.dict(frappe.conf, {"host_name": "https://duka.rarebooks.app"}):
 			url = lipa_namba.whatsapp_url(WHATSAPP, None)
-		message = "Nimelipa kwa Lipa Namba kwa ajili ya duka.rarebooks.app. Ujumbe wangu wa M-Pesa:"
+		message = "Nimelipa kwa Lipa Namba kwa ajili ya duka.rarebooks.app. Ujumbe wangu wa uthibitisho:"
 		self.assertEqual(url, f"https://wa.me/{WHATSAPP}?text={quote(message, safe='')}")
 
 	def test_no_image_gives_only_the_contact_buttons(self):

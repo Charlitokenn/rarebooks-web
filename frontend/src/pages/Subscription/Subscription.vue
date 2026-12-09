@@ -98,6 +98,8 @@
         <LipaNambaPanel
           v-if="showLipaNamba && status?.lipa_namba"
           :details="status.lipa_namba"
+          :locked="status.locked"
+          :phase="status.phase"
         />
         <section
           v-if="canChat"

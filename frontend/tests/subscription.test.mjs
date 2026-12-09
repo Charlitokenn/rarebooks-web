@@ -581,6 +581,78 @@ test('a status only fetch keeps the plans the browser already has', async () => 
   assert.equal(subscriptionStatus.value.plans_error, null);
 });
 
+const UNLOCK =
+  'After paying, send us your confirmation message so we can unlock your books.';
+const RENEW =
+  'After paying, send us your confirmation message so we can renew your subscription.';
+const ACTIVATE =
+  'After paying, send us your confirmation message so we can activate your subscription.';
+
+test('the Lipa Namba line says unlock when read only, then renew or activate by phase', () => {
+  // covers: spec 0035 AC-2 (the instruction line, read only first, then the phase)
+  const { getLipaNambaInstruction } = subscription;
+  const cases = [
+    // Read only wins over the phase, so a lapsed site says unlock too.
+    [true, 'locked', UNLOCK],
+    [true, 'lapsed', UNLOCK],
+    [true, 'trial', UNLOCK],
+    [true, 'grace', UNLOCK],
+    [false, 'renew_soon', RENEW],
+    [false, 'grace', RENEW],
+    [false, 'trial', ACTIVATE],
+    [false, 'prompt', ACTIVATE],
+    [false, 'lapsed', ACTIVATE],
+    [false, 'active', ACTIVATE],
+    [false, 'unmanaged', ACTIVATE],
+    [false, 'exempt', ACTIVATE],
+  ];
+  for (const [locked, phase, line] of cases) {
+    assert.equal(
+      getLipaNambaInstruction(locked, phase),
+      line,
+      `${phase}, locked ${locked}`
+    );
+  }
+});
+
+test('a status only refresh that turns read only on changes the Lipa Namba line and keeps the block', async () => {
+  // covers: spec 0035 AC-2 (`locked` and `phase` follow the refresh while the block stays)
+  const lipaNamba = {
+    image_url: '/files/books-lipa-namba-0123456789ab.png',
+    alt: 'Lipa Namba 12345678, LIPA DUKA LA MFANO',
+    number: '12345678',
+    account_name: 'LIPA DUKA LA MFANO',
+    amount: 120000,
+    amount_text: 'TZS 120,000',
+    currency: 'TZS',
+    whatsapp_url: 'https://wa.me/255700000001?text=x',
+    support_email: null,
+  };
+  subscriptionStatus.value = trialStatus(25, {
+    offered_provider: 'ClickPesa',
+    plans_error: "Couldn't reach billing. Try again.",
+    lipa_namba: lipaNamba,
+  });
+  const line = () =>
+    subscription.getLipaNambaInstruction(
+      subscriptionStatus.value.locked,
+      subscriptionStatus.value.phase
+    );
+  assert.equal(line(), ACTIVATE);
+
+  // A status only answer always sends a null block (spec 0007 AC-7).
+  globalThis.fetch = async () =>
+    Response.json({ message: trialStatus(26, { lipa_namba: null }) });
+  await subscription.refreshSubscriptionStatus({ withPlans: false });
+  assert.equal(subscriptionStatus.value.locked, true);
+  assert.equal(line(), UNLOCK);
+  assert.deepEqual(subscriptionStatus.value.lipa_namba, lipaNamba);
+  assert.equal(
+    subscriptionStatus.value.plans_error,
+    "Couldn't reach billing. Try again."
+  );
+});
+
 test("a logged out caller's 403 still goes to login, lock type or not", async () => {
   globalThis.document.cookie = 'user_lang=en';
   window.location.href = undefined;

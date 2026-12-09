@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: RareBooks VERSION\n"
 "Report-Msgid-Bugs-To: hello@frappe.io\n"
-"POT-Creation-Date: 2026-12-09 04:59+0000\n"
+"POT-Creation-Date: 2026-12-09 08:41+0000\n"
 "PO-Revision-Date: 2026-12-07 08:26+0000\n"
 "Last-Translator: RareBooks\n"
 "Language: sw\n"
@@ -483,9 +483,17 @@ msgstr "Jina la Anwani"
 msgid "Administrative Expenses"
 msgstr "Matumizi ya Utawala"
 
-#: frontend/src/pages/Subscription/LipaNambaPanel.vue:66
-msgid "After paying, send us your M-Pesa message so we can unlock your books."
-msgstr "Baada ya kulipa, tutumie ujumbe wako wa M-Pesa ili tufungue vitabu vyako."
+#: frontend/src/utils/subscription.ts:506
+msgid "After paying, send us your confirmation message so we can activate your subscription."
+msgstr "Baada ya kulipa, tutumie ujumbe wako wa uthibitisho ili tuwezeshe usajili wako."
+
+#: frontend/src/utils/subscription.ts:503
+msgid "After paying, send us your confirmation message so we can renew your subscription."
+msgstr "Baada ya kulipa, tutumie ujumbe wako wa uthibitisho ili tuongeze muda wa usajili wako."
+
+#: frontend/src/utils/subscription.ts:499
+msgid "After paying, send us your confirmation message so we can unlock your books."
+msgstr "Baada ya kulipa, tutumie ujumbe wako wa uthibitisho ili tufungue vitabu vyako."
 
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:92
 #: frontend/reports/inventory/StockBalance.ts:102
@@ -738,7 +746,7 @@ msgstr "Hadi {0}"
 msgid "Ascending Order"
 msgstr "Mpangilio wa Kupanda"
 
-#: frontend/src/pages/Subscription/LipaNambaPanel.vue:75
+#: frontend/src/pages/Subscription/LipaNambaPanel.vue:76
 msgid "Ask us how to pay."
 msgstr "Tuulize jinsi ya kulipa."
 
@@ -1860,8 +1868,8 @@ msgid "Chat could not load. Write to {0}."
 msgstr "Gumzo halikuweza kupakia. Andika kwa {0}."
 
 #: frontend/src/components/SubscriptionBanner.vue:31
-#: frontend/src/pages/Subscription/LipaNambaPanel.vue:93
-#: frontend/src/pages/Subscription/Subscription.vue:109
+#: frontend/src/pages/Subscription/LipaNambaPanel.vue:94
+#: frontend/src/pages/Subscription/Subscription.vue:111
 #: frontend/src/utils/appMenu.ts:30
 msgid "Chat with support"
 msgstr "Ongea na msaada"
@@ -1961,7 +1969,7 @@ msgstr "ClickPesa"
 #: frontend/src/pages/CommonForm/LinkedEntries.vue:170
 #: frontend/src/pages/CommonForm/LinkedEntries.vue:171
 #: frontend/src/pages/CommonForm/RowDetailSheet.vue:11
-#: frontend/src/pages/Subscription/LipaNambaPanel.vue:121
+#: frontend/src/pages/Subscription/LipaNambaPanel.vue:122
 msgid "Close"
 msgstr "Funga"
 
@@ -2288,7 +2296,7 @@ msgid "Could not start the camera: {0}"
 msgstr "Haikuweza kuwasha kamera: {0}"
 
 #: frappe_books/subscription/control.py:43
-#: frontend/src/pages/Subscription/Subscription.vue:189
+#: frontend/src/pages/Subscription/Subscription.vue:191
 msgid "Couldn't reach billing. Try again."
 msgstr "Haikuweza kufikia huduma ya malipo. Jaribu tena."
 
@@ -3424,7 +3432,7 @@ msgstr "Barua pepe"
 msgid "Email Address"
 msgstr "Anwani ya Barua Pepe"
 
-#: frontend/src/pages/Subscription/LipaNambaPanel.vue:155
+#: frontend/src/pages/Subscription/LipaNambaPanel.vue:170
 #, python-brace-format
 msgid "Email us at {0}"
 msgstr "Tutumie barua pepe kwa {0}"
@@ -4426,13 +4434,13 @@ msgstr "Hungary - Chart of Accounts"
 
 #: frappe_books/subscription/lipa_namba.py:97
 #, python-brace-format
-msgid "I paid by Lipa Namba for {0}. My M-Pesa message:"
-msgstr "Nimelipa kwa Lipa Namba kwa ajili ya {0}. Ujumbe wangu wa M-Pesa:"
+msgid "I paid by Lipa Namba for {0}. My confirmation message:"
+msgstr "Nimelipa kwa Lipa Namba kwa ajili ya {0}. Ujumbe wangu wa uthibitisho:"
 
 #: frappe_books/subscription/lipa_namba.py:95
 #, python-brace-format
-msgid "I paid {0} by Lipa Namba for {1}. My M-Pesa message:"
-msgstr "Nimelipa {0} kwa Lipa Namba kwa ajili ya {1}. Ujumbe wangu wa M-Pesa:"
+msgid "I paid {0} by Lipa Namba for {1}. My confirmation message:"
+msgstr "Nimelipa {0} kwa Lipa Namba kwa ajili ya {1}. Ujumbe wangu wa uthibitisho:"
 
 #: frontend/models/baseModels/ItemEnquiry/ItemEnquiry.ts:9
 #: frontend/models/baseModels/PricingRule/PricingRule.ts:19
@@ -7681,7 +7689,7 @@ msgstr "Kila robo mwaka"
 msgid "Quarters"
 msgstr "Robo za mwaka"
 
-#: frontend/src/pages/Subscription/Subscription.vue:106
+#: frontend/src/pages/Subscription/Subscription.vue:108
 msgid "Questions about your subscription?"
 msgstr "Una maswali kuhusu usajili wako?"
 
@@ -8756,7 +8764,7 @@ msgstr "Chagua aina ya kiolezo."
 msgid "Selected"
 msgstr "Imechaguliwa"
 
-#: frontend/src/pages/Subscription/LipaNambaPanel.vue:86
+#: frontend/src/pages/Subscription/LipaNambaPanel.vue:87
 msgid "Send on WhatsApp"
 msgstr "Tuma kwa WhatsApp"
 

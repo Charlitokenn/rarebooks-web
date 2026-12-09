@@ -486,6 +486,26 @@ export function shouldShowLipaNamba(
   );
 }
 
+/**
+ * The Lipa Namba panel's line after paying. Read only comes first (the same `locked` flag the page's
+ * "Read only" heading follows, so `lapsed` says unlock too), then a subscription that already exists
+ * (`renew_soon`, `grace`) says renew, and anything else says activate (spec 0035 AC-2).
+ */
+export function getLipaNambaInstruction(
+  locked: boolean,
+  phase: SubscriptionPhase
+): string {
+  if (locked) {
+    return t`After paying, send us your confirmation message so we can unlock your books.`;
+  }
+
+  if (phase === 'renew_soon' || phase === 'grace') {
+    return t`After paying, send us your confirmation message so we can renew your subscription.`;
+  }
+
+  return t`After paying, send us your confirmation message so we can activate your subscription.`;
+}
+
 /** The error's server type is this one. */
 export function hasErrorType(error: unknown, excType: string): boolean {
   return (error as { excType?: string } | null)?.excType === excType;

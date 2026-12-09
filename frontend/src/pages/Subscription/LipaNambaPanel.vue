@@ -61,10 +61,11 @@
         </div>
       </dl>
 
-      <p class="mt-4 text-base text-ink-gray-7">
-        {{
-          t`After paying, send us your M-Pesa message so we can unlock your books.`
-        }}
+      <p
+        class="mt-4 text-base text-ink-gray-7"
+        data-testid="lipa-namba-instruction"
+      >
+        {{ instruction }}
       </p>
     </template>
     <p
@@ -135,11 +136,22 @@
 <script setup lang="ts">
 import { Button as FrappeButton } from 'frappe-ui';
 import { t } from 'fyo';
-import { getLipaNambaSaveName, type LipaNamba } from 'src/utils/subscription';
+import {
+  getLipaNambaInstruction,
+  getLipaNambaSaveName,
+  type LipaNamba,
+  type SubscriptionPhase,
+} from 'src/utils/subscription';
 import { hasSupportChat, openSupportChat } from 'src/utils/supportChat';
 import { computed, ref } from 'vue';
 
-const props = defineProps<{ details: LipaNamba }>();
+// `locked` and `phase` come from the same status as `details`, so a status only refresh can change the
+// line while the image, number and amount stay (spec 0035 AC-2).
+const props = defineProps<{
+  details: LipaNamba;
+  locked: boolean;
+  phase: SubscriptionPhase;
+}>();
 
 const copied = ref(false);
 const view = ref<HTMLDialogElement | null>(null);
@@ -149,6 +161,9 @@ const canChat = hasSupportChat();
 
 const saveName = computed(() =>
   getLipaNambaSaveName(props.details.image_url ?? '')
+);
+const instruction = computed(() =>
+  getLipaNambaInstruction(props.locked, props.phase)
 );
 const emailLine = computed(() => {
   const email = props.details.support_email ?? '';

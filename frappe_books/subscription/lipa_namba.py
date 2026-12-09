@@ -92,9 +92,9 @@ def whatsapp_url(number: str, amount_text: str | None) -> str:
 	"""`https://wa.me/<number>?text=<message>`, the message in the user's language, UTF 8 percent encoded (AC-4)."""
 	site = site_host()
 	if amount_text:
-		message = _("I paid {0} by Lipa Namba for {1}. My M-Pesa message:").format(amount_text, site)
+		message = _("I paid {0} by Lipa Namba for {1}. My confirmation message:").format(amount_text, site)
 	else:
-		message = _("I paid by Lipa Namba for {0}. My M-Pesa message:").format(site)
+		message = _("I paid by Lipa Namba for {0}. My confirmation message:").format(site)
 	return f"https://wa.me/{number}?text={quote(message, safe='')}"
 
 
