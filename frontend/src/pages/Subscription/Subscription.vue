@@ -34,13 +34,6 @@
             {{ startsNote }}
           </p>
           <p
-            v-if="lipaNambaNote && !showLipaNamba"
-            class="mt-4 text-base text-ink-gray-7"
-            data-testid="lipa-namba-pending-status"
-          >
-            {{ lipaNambaNote }}
-          </p>
-          <p
             v-if="status.payment_pending"
             class="mt-4 text-base text-ink-gray-7"
             data-testid="payment-pending"
@@ -105,7 +98,6 @@
         <LipaNambaPanel
           v-if="showLipaNamba && status?.lipa_namba"
           :details="status.lipa_namba"
-          @reported="refresh()"
         />
         <section
           v-if="canChat"
@@ -136,7 +128,6 @@ import { subscriptionStatus } from 'src/utils/refs';
 import {
   formatPlanPrice,
   getPlanLabel,
-  getLipaNambaPendingNote,
   getSubscriptionDetails,
   getSubscriptionStartsNote,
   hasErrorType,
@@ -159,7 +150,7 @@ const isRefreshing = ref(false);
 const loadError = ref<string | null>(null);
 const checkoutPeriod = ref<SubscriptionPlan['billing_period'] | null>(null);
 const checkoutError = ref<string | null>(null);
-// Subscribe failed with a ClickPesa outage, so Lipa Namba is offered until the page opens again (spec 0034 AC-1).
+// Subscribe failed with a ClickPesa outage, so Lipa Namba is offered until the page opens again (spec 0035 AC-1).
 const checkoutUnavailable = ref(false);
 
 // Set once at startup from the boot, so it needs no reactivity.
@@ -174,10 +165,6 @@ const showPlans = computed(
     status.value.can_subscribe &&
     status.value.phase !== 'active' &&
     !startsNote.value
-);
-// The panel shows its own copy, so the status card shows the note only while the panel is hidden (spec 0034 AC-9).
-const lipaNambaNote = computed(() =>
-  getLipaNambaPendingNote(status.value?.lipa_namba)
 );
 const showLipaNamba = computed(
   () =>

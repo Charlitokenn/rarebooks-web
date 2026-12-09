@@ -1,35 +1,34 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-// Built at runtime, so this file never holds the number itself.
-const NUMBER = ['6724', '9290'].join('');
-const ROOT = new URL('..', import.meta.url).pathname;
-const SKIPPED = new Set([
-  'node_modules',
-  'dist',
-  'test-results',
-  'playwright-report',
-]);
-const CHECKED = /\.(vue|ts|tsx|json|mjs|js)$/;
+// Built at runtime, so this file never holds the numbers themselves.
+const NUMBERS = [['6724', '9290'].join(''), ['2556', '3266', '8049'].join('')];
+const REPO = new URL('../..', import.meta.url).pathname;
+const CHECKED = /\.(vue|ts|tsx|json|mjs|js|py|csv|po|pot|html|css)$/;
 
-function* files(folder) {
-  for (const entry of readdirSync(folder, { withFileTypes: true })) {
-    if (entry.isDirectory()) {
-      if (!SKIPPED.has(entry.name) && !entry.name.startsWith('.')) {
-        yield* files(join(folder, entry.name));
-      }
-    } else if (CHECKED.test(entry.name)) {
-      yield join(folder, entry.name);
-    }
-  }
+/** Every tracked text file in `frontend/` and `frappe_books/`, the built /books bundle included. */
+function trackedFiles() {
+  const listed = execFileSync(
+    'git',
+    ['ls-files', '-z', '--', 'frontend', 'frappe_books'],
+    { cwd: REPO, encoding: 'utf8' }
+  );
+  return listed
+    .split('\0')
+    .filter((file) => CHECKED.test(file))
+    .map((file) => join(REPO, file));
 }
 
-test('no frontend file holds the Lipa Namba number', () => {
-  // covers: spec 0034 AC-5 (the number lives only in frappe_books/subscription/lipa_namba.py)
-  const holding = [...files(ROOT)].filter((file) =>
-    readFileSync(file, 'utf8').includes(NUMBER)
-  );
+test('no app file holds the Lipa Namba or WhatsApp number', () => {
+  // covers: spec 0035 AC-5 (they live only in the control site's Books Lipa Namba Settings)
+  const files = trackedFiles();
+  assert.ok(files.length > 100, 'git ls-files listed the app files');
+  const holding = files.filter((file) => {
+    const text = readFileSync(file, 'utf8');
+    return NUMBERS.some((number) => text.includes(number));
+  });
   assert.deepEqual(holding, []);
 });

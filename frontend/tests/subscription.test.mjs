@@ -673,17 +673,18 @@ test('only ?checkout=returned counts as the return from checkout', () => {
   assert.equal(subscription.isCheckoutReturn({}), false);
 });
 
-/** `get_subscription`'s Lipa Namba block for a Tanzanian site (spec 0034). */
+/** `get_subscription`'s Lipa Namba block for a Tanzanian site (spec 0035), with made up details. */
 function lipaNamba(overrides = {}) {
   return {
-    network: 'Vodacom M-Pesa',
+    image_url: '/files/books-lipa-namba-0123456789ab.png',
+    alt: 'Lipa Namba 00000000, TEST ACCOUNT',
     number: '00000000',
     account_name: 'TEST ACCOUNT',
     amount: 120000,
+    amount_text: 'TZS 120,000',
     currency: 'TZS',
-    reported_reference: null,
-    reported_on: null,
-    pending: false,
+    whatsapp_url: 'https://wa.me/255700000001?text=I%20paid',
+    support_email: null,
     ...overrides,
   };
 }
@@ -697,7 +698,7 @@ const CLICKPESA_YEARLY = {
 };
 
 test('the Lipa Namba panel shows only on a ClickPesa failure', () => {
-  // covers: spec 0034 AC-1, AC-2, AC-3
+  // covers: spec 0035 AC-1 (the show rule kept from spec 0034)
   const { shouldShowLipaNamba } = subscription;
   const working = trialStatus(27, {
     plans: [CLICKPESA_YEARLY],
@@ -725,22 +726,6 @@ test('the Lipa Namba panel shows only on a ClickPesa failure', () => {
   assert.equal(shouldShowLipaNamba(null, true), false);
 });
 
-test('a transaction ID is trimmed, uppercased and checked like the server does', () => {
-  // covers: spec 0034 AC-7
-  const { isValidLipaReference, normalizeLipaReference } = subscription;
-  assert.equal(normalizeLipaReference(' qab12cd34e '), 'QAB12CD34E');
-  assert.equal(isValidLipaReference(' qab12cd34e '), true);
-  for (const value of [
-    'abc',
-    'QAB12CD34E1X2',
-    'QAB-12CD34',
-    '',
-    'Confirmed QAB12CD34E',
-  ]) {
-    assert.equal(isValidLipaReference(value), false, value);
-  }
-});
-
 test('a status only fetch keeps the Lipa Namba block it always sends null', async () => {
   // covers: spec 0034 AC-4 (the panel can't vanish on a lock notice fetch)
   const block = lipaNamba();
@@ -755,50 +740,29 @@ test('a status only fetch keeps the Lipa Namba block it always sends null', asyn
   assert.deepEqual(subscriptionStatus.value.lipa_namba, block);
 });
 
-test('a report sends the normalized ID by the short path', async () => {
-  // covers: spec 0034 AC-7, AC-14 (the short path is the one on the lock allowlist)
-  const bodies = [];
-  globalThis.fetch = async (url, init) => {
-    bodies.push([String(url), JSON.parse(init?.body ?? '{}')]);
-    return Response.json({
-      message: {
-        reference: 'QAB12CD34E',
-        reported_on: '2026-12-08T10:00:00+00:00',
-      },
-    });
-  };
-  const result = await subscription.reportLipaNamba(' qab12cd34e ');
-  assert.equal(result.reference, 'QAB12CD34E');
-  assert.ok(
-    bodies[0][0].endsWith(
-      '/api/method/frappe_books.subscription.report_lipa_namba'
-    )
-  );
-  assert.equal(bodies[0][1].transaction_id, 'QAB12CD34E');
-});
-
-test('the amount is whole shillings, and empty when none is known', () => {
-  // covers: spec 0034 AC-6
-  const { formatLipaAmount } = subscription;
-  assert.match(formatLipaAmount(lipaNamba()), /120,000/);
-  assert.doesNotMatch(formatLipaAmount(lipaNamba()), /\.00/);
-  assert.equal(formatLipaAmount(lipaNamba({ amount: null })), '');
-});
-
-test('the waiting note shows while pending, wherever the panel is', () => {
-  // covers: spec 0034 AC-9 (the status card keeps the note after the page opens again)
-  const { getLipaNambaPendingNote } = subscription;
+test('the Save image name keeps the cached file extension', () => {
+  // covers: spec 0035 AC-2 (`<a download="lipa-namba.<ext>">`)
+  const { getLipaNambaSaveName } = subscription;
   assert.equal(
-    getLipaNambaPendingNote(
-      lipaNamba({ pending: true, reported_reference: 'QAB12CD34E' })
-    ),
-    'Waiting for confirmation of M-Pesa payment QAB12CD34E. The lock lifts as soon as we confirm it.'
+    getLipaNambaSaveName('/files/books-lipa-namba-0123456789ab.webp'),
+    'lipa-namba.webp'
   );
   assert.equal(
-    getLipaNambaPendingNote(
-      lipaNamba({ pending: false, reported_reference: 'QAB12CD34E' })
-    ),
-    null
+    getLipaNambaSaveName('/files/books-lipa-namba-0123456789ab.jpg'),
+    'lipa-namba.jpg'
   );
-  assert.equal(getLipaNambaPendingNote(null), null);
+  assert.equal(getLipaNambaSaveName(''), 'lipa-namba.png');
+});
+
+test('the report helpers of spec 0034 are gone', () => {
+  // covers: spec 0035 AC-11
+  for (const name of [
+    'reportLipaNamba',
+    'isValidLipaReference',
+    'normalizeLipaReference',
+    'getLipaNambaPendingNote',
+    'REPORT_UNSENT',
+  ]) {
+    assert.equal(subscription[name], undefined, name);
+  }
 });
