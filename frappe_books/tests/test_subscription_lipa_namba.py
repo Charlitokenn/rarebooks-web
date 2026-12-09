@@ -478,6 +478,23 @@ class IntegrationTestDetails(LipaNambaCacheTestCase):
 		with patch.dict(frappe.conf, {"host_name": None}):
 			self.assertEqual(lipa_namba.site_host(), frappe.local.site)
 
+	def test_the_whatsapp_text_follows_the_user_language(self):
+		# covers: spec 0035 AC-4 (translated with `_()` in the user's language), AC-14 (Swahili)
+		self.pull(block())
+		english = self.details()["whatsapp_url"]
+		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
+		frappe.local.lang = "sw"
+		swahili = self.details()["whatsapp_url"]
+		message = (
+			"Nimelipa TZS 200,000 kwa Lipa Namba kwa ajili ya duka.rarebooks.app. Ujumbe wangu wa M-Pesa:"
+		)
+		self.assertEqual(swahili, f"https://wa.me/{WHATSAPP}?text={quote(message, safe='')}")
+		self.assertNotEqual(english, swahili)
+		with patch.dict(frappe.conf, {"host_name": "https://duka.rarebooks.app"}):
+			url = lipa_namba.whatsapp_url(WHATSAPP, None)
+		message = "Nimelipa kwa Lipa Namba kwa ajili ya duka.rarebooks.app. Ujumbe wangu wa M-Pesa:"
+		self.assertEqual(url, f"https://wa.me/{WHATSAPP}?text={quote(message, safe='')}")
+
 	def test_no_image_gives_only_the_contact_buttons(self):
 		# covers: spec 0035 AC-3 (no payment details; WhatsApp alone still shows), AC-4 (email line)
 		with syncing():

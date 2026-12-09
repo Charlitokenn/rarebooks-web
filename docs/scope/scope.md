@@ -613,7 +613,7 @@ spec [0035](../specs/0035-lipa-namba-image/index.md) (supersedes [0034](../specs
   - [x] Retire the 0034 report flow on both sites, and the rejection email wording (AC-11, AC-12)
   - [x] Confirm dialog time zone fix, Swahili, layout checks and the number guard (AC-5, AC-13, AC-14)
 - [ ] Verify it: `/check verify lipa namba fallback on the subscription page`
-- [ ] Test it: `/test lipa namba fallback on the subscription page`
+- [x] Test it: `/test lipa namba fallback on the subscription page`
 - [ ] Review it (fresh model): `/check review lipa namba fallback on the subscription page`
 - [ ] Document it: `/document lipa namba fallback on the subscription page`
 

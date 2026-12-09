@@ -188,6 +188,67 @@ for (const layout of LAYOUTS) {
       await expectNoSidewaysScroll(page);
     });
 
+    test('in Swahili the panel reads in Swahili and still fits', async ({
+      page,
+    }) => {
+      // covers: AC-14 (Swahili, 375px and 1280px, view open and closed)
+      // Only the labels /books renders: the alt text and WhatsApp message come from the server (the
+      // Python tests prove their Swahili), and here they are the stub's English.
+      // The site is locked here, so the language goes through the one method the lock lets a user call
+      // for it (spec 0033 AC-5), as a customer on a locked site would pick it.
+      const user = `/api/resource/User/${encodeURIComponent(
+        process.env.BOOKS_TEST_USER ?? 'Administrator'
+      )}`;
+      const read = await page.request.get(user);
+      const original = ((await read.json()) as { data: { language: string } })
+        .data.language;
+      const setLanguage = async (language: string) =>
+        expect(
+          (
+            await page.request.post(
+              '/api/method/frappe_books.language.set_my_language',
+              {
+                data: { language },
+                headers: {
+                  'X-Frappe-CSRF-Token': await page.evaluate(
+                    () => (window as any).csrf_token
+                  ),
+                },
+              }
+            )
+          ).ok()
+        ).toBe(true);
+      await setLanguage('sw');
+      try {
+        await stubStatus(page, { lipa_namba: block() });
+        await openSubscription(page);
+        await expect(
+          panel(page).getByRole('heading', {
+            name: 'Lipa kwa M-Pesa Lipa Namba',
+          })
+        ).toBeVisible();
+        await expect(panel(page)).toContainText(
+          'Baada ya kulipa, tutumie ujumbe wako wa M-Pesa ili tufungue vitabu vyako.'
+        );
+        await expect(
+          panel(page).getByRole('button', { name: 'Nakili' })
+        ).toBeVisible();
+        await expect(
+          panel(page).getByRole('link', { name: 'Hifadhi picha' })
+        ).toBeVisible();
+        await expect(
+          panel(page).getByRole('link', { name: 'Tuma kwa WhatsApp' })
+        ).toHaveAttribute('href', WHATSAPP_URL);
+        await expectNoSidewaysScroll(page);
+
+        await imageButton(page).click();
+        await expect(fullView(page)).toBeVisible();
+        await expectNoSidewaysScroll(page);
+      } finally {
+        await setLanguage(original || 'en');
+      }
+    });
+
     test('Escape, the close button and the backdrop each close the full screen view', async ({
       page,
     }) => {

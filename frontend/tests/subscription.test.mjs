@@ -740,6 +740,41 @@ test('a status only fetch keeps the Lipa Namba block it always sends null', asyn
   assert.deepEqual(subscriptionStatus.value.lipa_namba, block);
 });
 
+test('only a PaymentUnavailable Subscribe failure brings the panel, never a refusal', async () => {
+  // covers: spec 0035 AC-1 (`being_removed` and `already_subscribed` keep their message and no panel)
+  const { hasErrorType, shouldShowLipaNamba, PAYMENT_UNAVAILABLE } =
+    subscription;
+  const working = trialStatus(27, {
+    plans: [CLICKPESA_YEARLY],
+    plans_error: null,
+    lipa_namba: lipaNamba(),
+  });
+  // What Subscription.vue does with a failed Subscribe: the panel follows the error's server type.
+  const failedSubscribe = async (excType) => {
+    respondV1(417, excType);
+    const error = await subscription
+      .startCheckout('Yearly')
+      .catch((error) => error);
+    return {
+      message: error.message,
+      panel: shouldShowLipaNamba(
+        working,
+        hasErrorType(error, PAYMENT_UNAVAILABLE)
+      ),
+    };
+  };
+
+  // being_removed and already_subscribed reach the page as a plain ValidationError.
+  assert.deepEqual(await failedSubscribe('ValidationError'), {
+    message: 'Server says no',
+    panel: false,
+  });
+  assert.deepEqual(await failedSubscribe('PaymentUnavailable'), {
+    message: 'Server says no',
+    panel: true,
+  });
+});
+
 test('the Save image name keeps the cached file extension', () => {
   // covers: spec 0035 AC-2 (`<a download="lipa-namba.<ext>">`)
   const { getLipaNambaSaveName } = subscription;
