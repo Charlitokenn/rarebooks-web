@@ -133,11 +133,10 @@ async function stubStatus(page: Page, values: Record<string, unknown>) {
 async function withLanguage(
   page: Page,
   language: string,
-  body: () => Promise<void>
+  body: () => Promise<void>,
+  usr = process.env.BOOKS_TEST_USER ?? 'Administrator'
 ) {
-  const user = `/api/resource/User/${encodeURIComponent(
-    process.env.BOOKS_TEST_USER ?? 'Administrator'
-  )}`;
+  const user = `/api/resource/User/${encodeURIComponent(usr)}`;
   const read = await page.request.get(user);
   const original = ((await read.json()) as { data: { language: string } }).data
     .language;
@@ -185,10 +184,10 @@ for (const layout of LAYOUTS) {
       await setPhase(page, 'locked');
     });
 
-    test('billing down shows the image, number, amount and WhatsApp link', async ({
+    test('billing down shows the image, number and amount, and no WhatsApp button', async ({
       page,
     }) => {
-      // covers: AC-1 (plans_error), AC-2, AC-4, AC-6, AC-10
+      // covers: AC-1 (plans_error), AC-2, AC-4 (no WhatsApp button, though the block has a link), AC-6, AC-10
       await stubStatus(page, { lipa_namba: block() });
       await openSubscription(page);
 
@@ -210,9 +209,7 @@ for (const layout of LAYOUTS) {
       await expect(page.getByTestId('lipa-namba-instruction')).toHaveText(
         INSTRUCTION.unlock.en
       );
-      await expect(
-        panel(page).getByRole('link', { name: 'Send on WhatsApp' })
-      ).toHaveAttribute('href', WHATSAPP_URL);
+      await expect(page.getByTestId('lipa-namba-whatsapp')).toHaveCount(0);
       await expect(page.getByTestId('lipa-namba-ask')).toHaveCount(0);
     });
 
@@ -247,8 +244,8 @@ for (const layout of LAYOUTS) {
       page,
     }) => {
       // covers: AC-14 (Swahili, 375px and 1280px, view open and closed)
-      // Only the labels /books renders: the alt text and WhatsApp message come from the server (the
-      // Python tests prove their Swahili), and here they are the stub's English.
+      // Only the labels /books renders: the alt text comes from the server (the Python tests prove its
+      // Swahili), and here it is the stub's English. The chat button's Swahili is in the chat block below.
       await withLanguage(page, 'sw', async () => {
         await stubStatus(page, { lipa_namba: block() });
         await openSubscription(page);
@@ -266,9 +263,7 @@ for (const layout of LAYOUTS) {
         await expect(
           panel(page).getByRole('link', { name: 'Hifadhi picha' })
         ).toBeVisible();
-        await expect(
-          panel(page).getByRole('link', { name: 'Tuma kwa WhatsApp' })
-        ).toHaveAttribute('href', WHATSAPP_URL);
+        await expect(page.getByTestId('lipa-namba-whatsapp')).toHaveCount(0);
         await expectNoSidewaysScroll(page);
 
         await imageButton(page).click();
@@ -365,10 +360,10 @@ for (const layout of LAYOUTS) {
       expect((await download).suggestedFilename()).toBe('lipa-namba.png');
     });
 
-    test('no image shows only "Ask us how to pay." with WhatsApp and the email line', async ({
+    test('no image shows only "Ask us how to pay." with the email line', async ({
       page,
     }) => {
-      // covers: AC-3 (no payment details; WhatsApp alone still shows), AC-4 (email line), AC-6 (no amount)
+      // covers: AC-3 (no payment details, no WhatsApp button), AC-4 (email line with chat off), AC-6 (no amount)
       await stubStatus(page, {
         lipa_namba: block({
           ...NO_IMAGE,
@@ -390,23 +385,12 @@ for (const layout of LAYOUTS) {
       for (const line of Object.values(INSTRUCTION)) {
         await expect(panel(page)).not.toContainText(line.en);
       }
-      await expect(
-        panel(page).getByRole('link', { name: 'Send on WhatsApp' })
-      ).toBeVisible();
+      await expect(page.getByTestId('lipa-namba-whatsapp')).toHaveCount(0);
+      await expect(page.getByTestId('lipa-namba-chat')).toHaveCount(0);
       await expect(page.getByTestId('lipa-namba-email')).toHaveText(
         'Email us at help@example.com'
       );
       await expectNoSidewaysScroll(page);
-    });
-
-    test('no WhatsApp number hides the WhatsApp button', async ({ page }) => {
-      // covers: AC-4 (`whatsapp_url` null hides the button)
-      await stubStatus(page, {
-        lipa_namba: block({ ...NO_IMAGE, whatsapp_url: null }),
-      });
-      await openSubscription(page);
-      await expect(page.getByTestId('lipa-namba-ask')).toBeVisible();
-      await expect(page.getByTestId('lipa-namba-whatsapp')).toHaveCount(0);
     });
   });
 }
@@ -528,4 +512,124 @@ test.describe('instruction line by phase', () => {
       });
     });
   }
+});
+
+test.describe('with the support chat', () => {
+  // The chat never shows for Administrator (spec 0009), so these run as a Books Manager, who also sees
+  // the plans and so the panel (AC-1). The chat keys are test values in this site's own config.
+  const CHAT_MANAGER = {
+    usr: 'books-lipa-chat@books.test',
+    pwd: 'Books-Lipa-Chat-Test-1',
+  };
+  let chatCookies: Awaited<ReturnType<ReturnType<Page['context']>['cookies']>>;
+
+  test.describe.configure({ mode: 'serial' });
+  test.setTimeout(180_000);
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    await benchExecute('frappe_books.tests.subscription.make_user', {
+      args: [CHAT_MANAGER.usr, 'Books Manager', CHAT_MANAGER.pwd],
+    });
+    await benchExecute('frappe_books.tests.support_chat.turn_chat_on');
+    const context = await browser.newContext({ baseURL });
+    const response = await context.request.post('/api/method/login', {
+      form: CHAT_MANAGER,
+    });
+    expect(response.ok()).toBe(true);
+    chatCookies = await context.cookies();
+    await context.close();
+  });
+
+  test.afterAll(() =>
+    benchExecute('frappe_books.tests.support_chat.turn_chat_off')
+  );
+
+  test.beforeEach(async ({ page }) => {
+    await page.context().clearCookies();
+    await page.context().addCookies(chatCookies);
+    await setPhase(page, 'locked');
+    // Web workers cache site_config.json for 60 seconds, so the chat may take a while to reach the boot.
+    await expect
+      .poll(
+        async () => {
+          await page.goto('/books');
+          await waitForBooks(page);
+          return page.evaluate(
+            () => !!(window as any).frappe?.boot?.books?.support_chat
+          );
+        },
+        { timeout: 90_000, intervals: [2_000, 5_000] }
+      )
+      .toBe(true);
+  });
+
+  for (const layout of LAYOUTS) {
+    test(`${layout.name}: with an image, one full width "Send payment confirmation" button and no support card`, async ({
+      page,
+    }) => {
+      // covers: AC-2, AC-4 (solid, full width, the only button), AC-14 (375px and 1280px), AC-15
+      await page.setViewportSize(layout.use.viewport);
+      await stubStatus(page, { lipa_namba: block() });
+      await openSubscription(page);
+
+      const chat = page.getByTestId('lipa-namba-chat');
+      await expect(chat).toHaveText('Send payment confirmation');
+      await expect(page.getByTestId('lipa-namba-whatsapp')).toHaveCount(0);
+      await expect(page.getByTestId('lipa-namba-email')).toHaveCount(0);
+      await expect(page.getByTestId('subscription-support-chat')).toHaveCount(
+        0
+      );
+      await expect(
+        page.getByText('Questions about your subscription?')
+      ).toHaveCount(0);
+
+      const button = await chat.boundingBox();
+      const row = await page.getByTestId('lipa-namba-contact').boundingBox();
+      expect(button && row).toBeTruthy();
+      expect(Math.abs(button!.width - row!.width)).toBeLessThanOrEqual(1);
+      await expectNoSidewaysScroll(page);
+    });
+  }
+
+  test('with no image the button reads "Chat with support"', async ({
+    page,
+  }) => {
+    // covers: AC-3 (the label before anything is paid, no WhatsApp button), AC-15
+    await stubStatus(page, { lipa_namba: block(NO_IMAGE) });
+    await openSubscription(page);
+    await expect(page.getByTestId('lipa-namba-ask')).toBeVisible();
+    await expect(page.getByTestId('lipa-namba-chat')).toHaveText(
+      'Chat with support'
+    );
+    await expect(page.getByTestId('lipa-namba-whatsapp')).toHaveCount(0);
+    await expect(page.getByTestId('subscription-support-chat')).toHaveCount(0);
+  });
+
+  test('with no panel the support card shows again', async ({ page }) => {
+    // covers: AC-15 (the card is hidden only while the panel shows)
+    await stubStatus(page, { lipa_namba: null });
+    await openSubscription(page);
+    await expect(panel(page)).toHaveCount(0);
+    await expect(page.getByTestId('subscription-support-chat')).toBeVisible();
+  });
+
+  test('in Swahili the button reads "Tuma uthibitisho wa malipo" and fits', async ({
+    page,
+  }) => {
+    // covers: AC-4, AC-14 (Swahili, 375px)
+    await page.setViewportSize({ width: 375, height: 740 });
+    await withLanguage(
+      page,
+      'sw',
+      async () => {
+        await stubStatus(page, { lipa_namba: block() });
+        await openSubscription(page);
+        await expect(page.getByTestId('lipa-namba-chat')).toHaveText(
+          'Tuma uthibitisho wa malipo'
+        );
+        await expectNoSidewaysScroll(page);
+      },
+      CHAT_MANAGER.usr
+    );
+  });
 });

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: RareBooks VERSION\n"
 "Report-Msgid-Bugs-To: hello@frappe.io\n"
-"POT-Creation-Date: 2026-12-09 08:41+0000\n"
+"POT-Creation-Date: 2026-12-09 09:26+0000\n"
 "PO-Revision-Date: 2026-12-07 08:26+0000\n"
 "Last-Translator: RareBooks\n"
 "Language: sw\n"
@@ -1868,7 +1868,7 @@ msgid "Chat could not load. Write to {0}."
 msgstr "Gumzo halikuweza kupakia. Andika kwa {0}."
 
 #: frontend/src/components/SubscriptionBanner.vue:31
-#: frontend/src/pages/Subscription/LipaNambaPanel.vue:94
+#: frontend/src/pages/Subscription/LipaNambaPanel.vue:163
 #: frontend/src/pages/Subscription/Subscription.vue:111
 #: frontend/src/utils/appMenu.ts:30
 msgid "Chat with support"
@@ -1969,7 +1969,7 @@ msgstr "ClickPesa"
 #: frontend/src/pages/CommonForm/LinkedEntries.vue:170
 #: frontend/src/pages/CommonForm/LinkedEntries.vue:171
 #: frontend/src/pages/CommonForm/RowDetailSheet.vue:11
-#: frontend/src/pages/Subscription/LipaNambaPanel.vue:122
+#: frontend/src/pages/Subscription/LipaNambaPanel.vue:114
 msgid "Close"
 msgstr "Funga"
 
@@ -2296,7 +2296,7 @@ msgid "Could not start the camera: {0}"
 msgstr "Haikuweza kuwasha kamera: {0}"
 
 #: frappe_books/subscription/control.py:43
-#: frontend/src/pages/Subscription/Subscription.vue:191
+#: frontend/src/pages/Subscription/Subscription.vue:195
 msgid "Couldn't reach billing. Try again."
 msgstr "Haikuweza kufikia huduma ya malipo. Jaribu tena."
 
@@ -3432,7 +3432,7 @@ msgstr "Barua pepe"
 msgid "Email Address"
 msgstr "Anwani ya Barua Pepe"
 
-#: frontend/src/pages/Subscription/LipaNambaPanel.vue:170
+#: frontend/src/pages/Subscription/LipaNambaPanel.vue:167
 #, python-brace-format
 msgid "Email us at {0}"
 msgstr "Tutumie barua pepe kwa {0}"
@@ -8764,9 +8764,9 @@ msgstr "Chagua aina ya kiolezo."
 msgid "Selected"
 msgstr "Imechaguliwa"
 
-#: frontend/src/pages/Subscription/LipaNambaPanel.vue:87
-msgid "Send on WhatsApp"
-msgstr "Tuma kwa WhatsApp"
+#: frontend/src/pages/Subscription/LipaNambaPanel.vue:163
+msgid "Send payment confirmation"
+msgstr "Tuma uthibitisho wa malipo"
 
 #. Description of the 'Share usage analytics with RareBooks' (Check) field in
 #. DocType 'Books System Settings'

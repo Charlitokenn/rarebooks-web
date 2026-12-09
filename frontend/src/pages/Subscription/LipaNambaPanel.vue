@@ -76,22 +76,14 @@
       {{ t`Ask us how to pay.` }}
     </p>
 
-    <div
-      v-if="details.whatsapp_url || canChat"
-      class="mt-4 flex flex-wrap items-center gap-3"
-    >
+    <!-- One full width chat button and no WhatsApp button; the server still builds `whatsapp_url`, so
+    WhatsApp can come back here alone (spec 0035 AC-4). -->
+    <div v-if="canChat" class="mt-4" data-testid="lipa-namba-contact">
       <FrappeButton
-        v-if="details.whatsapp_url"
         variant="solid"
-        icon-left="lucide-message-square"
-        :label="t`Send on WhatsApp`"
-        :href="details.whatsapp_url"
-        data-testid="lipa-namba-whatsapp"
-      />
-      <FrappeButton
-        v-if="canChat"
+        class="w-full"
         icon-left="lucide-message-circle"
-        :label="t`Chat with support`"
+        :label="chatLabel"
         data-testid="lipa-namba-chat"
         @click="openSupportChat"
       />
@@ -164,6 +156,11 @@ const saveName = computed(() =>
 );
 const instruction = computed(() =>
   getLipaNambaInstruction(props.locked, props.phase)
+);
+// With the payment details on screen the customer has paid and sends the confirmation; without them nothing
+// is paid yet, so the button stays a plain chat (spec 0035 AC-3, AC-4).
+const chatLabel = computed(() =>
+  props.details.image_url ? t`Send payment confirmation` : t`Chat with support`
 );
 const emailLine = computed(() => {
   const email = props.details.support_email ?? '';

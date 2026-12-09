@@ -102,7 +102,7 @@
           :phase="status.phase"
         />
         <section
-          v-if="canChat"
+          v-if="showSupportCard"
           class="flex flex-wrap items-center justify-between gap-3 rounded-6 border border-outline-gray-1 p-4 text-base text-ink-gray-8"
         >
           <p>{{ t`Questions about your subscription?` }}</p>
@@ -172,6 +172,10 @@ const showLipaNamba = computed(
   () =>
     showPlans.value &&
     shouldShowLipaNamba(status.value, checkoutUnavailable.value)
+);
+// The Lipa Namba panel carries its own chat button, so the card hides while it shows (spec 0035 AC-15).
+const showSupportCard = computed(
+  () => canChat && !(showLipaNamba.value && status.value?.lipa_namba)
 );
 const billingError = computed(
   () => loadError.value ?? status.value?.plans_error ?? null
