@@ -12,6 +12,7 @@ import hashlib
 import os
 import re
 import tempfile
+import time
 from urllib.parse import quote, urlsplit
 
 import frappe
@@ -29,6 +30,10 @@ HASH_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 MAX_BASE64_LENGTH = 2_800_000
 FILE_PREFIX = "books-lipa-namba-"
 TEMP_PREFIX = f"{FILE_PREFIX}tmp-"
+# A temp file this old is a crash leftover; a younger one may be another pull writing right now.
+TEMP_MAX_AGE_SECONDS = 600
+# The last hash a disk error kept from being written, so a full disk logs once a day, not on every pull.
+WRITE_FAILED_KEY = "books_lipa_namba_write_failed"
 TEXT_LENGTH = 140
 
 
@@ -88,14 +93,20 @@ def has_image(facts) -> bool:
 	return os.path.exists(file_path(facts.lipa_namba_image_url))
 
 
-def whatsapp_url(number: str, amount_text: str | None) -> str:
-	"""`https://wa.me/<number>?text=<message>`, the message in the user's language, UTF 8 percent encoded (AC-4)."""
+def whatsapp_url(number: str | None, amount_text: str | None) -> str | None:
+	"""`https://wa.me/<number>?text=<message>`, the message in the user's language, UTF 8 percent encoded (AC-4).
+
+	Only the digits of the number go in the path, so a stored value can never change the link; None without any.
+	"""
+	digits = re.sub(r"\D", "", number or "")
+	if not digits:
+		return None
 	site = site_host()
 	if amount_text:
 		message = _("I paid {0} by Lipa Namba for {1}. My confirmation message:").format(amount_text, site)
 	else:
 		message = _("I paid by Lipa Namba for {0}. My confirmation message:").format(site)
-	return f"https://wa.me/{number}?text={quote(message, safe='')}"
+	return f"https://wa.me/{digits}?text={quote(message, safe='')}"
 
 
 def site_host() -> str:
@@ -140,12 +151,18 @@ def sync(block) -> bool:
 	values = {**text, "hash": block["hash"]}
 	file_url = refused = None
 	if "image" in block:
-		file_url = store_image(block["hash"], block["image"])
-		if not file_url:
-			refused = block["hash"]
-			if frappe.db.get_single_value("Books Subscription", "lipa_namba_refused_hash") != refused:
-				# One error per refused hash (AC-9).
-				frappe.log_error("Books billing: Lipa Namba image refused", refused, defer_insert=True)
+		try:
+			file_url = store_image(block["hash"], block["image"])
+		except OSError:
+			# A full or unwritable disk is not a bad image: keep the old copy and don't refuse the hash, so the
+			# next pull asks again. The pull itself must still commit the state (AC-9).
+			_log_write_failed(block["hash"])
+		else:
+			if not file_url:
+				refused = block["hash"]
+				if frappe.db.get_single_value("Books Subscription", "lipa_namba_refused_hash") != refused:
+					# One error per refused hash (AC-9).
+					frappe.log_error("Books billing: Lipa Namba image refused", refused, defer_insert=True)
 	changed = save_lipa_namba(values, file_url, refused)
 	if file_url or changed:
 		_clean_after_commit()
@@ -214,11 +231,27 @@ def remove_old_files():
 	current = frappe.db.get_single_value("Books Subscription", "lipa_namba_image_url")
 	keep = file_path(current) if current else None
 	for path in glob.glob(os.path.join(files_folder(), f"{FILE_PREFIX}*")):
-		if path != keep:
-			try:
-				os.remove(path)
-			except FileNotFoundError:
-				pass
+		if path == keep:
+			continue
+		try:
+			if os.path.basename(path).startswith(TEMP_PREFIX) and _is_recent(path):
+				# Another pull may be writing it right now; its os.replace would fail without it.
+				continue
+			os.remove(path)
+		except FileNotFoundError:
+			pass
+
+
+def _is_recent(path: str) -> bool:
+	return time.time() - os.path.getmtime(path) < TEMP_MAX_AGE_SECONDS
+
+
+def _log_write_failed(image_hash: str):
+	"""Log a disk error once a day per hash, with its traceback (AC-9)."""
+	if frappe.cache.get_value(WRITE_FAILED_KEY) == image_hash:
+		return
+	frappe.cache.set_value(WRITE_FAILED_KEY, image_hash, expires_in_sec=86400)
+	frappe.log_error("Books billing: Lipa Namba image not written", image_hash, defer_insert=True)
 
 
 def _clean_after_commit():

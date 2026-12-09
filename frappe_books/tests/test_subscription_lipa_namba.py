@@ -5,9 +5,11 @@ Every number here is made up: the real ones live only in the control site's sett
 """
 
 import base64
+import errno
 import glob
 import hashlib
 import os
+import time
 from datetime import timedelta
 from unittest.mock import patch
 from urllib.parse import quote
@@ -47,6 +49,7 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"made up png body"
 JPEG = b"\xff\xd8\xff\xe0" + b"made up jpeg body"
 WEBP = b"RIFF\x10\x00\x00\x00WEBPVP8 made up"
 REFUSED = "Books billing: Lipa Namba image refused"
+NOT_WRITTEN = "Books billing: Lipa Namba image not written"
 EMPTY = dict.fromkeys(
 	(
 		"lipa_namba_image_hash",
@@ -348,6 +351,42 @@ class IntegrationTestImageCache(LipaNambaCacheTestCase):
 		self.assertEqual((facts.lipa_namba_number, facts.lipa_namba_whatsapp), ("87654321", "255700000002"))
 		self.assertEqual(facts.lipa_namba_image_hash, digest(PNG))
 
+	def test_a_disk_error_keeps_the_old_image_and_the_pull(self):
+		# covers: spec 0035 AC-9 (the pull never fails for the image; a full disk is not a bad image)
+		self.pull(block())
+		frappe.cache.delete_value(lipa_namba.WRITE_FAILED_KEY)
+		before = error_log_count(NOT_WRITTEN)
+		full = OSError(errno.ENOSPC, "No space left on device")
+		for _attempt in range(2):
+			with patch.object(lipa_namba.os, "replace", side_effect=full):
+				self.pull(block(JPEG, number="87654321"))
+		facts = self.facts()
+		self.assertEqual(facts.lipa_namba_number, "87654321")
+		self.assertEqual(
+			(facts.lipa_namba_image_hash, facts.lipa_namba_refused_hash or None), (digest(PNG), None)
+		)
+		self.assertEqual(cached_files(), [f"books-lipa-namba-{digest(PNG)[:12]}.png"])
+		self.assertEqual(error_log_count(NOT_WRITTEN), before + 1)
+		# Not refused, so the next pull asks again and the new image arrives once the disk has room.
+		stub = self.pull(block(JPEG))
+		self.assertEqual(stub.calls[0][1]["lipa_namba_hash"], digest(PNG))
+		self.assertEqual(self.facts().lipa_namba_image_hash, digest(JPEG))
+
+	def test_cleanup_leaves_a_temp_file_another_pull_is_writing(self):
+		# covers: spec 0035 AC-9 (only crash leftovers are deleted, not a write in progress)
+		self.pull(block())
+		folder = lipa_namba.files_folder()
+		fresh = os.path.join(folder, f"{lipa_namba.TEMP_PREFIX}fresh")
+		stale = os.path.join(folder, f"{lipa_namba.TEMP_PREFIX}stale")
+		for path in (fresh, stale):
+			with open(path, "wb") as file:
+				file.write(b"partial")
+		old = time.time() - lipa_namba.TEMP_MAX_AGE_SECONDS - 60
+		os.utime(stale, (old, old))
+		lipa_namba.remove_old_files()
+		self.assertTrue(os.path.exists(fresh))
+		self.assertFalse(os.path.exists(stale))
+
 	def test_a_new_hash_with_no_bytes_keeps_the_old_image(self):
 		# covers: spec 0035 AC-8 (the control site withheld bytes it couldn't vouch for)
 		self.pull(block())
@@ -459,6 +498,13 @@ class IntegrationTestDetails(LipaNambaCacheTestCase):
 		self.assertEqual(status["lipa_namba"]["number"], NUMBER)
 		self.assertEqual(status["lipa_namba"]["amount"], 200000)
 		self.assertTrue(status["lipa_namba"]["whatsapp_url"])
+
+	def test_the_whatsapp_link_keeps_only_digits(self):
+		# covers: spec 0035 AC-4 (the number can never change the link's path or query)
+		with patch.dict(frappe.conf, {"host_name": "https://duka.rarebooks.app"}):
+			url = lipa_namba.whatsapp_url("+255 700/000?001#x", None)
+			self.assertTrue(url.startswith("https://wa.me/255700000001?text="))
+			self.assertIsNone(lipa_namba.whatsapp_url("not a number", None))
 
 	def test_no_amount_drops_it_from_the_message(self):
 		# covers: spec 0035 AC-4, AC-6
