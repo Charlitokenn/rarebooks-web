@@ -1,7 +1,7 @@
 # 0034. Lipa Namba fallback on the Subscription page
 
 **Date**: 2026-12-08
-**Status**: In Progress
+**Status**: Superseded by [0035](../0035-lipa-namba-image/index.md)
 
 ## Summary
 

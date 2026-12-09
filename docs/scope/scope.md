@@ -601,16 +601,17 @@ spec [0033](../specs/0033-swahili-everywhere-books/index.md) · code in `frappe_
 ## Slice 21: Lipa Namba fallback
 
 ### 35. Lipa Namba fallback on the Subscription page · in-progress
-When a Tanzanian site (TZS pricing) cannot reach a ClickPesa checkout, because ClickPesa is not set up or the checkout call fails, the Subscription page shows a fallback way to pay by M-Pesa Lipa Namba instead of a dead end: Vodacom Lipa Namba `67249290`, name `LIPA CHARLES KENEDY NKONOKI`. International (USD, PayPal) sites never see it.
-**Done when:** a Tanzanian site whose ClickPesa checkout is not set up or errors out sees the Lipa Namba number, the account name, the amount to send and what to do after paying, in English and Swahili, on desktop and phone; a site whose ClickPesa works sees the normal Subscribe button only; a USD site never sees the Lipa Namba; the number and name live in one place and are not hard coded in the Vue page; and a Lipa Namba payment, once you confirm it, lifts the lock the same way a ClickPesa payment does.
-spec [0034](../specs/0034-lipa-namba-fallback/index.md) · code in `frappe_books/subscription/` (`lipa_namba.py`, `api.py`, `state.py`, `lock.py`), `frontend/src/pages/Subscription/`, and the `rarebooks_control` repo (`api.py`, `billing.py`, Books Lipa Namba Payment)
-- [x] Design it (spec): `/architect lipa namba fallback on the subscription page` (settle which failures count as "not configured or errors out" and who decides it, the control site or this site; where the number and name are stored and who can change them; whether the fallback shows only on failure or always as a second option; how a Lipa Namba payment is reported and confirmed, for example a reference the customer types in and a Billing Manager action on the control site that goes through `billing.confirm_*`, since a payment must never change billing without a check (spec 0008 AC-7); and how the Swahili strings are added)
-- [x] Build it: `/develop lipa namba fallback on the subscription page`
-  - [x] Customer site server: the Lipa Namba module, Books Subscription fields, `PaymentUnavailable`, the `lipa_namba` block, `report_lipa_namba` on the lock allowlist (AC-1, AC-3, AC-4, AC-5, AC-6, AC-8, AC-9, AC-14)
-  - [x] Control site: Books Lipa Namba Payment, the signed report endpoint with its matrix and cap, `apply_yearly`, confirm with preview, the provider option (AC-7, AC-10, AC-11, AC-13, AC-15, AC-16)
-  - [x] The panel end to end: `LipaNambaPanel.vue`, the show rule, pending note, one real report and confirm against a local control bench (AC-1, AC-2, AC-5, AC-9)
-  - [x] Reject, the owner email, Swahili strings in both repos, and the Playwright pass on phone and desktop (AC-12, AC-17)
-  - [x] Removal Manager read only on Books Lipa Namba Payment, with its permission test (AC-13, spec amendment 2026-12-08)
+When a Tanzanian site (TZS pricing) cannot reach a ClickPesa checkout, because ClickPesa is not set up or the checkout call fails, the Subscription page shows a fallback way to pay by M-Pesa Lipa Namba instead of a dead end. That fallback is your Lipa Namba payment image, which you can swap at any time from the control site, with WhatsApp and support chat buttons to send the M-Pesa message after paying. International (USD, PayPal) sites never see it.
+**Done when:** a Tanzanian site whose ClickPesa checkout is not set up or errors out sees the payment image, the number to copy, the amount, and WhatsApp and chat buttons, in English and Swahili, on desktop and phone, even while the control site is down; a site whose ClickPesa works sees the normal Subscribe button only; a USD site never sees it; the image, number and WhatsApp number change from the control site with no release; and a Lipa Namba payment, once a Billing Manager confirms it in desk, lifts the lock the same way a ClickPesa payment does.
+spec [0035](../specs/0035-lipa-namba-image/index.md) (supersedes [0034](../specs/0034-lipa-namba-fallback/index.md)) · code in `frappe_books/subscription/` (`lipa_namba.py`, `api.py`, `state.py`, `lock.py`), `frontend/src/pages/Subscription/`, and the `rarebooks_control` repo (`api.py`, `billing.py`, Books Lipa Namba Payment, Books Lipa Namba Settings)
+- [x] Design it (spec): `/architect lipa namba fallback on the subscription page` (0034 first; redesigned as a swappable image in 0035)
+- [x] Build the 0034 version (typed transaction ID flow), now superseded; its show rule, `PaymentUnavailable`, `last_yearly_price` and desk confirm are kept by 0035
+- [ ] Build it: `/develop lipa namba fallback on the subscription page`
+  - [ ] Control site: Books Lipa Namba Settings with its checks, and the `lipa_namba` block in `get_state` (AC-7, AC-8)
+  - [ ] Customer site: cache the image safely and reshape the `lipa_namba` block, with the WhatsApp link (AC-1 to AC-6, AC-8, AC-9)
+  - [ ] The panel end to end against a local control bench, including the outage case (AC-1 to AC-4, AC-10)
+  - [ ] Retire the 0034 report flow on both sites, and the rejection email wording (AC-11, AC-12)
+  - [ ] Confirm dialog time zone fix, Swahili, layout checks and the number guard (AC-5, AC-13, AC-14)
 - [ ] Verify it: `/check verify lipa namba fallback on the subscription page`
 - [ ] Test it: `/test lipa namba fallback on the subscription page`
 - [ ] Review it (fresh model): `/check review lipa namba fallback on the subscription page`
