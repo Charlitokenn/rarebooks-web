@@ -47,7 +47,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 32 | Opening stock on a Material Receipt | Slice 18 | done |
 | 33 | User docs for location tracking, POS profiles and push | Slice 19 | done |
 | 34 | Swahili everywhere on /books | Slice 20 | in-progress |
-| 35 | Lipa Namba fallback on the Subscription page | Slice 21 | in-progress |
+| 35 | Lipa Namba fallback on the Subscription page | Slice 21 | done |
 | 36 | Grand slam offers on the marketing site | Slice 22 | in-progress |
 
 ## Already built
@@ -601,7 +601,7 @@ spec [0033](../specs/0033-swahili-everywhere-books/index.md) · code in `frappe_
 
 ## Slice 21: Lipa Namba fallback
 
-### 35. Lipa Namba fallback on the Subscription page · in-progress
+### 35. Lipa Namba fallback on the Subscription page · done
 When a Tanzanian site (TZS pricing) cannot reach a ClickPesa checkout, because ClickPesa is not set up or the checkout call fails, the Subscription page shows a fallback way to pay by M-Pesa Lipa Namba instead of a dead end. That fallback is your Lipa Namba payment image, which you can swap at any time from the control site, with a full width "Send payment confirmation" chat button to send the M-Pesa message after paying (the WhatsApp button is hidden since 2026-12-09). International (USD, PayPal) sites never see it.
 **Done when:** a Tanzanian site whose ClickPesa checkout is not set up or errors out sees the payment image, the number to copy, the amount, and one full width "Send payment confirmation" chat button, in English and Swahili, on desktop and phone, even while the control site is down; a site whose ClickPesa works sees the normal Subscribe button only; a USD site never sees it; the image, number and WhatsApp number change from the control site with no release; and a Lipa Namba payment, once a Billing Manager confirms it in desk, lifts the lock the same way a ClickPesa payment does.
 spec [0035](../specs/0035-lipa-namba-image/index.md) (supersedes [0034](../specs/0034-lipa-namba-fallback/index.md)) · code in `frappe_books/subscription/` (`lipa_namba.py`, `api.py`, `state.py`, `lock.py`), `frontend/src/pages/Subscription/`, and the `rarebooks_control` repo (`api.py`, `billing.py`, Books Lipa Namba Payment, Books Lipa Namba Settings)

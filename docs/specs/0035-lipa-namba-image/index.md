@@ -1,7 +1,7 @@
 # 0035. Lipa Namba fallback as a swappable payment image
 
 **Date**: 2026-12-08
-**Status**: In Progress
+**Status**: Accepted
 **Supersedes**: [0034](../0034-lipa-namba-fallback/index.md)
 
 ## Summary
