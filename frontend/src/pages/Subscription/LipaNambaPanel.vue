@@ -9,7 +9,7 @@
       <button
         ref="imageButton"
         type="button"
-        class="mt-4 block w-full rounded-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-outline-gray-4"
+        class="mt-4 block w-full rounded-4 focus:outline-none focus-visible:ring focus-visible:ring-outline-gray-3"
         data-testid="lipa-namba-open"
         @click="openView"
       >
