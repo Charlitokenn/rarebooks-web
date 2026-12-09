@@ -615,7 +615,7 @@ spec [0035](../specs/0035-lipa-namba-image/index.md) (supersedes [0034](../specs
   - [x] Wording amendment 2026-12-09: the instruction line by read only and phase (unlock, renew, activate), "My confirmation message:" on WhatsApp, Swahili and tests (spec 0035 step 11; AC-2, AC-4, AC-14)
   - [x] Contact button amendment 2026-12-09: hide the WhatsApp button, one full width "Send payment confirmation" chat button, hide the support card while the panel shows, Swahili and tests (spec 0035 step 12; AC-3, AC-4, AC-14, AC-15)
 - [x] Verify it: `/check verify lipa namba fallback on the subscription page`
-- [ ] Test it: `/test lipa namba fallback on the subscription page`
+- [x] Test it: `/test lipa namba fallback on the subscription page`
 - [ ] Review it (fresh model): `/check review lipa namba fallback on the subscription page`
 - [ ] Document it: `/document lipa namba fallback on the subscription page`
 

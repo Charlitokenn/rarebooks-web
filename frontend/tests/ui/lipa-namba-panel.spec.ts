@@ -345,6 +345,29 @@ for (const layout of LAYOUTS) {
       await expect(copy).toHaveText('Copy', { timeout: 4_000 });
     });
 
+    test('Copy without clipboard access never says Copied and keeps the number on screen', async ({
+      page,
+    }) => {
+      // covers: AC-2 (Copy, when the browser refuses the clipboard the number is still there to type)
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'clipboard', {
+          configurable: true,
+          value: {
+            writeText: () => Promise.reject(new DOMException('Denied')),
+          },
+        });
+      });
+      await stubStatus(page, { lipa_namba: block() });
+      await openSubscription(page);
+
+      const copy = page.getByTestId('lipa-namba-copy');
+      await copy.click();
+      // Give a wrongly shown "Copied" the chance to appear before asserting it never did.
+      await page.waitForTimeout(300);
+      await expect(copy).toHaveText('Copy');
+      await expect(page.getByTestId('lipa-namba-number')).toHaveText(NUMBER);
+    });
+
     test('Save image downloads the cached file as lipa-namba.png', async ({
       page,
     }) => {
@@ -391,6 +414,43 @@ for (const layout of LAYOUTS) {
         'Email us at help@example.com'
       );
       await expectNoSidewaysScroll(page);
+    });
+
+    test('with an image and chat off, the email line follows the payment details', async ({
+      page,
+    }) => {
+      // covers: AC-4 (chat not shown and books_support_email set: "Email us at", no button), AC-14
+      await stubStatus(page, {
+        lipa_namba: block({ support_email: 'help@example.com' }),
+      });
+      await openSubscription(page);
+
+      await expect(page.getByTestId('lipa-namba-instruction')).toHaveText(
+        INSTRUCTION.unlock.en
+      );
+      await expect(page.getByTestId('lipa-namba-email')).toHaveText(
+        'Email us at help@example.com'
+      );
+      await expect(page.getByTestId('lipa-namba-chat')).toHaveCount(0);
+      await expect(page.getByTestId('lipa-namba-whatsapp')).toHaveCount(0);
+      await expectNoSidewaysScroll(page);
+    });
+
+    test('with neither chat nor email the panel offers no contact option', async ({
+      page,
+    }) => {
+      // covers: AC-4 (with neither chat nor email, no contact option), AC-15 (no support card either)
+      await stubStatus(page, { lipa_namba: block({ support_email: null }) });
+      await openSubscription(page);
+
+      await expect(page.getByTestId('lipa-namba-number')).toHaveText(NUMBER);
+      await expect(page.getByTestId('lipa-namba-contact')).toHaveCount(0);
+      await expect(page.getByTestId('lipa-namba-chat')).toHaveCount(0);
+      await expect(page.getByTestId('lipa-namba-email')).toHaveCount(0);
+      await expect(page.getByTestId('lipa-namba-whatsapp')).toHaveCount(0);
+      await expect(page.getByTestId('subscription-support-chat')).toHaveCount(
+        0
+      );
     });
   });
 }
