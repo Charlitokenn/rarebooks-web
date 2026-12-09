@@ -24,16 +24,22 @@ Spans two repos: `rarebooks-web` (this repo) and `rarebooks_control`. Keeps the 
   - the image, at most the panel width and 70% of the screen height, with alt text "Lipa Namba {0}, {1}" (number, account name)
   - the number as text with a Copy button, which shows "Copied" for 2 seconds as in 0034
   - the amount (AC-6)
-  - the line "After paying, send us your M-Pesa message so we can unlock your books."
+  - the instruction line (wording amended 2026-12-09), chosen first by the status `locked` flag (the same one the page's "Read only" heading follows), then by the phase:
+    - read only (`locked` true): "After paying, send us your confirmation message so we can unlock your books."
+    - not read only, in `renew_soon` or `grace` (a subscription already exists): "After paying, send us your confirmation message so we can renew your subscription."
+    - not read only, any other phase that shows the panel (`trial`, `prompt`): "After paying, send us your confirmation message so we can activate your subscription."
+    - Swahili, in the same order: "Baada ya kulipa, tutumie ujumbe wako wa uthibitisho ili tufungue vitabu vyako.", "Baada ya kulipa, tutumie ujumbe wako wa uthibitisho ili tuongeze muda wa usajili wako." and "Baada ya kulipa, tutumie ujumbe wako wa uthibitisho ili tuwezeshe usajili wako."
+    - `locked` and `phase` come from the same status object as the block. A status only refresh (`with_plans: false`) replaces both while keeping the block, so the line can change on that refresh while the rest of the panel stays. That is intended. `plans_error` and `PaymentUnavailable` never change them. The props have no default and no fallback.
   - the contact buttons (AC-4)
 
   Tapping the image opens it in a full screen modal. Escape, the close button or a tap on the backdrop close it, and focus goes back to the image. A Save image link (`<a download="lipa-namba.<ext>">` on the same origin file) downloads it.
 - **AC-3** (panel without an image, wording amended 2026-12-09): when the site has no image by the AC-2 test (fields empty, settings turned off, or the file missing), the panel shows "Ask us how to pay." with the contact buttons (AC-4) and no payment details. If only a WhatsApp number is cached, the WhatsApp button still shows.
 - **AC-4** (contact buttons):
   - **WhatsApp** shows when `lipa_namba_whatsapp` is set (`whatsapp_url` is null otherwise, and the button is hidden). It opens `https://wa.me/<whatsapp_number>?text=<message>`, with the message percent encoded as UTF 8 (`urllib.parse.quote`).
-  - The message is translated with `_()` in the user's language, from these exact English templates:
-    - with an amount: "I paid {0} by Lipa Namba for {1}. My M-Pesa message:"
-    - without one: "I paid by Lipa Namba for {0}. My M-Pesa message:"
+  - The message is translated with `_()` in the user's language, from these exact English templates (wording amended 2026-12-09, "M-Pesa message" became "confirmation message" to match the panel line):
+    - with an amount: "I paid {0} by Lipa Namba for {1}. My confirmation message:"
+    - without one: "I paid by Lipa Namba for {0}. My confirmation message:"
+    - Swahili: "Nimelipa {0} kwa Lipa Namba kwa ajili ya {1}. Ujumbe wangu wa uthibitisho:" and "Nimelipa kwa Lipa Namba kwa ajili ya {0}. Ujumbe wangu wa uthibitisho:"
     - `{amount}` is written "TZS 120,000" (comma thousands, no decimals).
     - `{site}` is the site's public host: the host of `_primary_host()` in `frappe_books/subscription/onboarding.py`, else `frappe.local.site`. That name matches the Books Hosted Site name you look up in desk.
   - **Chat with support** shows when the support chat is set up for this user (spec 0009 rules).
@@ -150,6 +156,7 @@ The `whatsapp_url` is built on the server with `_()` in the user's language, so 
 | panel | alt text | server, `_("Lipa Namba {0}, {1}")` with `lipa_namba_number`, `lipa_namba_account_name`, as `alt` |
 | panel, WhatsApp text | amount text | server, `f"TZS {amount:,}"` from the AC-6 amount, as `amount_text` |
 | panel | number to copy | `Books Subscription.lipa_namba_number` |
+| panel | instruction line | first `subscriptionStatus.locked` (the `locked` key of `get_subscription`), so any locked phase, `lapsed` included, says "unlock"; then `subscriptionStatus.phase` in (`renew_soon`, `grace`) says "renew", else "activate". Both reach `LipaNambaPanel.vue` as `locked` and `phase` props from `Subscription.vue` |
 | panel, WhatsApp text | amount | `lipa_namba.yearly_amount(plans cache)`, else `Books Subscription.last_yearly_price`, else none (AC-6) |
 | WhatsApp link | phone | `Books Subscription.lipa_namba_whatsapp` |
 | WhatsApp text | site address | the host of `_primary_host()` in `frappe_books/subscription/onboarding.py`, else `frappe.local.site` (never `get_url()`, which can be the request host) |
@@ -202,6 +209,8 @@ The `whatsapp_url` is built on the server with `_()` in the user's language, so 
 - Settings permissions: a System Manager can read but not write; a Books User or Billing Manager with no role gets nothing, verifies **AC-7**
 - Number grep: `67249290` and `255632668049` appear in no code file, verifies **AC-5**
 - 375px and 1280px, English and Swahili, with the full screen view open: no sideways scroll, verifies **AC-14**
+- Instruction line: a locked site reads "...so we can unlock your books.", a `grace` (or `renew_soon`) site reads "...so we can renew your subscription.", a trial (unlocked) site with billing down reads "...so we can activate your subscription.", each in English and Swahili, verifies **AC-2**, **AC-14**
+- A status only refresh that turns `locked` on while the panel is open: the line changes to "unlock" and the image, number and amount stay, verifies **AC-2**
 
 ## Build plan
 
@@ -229,6 +238,12 @@ Tracer Bullet: the first slice carries one image from desk to the page end to en
    - a Playwright desk test covers a Billing Manager on Asia/Tokyo and one with no User time zone
 9. Swahili for every new or changed string in both repos; the layout checks at 375px and 1280px, satisfies **AC-14**
 10. Update `verify.md` for this spec and the frontend number guard test (`lipa-namba-number.test.mjs`) to also cover `frappe_books/` and the WhatsApp number, satisfies **AC-5**
+11. Wording amendment (2026-12-09), customer repo only, satisfies **AC-2**, **AC-4**, **AC-14**
+   - `LipaNambaPanel.vue` takes `locked` and `phase` props from `Subscription.vue` and shows one of the three instruction lines (a small pure helper in `src/utils/subscription.ts` picks it, so a node test covers every phase)
+   - `lipa_namba.whatsapp_url` uses the two "My confirmation message:" templates
+   - `main.pot` (regenerated, not edited by hand) and `sw.po`: the five new strings with the Swahili above. Three retired strings are removed: "After paying, send us your M-Pesa message so we can unlock your books.", "I paid {0} by Lipa Namba for {1}. My M-Pesa message:" and "I paid by Lipa Namba for {0}. My M-Pesa message:"
+   - tests, with no old literal left: in `frappe_books/tests/test_subscription_lipa_namba.py`, the English and Swahili WhatsApp messages; in `frontend/tests/ui/lipa-namba-panel.spec.ts`, `WHATSAPP_URL`, `INSTRUCTION` and the Swahili line, plus a `grace` case and a trial (unlocked) case; a node test for the line helper over every phase and for the refresh that turns `locked` on
+   - left as they are, on purpose: the control site rejection email ("Send us your M-Pesa message again...", so no control release and no migration), the feature prose in `docs/scope/scope.md`, `rationale.md` and spec 0034 (history), the retired field description in `books_subscription.json`, and the user docs in `rarebooks-site` (checked: they don't quote this text)
 
 ## Migration plan
 
