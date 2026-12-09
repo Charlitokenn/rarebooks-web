@@ -1,7 +1,7 @@
 # 0036. Grand slam offers on the marketing site
 
 **Date**: 2026-12-09
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

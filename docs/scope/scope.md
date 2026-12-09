@@ -625,13 +625,13 @@ spec [0035](../specs/0035-lipa-namba-image/index.md) (supersedes [0034](../specs
 ### 36. Grand slam offers on the marketing site · in-progress
 Turn the one plan into two named offers on rarebooks.cc: **Funga Daftari** for Tanzania (a year of RareBooks with the shop set up free when paid by day 21, plus the Duka Linalingana refund guarantee) and **The Weekend Switch** abroad (the yearly plan with the history import and setup included, plus a 60 day Switch Back Free guarantee). The homepage hero, a new offer band, the pricing page and a new Refunds section in the terms change; the plans and checkout do not.
 **Done when:** each country sees its offer word for word on the homepage and `/pricing` from one shared component; every number comes from `src/constants/`; only real standalone prices are shown; `/terms` has the Refunds section; every new promise is confirmed in `verify.md`; and the pages still pass the contrast and load speed tests at phone width.
-spec [0036](../specs/0036-grand-slam-offers/index.md) · code in `rarebooks-site` (`src/constants/offers.ts`, `src/constants/terms.ts`, `src/constants/home.ts`, `src/constants/pricingPage.ts`, `src/constants/pricing.ts`, `src/constants/index.ts`, `src/lib/marketing/`, `src/components/marketing/MkOffer.astro`, `src/components/marketing/home/`, `src/components/marketing/pricing/PricingSetup.astro`, `src/pages/terms.astro`, `tests/marketing/`)
+spec [0036](../specs/0036-grand-slam-offers/index.md) · code in `rarebooks-site` (`src/constants/offers.ts`, `src/constants/terms.ts`, `src/constants/home.ts`, `src/constants/pricingPage.ts`, `src/constants/pricing.ts`, `src/constants/index.ts`, `src/lib/marketing/home.ts`, `src/lib/marketing/offers.ts`, `src/lib/marketing/pricing.ts`, `src/components/marketing/MkOffer.astro`, `src/components/marketing/home/`, `src/components/marketing/pricing/PricingSetup.astro`, `src/pages/terms.astro`, `tests/marketing/`)
 - [x] Design it (spec): `/architect grand slam offers on the marketing site`
 - [ ] Build it: `/develop grand slam offers on the marketing site`
-  - [ ] Offer constants, the per day and 3 month values, and `homeValues` on the new sources (AC-6)
+  - [x] Offer constants, the per day and 3 month values, and `homeValues` on the new sources (AC-6)
   - [ ] The Tanzania homepage thread: hero, offer band with its three buttons, signed in swap, deployed to a preview (AC-1, AC-3, AC-5, AC-7)
-  - [ ] The abroad homepage, the pricing page offer sections, the new FAQ items and trial step (AC-2, AC-4, AC-8 to AC-10, AC-14)
-  - [ ] The terms Refunds section, phone width, contrast and load speed (AC-11, AC-13)
+  - [x] The abroad homepage, the pricing page offer sections, the new FAQ items and trial step (AC-2, AC-4, AC-8 to AC-10, AC-14)
+  - [x] The terms Refunds section, phone width, contrast and load speed (AC-11, AC-13)
   - [ ] `verify.md`: every new promise confirmed before merge (AC-12)
 - [ ] Verify it: `/check verify grand slam offers on the marketing site`
 - [ ] Test it: `/test grand slam offers on the marketing site`
