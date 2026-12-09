@@ -28,7 +28,7 @@ export function useTranslations(messages: Record<string, string>): LanguageMap {
 }
 
 /**
- * Frappe's `__(text, args, context)` over the same boot messages `t` reads:
+ * Frappe's `__(text, args, context)` over the same boot messages the t tag reads:
  * the context entry (`text:context`) first, then the plain one, then the
  * English, with `{0}` placeholders filled from `args`. frappe-ui's fixed
  * strings go through it once the patch in `patches/` is applied (spec 0033 AC-11).

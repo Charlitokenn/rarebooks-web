@@ -85,7 +85,7 @@ export class TranslationString {
 }
 
 /**
- * Records a `t` string with no entry in the language map, for the translation
+ * Records a t tag string with no entry in the language map, for the translation
  * walk (spec 0033 AC-14). The walk sets `window.__booksTranslationMisses` to an
  * array with an init script; everywhere else it is unset and this does nothing.
  */

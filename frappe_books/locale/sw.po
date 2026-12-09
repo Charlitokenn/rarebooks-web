@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: RareBooks VERSION\n"
 "Report-Msgid-Bugs-To: hello@frappe.io\n"
-"POT-Creation-Date: 2026-12-09 09:26+0000\n"
+"POT-Creation-Date: 2026-12-09 09:39+0000\n"
 "PO-Revision-Date: 2026-12-07 08:26+0000\n"
 "Last-Translator: RareBooks\n"
 "Language: sw\n"
@@ -11014,10 +11014,6 @@ msgstr "quantity"
 msgid "rate"
 msgstr "rate"
 
-#: frontend/src/web/translations.ts:31
-msgid "reads: * the context entry ("
-msgstr ""
-
 #. Option for the 'Rounding Method' (Select) field in DocType 'Books Pricing
 #. Rule'
 #: frappe_books/frappe_books/doctype/books_pricing_rule/books_pricing_rule.json:178
@@ -11033,10 +11029,6 @@ msgstr "safu {0}: hakuna maandishi kama hayo katika {1}"
 #, python-brace-format
 msgid "row {0}: the placeholders of {1} differ from its source"
 msgstr "safu {0}: vishika nafasi vya {1} vinatofautiana na chanzo chake"
-
-#: frontend/fyo/utils/translation.ts:88
-msgid "string with no entry in the language map, for the translation * walk (spec 0033 AC-14). The walk sets"
-msgstr ""
 
 #: frappe_books/commerce/pos_profiles.py:90
 msgid "the default counter"
