@@ -28,7 +28,7 @@ Spans two repos: `rarebooks-web` (this repo) and `rarebooks_control`. Keeps the 
   - the contact buttons (AC-4)
 
   Tapping the image opens it in a full screen modal. Escape, the close button or a tap on the backdrop close it, and focus goes back to the image. A Save image link (`<a download="lipa-namba.<ext>">` on the same origin file) downloads it.
-- **AC-3** (panel without an image): when the site has no image by the AC-2 test (fields empty, settings turned off, or the file missing), the panel shows "Ask us how to pay by M-Pesa." with the contact buttons (AC-4) and no payment details. If only a WhatsApp number is cached, the WhatsApp button still shows.
+- **AC-3** (panel without an image, wording amended 2026-12-09): when the site has no image by the AC-2 test (fields empty, settings turned off, or the file missing), the panel shows "Ask us how to pay." with the contact buttons (AC-4) and no payment details. If only a WhatsApp number is cached, the WhatsApp button still shows.
 - **AC-4** (contact buttons):
   - **WhatsApp** shows when `lipa_namba_whatsapp` is set (`whatsapp_url` is null otherwise, and the button is hidden). It opens `https://wa.me/<whatsapp_number>?text=<message>`, with the message percent encoded as UTF 8 (`urllib.parse.quote`).
   - The message is translated with `_()` in the user's language, from these exact English templates:
@@ -195,7 +195,7 @@ The `whatsapp_url` is built on the server with `_()` in the user's language, so 
 - Missing block (control site answers without it): the fields and file stay, verifies **AC-9**
 - Cached file deleted by hand: the panel falls back to AC-3, and the next pull sends a null hash and downloads again, verifies **AC-3**, **AC-8**
 - Settings save with `image_amount` 300,000 while the plan is 120,000: refused, verifies **AC-7**
-- Disabled settings: the fields and file are cleared and the panel shows "Ask us how to pay by M-Pesa.", verifies **AC-3**
+- Disabled settings: the fields and file are cleared and the panel shows "Ask us how to pay.", verifies **AC-3**
 - PayPal site: the request sends no `lipa_namba_hash`, no block comes back and no panel shows, verifies **AC-1**, **AC-8**
 - Old customer release calls `report_lipa_namba`: it gets signed 409 `plan_not_offered`, no record and no email, verifies **AC-11**
 - Confirm as a Billing Manager on Asia/Tokyo, and again as one with no User time zone, typing `2026-12-08 13:00` for a Nairobi shop: `paid_on` is stored as 10:00 UTC both times (browser test), verifies **AC-13**
