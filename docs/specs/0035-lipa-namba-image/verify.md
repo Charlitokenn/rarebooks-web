@@ -1,10 +1,10 @@
-# Verify: Lipa Namba fallback as a swappable payment image · spec 0035 · updated 2026-12-09
+# Verify: Lipa Namba fallback as a swappable payment image · spec 0035 · updated 2026-12-09 (contact button amendment)
 _Steps derived from spec 0035 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones._
 
 Setup used during the build, which you may reuse: a Tanzanian customer site (`shots-tzs.localhost`) whose `books_control_url` points at a local control site served on its own port (`http://control.localhost:8001`, developer mode; one dev server can't call itself), a Books Hosted Site row with the same `control_secret`, a ClickPesa Yearly Books Plan of TZS 120,000, Books Lipa Namba Settings filled with a made up image, number `12345678` and WhatsApp `255700000001`, and the customer site locked. ClickPesa has no credentials locally, so Subscribe really fails. Remember that a web worker keeps `site_config.json` for up to a minute, so restart the server after you change it.
 
 ## UI / manual
-- [ ] On the locked ClickPesa site, press Subscribe → it fails and the panel shows the image, the number with Copy, "TZS 120,000", "After paying, send us your confirmation message so we can unlock your books." and Send on WhatsApp → AC-1, AC-2, AC-4, AC-6
+- [ ] On the locked ClickPesa site, press Subscribe → it fails and the panel shows the image, the number with Copy, "TZS 120,000", "After paying, send us your confirmation message so we can unlock your books." and one full width solid "Send payment confirmation" button, with no WhatsApp button and no "Questions about your subscription?" card below → AC-1, AC-2, AC-4, AC-6, AC-15
 - [ ] On a ClickPesa site still in its trial (not read only) with billing down → the panel line reads "After paying, send us your confirmation message so we can activate your subscription." → AC-2 (value source: the status `locked` flag, then the phase)
 - [ ] On a ClickPesa site in `grace` (or `renew_soon`) with billing down → the panel line reads "After paying, send us your confirmation message so we can renew your subscription." → AC-2 (value source: the phase)
 - [x] With ClickPesa working (a checkout link comes back) → the normal Subscribe button only, no panel → AC-1
@@ -15,17 +15,20 @@ Setup used during the build, which you may reuse: a Tanzanian customer site (`sh
 - [x] Save image → downloads `lipa-namba.png` (or `.jpg`, `.webp`) from the site's own `/files/` → AC-2
 - [x] Copy → shows "Copied" for 2 seconds, and the clipboard holds the number → AC-2
 - [x] Inspect the image → alt text "Lipa Namba 12345678, LIPA DUKA LA MFANO" → AC-2
-- [ ] Send on WhatsApp → opens `https://wa.me/255700000001?text=...` and the text reads "I paid TZS 120,000 by Lipa Namba for <site>. My confirmation message:" → AC-4
+- [ ] Tap "Send payment confirmation" → the support chat opens → AC-4
+- [ ] Open the page with no panel (ClickPesa working, or a USD site) and chat set up → the "Questions about your subscription?" card shows again → AC-15
+- [ ] With no image cached → "Ask us how to pay." and a full width "Chat with support" button, no WhatsApp button → AC-3, AC-4
+- [ ] (link still built, not shown) `get_subscription` returns `whatsapp_url` `https://wa.me/255700000001?text=...` and the text reads "I paid TZS 120,000 by Lipa Namba for <site>. My confirmation message:" → AC-4
 - [x] With `host_name` set to the shop's subdomain, the WhatsApp text names that host; with no `host_name`, it names the Frappe site name, never the address you opened the page on → AC-4 (value source: site address)
 - [ ] With no ClickPesa plan in the cache and `last_yearly_price` empty → no Amount row, and the WhatsApp text reads "I paid by Lipa Namba for <site>. My confirmation message:" → AC-4, AC-6 (value source: amount)
 - [x] Change the plan to 150,000 and reopen once the plans cache expires → the panel and the WhatsApp text say TZS 150,000 → AC-6 (value source: plans cache first)
-- [x] With support chat set up for the user → Chat with support shows; with chat off and `books_support_email` set → "Email us at ..." shows, next to WhatsApp → AC-4 (value source: support email read from site config)
+- [ ] With support chat set up for the user → "Send payment confirmation" shows; with chat off and `books_support_email` set → "Email us at ..." shows and no button → AC-4 (value source: support email read from site config)
 - [x] Turn the settings off on the control site, then open the page after a pull → "Ask us how to pay.", no payment details, and no `books-lipa-namba-*` file left on the customer site → AC-3
 - [x] Delete the cached `books-lipa-namba-*` file by hand → the panel falls back to "Ask us how to pay."; the next pull sends a null `lipa_namba_hash` and downloads the image again → AC-3, AC-8 (value source: the file exists test)
 - [x] Stop the control site, clear the plans cache, and open the locked site → "Couldn't reach billing. Try again." and the full cached panel with image, number, amount and WhatsApp → AC-10
 - [x] Swap the image on the control site → the next pull writes the new file once, the old file is gone after the commit, and a later pull sends the new hash and gets no bytes → AC-7, AC-8, AC-9
 - [x] Change only the number or the WhatsApp number on the control site → the next pull updates them with no image download → AC-7, AC-9
-- [ ] Switch the user's language to Swahili → "Lipa kwa M-Pesa Lipa Namba", "Nakili", "Hifadhi picha", "Tuma kwa WhatsApp", the line "Baada ya kulipa, tutumie ujumbe wako wa uthibitisho ili tufungue vitabu vyako." (locked), "...ili tuongeze muda wa usajili wako." (`renew_soon` or `grace`) or "...ili tuwezeshe usajili wako." (trial), and the WhatsApp text "Nimelipa TZS 120,000 kwa Lipa Namba kwa ajili ya <site>. Ujumbe wangu wa uthibitisho:" → AC-2, AC-4, AC-14 (value source: the user's language)
+- [ ] Switch the user's language to Swahili → "Lipa kwa M-Pesa Lipa Namba", "Nakili", "Hifadhi picha", "Tuma uthibitisho wa malipo", the line "Baada ya kulipa, tutumie ujumbe wako wa uthibitisho ili tufungue vitabu vyako." (locked), "...ili tuongeze muda wa usajili wako." (`renew_soon` or `grace`) or "...ili tuwezeshe usajili wako." (trial), and the WhatsApp text "Nimelipa TZS 120,000 kwa Lipa Namba kwa ajili ya <site>. Ujumbe wangu wa uthibitisho:" → AC-2, AC-4, AC-14 (value source: the user's language)
 - [x] At 375px and 1280px, in English and Swahili, with the full screen view open and closed → no sideways scroll, the image at most 70% of the screen height → AC-14
 - [x] On the control site, as a System Manager, open Books Lipa Namba Settings → read only; as a user with no billing role → no access → AC-7
 - [x] Save the settings with `image_amount` 300,000 while the plan is 120,000 → "The image shows 300,000 but the ClickPesa Yearly plan is 120,000. Upload a matching image or change the plan." → AC-7

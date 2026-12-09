@@ -6,7 +6,7 @@
 
 ## Summary
 
-When a Tanzanian site can't use ClickPesa, the Subscription page now shows your Lipa Namba payment image (the M-Pesa QR card) instead of typed details and a transaction ID form. You swap the image, number and WhatsApp number at any time on the control site, in a new Books Lipa Namba Settings page. Each customer site keeps its own copy, so the image still shows when the control site is down. After paying, the customer sends their M-Pesa message on WhatsApp or in the support chat, and a Billing Manager records and confirms the payment in desk, through the same checked path as before.
+When a Tanzanian site can't use ClickPesa, the Subscription page now shows your Lipa Namba payment image (the M-Pesa QR card) instead of typed details and a transaction ID form. You swap the image, number and WhatsApp number at any time on the control site, in a new Books Lipa Namba Settings page. Each customer site keeps its own copy, so the image still shows when the control site is down. After paying, the customer taps one full width "Send payment confirmation" button that opens the support chat and sends their M-Pesa message there (amended 2026-12-09: the WhatsApp button is hidden, and the separate support card is hidden while the panel shows). A Billing Manager records and confirms the payment in desk, through the same checked path as before.
 
 Spans two repos: `rarebooks-web` (this repo) and `rarebooks_control`. Keeps the show rule, `PaymentUnavailable`, `last_yearly_price` and `billing.confirm_lipa_namba` from 0034. Retires the page form, the customer `report_lipa_namba` method, the waiting note and the ops email. Builds on specs 0005, 0007, 0008, 0009 (support chat) and 0033 (Swahili).
 
@@ -14,7 +14,7 @@ Spans two repos: `rarebooks-web` (this repo) and `rarebooks_control`. Keeps the 
 
 **User stories**:
 - As a Books Manager on a Tanzanian site whose ClickPesa checkout fails, I want to see the payment image, the number to copy and the amount, so I can pay by M-Pesa from my phone.
-- As a Books Manager who just paid, I want one tap to send you my M-Pesa message on WhatsApp (or the support chat), with my shop and the amount already written, so you know which site to unlock.
+- As a Books Manager who just paid, I want one clear tap to send you my M-Pesa message in the support chat, which already tells you my shop, so you know which site to unlock (amended 2026-12-09, was WhatsApp or chat).
 - As a Billing Manager, I want to swap the payment image, number and WhatsApp number from desk at any time, without a release, and have every site pick the change up.
 - As a Billing Manager, I want to record a payment someone sent me on WhatsApp and confirm it with the same checks as before, with the statement time read correctly whatever my own time zone.
 
@@ -33,17 +33,18 @@ Spans two repos: `rarebooks-web` (this repo) and `rarebooks_control`. Keeps the 
   - the contact buttons (AC-4)
 
   Tapping the image opens it in a full screen modal. Escape, the close button or a tap on the backdrop close it, and focus goes back to the image. A Save image link (`<a download="lipa-namba.<ext>">` on the same origin file) downloads it.
-- **AC-3** (panel without an image, wording amended 2026-12-09): when the site has no image by the AC-2 test (fields empty, settings turned off, or the file missing), the panel shows "Ask us how to pay." with the contact buttons (AC-4) and no payment details. If only a WhatsApp number is cached, the WhatsApp button still shows.
-- **AC-4** (contact buttons):
-  - **WhatsApp** shows when `lipa_namba_whatsapp` is set (`whatsapp_url` is null otherwise, and the button is hidden). It opens `https://wa.me/<whatsapp_number>?text=<message>`, with the message percent encoded as UTF 8 (`urllib.parse.quote`).
+- **AC-3** (panel without an image, wording amended 2026-12-09): when the site has no image by the AC-2 test (fields empty, settings turned off, or the file missing), the panel shows "Ask us how to pay." with the contact buttons (AC-4) and no payment details. The chat button here keeps the label "Chat with support", since nothing has been paid yet (amended 2026-12-09; the WhatsApp button no longer shows here either).
+- **AC-4** (contact buttons, amended 2026-12-09):
+  - **No WhatsApp button.** The panel never shows a WhatsApp button, in any state. The server keeps building `whatsapp_url` and the control site keeps `whatsapp_number` unchanged, so WhatsApp can come back as a panel only change with no control release. The rules below still describe that link, which the page no longer uses.
+  - **WhatsApp link** (`whatsapp_url`, built but not shown) is set when `lipa_namba_whatsapp` is set (null otherwise). It is `https://wa.me/<whatsapp_number>?text=<message>`, with the message percent encoded as UTF 8 (`urllib.parse.quote`).
   - The message is translated with `_()` in the user's language, from these exact English templates (wording amended 2026-12-09, "M-Pesa message" became "confirmation message" to match the panel line):
     - with an amount: "I paid {0} by Lipa Namba for {1}. My confirmation message:"
     - without one: "I paid by Lipa Namba for {0}. My confirmation message:"
     - Swahili: "Nimelipa {0} kwa Lipa Namba kwa ajili ya {1}. Ujumbe wangu wa uthibitisho:" and "Nimelipa kwa Lipa Namba kwa ajili ya {0}. Ujumbe wangu wa uthibitisho:"
     - `{amount}` is written "TZS 120,000" (comma thousands, no decimals).
     - `{site}` is the site's public host: the host of `_primary_host()` in `frappe_books/subscription/onboarding.py`, else `frappe.local.site`. That name matches the Books Hosted Site name you look up in desk.
-  - **Chat with support** shows when the support chat is set up for this user (spec 0009 rules).
-  - When chat isn't shown and the `books_support_email` site config is set, the panel shows "Email us at {0}". It shows whether or not WhatsApp shows.
+  - **Chat button** shows when the support chat is set up for this user (spec 0009 rules), and opens the chat (`openSupportChat`, nothing prefilled). It is the panel's only button after the payment details, a solid button (`variant="solid"`) as wide as the panel, with the `lucide-message-circle` icon. Its label is "Send payment confirmation" (Swahili "Tuma uthibitisho wa malipo") when the panel has an image (AC-2), and "Chat with support" in the no image state (AC-3).
+  - When chat isn't shown and the `books_support_email` site config is set, the panel shows "Email us at {0}", as before. With neither chat nor email, the panel shows no contact option.
 - **AC-5**: no file in `frontend/` or `frappe_books/` holds the Lipa Namba number, account name or WhatsApp number; they come only from the control site settings. `frappe_books/subscription/lipa_namba.py` keeps no `NUMBER`, `ACCOUNT_NAME` or `NETWORK` constants.
 - **AC-6** (amount): the amount shown and put in the WhatsApp message is the ClickPesa Yearly plan amount from the plans cache when present, else `Books Subscription.last_yearly_price`. With neither, the panel shows no amount, and the WhatsApp message drops the amount part.
 - **AC-7** (settings on the control site): Books Lipa Namba Settings is a single DocType.
@@ -87,12 +88,13 @@ Spans two repos: `rarebooks-web` (this repo) and `rarebooks_control`. Keeps the 
 - **AC-14** (language and layout):
   - Every new or changed user facing string is translated, with Swahili in `frappe_books/locale/sw.po` and `rarebooks_control/translations/sw.csv`.
   - The panel, the image, the buttons and the full screen view fit at 375px and 1280px wide with no sideways scroll, in English and Swahili.
+- **AC-15** (support card, added 2026-12-09): the Subscription page's "Questions about your subscription?" card is hidden whenever the Lipa Namba panel shows (the same `showLipaNamba && status.lipa_namba` condition), so the page has one chat button, not two. When the panel isn't shown, the card shows as before (when chat is set up).
 
 ## Decision
 
 **Chosen option**: Option 2: cached image block in the signed `get_state` answer, desk only confirm.
 
-Each Tanzanian customer site gets the image, number and WhatsApp number from a new control site single through the signed `get_state` pull, and keeps a checked local copy. The page shows that copy with WhatsApp and chat buttons. Payments are recorded and confirmed by a Billing Manager in desk through `billing.confirm_lipa_namba`.
+Each Tanzanian customer site gets the image, number and WhatsApp number from a new control site single through the signed `get_state` pull, and keeps a checked local copy. The page shows that copy with one full width "Send payment confirmation" chat button (amended 2026-12-09, the WhatsApp button is hidden). Payments are recorded and confirmed by a Billing Manager in desk through `billing.confirm_lipa_namba`.
 
 **Implementation skills**: `frappe-app-dev` (`frappe/skills`, `.agents/skills/frappe-app-dev/`) · `vue-best-practices` (`vuejs-ai/skills`, `.agents/skills/vue-best-practices/`) · `code-style` (`frappe/skills`, `.agents/skills/code-style/`) · `frappe-code-review` (`frappe/skills`, `.agents/skills/frappe-code-review/`)
 
@@ -163,6 +165,8 @@ The `whatsapp_url` is built on the server with `_()` in the user's language, so 
 | WhatsApp text | language | the session user's language through `_()` |
 | WhatsApp link | encoding | `urllib.parse.quote(message, safe="")` |
 | chat button | shown or not | `hasSupportChat()` from the boot block (spec 0009) |
+| chat button | label | `details.image_url` set: "Send payment confirmation"; null: "Chat with support" (AC-4) |
+| support card on the page | shown or not | `canChat && !(showLipaNamba && status.lipa_namba)` in `Subscription.vue` (AC-15) |
 | email line | address | `frappe.conf.get("books_support_email")` read directly in `lipa_namba.details()` (the support chat block exists only when chat is on), as `support_email` |
 | `get_state` request | `lipa_namba_hash` | `lipa_namba_refused_hash` if set, else `lipa_namba_image_hash` when its file exists, else null; sent only when `offered_plan()` is ClickPesa |
 | `get_state` answer | image bytes | the settings `image` File document's `get_content()`, hashed again before sending, base64 encoded |
@@ -195,7 +199,7 @@ The `whatsapp_url` is built on the server with `_()` in the user's language, so 
 
 ### Critical test scenarios
 
-- Happy path, a ClickPesa site with billing down and the image cached: the panel shows the image, number, Copy, amount and WhatsApp link with the prefilled text, verifies **AC-1**, **AC-2**, **AC-4**, **AC-6**, **AC-10**
+- Happy path, a ClickPesa site with billing down and the image cached: the panel shows the image, number, Copy, amount and one full width "Send payment confirmation" button, no WhatsApp button, and the "Questions about your subscription?" card is gone, verifies **AC-15**, **AC-1**, **AC-2**, **AC-4**, **AC-6**, **AC-10**
 - Swap: replace the image on the control site; the next pull downloads it once, the old file is deleted, and a second pull sends no bytes, verifies **AC-7**, **AC-8**, **AC-9**
 - Tampered bytes (the hash doesn't match) or a non image file: the old copy is kept, `lipa_namba_refused_hash` is set, one error is logged, the next pull sends the refused hash and gets no bytes, and plans still load, verifies **AC-8**, **AC-9**
 - Swap with a state that isn't newer and the same price: the new fields are committed anyway, verifies **AC-9**
@@ -245,6 +249,14 @@ Tracer Bullet: the first slice carries one image from desk to the page end to en
    - tests, with no old literal left: in `frappe_books/tests/test_subscription_lipa_namba.py`, the English and Swahili WhatsApp messages; in `frontend/tests/ui/lipa-namba-panel.spec.ts`, `WHATSAPP_URL`, `INSTRUCTION` and the Swahili line, plus a `grace` case and a trial (unlocked) case; a node test for the line helper over every phase and for the refresh that turns `locked` on
    - left as they are, on purpose: the control site rejection email ("Send us your M-Pesa message again...", so no control release and no migration), the feature prose in `docs/scope/scope.md`, `rationale.md` and spec 0034 (history), the retired field description in `books_subscription.json`, and the user docs in `rarebooks-site` (checked: they don't quote this text)
 
+12. Contact button amendment (2026-12-09), frontend only, satisfies **AC-3**, **AC-4**, **AC-14**, **AC-15**
+   - `LipaNambaPanel.vue`: remove the `Send on WhatsApp` button and its `whatsapp_url` check from the button row; the chat button becomes `variant="solid"`, full width (`w-full` on the button, the row a plain block), labelled by `details.image_url` as in AC-4. Keep `data-testid="lipa-namba-chat"`
+   - `Subscription.vue`: the support card's `v-if` becomes `canChat && !(showLipaNamba && status?.lipa_namba)` (a small computed keeps it readable)
+   - `main.pot` regenerated and `sw.po`: add "Send payment confirmation" with "Tuma uthibitisho wa malipo"; remove "Send on WhatsApp" (the panel was its only user)
+   - tests: `frontend/tests/ui/lipa-namba-panel.spec.ts` asserts no `lipa-namba-whatsapp` in both states, the new label and full width (the button's box width equals the button row's) with an image, "Chat with support" without one, and the support card (`subscription-support-chat`) absent while the panel shows and present when it doesn't; `support-chat.spec.ts` still opens the card on a page with no panel
+   - left as they are, on purpose: the server `whatsapp_url` and its templates and tests, the control site field, and the rejection email, which still says "on WhatsApp or in the support chat" (a control release for one sentence isn't worth it; customers who write on WhatsApp are still served)
+   - `verify.md`: steps that expect Send on WhatsApp now expect the chat button
+
 ## Migration plan
 
 **Strategy**: staged deploy, control site first (live sites run 0034).
@@ -277,12 +289,16 @@ Tracer Bullet: the first slice carries one image from desk to the page end to en
 - The image can disagree with the plan price if you change one and not the other; the page amount comes from the plan, the image amount from you.
 - A swap reaches a site only at its next pull, which can take up to an hour after the plans cache expires, and only when the page is opened.
 - WhatsApp messages sit outside RareBooks, so there is no audit trail of what a customer sent until you record it.
+- Since 2026-12-09 the chat opens empty: the customer types or pastes the M-Pesa message themselves, where WhatsApp had the shop and amount written for them. The chat still tells you the shop through the visitor attributes (spec 0009).
+- A user without support chat and without `books_support_email` has no contact option on the panel.
 
 **Neutral**:
 - Two Books Subscription columns stay in the database, unused.
+- `whatsapp_url` and its two message templates are still built on every `get_subscription` call, unused by the page.
 - `Page` records from 0034 stay as history.
 
 ## Follow-up
 
 - [ ] Before you turn the settings on, settle the amount: the image says TSH 300,000, but the plan is TZS 120,000 (AC-7 refuses a mismatch when `image_amount` is set).
+- [ ] Decide later whether WhatsApp comes back (a panel only change) or goes for good (remove `whatsapp_url`, its templates and Swahili lines, then the control site `whatsapp_number` and the rejection email wording).
 - [ ] Later, once no live site runs the 0034 customer release, remove the control site `report_lipa_namba` endpoint entirely.
