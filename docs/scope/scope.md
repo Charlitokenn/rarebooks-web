@@ -507,7 +507,7 @@ spec: [0037](../specs/0037-flyer-attribution-funnel/index.md) · code in `rarebo
   - [x] Staging proof and the "Campaign funnel" dashboard (AC-11, AC-12). Dashboard built (PostHog 1205373); a real phone scan and sign up on production proved the whole path on one PostHog person (2026-12-12)
 - [x] Verify it: `/check verify campaign attribution funnel` (12 of 13 ACs live; AC-13's control site half owed to `/test`)
 - [x] Test it: `/test campaign attribution funnel` (AC-13 control half added; the two PostHog dashboard queries stay manual)
-- [ ] Review it (fresh model): `/check review campaign attribution funnel`
+- [x] Review it (fresh model): `/check review campaign attribution funnel`
 - [ ] Document it: `/document campaign attribution funnel`
 
 ## Slice 16: Multi location shops
