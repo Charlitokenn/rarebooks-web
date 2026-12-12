@@ -502,9 +502,9 @@ spec: [0037](../specs/0037-flyer-attribution-funnel/index.md) · code in `rarebo
 - [x] Design it (spec): `/architect campaign attribution funnel`
 - [ ] Build it: `/develop campaign attribution funnel`
   - [x] Control site thread: the cleaning rule and shared fixture, the six Books Signup fields, `request_site` storing the tags once (AC-3, AC-5, AC-8)
-  - [ ] Marketing thread: the middleware cookie, `signup.ts` with the signed `attribution` (no retry), landing coverage and the `www` redirect (AC-1 to AC-4, AC-13). Built except the deployed Worker check and the `www` redirect rule
+  - [ ] Marketing thread: the middleware cookie, `signup.ts` with the signed `attribution` (no retry), landing coverage and the `www` redirect (AC-1 to AC-4, AC-13). Built, and the `www` redirect is live; still owed: the deploy, the deployed Worker check and the Lighthouse run
   - [x] Events and words: tags on `site_requested`, `acquisition_*` on every site event (a `site_key` breakdown, no group analytics), the privacy line, the spec 0027 exception and the anonymization note (AC-6 to AC-10)
-  - [ ] Staging proof and the "Campaign funnel" dashboard (AC-11, AC-12)
+  - [ ] Staging proof and the "Campaign funnel" dashboard (AC-11, AC-12). Dashboard built (PostHog 1205373) and the `/books` join checked on demo-us; the phone scan waits on the marketing deploy
 - [ ] Verify it: `/check verify campaign attribution funnel`
 - [ ] Test it: `/test campaign attribution funnel`
 - [ ] Review it (fresh model): `/check review campaign attribution funnel`
