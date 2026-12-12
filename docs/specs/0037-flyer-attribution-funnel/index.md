@@ -149,7 +149,7 @@ The project builds Tracer Bullet: a thin thread end to end first, then the rest 
 4. [x] Events: `signup_utm_*` and `signup_days_from_first_seen` on `site_requested`; `acquisition_*` on every site event, from the same row as the `distinct_id`, with the `"none"` default and the skip on a failed lookup; tests patching `send`, satisfies **AC-6**, **AC-7**, **AC-13**
 5. [x] Words: the AC-9 privacy line; the AC-10 exception in spec 0027's invariants; the AC-8 amendment of the anonymization follow-up in `docs/scope/scope.md`, satisfies **AC-8**, **AC-9**, **AC-10**
 6. [ ] Staging proof: deploy the control site, then rarebooks-site; run the AC-12 checklist with a real phone scan of a tagged test QR, satisfies **AC-12**, **AC-13**
-7. [ ] Production and PostHog: deploy in the same order; build the "Campaign funnel" dashboard and its insights through the PostHog MCP, reusing `J6eM84T3`, satisfies **AC-11**
+7. [x] Production and PostHog: deploy in the same order; build the "Campaign funnel" dashboard and its insights through the PostHog MCP, reusing `J6eM84T3`, satisfies **AC-11**
 
 ## Migration plan
 
@@ -181,7 +181,7 @@ The project builds Tracer Bullet: a thin thread end to end first, then the rest 
 
 ## Follow-up
 
-- [ ] Record the AC-12 result here (same person, or the fallback trend), and whether any layout needed the fallback partial.
+- [ ] Record the AC-12 result here (same person, or the fallback trend). No layout needed the fallback partial (checked on the deployed Worker, 2026-12-12).
 - [ ] Spec 0036 names the Tanzanian offer "Funga Daftari" while the current flyers carry only RareBooks; tag each offer's links with its own `utm_campaign` so the dashboard can tell them apart.
 - [ ] Once there are enough shops, add a PostHog alert on "New paying shops by source".
 
@@ -193,7 +193,8 @@ The project builds Tracer Bullet: a thin thread end to end first, then the rest 
 - Control site (phase 1) is deployed: Frappe Cloud reports `rarebooks-control.frappe.cloud` on `v16-dashboard-features` at `d42b762`, and the live Books Signup has the six `utm_*` fields, read only, in the collapsible "Source" section, with `utm_source` and `utm_campaign` as standard filters. No site event has fired since the deploy, so `acquisition_*` is not yet seen in PostHog.
 - `www` redirect (AC-2): a Cloudflare Page Rule `www.rarebooks.cc/*` → `https://rarebooks.cc/$1` (301) plus a proxied `AAAA www 100::` record, created through the API (the DNS token cannot edit Redirect Rules, so it is a Page Rule). `https://www.rarebooks.cc/pricing?utm_source=flyer&utm_content=back` answers 301 to `https://rarebooks.cc/pricing?utm_source=flyer&utm_content=back`.
 - Dashboard (AC-11): "Campaign funnel" (PostHog dashboard 1205373) holds "Flyer QR scans" (`J6eM84T3`), "Scan to sign up" (`iXbGI3Kg`, the person funnel for now, breakdown attributed to step 1), "Signed up to paid, by source" (`Fw4g4lqI`, HogQL, sales joined on `$group_0` = `site_key`, the `site` group being index 0) and "New paying shops by source" (`3TAiJRYF`, `count(distinct properties.site_key)` of first payments, by `acquisition_source`). Every tile runs; the paid tiles read zero until the marketing site ships and shops pay.
-- Not done here: the marketing site deploy. The Cloudflare token in the session environment is a DNS token (no Workers scope, no account), and wrangler is not logged in, so `rarebooks-site` (`site-revamp`, which also carries spec 0036) was not deployed. Production still sets no `rb_attr`.
+- Marketing site deployed 2026-12-12 (the founder promoted the `site-revamp` build in the Cloudflare dashboard; it also ships spec 0036). Live checks on `https://rarebooks.cc`: a tagged first visit gets `rb_attr` with `Max-Age=7776000; Path=/; Secure; HttpOnly; SameSite=Lax`, no `Domain`, and `Cache-Control: private, no-store, no-transform`; an existing (even broken) `rb_attr` blocks a new one; `<script>` and a 300 character value set nothing; ` Flyer ` is stored as `flyer`; two visitors get their own `first_seen`; `/api/*` never gets it. `/`, `/pricing`, `/auth/sign-up`, `/compare/freeagent`, `/alternatives/freeagent` and `/privacy` all run the middleware; signed out `/welcome` answers 307 to `accounts.rarebooks.cc/sign-in` with the tags only inside `redirect_url` (the cookie is set when the visitor comes back). A static Starlight page (`/transactions/sales-invoice/`) sets no cookie, as the open docs question expects. `/privacy` shows the AC-9 line. No layout needed `AttributionCookie.astro`.
+- Lighthouse (mobile, simulated throttling, median of 3, untagged URLs): `/` LCP 2.15 s, TBT 944 ms, CLS 0; `/pricing` LCP 2.26 s, TBT 720 ms, CLS 0. LCP and CLS meet the spec 0022 budget; TBT does not (budget 200 ms). The top cost is Google Tag Manager served first party at `/163f/` (not in the repo, so a Cloudflare zone feature such as Google tag gateway adds it), then PostHog's `array.js`. This spec adds no client script, so the miss belongs to spec 0022 (feature 22), but step 3 stays open until the budget passes.
 - The tag cleaning trims ASCII whitespace only, so the Worker's `trim()` and Python's `strip()` can't disagree (a non breaking space or BOM drops the tag). The shared fixture locks this.
 
 ## Open questions from the cross check (2026-12-12)
