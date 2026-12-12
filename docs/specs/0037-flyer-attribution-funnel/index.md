@@ -1,11 +1,12 @@
 # 0037. Campaign attribution from first click to first payment
 
 **Date**: 2026-12-12
-**Status**: Proposed
+**Status**: In Progress
+**Amended**: 2026-12-12, by the founder after the cross check: no paid group analytics (a `site_key` breakdown instead, AC-7 and AC-11), and no retry in `signup.ts` (AC-4).
 
 ## Summary
 
-This spec lets you see, for any tagged link (the flyer QR codes first), how many people scanned, how many signed up, how many made a first sale in the app and how many paid. When a visitor first arrives through a tagged link, the rarebooks.cc server keeps the campaign tags in a small cookie for up to 90 days. The sign up sends them to the control site, which stores them on the Books Signup record, adds them to the `site_requested` event and puts them on the shop's `site` group in PostHog (a group is PostHog's way to count companies instead of people). It amends spec 0027, needs no change in the `/books` app, and never blocks a sign up.
+This spec lets you see, for any tagged link (the flyer QR codes first), how many people scanned, how many signed up, how many made a first sale in the app and how many paid. When a visitor first arrives through a tagged link, the rarebooks.cc server keeps the campaign tags in a small cookie for up to 90 days. The sign up sends them to the control site, which stores them on the Books Signup record, adds them to the `site_requested` event and to every later control event of the shop as `acquisition_*` properties, next to the shop's `site_key`. Counting by shop uses a `site_key` breakdown, not PostHog's paid group analytics. It amends spec 0027, needs no change in the `/books` app, and never blocks a sign up.
 
 ## Requirements
 
@@ -20,12 +21,12 @@ This spec lets you see, for any tagged link (the flyer QR codes first), how many
 - **AC-1**: First touch cookie, set by the server. `src/middleware.ts` handles every page `GET` (not `/api/*`, not `/ingest/*`, not static files). When the URL carries at least one of `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, and the request has no `rb_attr` cookie, the response gets `Set-Cookie: rb_attr=<value>; Max-Age=7776000; Path=/; Secure; HttpOnly; SameSite=Lax` with no `Domain` attribute (the cookie stays on the one host that served it). `<value>` is `encodeURIComponent(JSON.stringify({...tags, first_seen}))`, holding only the tags that pass AC-3, and `first_seen` is the server's current time in ISO 8601 UTC. An existing `rb_attr` is never replaced (first touch wins). A response that sets the cookie also gets `Cache-Control: private, no-store`, so a cache never hands one visitor's cookie to another. A URL with no tags, or tags that all fail AC-3, sets nothing. Any error in this step is caught and the page is served unchanged.
 - **AC-2**: Every landing path reaches the middleware. The build checks, on the deployed Cloudflare Worker, that `/`, `/pricing`, `/auth/sign-up`, `/welcome`, `/compare/*` and `/alternatives/*` all run `src/middleware.ts`. Any page that is served without passing through it (for example a prerendered page served as a static file) carries the fallback partial `src/components/AttributionCookie.astro`: the same rule as AC-1 as an inline script at parse time, without `HttpOnly`, under 600 bytes, wrapped in `try`/`catch`. A guard test lists every layout in `src/layouts/` and fails if a layout that serves a page skipping the middleware does not include the partial. The site also redirects `www.rarebooks.cc` to `rarebooks.cc` with a 301, so a visitor never splits across two hosts.
 - **AC-3**: One cleaning rule, used everywhere a tag is written or read. A tag value is trimmed and lowercased, then kept only if it matches `^[a-z0-9._-]{1,100}$`; anything else drops that one tag. `first_seen` is kept only if it parses as an ISO 8601 UTC time no more than 1 day in the future and no more than 120 days in the past. Reading the cookie: `decodeURIComponent` once, then `JSON.parse`; anything that is not a JSON object means no tags, and keys other than the five tags and `first_seen` are ignored. The rule lives once in each repo (`src/lib/attribution.ts` in rarebooks-site, `rarebooks_control/attribution.py` in rarebooks_control). Both test it against one fixture, `attribution-cases.json`, kept byte for byte identical in both repos (`tests/onboarding/` in rarebooks-site, where `npm test` finds it, and `rarebooks_control/tests/`), whose first entry names both copies' paths. Both AGENTS.md files list it with the other byte for byte fixtures.
-- **AC-4**: Sign up sends the tags. The start form on `/welcome` (`WelcomeLayout`, spec 0023) posts to `src/pages/api/onboarding/signup.ts` on the same host, so the cookie arrives with it. `signup.ts` reads `rb_attr` with the AC-3 rule and adds the surviving values as an `attribution` object (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, `first_seen`) inside the JSON body of `request_site`, next to `posthog_distinct_id` (spec 0027 AC-17). The Worker signs exactly the JSON string it sends (spec 0014 AC-8 is unchanged). If `request_site` answers anything other than success while `attribution` was present, `signup.ts` sends the same request once more without `attribution`, so a control site that rejects the field can never fail a sign up. A missing, broken or empty cookie sends no `attribution`.
+- **AC-4**: Sign up sends the tags. The start form on `/welcome` (`WelcomeLayout`, spec 0023) posts to `src/pages/api/onboarding/signup.ts` on the same host, so the cookie arrives with it. `signup.ts` reads `rb_attr` with the AC-3 rule and adds the surviving values as an `attribution` object (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, `first_seen`) inside the JSON body of `request_site`, next to `posthog_distinct_id` (spec 0027 AC-17). The Worker signs exactly the JSON string it sends (spec 0014 AC-8 is unchanged). There is no retry: `request_site` ignores body keys it does not know, so a control site without this spec still accepts the request, and the AC-5 rule drops a bad `attribution` instead of refusing. A missing, broken or empty cookie sends no `attribution`.
 
 *Control site (rarebooks_control)*
 - **AC-5**: Stored once on Books Signup. `onboarding.request_site` accepts an optional `attribution` as a dict or as its JSON text, cleans it with AC-3, and stores the survivors in the new Books Signup fields `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term` and `utm_first_seen` (stored as naive UTC) in the same insert as the row. Unknown keys and bad values are ignored, never a refusal. The first insert wins: a repeat call for the same Clerk user that returns the existing row (spec 0014 AC-9) never adds or changes tags, and nothing writes these fields after the insert. In the desk the fields are read only, in a collapsible "Source" section, and `utm_source` and `utm_campaign` are standard filters in the Books Signup list.
 - **AC-6**: On the sign up event. `site_requested` (spec 0027 AC-14) carries `signup_utm_source`, `signup_utm_medium`, `signup_utm_campaign`, `signup_utm_content`, `signup_utm_term` for each field the Books Signup has, plus `signup_days_from_first_seen` when `utm_first_seen` is set: whole days from `utm_first_seen` to the row's `creation` (converted to UTC with the system time zone), rounded down, never below 0; a 0 is sent as 0. Empty fields are left out. No person properties are set, and `site_ready` and the other events are unchanged.
-- **AC-7**: On the site group. The `$group_set` builder (spec 0027 AC-16) looks up the site's Books Signup once per batch: rows with `hosted_site = <site>`, the Ready one first, else the newest. It adds `acquisition_source`, `acquisition_medium`, `acquisition_campaign`, `acquisition_content`, `acquisition_term` for each field that row has. A site with no Books Signup, or one whose Books Signup has no `utm_source`, sends `acquisition_source: "none"` and leaves the other four out. If the lookup itself fails, the batch sends no `acquisition_*` key at all (group properties persist in PostHog, so this keeps the last known value instead of overwriting it), and the event is still sent.
+- **AC-7**: On every site event. `analytics.build_batch` (spec 0027 AC-16) looks up the site's Books Signup once per batch: rows with `hosted_site = <site>`, the Ready one first, else the newest; the same row gives the batch's `distinct_id`. It adds `acquisition_source`, `acquisition_medium`, `acquisition_campaign`, `acquisition_content`, `acquisition_term` as event properties, next to `site_key`, for each field that row has. A site with no Books Signup, or one whose Books Signup has no `utm_source`, sends `acquisition_source: "none"` and leaves the other four out. If the lookup itself fails, the event is sent with no `acquisition_*` key at all. The `$groupidentify` and its `$group_set` are unchanged and carry no `acquisition_*` (group analytics is not bought; spec 0027 Follow-up).
 - **AC-8**: Tags outlive anonymization. The six `utm_*` fields carry the description "Campaign source. Kept when the row is anonymized", and the scope's open follow-up "Anonymize Books Signup rows some time after their site is removed" is amended to say those six fields are kept. This is a note for the future anonymizer; nothing anonymizes rows today.
 
 *Privacy, PostHog and safety*
@@ -34,16 +35,16 @@ This spec lets you see, for any tagged link (the flyer QR codes first), how many
 - **AC-11**: The PostHog dashboard. A dashboard "Campaign funnel" in the RareBooks PostHog project (372817) holds:
   - "Flyer QR scans" (`J6eM84T3`, already saved): `$pageview` with event property `utm_source = flyer`, per week, broken down by the event property `utm_content`;
   - "Scan to sign up", a person funnel in sequential order: `$pageview` with `utm_source = flyer`, then `site_requested`, then `site_ready`, 45 day window, broken down by the event property `utm_content` of step 1;
-  - "Signed up to paid, by source", a funnel aggregated by the `site` group in sequential order: `site_ready`, then `pos_sale_completed`, then `payment_confirmed` with `is_renewal = false`, 45 day window, filtered to the group property `acquisition_source = flyer`, broken down by the group property `acquisition_content`; a second copy broken down by `acquisition_term`;
-  - "New paying shops by source", a trend of `payment_confirmed` with `is_renewal = false`, counted by unique `site` groups per week, broken down by the group property `acquisition_source`.
-- **AC-12**: Proven on staging, with fallbacks. One tagged scan on a phone followed by a sign up on staging shows: the cookie on the response; the tags on Books Signup and on `site_requested`; `acquisition_*` on the site group; a `pos_sale_completed` from that site carrying `$groups.site` (without it the group funnel's step 2 stays at zero, so the build stops until spec 0027's `/books` thread sends it); and the `$pageview` and `site_requested` on the same PostHog person. If PostHog keeps those two apart (the marketing pageview is sent without a person profile), "Scan to sign up" is replaced by an event trend that needs no person link: flyer `$pageview`s against `site_requested` with `signup_utm_source = flyer`, per week. The result is recorded in this spec's Follow-up.
+  - "Signed up to paid, by source", a SQL insight (HogQL, no group analytics) with one row per `acquisition_source`, `acquisition_content` and `acquisition_term`: shops with `site_ready` in the period, how many of them sent a `pos_sale_completed` within 45 days (joined on `site_key`, which `/books` events carry through `$groups.site`), and how many a `payment_confirmed` with `is_renewal = false` within 45 days. The source comes from the shop's `site_ready` event properties;
+  - "New paying shops by source", a trend of `payment_confirmed` with `is_renewal = false`, counted by unique values of the event property `site_key` per week, broken down by the event property `acquisition_source`.
+- **AC-12**: Proven on staging, with fallbacks. One tagged scan on a phone followed by a sign up on staging shows: the cookie on the response; the tags on Books Signup and on `site_requested`; `acquisition_*` on that site's `site_ready`; a `pos_sale_completed` from that site whose `$groups.site` equals the control site's `site_key` (without it step 2 of "Signed up to paid" stays at zero); and the `$pageview` and `site_requested` on the same PostHog person. If PostHog keeps those two apart (the marketing pageview is sent without a person profile), "Scan to sign up" is replaced by an event trend that needs no person link: flyer `$pageview`s against `site_requested` with `signup_utm_source = flyer`, per week. The result is recorded in this spec's Follow-up.
 - **AC-13**: Never in the way. With no `PUBLIC_POSTHOG_KEY` on the marketing site, AC-1 to AC-5 still work, so the source still reaches the desk. With no `posthog_project_key` on the control site, AC-6 and AC-7 send nothing (spec 0027 AC-19). Every existing test and CI run passes unchanged.
 
 ## Decision
 
-**Chosen option**: Option 1: A first touch cookie set by the rarebooks.cc server, stored on Books Signup and joined through the `site` group.
+**Chosen option**: Option 1: A first touch cookie set by the rarebooks.cc server, stored on Books Signup and joined by `site_key`.
 
-The marketing site's middleware keeps the first tagged visit in an `HttpOnly` cookie, the control site stores it once on Books Signup, sends it on `site_requested` and as `acquisition_*` group properties, and the steps from first sale to payment are counted by site, not by person.
+The marketing site's middleware keeps the first tagged visit in an `HttpOnly` cookie, the control site stores it once on Books Signup, sends it on `site_requested` and as `acquisition_*` properties on every later site event, and the steps from first sale to payment are counted by site, not by person.
 
 **Implementation skills**: `frappe-app-dev` (the Books Signup fields, `request_site` and the analytics queue) · `code-style` (`frappe/skills`, `.agents/skills/code-style/`) · `instrument-product-analytics` (`PostHog/skills`, `.agents/skills/instrument-product-analytics/`, the event and group properties)
 
@@ -78,7 +79,7 @@ The browser cookie `rb_attr` (not a database table): URL encoded JSON with up to
 | `utm_content` | which piece: `front`, `back`, `post-1` … |
 | `utm_term` | the area or batch, for example `kariakoo`, `sinza` |
 
-**State transitions**: none. The tags are written once at sign up and never change. `acquisition_*` group properties are resent with every `$group_set` and always hold the same values.
+**State transitions**: none. The tags are written once at sign up and never change. `acquisition_*` event properties are read again for every site event and always hold the same values.
 
 **API surface**:
 
@@ -90,7 +91,7 @@ The browser cookie `rb_attr` (not a database table): URL encoded JSON with up to
 | `signup.ts` (existing) | POST from the `/welcome` start form | unchanged form, plus the `rb_attr` cookie | adds `attribution` to the signed `request_site` JSON; one retry without it on a failed answer | unchanged | unchanged |
 | `request_site` (existing) | POST, signed | new optional `attribution` (dict or JSON text) | unchanged | `marketing_secret` signature (spec 0014 AC-8) | a bad value is dropped, never a refusal |
 | `attribution.py` `clean(attribution)`, `days_from_first_seen(row)`, `acquisition_for_site(site)` | Python | the raw value; a Books Signup row; a site | cleaned fields; an int or nothing; the `acquisition_*` dict, `{"acquisition_source": "none"}`, or `None` on a failed lookup | internal | never raise |
-| `analytics.queue_event` and the group identify builder (existing, spec 0027) | Python | unchanged | `signup_utm_*` and `signup_days_from_first_seen` on `site_requested`; `acquisition_*` in `$group_set` | internal | unchanged |
+| `analytics.queue_event` and `build_batch` (existing, spec 0027) | Python | unchanged | `signup_utm_*` and `signup_days_from_first_seen` on `site_requested`; `acquisition_*` on every site event | internal | unchanged |
 
 **Value sourcing**:
 
@@ -104,10 +105,10 @@ The browser cookie `rb_attr` (not a database table): URL encoded JSON with up to
 | `request_site` | Books Signup `utm_*`, `utm_first_seen` | the request's `attribution`, cleaned by `attribution.clean`; `first_seen` stored as naive UTC |
 | `site_requested` | `signup_utm_*` | the Books Signup row `queue_event` is given (`signup`) |
 | `site_requested` | `signup_days_from_first_seen` | the row's `creation` converted to UTC with the system time zone, minus `utm_first_seen`; days, rounded down, at least 0 |
-| `$group_set` | `acquisition_*` | `attribution.acquisition_for_site(site)`: Books Signup with `hosted_site = <site>`, Ready first, else newest |
+| Every site event | `acquisition_*` | `attribution.acquisition_for_site(site)`: Books Signup with `hosted_site = <site>`, Ready first, else newest |
 | "Scan to sign up" | step 1 and its breakdown | marketing `$pageview` events with event properties `utm_source` and `utm_content`, autocaptured by posthog-js from the landing URL |
-| Group funnel | filter and breakdowns | group properties `acquisition_source`, `acquisition_content`, `acquisition_term` |
-| Group funnel | step 2 | `pos_sale_completed` from `/books`, carrying `$groups.site` (checked on staging, AC-12) |
+| "Signed up to paid" | source columns | event properties `acquisition_source`, `acquisition_content`, `acquisition_term` of the shop's `site_ready` |
+| "Signed up to paid" | first sale | `pos_sale_completed` from `/books`, joined on `$groups.site` = `site_key` (checked on staging, AC-12) |
 | Group funnel | step 3 | `payment_confirmed` with `is_renewal = false` (spec 0027 AC-14) |
 | Funnel window | 45 days | decided here: the 21 day trial, paying by day 30, plus slack |
 
@@ -117,7 +118,7 @@ The browser cookie `rb_attr` (not a database table): URL encoded JSON with up to
 - Only the five tag values and `first_seen` are kept: never the full URL, the referrer, an ad click id or anything a visitor typed.
 - Every stored or sent tag value passes AC-3, in both repos.
 - A failed lookup never overwrites a site's known source in PostHog.
-- The `/books` app is unchanged: its person stays the hashed id of spec 0027 AC-2, and it meets the funnel only through the `site` group.
+- The `/books` app is unchanged: its person stays the hashed id of spec 0027 AC-2, and it meets the funnel only through `site_key` (its `$groups.site`).
 
 **Security model**: tag values come from anyone who can craft a link, so they are untrusted. AC-3 limits them to a short, safe character set before they reach the cookie, the database or PostHog, and the desk shows them as plain Data fields (escaped). The cookie is `HttpOnly`, `Secure` and host only. The `request_site` signature check is unchanged, so only rarebooks-site can send `attribution`. The cookie holds no personal data. Under Tanzania's Personal Data Protection Act 2022 a campaign tag is not personal data, but it travels with a sign up that is, so the AC-9 privacy line says so plainly.
 
@@ -129,7 +130,7 @@ The browser cookie `rb_attr` (not a database table): URL encoded JSON with up to
 - Cache safety: the response that sets `rb_attr` is `private, no-store`; a second visitor to the same tagged URL gets their own cookie, verifies **AC-1**
 - Hostile value: `utm_source=<script>` or a 300 character value sets no tag and stores nothing for it, and the sign up succeeds, verifies **AC-3**, **AC-13**
 - Broken cookie: an `rb_attr` that is not a JSON object sends no `attribution`, and the sign up succeeds, verifies **AC-3**, **AC-4**
-- Old control site: a `request_site` that rejects `attribution` makes `signup.ts` retry without it, and the sign up succeeds, verifies **AC-4**
+- Old control site: a `request_site` without this spec gets `attribution`, ignores it, and the sign up succeeds; `signup.ts` sends one request only, verifies **AC-4**
 - Repeat call: a second `request_site` for the same Clerk user with different tags leaves the first tags in place, verifies **AC-5**
 - Same day: a sign up on the day of the scan sends `signup_days_from_first_seen: 0`, verifies **AC-6**
 - Old site: a site with no Books Signup gets `acquisition_source: "none"`; a lookup that raises sends no `acquisition_*` and the event still goes, verifies **AC-7**
@@ -142,22 +143,22 @@ The browser cookie `rb_attr` (not a database table): URL encoded JSON with up to
 
 The project builds Tracer Bullet: a thin thread end to end first, then the rest on top of it.
 
-1. Control site thread: `attribution.py` (`clean`, `days_from_first_seen`, `acquisition_for_site`) tested against `attribution-cases.json`; the six Books Signup fields (via `bench migrate`) with the AC-8 descriptions, the "Source" section and the two list filters; `request_site` accepting `attribution` as a dict or JSON text and storing it on insert only, satisfies **AC-3**, **AC-5**, **AC-8**
-2. Marketing site thread: `src/lib/attribution.ts` with the same fixture; the middleware cookie on first touch with `private, no-store`; `signup.ts` adding `attribution` to the signed JSON and the one retry without it; node tests for each, satisfies **AC-1**, **AC-3**, **AC-4**, **AC-13**
-3. Landing coverage: check on the deployed Worker which paths run the middleware; add `AttributionCookie.astro` only to layouts that serve pages skipping it, the layout guard test, and the `www` to apex redirect; a Lighthouse run that the spec 0022 budgets still pass, satisfies **AC-2**
-4. Events and group: `signup_utm_*` and `signup_days_from_first_seen` on `site_requested`; `acquisition_*` in the `$group_set` builder with the `"none"` default and the skip on a failed lookup; tests patching `send`, satisfies **AC-6**, **AC-7**, **AC-13**
-5. Words: the AC-9 privacy line; the AC-10 exception in spec 0027's invariants; the AC-8 amendment of the anonymization follow-up in `docs/scope/scope.md`, satisfies **AC-8**, **AC-9**, **AC-10**
-6. Staging proof: deploy the control site, then rarebooks-site; run the AC-12 checklist with a real phone scan of a tagged test QR, satisfies **AC-12**, **AC-13**
-7. Production and PostHog: deploy in the same order; build the "Campaign funnel" dashboard and its insights through the PostHog MCP, reusing `J6eM84T3`, satisfies **AC-11**
+1. [x] Control site thread: `attribution.py` (`clean`, `days_from_first_seen`, `acquisition_for_site`) tested against `attribution-cases.json`; the six Books Signup fields (via `bench migrate`) with the AC-8 descriptions, the "Source" section and the two list filters; `request_site` accepting `attribution` as a dict or JSON text and storing it on insert only, satisfies **AC-3**, **AC-5**, **AC-8**
+2. [x] Marketing site thread: `src/lib/attribution.ts` with the same fixture; the middleware cookie on first touch with `private, no-store`; `signup.ts` adding `attribution` to the signed JSON (no retry); node tests for each, satisfies **AC-1**, **AC-3**, **AC-4**, **AC-13**
+3. [ ] Landing coverage: check on the deployed Worker which paths run the middleware; add `AttributionCookie.astro` only to layouts that serve pages skipping it, the layout guard test, and the `www` to apex redirect; a Lighthouse run that the spec 0022 budgets still pass, satisfies **AC-2**
+4. [x] Events: `signup_utm_*` and `signup_days_from_first_seen` on `site_requested`; `acquisition_*` on every site event, from the same row as the `distinct_id`, with the `"none"` default and the skip on a failed lookup; tests patching `send`, satisfies **AC-6**, **AC-7**, **AC-13**
+5. [x] Words: the AC-9 privacy line; the AC-10 exception in spec 0027's invariants; the AC-8 amendment of the anonymization follow-up in `docs/scope/scope.md`, satisfies **AC-8**, **AC-9**, **AC-10**
+6. [ ] Staging proof: deploy the control site, then rarebooks-site; run the AC-12 checklist with a real phone scan of a tagged test QR, satisfies **AC-12**, **AC-13**
+7. [ ] Production and PostHog: deploy in the same order; build the "Campaign funnel" dashboard and its insights through the PostHog MCP, reusing `J6eM84T3`, satisfies **AC-11**
 
 ## Migration plan
 
 **Strategy**: no data migration. New nullable fields; old Books Signup rows keep them empty, and their sites report `acquisition_source: "none"` with no backfill.
 **Phases**:
-1. Deploy rarebooks_control (fields, `request_site` accepting `attribution`, the event and group changes). Old marketing code keeps working: it sends no `attribution`.
+1. Deploy rarebooks_control (fields, `request_site` accepting `attribution`, the event changes). Old marketing code keeps working: it sends no `attribution`.
 2. Deploy rarebooks-site (middleware cookie, any fallback partial, `signup.ts`, privacy line).
 **Rollback**: revert rarebooks-site first (it stops setting the cookie and sending `attribution`), then the control site if needed. The fields can stay; they are harmless when empty.
-**Risks**: rarebooks-site deployed before the control site would send a field the old `request_site` rejects; the AC-4 retry keeps sign ups working even then, and phase 1 before phase 2 removes it.
+**Risks**: rarebooks-site deployed before the control site sends a field the old `request_site` ignores; the sign up works, but those tags are lost. Phase 1 before phase 2 avoids it.
 
 ## Consequences
 
@@ -184,15 +185,22 @@ The project builds Tracer Bullet: a thin thread end to end first, then the rest 
 - [ ] Spec 0036 names the Tanzanian offer "Funga Daftari" while the current flyers carry only RareBooks; tag each offer's links with its own `utm_campaign` so the dashboard can tell them apart.
 - [ ] Once there are enough shops, add a PostHog alert on "New paying shops by source".
 
+## Build notes (2026-12-12)
+
+- Step 3 is partly done: a local build shows only Starlight docs pages are static files, so every landing path runs the middleware and no layout needs `AttributionCookie.astro` (not created). `tests/marketing/attribution-coverage.test.ts` is the guard and checks the build. Still to do: the same check on the deployed Worker, the `www` to apex redirect rule in Cloudflare, and the Lighthouse run.
+- AC-6 uses `requested_on` (naive UTC, set in the same insert) instead of converting `creation`: the same moment, no time zone step.
+- `analytics._distinct_id` is gone: `build_batch` reads the site's Books Signup once (`attribution.site_signup`, Ready first, else newest) for both the `distinct_id` and `acquisition_*`. On a failed read the event goes as `site:<site>` with no `acquisition_*`.
+- The tag cleaning trims ASCII whitespace only, so the Worker's `trim()` and Python's `strip()` can't disagree (a non breaking space or BOM drops the tag). The shared fixture locks this.
+
 ## Open questions from the cross check (2026-12-12)
 
 Found by checking this spec against the three repos before the build. Each needs a decision or a spec change before its build step.
 
-- [ ] **Group analytics is not bought.** AC-7 and AC-11 rely on `site` group properties and a funnel aggregated by group. Spec 0027 (Consequences and Follow-up) leaves the paid group analytics add on undecided. Buy it before step 7, or replace the group funnel with a `site_key` breakdown and put `acquisition_*` on the control events as event properties.
-- [ ] **AC-4 retry is too wide and has no case to cover.** `request_site` reads its body with `.get` and ignores unknown keys, so a control site without this spec already accepts `attribution`. As written, every real refusal (409 `already_used`, 422, 503 `paused`, 429) is sent twice. Drop the retry, or retry only on an answer that names `attribution`.
+- [x] **Group analytics is not bought.** Decided: a `site_key` breakdown, AC-7 and AC-11 amended. AC-7 and AC-11 rely on `site` group properties and a funnel aggregated by group. Spec 0027 (Consequences and Follow-up) leaves the paid group analytics add on undecided. Buy it before step 7, or replace the group funnel with a `site_key` breakdown and put `acquisition_*` on the control events as event properties.
+- [x] **AC-4 retry is too wide and has no case to cover.** Decided: no retry, AC-4 amended. `request_site` reads its body with `.get` and ignores unknown keys, so a control site without this spec already accepts `attribution`. As written, every real refusal (409 `already_used`, 422, 503 `paused`, 429) is sent twice. Drop the retry, or retry only on an answer that names `attribution`.
 - [ ] **AC-2 cannot see the docs and blog.** Starlight's pages are prerendered and use no file in `src/layouts/`, so the layout guard never checks them. Decide whether tagged links may point at docs or blog pages; if they may, the guard must read the built routes too.
-- [ ] **AC-6 uses `creation` where `requested_on` is already naive UTC** for the same moment. Using `requested_on` removes the time zone conversion.
-- [ ] **AC-7's lookup and `analytics._distinct_id` can pick different rows.** Both filter Books Signup by `hosted_site`, but `_distinct_id` has no order. Share one lookup (Ready first, else newest) for both.
+- [x] **AC-6 uses `creation` where `requested_on` is already naive UTC** Built with `requested_on` (see Build notes). for the same moment. Using `requested_on` removes the time zone conversion.
+- [x] **AC-7's lookup and `analytics._distinct_id` can pick different rows.** Built as one shared lookup (see Build notes). Both filter Books Signup by `hosted_site`, but `_distinct_id` has no order. Share one lookup (Ready first, else newest) for both.
 - [ ] **AC-9 cites spec 0022 for "no consent banner".** Spec 0022 says nothing about a banner or consent. Cite the decision where it was made, or record it here.
 - [ ] **AC-12's `/books` blocker looks already met.** `frontend/src/utils/analytics.ts` calls `posthog.group('site', boot.site_key)`, with `site_key = frappe.local.site`. Staging must still show it equals the control site's Books Hosted Site name.
-- [ ] **rarebooks-site work is on `site-revamp`.** `main` has no onboarding, `/welcome`, `/pricing`, `/privacy` or PostHog code; everything this spec extends is on the unmerged `site-revamp` branch. Build there, or merge it first.
+- [x] **rarebooks-site work is on `site-revamp`.** Built there. `main` has no onboarding, `/welcome`, `/pricing`, `/privacy` or PostHog code; everything this spec extends is on the unmerged `site-revamp` branch. Build there, or merge it first.

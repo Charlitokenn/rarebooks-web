@@ -498,12 +498,12 @@ spec: [0027](../specs/0027-product-analytics-posthog/index.md) · code in `frapp
 ### 37. Campaign attribution funnel · in-progress
 Carry the campaign tags of a visitor's first tagged visit (the flyer QR codes first) from rarebooks.cc through sign up to the shop: a server set cookie, the tags stored once on Books Signup, sent on `site_requested` and as `acquisition_*` properties of the `site` group, and a PostHog dashboard from scan to sign up and from sign up to first sale and first payment. Amends spec 0027; no change in /books.
 **Done when:** a tagged scan followed by a sign up shows its tags on the Books Signup in the desk, on `site_requested` and on the site group; the "Campaign funnel" dashboard counts scans, sign ups, first sales and first payments by flyer, side and area; and nothing about attribution can fail a sign up.
-spec: [0037](../specs/0037-flyer-attribution-funnel/index.md) · code in `rarebooks-site` (`src/middleware.ts`, `src/lib/attribution.ts`, `src/pages/api/onboarding/signup.ts`, `src/pages/privacy.astro`) and `rarebooks_control` (`attribution.py`, `onboarding.py`, `analytics.py`, Books Signup)
+spec: [0037](../specs/0037-flyer-attribution-funnel/index.md) · code in `rarebooks-site` on `site-revamp` (`src/middleware.ts`, `src/lib/attribution.ts`, `src/pages/api/onboarding/signup.ts`, `src/pages/privacy.astro`) and `rarebooks_control` (`attribution.py`, `onboarding.py`, `analytics.py`, Books Signup)
 - [x] Design it (spec): `/architect campaign attribution funnel`
 - [ ] Build it: `/develop campaign attribution funnel`
-  - [ ] Control site thread: the cleaning rule and shared fixture, the six Books Signup fields, `request_site` storing the tags once (AC-3, AC-5, AC-8)
-  - [ ] Marketing thread: the middleware cookie, `signup.ts` with the signed `attribution` and its retry, landing coverage and the `www` redirect (AC-1 to AC-4, AC-13)
-  - [ ] Events, group and words: tags on `site_requested`, `acquisition_*` on the site group, the privacy line, the spec 0027 exception and the anonymization note (AC-6 to AC-10)
+  - [x] Control site thread: the cleaning rule and shared fixture, the six Books Signup fields, `request_site` storing the tags once (AC-3, AC-5, AC-8)
+  - [ ] Marketing thread: the middleware cookie, `signup.ts` with the signed `attribution` (no retry), landing coverage and the `www` redirect (AC-1 to AC-4, AC-13). Built except the deployed Worker check and the `www` redirect rule
+  - [x] Events and words: tags on `site_requested`, `acquisition_*` on every site event (a `site_key` breakdown, no group analytics), the privacy line, the spec 0027 exception and the anonymization note (AC-6 to AC-10)
   - [ ] Staging proof and the "Campaign funnel" dashboard (AC-11, AC-12)
 - [ ] Verify it: `/check verify campaign attribution funnel`
 - [ ] Test it: `/test campaign attribution funnel`
@@ -683,7 +683,7 @@ spec [0036](../specs/0036-grand-slam-offers/index.md) · code in `rarebooks-site
 
 - A "Change your language" docs page in `rarebooks-site`, contributing the core Swahili in `sw.csv` upstream to Frappe, and a check after deploy that the Swahili `.mo` compiled (from spec 0033)
 
-- Anonymize Books Signup rows some time after their site is removed (from spec 0014)
+- Anonymize Books Signup rows some time after their site is removed (from spec 0014); keep the six campaign fields (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, `utm_first_seen`) when a row is anonymized (spec 0037 AC-8)
 
 - Name Clerk, Cloudflare Turnstile and Resend in the marketing site's privacy policy (from spec 0014)
 

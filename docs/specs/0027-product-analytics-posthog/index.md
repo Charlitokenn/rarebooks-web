@@ -125,7 +125,7 @@ No new DocType and no relationships. PostHog is the store for events; nothing ab
 | Control send | key | site config `posthog_project_key` |
 
 **Key invariants**:
-- No event, from any repo, carries an email, a person's name, a company name, a doc name, a party, a URL with a record name or query string, an error message, or an amount from a shop's books. The only amounts are RareBooks' own subscription payments. The shop's public site address is sent, on purpose, as its id.
+- No event, from any repo, carries an email, a person's name, a company name, a doc name, a party, a URL with a record name or query string (except the marketing site's own pageviews (spec 0022), whose landing URL keeps its campaign tags; the `/books` app and the control site still send none, spec 0037 AC-10), an error message, or an amount from a shop's books. The only amounts are RareBooks' own subscription payments. The shop's public site address is sent, on purpose, as its id.
 - `books_posthog_salt` never leaves the server.
 - Self hosted Books sites (no `books_control_url`) send nothing, whatever their config.
 - A PostHog failure never changes what a user sees, what billing writes, or what a signed endpoint answers.
