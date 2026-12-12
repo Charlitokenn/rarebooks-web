@@ -148,7 +148,7 @@ The project builds Tracer Bullet: a thin thread end to end first, then the rest 
 3. [ ] Landing coverage: check on the deployed Worker which paths run the middleware; add `AttributionCookie.astro` only to layouts that serve pages skipping it, the layout guard test, and the `www` to apex redirect; a Lighthouse run that the spec 0022 budgets still pass, satisfies **AC-2**
 4. [x] Events: `signup_utm_*` and `signup_days_from_first_seen` on `site_requested`; `acquisition_*` on every site event, from the same row as the `distinct_id`, with the `"none"` default and the skip on a failed lookup; tests patching `send`, satisfies **AC-6**, **AC-7**, **AC-13**
 5. [x] Words: the AC-9 privacy line; the AC-10 exception in spec 0027's invariants; the AC-8 amendment of the anonymization follow-up in `docs/scope/scope.md`, satisfies **AC-8**, **AC-9**, **AC-10**
-6. [ ] Staging proof: deploy the control site, then rarebooks-site; run the AC-12 checklist with a real phone scan of a tagged test QR, satisfies **AC-12**, **AC-13**
+6. [x] Staging proof: deploy the control site, then rarebooks-site; run the AC-12 checklist with a real phone scan of a tagged test QR, satisfies **AC-12**, **AC-13**
 7. [x] Production and PostHog: deploy in the same order; build the "Campaign funnel" dashboard and its insights through the PostHog MCP, reusing `J6eM84T3`, satisfies **AC-11**
 
 ## Migration plan
@@ -181,7 +181,7 @@ The project builds Tracer Bullet: a thin thread end to end first, then the rest 
 
 ## Follow-up
 
-- [ ] Record the AC-12 result here (same person, or the fallback trend). No layout needed the fallback partial (checked on the deployed Worker, 2026-12-12).
+- [x] Record the AC-12 result here. Proven on production 2026-12-12 (no separate marketing staging; demo-us stood in for the `/books` join): a phone scan of the front flyer, then a sign up (Books Signup `SU-00008`, shop `rb-d0e509e3.frappe.cloud`). The Books Signup holds `flyer`, `print`, `rarebooks-offer`, `front` and `utm_first_seen` 15:48:27 UTC; `site_requested` carries the same `signup_utm_*` and `signup_days_from_first_seen: 0`; `site_ready` carries `acquisition_*` = `flyer`, `print`, `rarebooks-offer`, `front` next to `site_key`, and its `$groupidentify` carries no `acquisition_*`. The flyer `$pageview`s, `site_requested` and `site_ready` sit on one PostHog person, so "Scan to sign up" stays the person funnel (no fallback). No layout needed the fallback partial. `site_ready` reached PostHog's query a few minutes after capture (ingestion lag, not a drop). Side notes for other specs: the shop took 33 minutes in the Domain step (Frappe Cloud verifying `marketing-test.rarebooks.cc`, spec 0012), and its first `$groupidentify` says `phase: lapsed` because the trial date arrives only when `/books` first calls the control site (spec 0027).
 - [ ] Spec 0036 names the Tanzanian offer "Funga Daftari" while the current flyers carry only RareBooks; tag each offer's links with its own `utm_campaign` so the dashboard can tell them apart.
 - [ ] Once there are enough shops, add a PostHog alert on "New paying shops by source".
 
