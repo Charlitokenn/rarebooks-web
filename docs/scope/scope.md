@@ -508,7 +508,7 @@ spec: [0037](../specs/0037-flyer-attribution-funnel/index.md) · code in `rarebo
 - [x] Verify it: `/check verify campaign attribution funnel` (12 of 13 ACs live; AC-13's control site half owed to `/test`)
 - [x] Test it: `/test campaign attribution funnel` (AC-13 control half added; the two PostHog dashboard queries stay manual)
 - [x] Review it (fresh model): `/check review campaign attribution funnel`
-- [ ] Document it: `/document campaign attribution funnel`
+- [x] Document it: `/document campaign attribution funnel`
 
 ## Slice 16: Multi location shops
 
