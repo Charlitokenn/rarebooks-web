@@ -1,7 +1,9 @@
 # 0036. Grand slam offers on the marketing site
 
 **Date**: 2026-12-09
-**Status**: In Progress
+**Status**: Reverted (2026-12-12)
+
+> **Reverted.** The build was undone in `rarebooks-site` by commit `4263b45`, which reverts `f95e9dc`. rarebooks.cc is back to the copy it had before this spec (one plan, the spec 0019 hero and pricing teaser, the spec 0020 setup offers, no Refunds section in the terms). The spec is kept as a record; to bring the offers back, revert `4263b45` or start a new spec.
 
 ## Summary
 

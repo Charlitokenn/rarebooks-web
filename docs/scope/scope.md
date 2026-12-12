@@ -48,7 +48,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 33 | User docs for location tracking, POS profiles and push | Slice 19 | done |
 | 34 | Swahili everywhere on /books | Slice 20 | in-progress |
 | 35 | Lipa Namba fallback on the Subscription page | Slice 21 | done |
-| 36 | Grand slam offers on the marketing site | Slice 22 | in-progress |
+| 36 | Grand slam offers on the marketing site | Slice 22 | reverted |
 | 37 | Campaign attribution funnel | Slice 15 | done |
 
 ## Already built
@@ -638,7 +638,8 @@ spec [0035](../specs/0035-lipa-namba-image/index.md) (supersedes [0034](../specs
 
 ## Slice 22: Grand slam offers
 
-### 36. Grand slam offers on the marketing site · in-progress
+### 36. Grand slam offers on the marketing site · reverted
+**Reverted 2026-12-12:** `rarebooks-site` commit `4263b45` undid the build (`f95e9dc`), so the site is back to its earlier copy. The steps below record how far it got; the deferred items from spec 0036 only apply if the offers come back.
 Turn the one plan into two named offers on rarebooks.cc: **Funga Daftari** for Tanzania (a year of RareBooks with the shop set up free when paid by day 21, plus the Duka Linalingana refund guarantee) and **The Weekend Switch** abroad (the yearly plan with the history import and setup included, plus a 60 day Switch Back Free guarantee). The homepage hero, a new offer band, the pricing page and a new Refunds section in the terms change; the plans and checkout do not.
 **Done when:** each country sees its offer word for word on the homepage and `/pricing` from one shared component; every number comes from `src/constants/`; only real standalone prices are shown; `/terms` has the Refunds section; every new promise is confirmed in `verify.md`; and the pages still pass the contrast and load speed tests at phone width.
 spec [0036](../specs/0036-grand-slam-offers/index.md) · code in `rarebooks-site` (`src/constants/offers.ts`, `src/constants/terms.ts`, `src/constants/home.ts`, `src/constants/pricingPage.ts`, `src/constants/pricing.ts`, `src/constants/index.ts`, `src/lib/marketing/home.ts`, `src/lib/marketing/offers.ts`, `src/lib/marketing/pricing.ts`, `src/components/marketing/MkOffer.astro`, `src/components/marketing/home/`, `src/components/marketing/pricing/PricingSetup.astro`, `src/pages/terms.astro`, `tests/marketing/`)
