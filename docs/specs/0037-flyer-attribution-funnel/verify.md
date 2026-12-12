@@ -11,7 +11,7 @@ _Steps derived from spec 0037 acceptance criteria (as amended 2026-12-12: a `sit
 - [x] `https://www.rarebooks.cc/pricing?utm_source=flyer` → 301 to `https://rarebooks.cc/pricing?utm_source=flyer` → AC-2
 - [x] From the tagged scan, go to `/pricing`, sign up, start a site on `/welcome` → the Books Signup in desk shows the five tags and `UTM First Seen` (UTC, the scan time) in the collapsed "Source" section, all read only → AC-4, AC-5
 - [x] Books Signup list → `UTM Source` and `UTM Campaign` are standard filters; filtering by `flyer` finds the row → AC-5
-- [ ] Sign up with a broken cookie (set `rb_attr=%7Bbroken` by hand in dev tools is not possible for an HttpOnly cookie, so use `curl` against `/api/onboarding/signup` with a test session, or a unit test) → the sign up succeeds, no tags stored → AC-3, AC-4, AC-13
+- [x] Sign up with a broken cookie (set `rb_attr=%7Bbroken` by hand in dev tools is not possible for an HttpOnly cookie, so use `curl` against `/api/onboarding/signup` with a test session, or a unit test) → the sign up succeeds, no tags stored → AC-3, AC-4, AC-13
 - [x] `/privacy` shows the `rb_attr` line under what we collect → AC-9
 - [x] In PostHog, the staging `site_requested` has `signup_utm_source = flyer` … `signup_utm_term = kariakoo` and `signup_days_from_first_seen` → AC-6
 - [x] The staging `site_ready` has `acquisition_source = flyer` … `acquisition_term = kariakoo` next to `site_key`, and the `$groupidentify` has no `acquisition_*` → AC-7
@@ -27,8 +27,8 @@ _Steps derived from spec 0037 acceptance criteria (as amended 2026-12-12: a `sit
 - [x] `attribution` ← the `rb_attr` cookie on the `/welcome` form post: sign up from a browser that never saw a tagged link sends no `attribution` → AC-4
 - [x] Books Signup `utm_*`, `utm_first_seen` ← the request's `attribution`, cleaned; `first_seen` stored as naive UTC: a scan at 23:30 in Dar es Salaam (20:30 UTC) shows 20:30 → AC-5
 - [x] `signup_utm_*` ← the Books Signup row given to `queue_event` → AC-6
-- [ ] `signup_days_from_first_seen` ← `requested_on` minus `utm_first_seen` (both naive UTC; the spec text still says `creation`, same moment): a same day sign up sends 0; 23 h 59 min later sends 0; 24 h sends 1 → AC-6
-- [ ] `acquisition_*` ← Books Signup with `hosted_site = <site>`, Ready first, else newest, the same row as the event's `distinct_id`; a site with no sign up sends `acquisition_source: "none"` → AC-7
+- [x] `signup_days_from_first_seen` ← `requested_on` minus `utm_first_seen` (both naive UTC; the spec text still says `creation`, same moment): a same day sign up sends 0; 23 h 59 min later sends 0; 24 h sends 1 → AC-6
+- [x] `acquisition_*` ← Books Signup with `hosted_site = <site>`, Ready first, else newest, the same row as the event's `distinct_id`; a site with no sign up sends `acquisition_source: "none"` → AC-7
 - [x] "Scan to sign up" ← marketing `$pageview` event properties `utm_source`, `utm_content` → AC-11
 - [x] "Signed up to paid" source columns ← `site_ready` event properties `acquisition_source`, `acquisition_content`, `acquisition_term` → AC-11
 - [x] First sale ← `pos_sale_completed` joined on `$groups.site` = `site_key` → AC-11, AC-12
@@ -39,10 +39,10 @@ _Steps derived from spec 0037 acceptance criteria (as amended 2026-12-12: a `sit
 
 - [x] `cd rarebooks-site && npm test` → all pass, including `tests/onboarding/attribution.test.ts` and `tests/marketing/attribution-coverage.test.ts` (run `npm run build` first so the build check is not skipped) → AC-1 to AC-4, AC-9, AC-13
 - [x] `cd rarebooks-site && npm run check` → 0 errors → AC-13
-- [ ] `bench --site <site> run-tests --module rarebooks_control.tests.test_attribution` → OK → AC-3, AC-5 to AC-8
-- [ ] `bench --site <site> run-tests --module rarebooks_control.tests.test_analytics` and `test_onboarding` → OK → AC-13
+- [x] `bench --site <site> run-tests --module rarebooks_control.tests.test_attribution` → OK → AC-3, AC-5 to AC-8
+- [x] `bench --site <site> run-tests --module rarebooks_control.tests.test_analytics` and `test_onboarding` → OK → AC-13
 - [x] `cmp rarebooks-site/tests/onboarding/attribution-cases.json rarebooks_control/rarebooks_control/tests/attribution-cases.json` → no output (identical) → AC-3
-- [ ] With no `posthog_project_key`, a sign up with tags stores them and queues no event; with no `PUBLIC_POSTHOG_KEY`, the cookie is still set and sent → AC-13
+- [x] With no `posthog_project_key`, a sign up with tags stores them and queues no event; with no `PUBLIC_POSTHOG_KEY`, the cookie is still set and sent → AC-13
 
 ## Acceptance-criteria coverage
 
