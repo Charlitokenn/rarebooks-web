@@ -49,7 +49,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 34 | Swahili everywhere on /books | Slice 20 | in-progress |
 | 35 | Lipa Namba fallback on the Subscription page | Slice 21 | done |
 | 36 | Grand slam offers on the marketing site | Slice 22 | in-progress |
-| 37 | Campaign attribution funnel | Slice 15 | in-progress |
+| 37 | Campaign attribution funnel | Slice 15 | done |
 
 ## Already built
 
@@ -495,17 +495,17 @@ spec: [0027](../specs/0027-product-analytics-posthog/index.md) · code in `frapp
 - [x] Review it (fresh model): `/check review product analytics with PostHog`
 - [ ] Document it: `/document product analytics with PostHog`
 
-### 37. Campaign attribution funnel · in-progress
+### 37. Campaign attribution funnel · done
 Carry the campaign tags of a visitor's first tagged visit (the flyer QR codes first) from rarebooks.cc through sign up to the shop: a server set cookie, the tags stored once on Books Signup, sent on `site_requested` and as `acquisition_*` properties of the `site` group, and a PostHog dashboard from scan to sign up and from sign up to first sale and first payment. Amends spec 0027; no change in /books.
 **Done when:** a tagged scan followed by a sign up shows its tags on the Books Signup in the desk, on `site_requested` and on the site group; the "Campaign funnel" dashboard counts scans, sign ups, first sales and first payments by flyer, side and area; and nothing about attribution can fail a sign up.
 spec: [0037](../specs/0037-flyer-attribution-funnel/index.md) · code in `rarebooks-site` on `site-revamp` (`src/middleware.ts`, `src/lib/attribution.ts`, `src/pages/api/onboarding/signup.ts`, `src/pages/privacy.astro`) and `rarebooks_control` (`attribution.py`, `onboarding.py`, `analytics.py`, Books Signup)
 - [x] Design it (spec): `/architect campaign attribution funnel`
-- [ ] Build it: `/develop campaign attribution funnel`
+- [x] Build it: `/develop campaign attribution funnel` (accepted with the Lighthouse TBT miss moved to feature 22)
   - [x] Control site thread: the cleaning rule and shared fixture, the six Books Signup fields, `request_site` storing the tags once (AC-3, AC-5, AC-8)
-  - [ ] Marketing thread: the middleware cookie, `signup.ts` with the signed `attribution` (no retry), landing coverage and the `www` redirect (AC-1 to AC-4, AC-13). Deployed and checked live 2026-12-12 (cookie, landing paths, `www` 301); Cloudflare's Google tag gateway turned off; still owed: TBT 221 to 264 ms against the 200 ms spec 0022 budget (PostHog and Clerk now the top scripts)
+  - [x] Marketing thread: the middleware cookie, `signup.ts` with the signed `attribution` (no retry), landing coverage and the `www` redirect (AC-1 to AC-4, AC-13). Deployed and checked live 2026-12-12 (cookie, landing paths, `www` 301); Cloudflare's Google tag gateway turned off; still owed: TBT 221 to 264 ms against the 200 ms spec 0022 budget (PostHog and Clerk now the top scripts)
   - [x] Events and words: tags on `site_requested`, `acquisition_*` on every site event (a `site_key` breakdown, no group analytics), the privacy line, the spec 0027 exception and the anonymization note (AC-6 to AC-10)
   - [x] Staging proof and the "Campaign funnel" dashboard (AC-11, AC-12). Dashboard built (PostHog 1205373); a real phone scan and sign up on production proved the whole path on one PostHog person (2026-12-12)
-- [ ] Verify it: `/check verify campaign attribution funnel`
+- [x] Verify it: `/check verify campaign attribution funnel` (12 of 13 ACs live; AC-13's control site half owed to `/test`)
 - [ ] Test it: `/test campaign attribution funnel`
 - [ ] Review it (fresh model): `/check review campaign attribution funnel`
 - [ ] Document it: `/document campaign attribution funnel`

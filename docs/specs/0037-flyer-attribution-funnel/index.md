@@ -1,7 +1,7 @@
 # 0037. Campaign attribution from first click to first payment
 
 **Date**: 2026-12-12
-**Status**: In Progress
+**Status**: Accepted
 **Amended**: 2026-12-12, by the founder after the cross check: no paid group analytics (a `site_key` breakdown instead, AC-7 and AC-11), and no retry in `signup.ts` (AC-4).
 
 ## Summary
@@ -145,7 +145,7 @@ The project builds Tracer Bullet: a thin thread end to end first, then the rest 
 
 1. [x] Control site thread: `attribution.py` (`clean`, `days_from_first_seen`, `acquisition_for_site`) tested against `attribution-cases.json`; the six Books Signup fields (via `bench migrate`) with the AC-8 descriptions, the "Source" section and the two list filters; `request_site` accepting `attribution` as a dict or JSON text and storing it on insert only, satisfies **AC-3**, **AC-5**, **AC-8**
 2. [x] Marketing site thread: `src/lib/attribution.ts` with the same fixture; the middleware cookie on first touch with `private, no-store`; `signup.ts` adding `attribution` to the signed JSON (no retry); node tests for each, satisfies **AC-1**, **AC-3**, **AC-4**, **AC-13**
-3. [ ] Landing coverage: check on the deployed Worker which paths run the middleware; add `AttributionCookie.astro` only to layouts that serve pages skipping it, the layout guard test, and the `www` to apex redirect; a Lighthouse run that the spec 0022 budgets still pass, satisfies **AC-2**
+3. [x] Landing coverage: check on the deployed Worker which paths run the middleware; add `AttributionCookie.astro` only to layouts that serve pages skipping it, the layout guard test, and the `www` to apex redirect; a Lighthouse run that the spec 0022 budgets still pass, satisfies **AC-2**
 4. [x] Events: `signup_utm_*` and `signup_days_from_first_seen` on `site_requested`; `acquisition_*` on every site event, from the same row as the `distinct_id`, with the `"none"` default and the skip on a failed lookup; tests patching `send`, satisfies **AC-6**, **AC-7**, **AC-13**
 5. [x] Words: the AC-9 privacy line; the AC-10 exception in spec 0027's invariants; the AC-8 amendment of the anonymization follow-up in `docs/scope/scope.md`, satisfies **AC-8**, **AC-9**, **AC-10**
 6. [x] Staging proof: deploy the control site, then rarebooks-site; run the AC-12 checklist with a real phone scan of a tagged test QR, satisfies **AC-12**, **AC-13**
@@ -186,6 +186,8 @@ The project builds Tracer Bullet: a thin thread end to end first, then the rest 
 - [ ] Once there are enough shops, add a PostHog alert on "New paying shops by source".
 
 ## Build notes (2026-12-12)
+
+- Accepted 2026-12-12 by the founder as is: the Lighthouse TBT miss (221 to 264 ms against 200 ms) moves to spec 0022 (feature 22); the control site half of AC-13 and the edge cases left open in `verify.md` are owed to `/test`.
 
 - Step 3 is partly done: a local build shows only Starlight docs pages are static files, so every landing path runs the middleware and no layout needs `AttributionCookie.astro` (not created). `tests/marketing/attribution-coverage.test.ts` is the guard and checks the build. The `www` to apex redirect is live (below). Still to do: the same check on the deployed Worker, and the Lighthouse run.
 - AC-6 uses `requested_on` (naive UTC, set in the same insert) instead of converting `creation`: the same moment, no time zone step.
