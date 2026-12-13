@@ -36,12 +36,13 @@ CLIENT = get_test_client(use_cookies=False)
 def request(method: str, path: str, host: str | None = None, sid: str | None = None, headers=None, **kwargs):
 	"""One request on `host` (the site's own name by default), as a browser on that address would send it."""
 	host = host or frappe.local.site
-	all_headers = {"X-Frappe-Site-Name": frappe.local.site, **(headers or {})}
+	# The test client sends `Host: localhost` for a full URL, so the host goes in the header, as a browser's would.
+	all_headers = {"X-Frappe-Site-Name": frappe.local.site, "Host": host, **(headers or {})}
 	if sid:
 		all_headers["Cookie"] = f"sid={sid}"
 	return make_request(
 		target=getattr(CLIENT, method),
-		args=(f"http://{host}{path}",),
+		args=(path,),
 		kwargs={"headers": all_headers, **kwargs},
 	)
 
@@ -271,9 +272,14 @@ class IntegrationTestHandover(AddressTestCase):
 		# covers: AC-10 (GETDEL: only one request ever reads the token)
 		location = self.move()
 		results = []
+		# Built here: the two threads below have no Frappe site of their own, only the WSGI call.
+		path = f"{TAKE}?token={token_of(location)}"
+		headers = {"X-Frappe-Site-Name": frappe.local.site, "Host": PRIMARY_NAME}
 
 		def take():
-			results.append(self.take(location))
+			response = CLIENT.get(path, headers=headers)
+			response.get_data()
+			results.append(response)
 
 		threads = [threading.Thread(target=take) for _ in range(2)]
 		for thread in threads:
