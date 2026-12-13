@@ -13,6 +13,7 @@ import { settingsDialog, showSidebar } from 'src/utils/refs';
       </Transition>
     </template>
 
+    <TemporaryAddressBanner />
     <SubscriptionBanner />
     <div class="flex min-h-0 flex-1 overflow-hidden bg-surface-base">
       <router-view v-slot="{ Component }">
@@ -48,6 +49,7 @@ import { DesktopShell as FrappeDesktopShell } from 'frappe-ui';
 import { defineComponent } from 'vue';
 import Sidebar from '../components/Sidebar.vue';
 import SubscriptionBanner from '../components/SubscriptionBanner.vue';
+import TemporaryAddressBanner from 'src/components/TemporaryAddressBanner.vue';
 import SettingsDialog from './Settings/SettingsDialog.vue';
 export default defineComponent({
   name: 'Desk',
@@ -56,6 +58,7 @@ export default defineComponent({
     SettingsDialog,
     Sidebar,
     SubscriptionBanner,
+    TemporaryAddressBanner,
   },
   async mounted() {
     // The viewport can grow while a phone-only page is open.

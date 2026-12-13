@@ -57,6 +57,10 @@ import {
   setPush,
 } from 'src/utils/pushNotifications';
 import { setSupportChat } from 'src/utils/supportChat';
+import {
+  isOnTemporaryAddress,
+  watchForPrimaryAddress,
+} from 'src/utils/address';
 import { startAnalytics } from 'src/utils/analytics';
 import { deskTheme, getColorScheme } from 'src/utils/theme';
 import { isMobile } from 'src/utils/viewport';
@@ -144,7 +148,8 @@ export default defineComponent({
       fyo.user = boot.user.name;
       setSubscriptionStatus(books.subscription);
       setSupportChat(books.support_chat);
-      setPush(books.push);
+      // No push sign up on the temporary address; existing devices are left alone (spec 0038 AC-14).
+      setPush(isOnTemporaryAddress() ? null : books.push);
 
       registerFrappeModels(frappeModels);
       registerFrappeModels(await getRegionalFrappeModels(books.country_code));
@@ -175,6 +180,8 @@ export default defineComponent({
       void refreshPushRegistration();
       // Loaded after the app is up, and never when the server left it off (spec 0027 AC-3).
       void startAnalytics(books.analytics, fyo.store.appVersion);
+      // The open app moves to the primary address once there is one (spec 0038 AC-12).
+      watchForPrimaryAddress();
     },
     async completeSetup(wizard: FrappeDoc) {
       await wizard.sync();

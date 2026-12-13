@@ -3,6 +3,7 @@ import {
   setConfig,
   type FrappeResourceError,
 } from 'frappe-ui';
+import type { AddressBoot } from 'src/utils/address';
 import {
   BaseError,
   ConflictError,
@@ -280,6 +281,8 @@ declare global {
           locations?: LocationsBoot;
           /** The language picker: this user's language and the ones they can pick (spec 0033). */
           language?: LanguageBoot;
+          /** The primary and planned addresses on a hosted site, else null (spec 0038 AC-11). */
+          address?: AddressBoot | null;
         };
         app_data?: { app_name: string; app_logo_url?: string | null }[];
         docs?: { doctype: string; name: string; symbol?: string | null }[];
