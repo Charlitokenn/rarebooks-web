@@ -8,46 +8,61 @@ import {
   toast,
 } from './helpers/frappe.mjs';
 
-const TEMPORARY = 'https://rb-3fa9c2d1.frappe.cloud';
 const PRIMARY = 'https://acme.rarebooks.cc';
 const START_MOVE = '/api/method/frappe_books.subscription.address.start_move';
 
+const SITE = 'rb-3fa9c2d1.frappe.cloud';
+const BEFORE = { primary_host: null, planned_host: 'acme.rarebooks.cc' };
+const AFTER = { primary_host: PRIMARY, planned_host: 'acme.rarebooks.cc' };
+
 test('a site that is not hosted is never on a temporary address and shows no line', () => {
   // covers: spec 0038 AC-11, AC-14
-  assert.equal(address.isOnTemporaryAddress(null, TEMPORARY), false);
-  assert.equal(address.getTemporaryAddressMessage(null, TEMPORARY), null);
+  assert.equal(address.isOnTemporaryAddress(null, SITE, SITE), false);
+  assert.equal(address.getTemporaryAddressMessage(null, SITE, SITE), null);
 });
 
-test('any origin other than the primary address is temporary', () => {
-  // covers: spec 0038 AC-12, AC-14
-  const before = { primary_host: null, planned_host: 'acme.rarebooks.cc' };
-  const after = { primary_host: PRIMARY, planned_host: 'acme.rarebooks.cc' };
-  assert.equal(address.isOnTemporaryAddress(before, TEMPORARY), true);
-  assert.equal(address.isOnTemporaryAddress(after, TEMPORARY), true);
-  assert.equal(address.isOnTemporaryAddress(after, PRIMARY), false);
+test('only the own Frappe Cloud name of the site is the temporary address', () => {
+  // covers: spec 0038 AC-8, AC-14
+  assert.equal(address.isOnTemporaryAddress(BEFORE, SITE, SITE), true);
+  assert.equal(address.isOnTemporaryAddress(AFTER, SITE, SITE), true);
+  assert.equal(
+    address.isOnTemporaryAddress(AFTER, 'acme.rarebooks.cc', SITE),
+    false
+  );
+  assert.equal(
+    address.isOnTemporaryAddress(BEFORE, `www.${SITE}`, SITE),
+    false
+  );
+});
+
+test('a stale cached boot on the primary address shows no line and no gate', () => {
+  // covers: spec 0038 AC-13, AC-14 (Frappe caches each user's boot, so primary_host may still read null)
+  assert.equal(
+    address.isOnTemporaryAddress(BEFORE, 'acme.rarebooks.cc', SITE),
+    false
+  );
+  assert.equal(
+    address.getTemporaryAddressMessage(BEFORE, 'acme.rarebooks.cc', SITE),
+    null
+  );
 });
 
 test('the line names the planned address, or the permanent one without it', () => {
   // covers: spec 0038 AC-13
   assert.equal(
-    address.getTemporaryAddressMessage(
-      { primary_host: null, planned_host: 'acme.rarebooks.cc' },
-      TEMPORARY
-    ),
+    address.getTemporaryAddressMessage(BEFORE, SITE, SITE),
     "You're on a temporary address. We'll move you to acme.rarebooks.cc automatically, usually within the hour."
   );
   assert.equal(
     address.getTemporaryAddressMessage(
       { primary_host: null, planned_host: null },
-      TEMPORARY
+      SITE,
+      SITE
     ),
     "You're on a temporary address. We'll move you to your permanent address automatically."
   );
   assert.equal(
-    address.getTemporaryAddressMessage(
-      { primary_host: PRIMARY, planned_host: 'acme.rarebooks.cc' },
-      TEMPORARY
-    ),
+    address.getTemporaryAddressMessage(AFTER, SITE, SITE),
     null,
     'no line once the primary address exists; the app moves instead'
   );
@@ -58,7 +73,7 @@ test('with nothing unsaved the app moves at once, signed in, to the same path', 
   const toasts = [];
   toast.info = (message) => toasts.push(message);
   const assigned = [];
-  window.location.origin = TEMPORARY;
+  window.location.origin = `https://${SITE}`;
   window.location.assign = (url) => assigned.push(url);
   window.frappe.boot.books.address = {
     primary_host: PRIMARY,

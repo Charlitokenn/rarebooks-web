@@ -19,7 +19,7 @@ from werkzeug.exceptions import HTTPException
 from werkzeug.utils import redirect
 from werkzeug.wrappers import Response
 
-from frappe_books.subscription.clock import is_managed
+from frappe_books.subscription import clock
 
 # Set once by `claim_site` from the control site's `planned_host` (AC-6), shown by the banner (AC-13).
 PLANNED_HOST_DEFAULT = "books_planned_host"
@@ -69,7 +69,7 @@ def on_temporary_address() -> bool:
 	Only the `Host` header counts (`X-Forwarded-Host` is not read). Any other host, a `www` alias or an extra
 	domain, is never treated as temporary, on purpose.
 	"""
-	return is_managed() and _request_host() == frappe.local.site
+	return clock.is_managed() and _request_host() == frappe.local.site
 
 
 def redirect_to_primary():
@@ -102,7 +102,7 @@ def start_move(path: str | None = None) -> dict:
 
 	A POST, so Frappe's CSRF check stops another site from minting a token for a visitor.
 	"""
-	primary = primary_host() if is_managed() else None
+	primary = primary_host() if clock.is_managed() else None
 	if not primary:
 		frappe.throw(_("This site has no permanent address yet."), NoPrimaryAddress)
 	return {"url": _move_url(primary, _new_move_token(frappe.session.user, _safe_path(path)))}
@@ -142,7 +142,7 @@ def take_move(token: str | None = None) -> Response:
 
 def boot_block() -> dict | None:
 	"""`books.address` for the boot, on a hosted site only (AC-11)."""
-	if not is_managed():
+	if not clock.is_managed():
 		return None
 	return {
 		"primary_host": primary_host(),

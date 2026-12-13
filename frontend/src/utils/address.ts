@@ -24,23 +24,36 @@ export function getAddressBoot(): AddressBoot | null {
   return window.frappe?.boot?.books?.address ?? null;
 }
 
+/** The site's own Frappe Cloud name, which Frappe puts in every boot. */
+function getSiteName(): string | undefined {
+  const sitename = window.frappe?.boot?.sitename;
+  return typeof sitename === 'string' ? sitename : undefined;
+}
+
 /**
- * Whether this page runs on a hosted site's temporary address: any origin other than its primary address
- * (AC-12). A site that isn't hosted is never on one, so the app behaves exactly as before (AC-11).
+ * Whether this page runs on a hosted site's temporary address: its host is the site's own Frappe Cloud name, as
+ * the server decides it (AC-8). Not read from `primary_host`, since Frappe caches each user's boot and the primary
+ * address could boot with a stale null. A site that isn't hosted is never on one (AC-11, AC-14).
  */
 export function isOnTemporaryAddress(
   boot: AddressBoot | null = getAddressBoot(),
-  origin: string = window.location.origin
+  hostname: string = window.location.hostname,
+  sitename: string | undefined = getSiteName()
 ): boolean {
-  return !!boot && origin !== boot.primary_host;
+  return !!boot && !!sitename && hostname.toLowerCase() === sitename;
 }
 
 /** The quiet line on the temporary address while there is no primary address yet, else null (AC-13). */
 export function getTemporaryAddressMessage(
   boot: AddressBoot | null = getAddressBoot(),
-  origin: string = window.location.origin
+  hostname: string = window.location.hostname,
+  sitename: string | undefined = getSiteName()
 ): string | null {
-  if (!boot || boot.primary_host || !isOnTemporaryAddress(boot, origin)) {
+  if (
+    !boot ||
+    boot.primary_host ||
+    !isOnTemporaryAddress(boot, hostname, sitename)
+  ) {
     return null;
   }
 
@@ -61,7 +74,7 @@ let stopped = false;
  */
 export function watchForPrimaryAddress(): void {
   const boot = getAddressBoot();
-  if (!boot || !isOnTemporaryAddress(boot) || timer) {
+  if (!boot || window.location.origin === boot.primary_host || timer) {
     return;
   }
 
@@ -81,7 +94,10 @@ async function checkPrimaryAddress(): Promise<void> {
     const { primary_host } = await getMethod<{ primary_host: string | null }>(
       PRIMARY_ADDRESS
     );
-    if (primary_host && primary_host !== window.location.origin) {
+    if (primary_host === window.location.origin) {
+      // Already there: a cached boot said otherwise.
+      stop();
+    } else if (primary_host) {
       setTarget(primary_host);
     }
   } catch (error) {
