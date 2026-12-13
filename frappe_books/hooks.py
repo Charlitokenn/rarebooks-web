@@ -55,8 +55,10 @@ before_tests = [
 	"frappe_books.tests.accounting.set_default_inventory_accounts",
 ]
 
-# Trial and read only lock (spec 0005): a locked site opens requests and jobs read only.
-before_request = ["frappe_books.subscription.lock_request"]
+# Browser pages on the temporary `.frappe.cloud` address move to the primary address first (spec 0038 AC-9),
+# so the move works on a locked site too. Then the trial and read only lock (spec 0005): a locked site opens
+# requests and jobs read only.
+before_request = ["frappe_books.subscription.redirect_to_primary", "frappe_books.subscription.lock_request"]
 before_job = ["frappe_books.subscription.lock_job"]
 on_session_creation = ["frappe_books.subscription.save_known_versions"]
 _refuse_when_locked = "frappe_books.subscription.refuse_when_locked"

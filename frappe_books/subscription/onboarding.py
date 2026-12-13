@@ -1,8 +1,8 @@
 """The control site's signed calls that hand a pool site to its owner (spec 0014 AC-22 to AC-24).
 
 A pool site is built before anyone signs up. When a sign up claims it, the control site calls `claim_site`
-to make the owner and restart the trial clock, then `owner_link` for the first sign in link once the site's
-subdomain address is primary. Before it ever discards a site it reads `claim_report`, so a site whose owner
+to make the owner and restart the trial clock, then `owner_link` for the first sign in link on the site's current
+address (spec 0038 AC-7): its `.frappe.cloud` name until the subdomain address is primary. Before it ever discards a site it reads `claim_report`, so a site whose owner
 has logged in is never thrown away (AC-19). Every call is signed like the other control site calls in
 `remote.py`, and every answer, a 401 included, is signed and echoes the request's `issued_at`.
 """
@@ -15,7 +15,7 @@ from frappe.utils import validate_email_address
 from frappe.utils.momentjs import get_all_timezones
 from werkzeug.wrappers import Response
 
-from frappe_books.subscription import state
+from frappe_books.subscription import address, state
 from frappe_books.subscription.remote import BAD_REQUEST, CALLS_PER_MINUTE, _verified
 
 CONFLICT = 409
@@ -51,6 +51,8 @@ def claim_site() -> Response:
 
 	_set_time_zone(claim["time_zone"])
 	_make_owner(claim)
+	# The address the control site will make primary, for the temporary address banner (spec 0038 AC-6).
+	address.store_planned_host(call.body.get("planned_host"))
 	frappe.db.set_default(COMPANY_DEFAULT, claim["company_name"])
 	frappe.db.set_default(OWNER_DEFAULT, claim["owner_email"])
 	# After the time zone, so day 1 is the claim date in the owner's zone (AC-22, AC-24).
@@ -63,20 +65,26 @@ def claim_site() -> Response:
 def owner_link() -> Response:
 	"""The owner's first sign in link: a fresh password set link until they have one, then `/login` (AC-23).
 
-	The link is never logged: it travels only in this signed answer and the marketing site's redirect.
+	Built on the site's current address (spec 0038 AC-7): the primary address when there is one, else the
+	`.frappe.cloud` name. A link made before the move still works after it, since the redirect keeps the query and
+	both addresses share one database. The link is never logged: it travels only in this signed answer and the
+	marketing site's redirect.
 	"""
 	call = _verified()
 	if isinstance(call, Response):
 		return call
 	owner = _owner()
-	host = _primary_host()
-	if not owner or not host:
+	if not owner:
 		return call.answer({"status": "not_ready"}, CONFLICT)
 
+	host = address.current_host()
 	user = frappe.get_doc("User", owner)
 	if not user.last_password_reset_date and not user.last_login:
-		# Each call makes a new key, so an older link stops working.
-		return call.answer({"url": user._reset_password(send_email=False), "password_set": False})
+		# Each call makes a new key, so an older link stops working. Only the path and query are kept:
+		# `_reset_password` builds its origin with `get_url(allow_header_override=False)`, which on a pool site
+		# with no `host_name` is `http://` plus the site name.
+		link = urlsplit(user._reset_password(send_email=False))
+		return call.answer({"url": f"{host}{link.path}?{link.query}", "password_set": False})
 	return call.answer({"url": f"{host}/login", "password_set": True})
 
 
@@ -157,16 +165,3 @@ def _make_owner(claim: dict):
 def _owner() -> str | None:
 	owner = frappe.db.get_default(OWNER_DEFAULT)
 	return owner if owner and frappe.db.exists("User", owner) else None
-
-
-def _primary_host() -> str | None:
-	"""`https://` plus the site's `host_name`, once it is an address other than the pool site's own name.
-
-	The control site sets `host_name` to the subdomain address in the Primary step (spec 0012 AC-8); before
-	that the site answers on its Frappe Cloud name only, and a link there would be the wrong address.
-	"""
-	host_name = frappe.conf.get("host_name") or ""
-	host = urlsplit(host_name if "://" in host_name else f"https://{host_name}").hostname
-	if not host or host == frappe.local.site:
-		return None
-	return f"https://{host}"

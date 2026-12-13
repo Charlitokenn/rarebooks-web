@@ -3,6 +3,7 @@
 Hooks and `bench execute` reach these through `frappe_books.subscription.<name>`.
 """
 
+from frappe_books.subscription.address import redirect_to_primary
 from frappe_books.subscription.api import (
 	get_subscription,
 	receive_state,
@@ -52,6 +53,7 @@ __all__ = [
 	"owner_link",
 	"preview_import",
 	"receive_state",
+	"redirect_to_primary",
 	"refuse_when_locked",
 	"removal_report",
 	"save_known_versions",

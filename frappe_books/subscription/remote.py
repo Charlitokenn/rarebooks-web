@@ -121,14 +121,14 @@ def control_ping() -> Response:
 	"""Proves this site holds the secret the control site just wrote to its config (AC-11, AC-12).
 
 	`host` is the address this site reads as its own (spec 0014 AC-23), or None while it is still the pool name.
-	The control site's Primary step waits for it, so a sign up is never Ready before `owner_link` can answer.
+	The control site's Primary step waits for it before it marks the domain Active.
 	"""
-	from frappe_books.subscription.onboarding import _primary_host
+	from frappe_books.subscription.address import primary_host
 
 	call = _verified()
 	if isinstance(call, Response):
 		return call
-	return call.answer({"site": frappe.local.site, "status": "ok", "host": _primary_host()})
+	return call.answer({"site": frappe.local.site, "status": "ok", "host": primary_host()})
 
 
 def signed_answer(values: dict, status: int) -> Response:

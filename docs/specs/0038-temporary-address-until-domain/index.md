@@ -1,7 +1,7 @@
 # 0038. Open the site on its Frappe Cloud address until the rarebooks.cc address is live
 
 **Date**: 2026-12-13
-**Status**: Proposed
+**Status**: In Progress
 
 Amends: spec [0014](../0014-self-serve-onboarding/index.md) (AC-12 and AC-13: a sign up is Ready when its Owner step passes, not at the Primary step; AC-17: a domain failure no longer fails a sign up; AC-22: `claim_site` takes `planned_host`; AC-23: `owner_link` answers on the current address), spec [0012](../0012-custom-domains-registration/index.md) (AC-8: once the subdomain is primary, browser pages on the `.frappe.cloud` name redirect to it; AC-10: `_fail_domain` emails you for a Claimed site too) and spec [0023](../0023-welcome-page-after-sign-up/index.md) (AC-4: the Ready card wording; AC-5 and AC-7: the checklist has three steps). Every other rule in those specs still holds.
 

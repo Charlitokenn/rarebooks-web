@@ -114,9 +114,9 @@ def site_host() -> str:
 
 	Never `get_url()`, which can be the request's own host.
 	"""
-	from frappe_books.subscription.onboarding import _primary_host
+	from frappe_books.subscription.address import primary_host
 
-	primary = _primary_host()
+	primary = primary_host()
 	return (urlsplit(primary).hostname if primary else None) or frappe.local.site
 
 
