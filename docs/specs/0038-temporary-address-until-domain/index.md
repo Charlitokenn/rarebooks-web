@@ -122,15 +122,15 @@ The site's own `domain_status` runs blank → Working → Active or Failed after
 
 Tracer Bullet: one thin thread first, from Ready at the Owner step to a moved and signed in owner, then the guards and the polish.
 
-1. Books: move `_primary_host` into `subscription/address.py` (callers and test patches updated), change `owner_link` to the current address, accept and store `planned_host` in `claim_site`. Confirm on Frappe 16 that `_reset_password` builds its link on `get_url()`, and so on `host_name` or the request host (AC-6, AC-7, AC-8).
-2. Books: the `before_request` redirect with its path allowlist, plus `take_move` and the token store. Confirm how a `before_request` hook answers a redirect on Frappe 16 (raise `frappe.Redirect` with `frappe.flags.redirect_location`, or another way) and that `login_as` on the take request sets a cookie for that host. Add the three methods to the lock allowlist. List the real checkout and PayPal return paths and test each one through the redirect (AC-9, AC-10, AC-10a).
-3. Control: Ready in the Owner step's transaction, `planned_host` in the claim payload, `mark_ready` removed from the Primary step (AC-1, AC-2).
-4. Thread check on staging: one sign up opened on `.frappe.cloud`, then moved by a page reload after the Primary step, signed in (AC-1, AC-7, AC-9, AC-10).
-5. Books: `start_move` and `primary_address`, the `books.address` boot block, the open document registry, the app's 60 second check with the dirty guard, the service worker unregister and the moving toast (AC-10, AC-11, AC-12).
-6. Books: the temporary address banner, and the service worker, install and push gate (AC-13, AC-14).
-7. Control: failure rules, meaning the AC-17 domain cause and the Claimed branch of `_fail_domain` removed and tests updated, the release refusal while the domain is still being set up, then the rollout patch (AC-3, AC-4, AC-5, AC-5a).
-8. Marketing site: the three step checklist, the failed card mapping and the Ready card wording (AC-15, AC-16).
-9. Rollout in the order in the Migration plan, then one live sign up watched from `/welcome` to the moved address (AC-1 to AC-16).
+1. [ ] Books: move `_primary_host` into `subscription/address.py` (callers and test patches updated), change `owner_link` to the current address, accept and store `planned_host` in `claim_site`. Confirm on Frappe 16 that `_reset_password` builds its link on `get_url()`, and so on `host_name` or the request host (AC-6, AC-7, AC-8).
+2. [ ] Books: the `before_request` redirect with its path allowlist, plus `take_move` and the token store. Confirm how a `before_request` hook answers a redirect on Frappe 16 (raise `frappe.Redirect` with `frappe.flags.redirect_location`, or another way) and that `login_as` on the take request sets a cookie for that host. Add the three methods to the lock allowlist. List the real checkout and PayPal return paths and test each one through the redirect (AC-9, AC-10, AC-10a).
+3. [ ] Control: Ready in the Owner step's transaction, `planned_host` in the claim payload, `mark_ready` removed from the Primary step (AC-1, AC-2).
+4. [ ] Thread check on staging: one sign up opened on `.frappe.cloud`, then moved by a page reload after the Primary step, signed in (AC-1, AC-7, AC-9, AC-10).
+5. [x] Books: `start_move` and `primary_address`, the `books.address` boot block, the open document registry, the app's 60 second check with the dirty guard, the service worker unregister and the moving toast (AC-10, AC-11, AC-12).
+6. [x] Books: the temporary address banner, and the service worker, install and push gate (AC-13, AC-14).
+7. [ ] Control: failure rules, meaning the AC-17 domain cause and the Claimed branch of `_fail_domain` removed and tests updated, the release refusal while the domain is still being set up, then the rollout patch (AC-3, AC-4, AC-5, AC-5a).
+8. [x] Marketing site: the three step checklist, the failed card mapping and the Ready card wording (AC-15, AC-16).
+9. [ ] Rollout in the order in the Migration plan, then one live sign up watched from `/welcome` to the moved address (AC-1 to AC-16).
 
 ## Migration plan
 
