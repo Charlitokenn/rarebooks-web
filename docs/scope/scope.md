@@ -50,6 +50,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 35 | Lipa Namba fallback on the Subscription page | Slice 21 | done |
 | 36 | Grand slam offers on the marketing site | Slice 22 | reverted |
 | 37 | Campaign attribution funnel | Slice 15 | done |
+| 38 | Temporary address until the domain is live | Slice 23 | in-progress |
 
 ## Already built
 
@@ -654,6 +655,24 @@ spec [0036](../specs/0036-grand-slam-offers/index.md) · code in `rarebooks-site
 - [ ] Test it: `/test grand slam offers on the marketing site`
 - [ ] Review it (fresh model): `/check review grand slam offers on the marketing site`
 - [ ] Document it: `/document grand slam offers on the marketing site`
+
+## Slice 23: Temporary address
+
+### 38. Temporary address until the domain is live · in-progress
+A new owner opens their site on its `.frappe.cloud` address as soon as their account exists, not after the 25+ minute domain steps. Once `<subdomain>.rarebooks.cc` is primary, Books redirects browser pages from the old name and the open app moves itself, carrying the sign in with a single use token. Amends specs 0012, 0014 and 0023.
+**Done when:** a new sign up is Ready right after its Owner step, its owner works on `.frappe.cloud` with the temporary address banner, and after the Primary step lands signed in on `<subdomain>.rarebooks.cc` without losing unsaved edits; API calls and checkout returns on the old name still work; a domain failure after Ready never fails the sign up or discards the site.
+spec [0038](../specs/0038-temporary-address-until-domain/index.md) · code in `frappe_books/subscription/` (`address.py`, `onboarding.py`, `lock.py`), `frappe_books/hooks.py`, `frontend/src/` (app move, banner, PWA gate), the `rarebooks_control` repo (`onboarding.py`, `registry.py`, a patch) and `rarebooks-site` (`/welcome` checklist)
+- [x] Design it (spec): `/architect temporary address until the domain is live`
+- [ ] Build it: `/develop temporary address until the domain is live`
+  - [ ] The thread: `address.py`, `owner_link` on the current address, `planned_host`, the page redirect with the token handover and lock allowlist, Ready at the Owner step, checked on staging (AC-1, AC-2, AC-6 to AC-10a)
+  - [ ] The app move: boot block, the 60 second check, the open document registry and dirty guard, the banner and the PWA gate (AC-11 to AC-14)
+  - [ ] Control rules: domain failure no longer fails a sign up, the release refusal, the rollout patch (AC-3 to AC-5a)
+  - [ ] `/welcome`: three step checklist and Ready card wording (AC-15, AC-16)
+  - [ ] Rollout in the Migration plan order, one live sign up watched end to end (AC-1 to AC-16)
+- [ ] Verify it: `/check verify temporary address until the domain is live`
+- [ ] Test it: `/test temporary address until the domain is live`
+- [ ] Review it (fresh model): `/check review temporary address until the domain is live`
+- [ ] Document it: `/document temporary address until the domain is live`
 
 ## Deferred
 
