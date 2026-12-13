@@ -665,8 +665,8 @@ spec [0038](../specs/0038-temporary-address-until-domain/index.md) · code in `f
 - [x] Design it (spec): `/architect temporary address until the domain is live`
 - [ ] Build it: `/develop temporary address until the domain is live`
   - [ ] The thread: `address.py`, `owner_link` on the current address, `planned_host`, the page redirect with the token handover and lock allowlist, Ready at the Owner step, checked on staging (AC-1, AC-2, AC-6 to AC-10a)
-  - [ ] The app move: boot block, the 60 second check, the open document registry and dirty guard, the banner and the PWA gate (AC-11 to AC-14)
-  - [ ] Control rules: domain failure no longer fails a sign up, the release refusal, the rollout patch (AC-3 to AC-5a)
+  - [x] The app move: boot block, the 60 second check, the open document registry and dirty guard, the banner and the PWA gate (AC-11 to AC-14)
+  - [x] Control rules: domain failure no longer fails a sign up, the release refusal, the rollout patch (AC-3 to AC-5a)
   - [x] `/welcome`: three step checklist and Ready card wording (AC-15, AC-16)
   - [ ] Rollout in the Migration plan order, one live sign up watched end to end (AC-1 to AC-16)
 - [ ] Verify it: `/check verify temporary address until the domain is live`
