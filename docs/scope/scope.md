@@ -55,7 +55,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 40 | Online store settings | Slice 25 | in-progress |
 | 41 | Store home and item listing | Slice 25 | in-progress |
 | 42 | Store item page | Slice 25 | in-progress |
-| 43 | Store cart | Slice 25 | planned |
+| 43 | Store cart | Slice 25 | in-progress |
 | 44 | Store checkout | Slice 25 | planned |
 | 45 | Online orders in Books | Slice 25 | planned |
 | 46 | TikTok and Meta pixels on the store | Slice 26 | planned |
@@ -754,10 +754,21 @@ spec [0042](../specs/0042-store-item-page/index.md) · code in `frappe_books/sto
 - [ ] Review it (fresh model): `/check review store item page`
 - [ ] Document it: `/document store item page`
 
-### 43. Store cart · needs a decision
+### 43. Store cart · in-progress
 The buyer's cart, kept in their browser across visits: change quantities, remove items, see the subtotal, the delivery fee or pickup, and the total.
 **Done when:** the cart survives a reload; prices and stock are checked again on the server before checkout, and a changed price or a sold out item is shown to the buyer, never silently charged; an empty cart shows a way back to the store.
-- [ ] Design it (spec): `/architect store cart`
+spec [0043](../specs/0043-store-cart/index.md) · code in `frappe_books/store/` (`cart.py` with `quote` and `build_cart`, `totals.py`, `available_quantities` by location) and `frappe_books/templates/store/` (the cart page, fragment and the shared cart script)
+- [x] Design it (spec): `/architect store cart`
+- [ ] Build it: `/develop store cart`
+  - [ ] The thin thread: `/cart` and its states, autoescape in every store partial, `quote` and `build_cart` with the live listed check and prices, the script call, and the header cart link (AC-1 to AC-5, AC-17 to AC-20)
+  - [ ] Totals with tax and the delivery fee through `store_totals` (AC-12, AC-20)
+  - [ ] Delivery or pickup, stock per point, and the line rules: lowering, lines that can't be ordered, empty cart, Checkout (AC-6 to AC-9, AC-13, AC-14)
+  - [ ] Price change marks with the 0042 seen price amendment, editing, and the fallbacks (AC-10, AC-11, AC-15, AC-16, AC-22)
+  - [ ] The 0041 look and the phone checks (AC-19 to AC-21)
+- [ ] Verify it: `/check verify store cart`
+- [ ] Test it: `/test store cart`
+- [ ] Review it (fresh model): `/check review store cart`
+- [ ] Document it: `/document store cart`
 
 ### 44. Store checkout · needs a decision
 Guest checkout: name, phone, delivery address or pickup, and one of the shop's payment methods. The order is placed, its items are held, and the thank you page shows the order number, how to pay (the shop's details for manual pay) and a WhatsApp link to the shop about the order.
