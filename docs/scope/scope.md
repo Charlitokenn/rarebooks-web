@@ -51,7 +51,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 36 | Grand slam offers on the marketing site | Slice 22 | reverted |
 | 37 | Campaign attribution funnel | Slice 15 | done |
 | 38 | Temporary address until the domain is live | Slice 23 | in-progress |
-| 39 | TikTok ads conversions | Slice 24 | in-progress |
+| 39 | Ad conversions for TikTok and Meta | Slice 24 | in-progress |
 
 ## Already built
 
@@ -675,23 +675,23 @@ spec [0038](../specs/0038-temporary-address-until-domain/index.md) · code in `f
 - [ ] Review it (fresh model): `/check review temporary address until the domain is live`
 - [ ] Document it: `/document temporary address until the domain is live`
 
-## Slice 24: TikTok ads conversions
+## Slice 24: Ad conversions for TikTok and Meta
 
-### 39. TikTok ads conversions · in-progress
-Send TikTok the moments that matter from the control site, so TikTok ads learn which clicks become shops: CompleteRegistration at sign up, StartTrial when the shop is ready, Subscribe on the first payment. Each is matched on the ad click id, the `_ttp` cookie and the hashed owner email. The rarebooks.cc pixel stays for page views, in production only. Amends spec 0027's no email rule with one written exception.
-**Done when:** a staging sign up from a `ttclid` link shows all three events in TikTok's Test events tab with the hashed email and click id; renewals, exempt sites and skipped emails send nothing; a TikTok failure never touches a sign up, a payment, an email or PostHog; and the privacy page names TikTok.
-spec [0039](../specs/0039-tiktok-ads-conversions/index.md) · code in the `rarebooks_control` repo (`providers/tiktok.py`, `ads.py`, `onboarding.py`, `billing.py`, Books Signup) and `rarebooks-site` (`src/middleware.ts`, `src/lib/tiktok.ts`, `src/pages/api/onboarding/signup.ts`, `src/components/TiktokPixel.astro`, `src/pages/privacy.astro`)
-- [x] Design it (spec): `/architect tiktok ads conversions`
-- [ ] Build it: `/develop tiktok ads conversions`
-  - [ ] The thread: TikTok provider, `ads.py`, CompleteRegistration with hashed email, seen in Test events (AC-6 to AC-9, AC-11)
-  - [ ] Matching data: `rb_ttclid` cookie, `signup.ts` body, shared cases fixture, the two Books Signup fields (AC-2 to AC-5, AC-8)
-  - [ ] StartTrial and first payment Subscribe with all skip rules (AC-8, AC-9)
-  - [ ] Pixel gate in production, privacy line, spec 0027 exception (AC-1, AC-10, AC-11)
+### 39. Ad conversions for TikTok and Meta · in-progress
+Send TikTok (Events API) and Meta (Conversions API) the moments that matter from the control site, so both ad networks learn which clicks become shops: CompleteRegistration at sign up, StartTrial when the shop is ready, Subscribe on the first payment. Each is matched on that network's click id and browser cookie and the hashed owner email. Both pixels on rarebooks.cc stay for page views, in production only. Amends spec 0027's no email rule with one written exception.
+**Done when:** a staging sign up from a link carrying `ttclid` and `fbclid` shows all three events in both networks' Test events tabs with the hashed email and click id; renewals, exempt sites and skipped emails send nothing; a failure at one network never touches a sign up, a payment, an email, PostHog or the other network; and the privacy page names TikTok and Meta.
+spec [0039](../specs/0039-tiktok-ads-conversions/index.md) · code in the `rarebooks_control` repo (`providers/tiktok.py`, `providers/meta.py`, `ads.py`, `onboarding.py`, `billing.py`, Books Signup) and `rarebooks-site` (`src/middleware.ts`, `src/lib/ads.ts`, `src/pages/api/onboarding/signup.ts`, `src/components/TiktokPixel.astro`, `src/components/MetaPixel.astro`, `src/pages/privacy.astro`)
+- [x] Design it (spec): `/architect ad conversions for tiktok and meta`
+- [ ] Build it: `/develop ad conversions for tiktok and meta`
+  - [ ] The thread: TikTok and Meta providers, `ads.py`, CompleteRegistration with hashed email, seen in both Test events tabs (AC-6 to AC-9, AC-11)
+  - [ ] Matching data: `rb_ttclid` and `rb_fbc` cookies, `signup.ts` body, shared cases fixture, the four Books Signup fields (AC-2 to AC-5, AC-8)
+  - [ ] StartTrial and first payment Subscribe for both networks with all skip rules (AC-8, AC-9)
+  - [ ] Pixel gates in production, privacy line, spec 0027 exception, daily test code check (AC-1, AC-10, AC-11, AC-13)
   - [ ] Staging proof and production config (AC-12)
-- [ ] Verify it: `/check verify tiktok ads conversions`
-- [ ] Test it: `/test tiktok ads conversions`
-- [ ] Review it (fresh model): `/check review tiktok ads conversions`
-- [ ] Document it: `/document tiktok ads conversions`
+- [ ] Verify it: `/check verify ad conversions for tiktok and meta`
+- [ ] Test it: `/test ad conversions for tiktok and meta`
+- [ ] Review it (fresh model): `/check review ad conversions for tiktok and meta`
+- [ ] Document it: `/document ad conversions for tiktok and meta`
 
 ## Deferred
 

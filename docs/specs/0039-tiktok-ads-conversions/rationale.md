@@ -1,4 +1,4 @@
-# 0039. TikTok ads conversions: rationale
+# 0039. Ad conversions for TikTok and Meta: rationale
 
 ## Context
 
@@ -71,3 +71,11 @@ TikTok gets its own module and its own queue call instead of riding inside `anal
 The founder accepted the hashed email in exchange for better matching, with a plain line on the privacy page and no consent banner, the same stance as the PostHog cookie and `rb_attr`. Only the two ids TikTok needs later are stored; the IP and user agent are used once at sign up and never kept. The click id cookie is last click and 28 days, unlike first touch `rb_attr`, because that is how TikTok credits a click. Exempt sites are skipped so the founder's own shops never train the ads, and testing goes through `tiktok_test_event_code` so nothing counts until it is proven.
 
 Option 2 was the runner up for its size, but it caps the feature at one event and counts sign ups the control site may refuse. Options 3 and 4 depend on the browser, which is the least reliable place for a conversion that happens on a server.
+
+### Amendment: Meta's Conversions API (2026-12-14)
+
+The founder added the Meta pixel to rarebooks.cc and asked for the same conversions to reach Meta. Meta's Conversions API takes the same three standard events and the same kind of matching data (its own click cookie `fbc`, browser cookie `fbp`, hashed email, IP and user agent), so it fits the design above without a new pattern. It lives in the same spec rather than a new one because the call sites, the skip rules, the hashing and the privacy line are shared; two specs would let them drift.
+
+`ads.py` builds each network's event from one set of inputs and queues one job per network, so a Meta outage never costs a TikTok event or the other way round. The Worker sends one `ads` object instead of one per network, since IP and user agent are shared. `rb_fbc` mirrors `rb_ttclid` (server cookie, last click), but in Meta's own `fbc` format and with Meta's 90 day lifetime, and the pixel's `_fbc` is the fallback.
+
+One difference is forced by Meta: a `website` event needs the visitor's user agent, which is only known at sign up because the founder chose not to store it. So Meta CompleteRegistration goes as `website`, and StartTrial and Subscribe as `system_generated`. The runner up was storing the user agent on Books Signup, which would let every Meta event be `website` at the cost of keeping browser details the founder declined to keep; it stays a Follow-up if Meta turns out to ignore the `system_generated` events.
