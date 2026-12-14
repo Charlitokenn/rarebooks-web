@@ -54,7 +54,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 39 | Ad conversions for TikTok and Meta | Slice 24 | in-progress |
 | 40 | Online store settings | Slice 25 | in-progress |
 | 41 | Store home and item listing | Slice 25 | in-progress |
-| 42 | Store item page | Slice 25 | planned |
+| 42 | Store item page | Slice 25 | in-progress |
 | 43 | Store cart | Slice 25 | planned |
 | 44 | Store checkout | Slice 25 | planned |
 | 45 | Online orders in Books | Slice 25 | planned |
@@ -739,10 +739,20 @@ spec [0041](../specs/0041-store-home-item-listing/index.md) · code in `frappe_b
 - [ ] Review it (fresh model): `/check review store home and item listing`
 - [ ] Document it: `/document store home and item listing`
 
-### 42. Store item page · needs a decision
+### 42. Store item page · in-progress
 One page per published item: images, description, price, stock state and units, with Add to cart.
 **Done when:** a visitor opens an item from the listing or a shared link, sees its price and whether it is in stock, and can add a quantity up to what is available; an unpublished or deleted item shows a not found page.
-- [ ] Design it (spec): `/architect store item page`
+spec [0042](../specs/0042-store-item-page/index.md) · code in `frappe_books/store/` (the item page, raw path parsing and live stock), `frappe_books/templates/store/` (the item page, buy box and cart script) and the Books Item `store_description` field
+- [x] Design it (spec): `/architect store item page`
+- [ ] Build it: `/develop store item page`
+  - [ ] The thin thread: the `/item` route with raw path decoding, the not found page, live stock line and limit, the buy box and the cart script writing `books_store_cart_v1` with the header count (AC-1, AC-2, AC-5 to AC-7, AC-9, AC-17)
+  - [ ] Store description on Books Item and on the page (AC-4, AC-16)
+  - [ ] Image, back link, no price case, WhatsApp, Share, noscript order link, More from this group and the temporary address move (AC-3, AC-8, AC-10 to AC-16, AC-18)
+  - [ ] The 0041 look, clamping, the phone checks and the 0041 script rule amendment (AC-6, AC-7, AC-16, AC-17, AC-19)
+- [ ] Verify it: `/check verify store item page`
+- [ ] Test it: `/test store item page`
+- [ ] Review it (fresh model): `/check review store item page`
+- [ ] Document it: `/document store item page`
 
 ### 43. Store cart · needs a decision
 The buyer's cart, kept in their browser across visits: change quantities, remove items, see the subtotal, the delivery fee or pickup, and the total.
@@ -787,6 +797,7 @@ Docs pages in `rarebooks-site` on turning the store on, publishing items, paymen
 - Online store: delivery fees by area, buyer accounts with past orders, SMS or email confirmations to the buyer, a choice of store themes, the buyer facing store in Swahili, server side Purchase events for the shop's own pixels, and a review of whether the store stays in every plan once usage is known (from the slice 25 scope)
 - Tell visitors about the online store on the marketing homepage and pricing page (from the slice 25 scope)
 - Online store: a buyer facing display name on Books Item, if shops' item codes read like codes (from spec 0041)
+- Online store: more than one image per item, ordering in other units from `uom_conversions`, and decimal quantities for units that are not whole (from spec 0042)
 
 - A control site action to record a refund and end the plan, so a refunded site can't stay active (from spec 0036)
 - A loss anchor on the offer, once 5 to 10 shop owners have said how much stock or cash goes missing each month (from spec 0036)
