@@ -52,6 +52,16 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 37 | Campaign attribution funnel | Slice 15 | done |
 | 38 | Temporary address until the domain is live | Slice 23 | in-progress |
 | 39 | Ad conversions for TikTok and Meta | Slice 24 | in-progress |
+| 40 | Online store settings | Slice 25 | planned |
+| 41 | Store home and item listing | Slice 25 | planned |
+| 42 | Store item page | Slice 25 | planned |
+| 43 | Store cart | Slice 25 | planned |
+| 44 | Store checkout | Slice 25 | planned |
+| 45 | Online orders in Books | Slice 25 | planned |
+| 46 | TikTok and Meta pixels on the store | Slice 26 | planned |
+| 47 | Store search engines and link sharing | Slice 26 | planned |
+| 48 | Store load speed on cheap phones | Slice 26 | planned |
+| 49 | User docs for the online store | Slice 26 | planned |
 
 ## Already built
 
@@ -693,7 +703,67 @@ spec [0039](../specs/0039-tiktok-ads-conversions/index.md) · code in the `rareb
 - [ ] Review it (fresh model): `/check review ad conversions for tiktok and meta`
 - [ ] Document it: `/document ad conversions for tiktok and meta`
 
+## Slice 25: Online store
+
+Each shop gets its own public store on its own address (`<subdomain>.rarebooks.cc` or its custom domain), while staff keep using `/books`. Buyers browse published items, fill a cart and check out as guests, paying by the shop's manual payment details or on delivery or pickup. The order lands in Books. Included in every plan. Built as one thin thread first (one item listed, one guest order placed and seen in Books), then each page is completed.
+
+### 40. Online store settings · needs a decision
+One place in Books where a Manager turns the store on and sets it up: store name, logo, one brand colour, a banner, contact and social links, which items are published, delivery and pickup (with one flat delivery fee), the payment methods offered (manual details such as a Lipa Namba or bank account, and pay on delivery or pickup), and the shop's delivery, return and privacy text.
+**Done when:** a Books Manager can turn the store on and off and save every setting; nothing is public until the store is on; only published, sellable items can be listed; a user without the right gets a permission error from the server; the screen works on a phone.
+- [ ] Design it (spec): `/architect online store settings`
+
+### 41. Store home and item listing · needs a decision
+The public front page of the store at the shop's root address: banner, the shop's name and logo in its colour, published items by item group with price, image and a sold out mark, and a footer with contact, social and policy links. Decides how the root address serves the store while `/books` and the API keep working, and what a guest may read.
+**Done when:** a visitor with no account sees only published items with the right price and stock state; a turned off store shows a plain "closed" page; `/books`, sign in and API calls are unchanged; draft prices, costs and unpublished items never leave the server; the page works on a phone.
+- [ ] Design it (spec): `/architect store home and item listing`
+
+### 42. Store item page · needs a decision
+One page per published item: images, description, price, stock state and units, with Add to cart.
+**Done when:** a visitor opens an item from the listing or a shared link, sees its price and whether it is in stock, and can add a quantity up to what is available; an unpublished or deleted item shows a not found page.
+- [ ] Design it (spec): `/architect store item page`
+
+### 43. Store cart · needs a decision
+The buyer's cart, kept in their browser across visits: change quantities, remove items, see the subtotal, the delivery fee or pickup, and the total.
+**Done when:** the cart survives a reload; prices and stock are checked again on the server before checkout, and a changed price or a sold out item is shown to the buyer, never silently charged; an empty cart shows a way back to the store.
+- [ ] Design it (spec): `/architect store cart`
+
+### 44. Store checkout · needs a decision
+Guest checkout: name, phone, delivery address or pickup, and one of the shop's payment methods. The order is placed, its items are held, and the thank you page shows the order number, how to pay (the shop's details for manual pay) and a WhatsApp link to the shop about the order.
+**Done when:** a guest places an order without an account; the server recomputes every price, fee and total and refuses a sold out item; two buyers can't both buy the last unit; the buyer becomes (or matches) a Customer in Books; a resubmitted form doesn't create a second order; abuse such as bot orders is limited.
+- [ ] Design it (spec): `/architect store checkout`
+
+### 45. Online orders in Books · needs a decision
+Where staff see and work online orders in `/books`: a list of new orders, mark one paid, fulfil it (it becomes the sale in the ledger and stock), or cancel it. Staff get a push notification for each new order. An unpaid order that is never fulfilled releases its held items after a time the shop sets.
+**Done when:** a new online order shows in Books and pushes to shop staff within a minute; marking paid and fulfilling post the sale and move stock exactly once; cancelling or expiry releases the hold; each action checks the caller's role on the server; the order screens work on a phone.
+- [ ] Design it (spec): `/architect online orders in books`
+
+## Slice 26: Store reach
+
+### 46. TikTok and Meta pixels on the store · needs a decision
+A shop pastes its TikTok and Meta pixel ids in the store settings, and the store fires the standard events itself: ViewContent on an item page, AddToCart, InitiateCheckout, and Purchase with value and currency when an order is placed. No hand written scripts from shops. The store tells buyers it uses ad pixels.
+**Done when:** with both ids set, all four events show in each network's test events tool with the right value and currency; with no id set no pixel loads; a bad id never breaks the store or checkout; Purchase fires once per order; the store's privacy notice names TikTok and Meta.
+- [ ] Design it (spec): `/architect tiktok and meta pixels on the store`
+
+### 47. Store search engines and link sharing · needs a decision
+Make store and item pages findable and nice to share: page titles and descriptions, the item image and price in the preview when a link is shared on WhatsApp, Instagram or Facebook, product structured data, and a sitemap per store.
+**Done when:** a shared item link previews its image, name and price; each store serves its own sitemap of published items only; a turned off store and unpublished items are not indexed.
+- [ ] Design it (spec): `/architect store search engines and link sharing`
+
+### 48. Store load speed on cheap phones · needs a decision
+Buyers arrive from ads on mobile data, so the store must open fast on a low end phone on a slow connection.
+**Done when:** the store home and an item page meet a set load target on a slow mobile profile, item images are sized for the screen, and the pixels never block the first paint.
+- [ ] Design it (spec): `/architect store load speed on cheap phones`
+
+### 49. User docs for the online store · Beta
+Docs pages in `rarebooks-site` on turning the store on, publishing items, payment and delivery settings, working online orders, and adding the TikTok and Meta pixels.
+**Done when:** each page is in the docs sidebar, and the Books store screens link to their page.
+- [ ] Write them: `/develop user docs for the online store`
+
 ## Deferred
+
+- Online store: mobile money paid straight into the shop's own provider account and confirmed automatically, and card payments (from the slice 25 scope)
+- Online store: delivery fees by area, buyer accounts with past orders, SMS or email confirmations to the buyer, a choice of store themes, the buyer facing store in Swahili, server side Purchase events for the shop's own pixels, and a review of whether the store stays in every plan once usage is known (from the slice 25 scope)
+- Tell visitors about the online store on the marketing homepage and pricing page (from the slice 25 scope)
 
 - A control site action to record a refund and end the plan, so a refunded site can't stay active (from spec 0036)
 - A loss anchor on the offer, once 5 to 10 shop owners have said how much stock or cash goes missing each month (from spec 0036)
