@@ -53,7 +53,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 38 | Temporary address until the domain is live | Slice 23 | in-progress |
 | 39 | Ad conversions for TikTok and Meta | Slice 24 | in-progress |
 | 40 | Online store settings | Slice 25 | in-progress |
-| 41 | Store home and item listing | Slice 25 | planned |
+| 41 | Store home and item listing | Slice 25 | in-progress |
 | 42 | Store item page | Slice 25 | planned |
 | 43 | Store cart | Slice 25 | planned |
 | 44 | Store checkout | Slice 25 | planned |
@@ -723,10 +723,21 @@ spec [0040](../specs/0040-online-store-settings/index.md) · code in `frappe_boo
 - [ ] Review it (fresh model): `/check review online store settings`
 - [ ] Document it: `/document online store settings`
 
-### 41. Store home and item listing · needs a decision
+### 41. Store home and item listing · in-progress
 The public front page of the store at the shop's root address: banner, the shop's name and logo in its colour, published items by item group with price, image and a sold out mark, and a footer with contact, social and policy links. Decides how the root address serves the store while `/books` and the API keep working, and what a guest may read.
 **Done when:** a visitor with no account sees only published items with the right price and stock state; a turned off store shows a plain "closed" page; `/books`, sign in and API calls are unchanged; draft prices, costs and unpublished items never leave the server; the page works on a phone.
-- [ ] Design it (spec): `/architect store home and item listing`
+spec [0041](../specs/0041-store-home-item-listing/index.md) · code in `frappe_books/store/` (the page renderer, root state and catalogue) and `frappe_books/templates/store/`
+- [x] Design it (spec): `/architect store home and item listing`
+- [ ] Build it: `/develop store home and item listing`
+  - [ ] The thin thread: the pinned root test, `store_ever_opened`, `root_state`, the store page renderer, a bare home and the closed page (AC-1 to AC-4, AC-17, AC-21)
+  - [ ] The catalogue: listed items, prices, sold out, order, the 60 second cache and its clearing, home sections (AC-5 to AC-10, AC-19, AC-20)
+  - [ ] Group and search pages, paging, and the temporary address moves (AC-11, AC-16)
+  - [ ] Header, footer, staff bar and policy pages with escaping (AC-12 to AC-15, AC-18)
+  - [ ] The look from the screenshots and the phone checks (AC-19, AC-22)
+- [ ] Verify it: `/check verify store home and item listing`
+- [ ] Test it: `/test store home and item listing`
+- [ ] Review it (fresh model): `/check review store home and item listing`
+- [ ] Document it: `/document store home and item listing`
 
 ### 42. Store item page · needs a decision
 One page per published item: images, description, price, stock state and units, with Add to cart.
@@ -775,6 +786,7 @@ Docs pages in `rarebooks-site` on turning the store on, publishing items, paymen
 - Online store: mobile money paid straight into the shop's own provider account and confirmed automatically, and card payments (from the slice 25 scope)
 - Online store: delivery fees by area, buyer accounts with past orders, SMS or email confirmations to the buyer, a choice of store themes, the buyer facing store in Swahili, server side Purchase events for the shop's own pixels, and a review of whether the store stays in every plan once usage is known (from the slice 25 scope)
 - Tell visitors about the online store on the marketing homepage and pricing page (from the slice 25 scope)
+- Online store: a buyer facing display name on Books Item, if shops' item codes read like codes (from spec 0041)
 
 - A control site action to record a refund and end the plan, so a refunded site can't stay active (from spec 0036)
 - A loss anchor on the offer, once 5 to 10 shop owners have said how much stock or cash goes missing each month (from spec 0036)
