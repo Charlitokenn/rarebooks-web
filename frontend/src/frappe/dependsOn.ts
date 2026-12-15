@@ -68,7 +68,7 @@ export function evaluateCondition(
     } catch (error) {
       // One condition this page can't evaluate must not stop the whole form
       // from opening; the server still enforces its own rules.
-      console.warn(`Could not evaluate "${condition}"`, error);
+      console.error(`Could not evaluate "${condition}"`, error);
       return false;
     }
   }
