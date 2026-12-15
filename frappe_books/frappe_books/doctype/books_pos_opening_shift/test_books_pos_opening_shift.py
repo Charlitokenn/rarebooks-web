@@ -7,7 +7,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, getdate, now_datetime
 
-from frappe_books.commerce.pos import open_shift_name
+from frappe_books.commerce.pos import open_shift_name, open_shifts
 from frappe_books.frappe_books.doctype.books_pos_opening_shift.books_pos_opening_shift import get_open_shift
 from frappe_books.tests.accounting import ensure_user, ledger_entries, make_account, root_group, unique_name
 
@@ -116,8 +116,15 @@ class IntegrationTestBooksPosOpeningShift(IntegrationTestCase):
 
 def set_pos_accounts():
 	"""Configure POS accounts and start without an open shift, as tests in a class share one transaction."""
-	while shift := open_shift_name():
-		frappe.get_doc("Books Pos Opening Shift", shift).cancel()
+	settings_profile = frappe.db.get_single_value("Books Pos Settings", "pos_profile")
+	for profile, shift in open_shifts().items():
+		# A shift with sales can't be cancelled (spec 0028 AC-12), and a default counter shift only
+		# while POS Settings names no profile; this is only the tests' clean up.
+		frappe.db.set_single_value("Books Pos Settings", "pos_profile", profile or "")
+		doc = frappe.get_doc("Books Pos Opening Shift", shift)
+		doc.flags.ignore_links = True
+		doc.cancel()
+	frappe.db.set_single_value("Books Pos Settings", "pos_profile", settings_profile)
 	counter = make_account("POS Counter", account_type="Cash")
 	write_off = make_account("POS Write Off", root_type="Expense", account_type="Expense Account")
 	frappe.db.set_single_value(

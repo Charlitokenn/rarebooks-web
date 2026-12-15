@@ -177,6 +177,14 @@ export async function getCount(
   return (await request<number>('GET', path, { params })).data;
 }
 
+/** A whitelisted method that answers GET only, such as `primary_address` (spec 0038 AC-12). */
+export async function getMethod<T>(
+  method: string,
+  params?: Record<string, unknown>
+): Promise<T> {
+  return (await request<T>('GET', ['method', method], { params })).data;
+}
+
 async function request<T>(
   method: string,
   path: string[],

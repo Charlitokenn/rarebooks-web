@@ -3,6 +3,7 @@ import { reports } from 'reports';
 import { canOpenReport } from 'reports/serverReport';
 import { getImportableSchemaNames } from 'src/importer';
 import { routeFilters } from 'src/utils/filters';
+import { seesOnlySomeLocations } from 'src/utils/locations';
 import { subscriptionStatus } from 'src/utils/refs';
 import { SUBSCRIPTION_ROUTE, isManaged } from 'src/utils/subscription';
 import { fyo } from '../initFyo';
@@ -44,6 +45,12 @@ const pageRights: Record<string, () => boolean> = {
   settings: canEditSettings,
 };
 
+/**
+ * Reports for the whole site, which a user limited to some locations can't
+ * open, so the menu and search leave them out (spec 0029 AC-17).
+ */
+const COMBINED_REPORTS = ['BalanceSheet', 'TrialBalance'];
+
 /** Whether the user can read the list, open the report or use the page the route shows. */
 export function canOpen(route: string): boolean {
   const [, page, name] = route.split('/');
@@ -52,6 +59,10 @@ export function canOpen(route: string): boolean {
   }
 
   if (page === 'report') {
+    if (COMBINED_REPORTS.includes(name) && seesOnlySomeLocations()) {
+      return false;
+    }
+
     const report = reports[name as keyof typeof reports];
     return canOpenReport(report.serverReportName);
   }

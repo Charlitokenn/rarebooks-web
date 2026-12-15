@@ -4,7 +4,9 @@
       <FrappeButton v-if="fyo.can('Account', 'create')" @click="addRootGroup">{{
         t`Add root group`
       }}</FrappeButton>
-      <FrappeButton v-if="!isAllExpanded" @click="expand">{{ t`Expand` }}</FrappeButton>
+      <FrappeButton v-if="!isAllExpanded" @click="expand">{{
+        t`Expand`
+      }}</FrappeButton>
       <FrappeButton v-if="!isAllCollapsed" @click="collapse">{{
         t`Collapse`
       }}</FrappeButton>
@@ -134,6 +136,7 @@ import { getModel } from 'src/frappe/registry';
 import { getFrappeDoc, newFrappeDoc } from 'src/frappe/documents';
 import { fyo } from 'src/initFyo';
 import { DOCS_HOME, docsPathMap } from 'src/utils/docs';
+import { seesOnlySomeLocations } from 'src/utils/locations';
 import { docsPathRef } from 'src/utils/refs';
 import { commonDocDelete, openQuickEdit } from 'src/utils/ui';
 import { call } from 'src/web/api';
@@ -202,7 +205,11 @@ export default defineComponent({
   computed: {
     /** Balances total the ledger. */
     canReadLedger(): boolean {
-      return fyo.can(ModelNameEnum.AccountingLedgerEntry, 'read');
+      // Balances are for the whole site, so not for a user limited to some locations (spec 0029 AC-17).
+      return (
+        fyo.can(ModelNameEnum.AccountingLedgerEntry, 'read') &&
+        !seesOnlySomeLocations()
+      );
     },
     isAllExpanded(): boolean {
       return this.getGroups(this.accounts).every((account) =>
@@ -264,11 +271,15 @@ export default defineComponent({
         );
       }
 
-      if (account.parent_books_account && fyo.can(ModelNameEnum.Account, 'delete')) actions.push({
-        label: account.is_group ? t`Delete group` : t`Delete account`,
-        theme: 'red',
-        onClick: () => this.deleteAccount(account),
-      });
+      if (
+        account.parent_books_account &&
+        fyo.can(ModelNameEnum.Account, 'delete')
+      )
+        actions.push({
+          label: account.is_group ? t`Delete group` : t`Delete account`,
+          theme: 'red',
+          onClick: () => this.deleteAccount(account),
+        });
       return actions;
     },
     expand() {
@@ -442,7 +453,9 @@ export default defineComponent({
           (child) => {
             const existing = previous.get(child.name);
             return existing
-              ? Object.assign(existing, { label: this.accountLabel(child.name) })
+              ? Object.assign(existing, {
+                  label: this.accountLabel(child.name),
+                })
               : child;
           }
         );
@@ -531,7 +544,8 @@ export default defineComponent({
     },
     getAccountIconName(isGroup: boolean, name?: string): string {
       return (
-        (name && rootAccountIcons[name]) || (isGroup ? 'lucide-folder' : 'lucide-circle')
+        (name && rootAccountIcons[name]) ||
+        (isGroup ? 'lucide-folder' : 'lucide-circle')
       );
     },
     getGroups(accounts: AccountItem[]): AccountItem[] {
@@ -543,4 +557,3 @@ export default defineComponent({
   },
 });
 </script>
-

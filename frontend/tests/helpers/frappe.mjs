@@ -39,13 +39,19 @@ await build({
       export { createFilters, routeFilters } from './src/utils/filters';
       export { getNewDocValues } from './src/utils/misc';
       export { getFilterFields } from './src/utils/filterFields';
-      export { getSidebarConfig } from './src/utils/sidebarConfig';
+      export { canOpen, getSidebarConfig } from './src/utils/sidebarConfig';
+      export * as locations from './src/utils/locations';
       export { getAppMenuItems } from './src/utils/appMenu';
+      export * as language from './src/utils/language';
+      export * as address from './src/utils/address';
+      export { dialog } from 'frappe-ui';
       export * as docs from './src/utils/docs';
       export * as greeting from './src/utils/greeting';
       export { getGetStartedConfig } from './src/utils/getStartedConfig';
       export { docsPathRef, subscriptionStatus } from './src/utils/refs';
       export * as supportChat from './src/utils/supportChat';
+      export * as analytics from './src/utils/analytics';
+      export * as pushNotifications from './src/utils/pushNotifications';
       export { deskTheme, getColorScheme } from './src/utils/theme';
       export { default as ListView } from './src/pages/ListView/ListView.vue';
       export { default as POS } from './src/pages/POS/POS.vue';
@@ -178,6 +184,9 @@ export const {
   parseServerMessages,
   showServerMessages,
   toast,
+  dialog,
+  language,
+  address,
   frappeModels,
   getRegionalFrappeModels,
   getMappedDoc,
@@ -218,6 +227,8 @@ export const {
   getExportTableFields,
   getJsonExportData,
   getSidebarConfig,
+  canOpen,
+  locations,
   getAppMenuItems,
   docs,
   greeting,
@@ -225,6 +236,8 @@ export const {
   docsPathRef,
   subscriptionStatus,
   supportChat,
+  analytics,
+  pushNotifications,
   deskTheme,
   getColorScheme,
   ListView,

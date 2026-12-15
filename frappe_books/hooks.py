@@ -43,15 +43,22 @@ jinja = {
 
 # The search palette's index; a new site builds it now, not at Frappe's next three-hourly check.
 sqlite_search = ["frappe_books.search.BooksSearch"]
-after_install = ["frappe_books.setup.bootstrap", "frappe_books.search.build_search_index"]
+after_install = [
+	"frappe_books.setup.bootstrap",
+	"frappe_books.search.build_search_index",
+	# Kiswahili is enabled on every new site, warm pool sites included (spec 0033 AC-8).
+	"frappe_books.language.enable_swahili",
+]
 before_tests = [
 	"frappe_books.setup.before_tests",
 	"frappe_books.tests.accounting.enable_features",
 	"frappe_books.tests.accounting.set_default_inventory_accounts",
 ]
 
-# Trial and read only lock (spec 0005): a locked site opens requests and jobs read only.
-before_request = ["frappe_books.subscription.lock_request"]
+# Browser pages on the temporary `.frappe.cloud` address move to the primary address first (spec 0038 AC-9),
+# so the move works on a locked site too. Then the trial and read only lock (spec 0005): a locked site opens
+# requests and jobs read only.
+before_request = ["frappe_books.subscription.redirect_to_primary", "frappe_books.subscription.lock_request"]
 before_job = ["frappe_books.subscription.lock_job"]
 on_session_creation = ["frappe_books.subscription.save_known_versions"]
 _refuse_when_locked = "frappe_books.subscription.refuse_when_locked"
@@ -70,10 +77,43 @@ doc_events = {
 	},
 	# Bulk import (spec 0025 AC-16): a control site import's private CSV goes once its Data Import finishes.
 	"Data Import": {"on_change": "frappe_books.subscription.delete_finished_import_file"},
+	# Enabling or disabling a language clears every user's cached boot, so each picker is current (spec 0033 AC-3).
+	"Language": {"on_update": "frappe_books.language.on_language_update"},
 }
 
 scheduler_events = {
-	"daily": ["frappe_books.commerce.loyalty.expire_programs_and_points"],
+	# Push notifications (spec 0026 AC-7, AC-15): hourly, so a phase change pushes the same morning and the
+	# daily low stock summary goes out at the first run at or after 08:00 site time.
+	"hourly": [
+		"frappe_books.notifications.notify_subscription_phase",
+		"frappe_books.notifications.notify_low_stock_daily",
+	],
+	"daily": [
+		"frappe_books.commerce.loyalty.expire_programs_and_points",
+		"frappe_books.notifications.delete_stale_devices",
+	],
+}
+
+# A user reads and deletes only their own push devices, whatever their role (spec 0026 AC-3).
+# A user limited to some locations sees no entry without a location while tracking is on, and no document with
+# a row at another location (spec 0029 AC-16).
+_LOCATION_QUERY = "frappe_books.accounting.locations.location_query_conditions"
+_LOCATION_PERMISSION = "frappe_books.accounting.locations.has_location_permission"
+_LOCATED_HEADERS = (
+	"Books Ledger Entry",
+	"Books Sales Invoice",
+	"Books Purchase Invoice",
+	"Books Expense",
+	"Books Payment",
+)
+_LOCATED_ROWS = ("Books Journal Entry", "Books Shipment", "Books Purchase Receipt", "Books Stock Movement")
+permission_query_conditions = {
+	"Books Push Device": "frappe_books.notifications.get_permission_query_conditions",
+	**{doctype: _LOCATION_QUERY for doctype in _LOCATED_HEADERS + _LOCATED_ROWS},
+}
+has_permission = {
+	"Books Push Device": "frappe_books.notifications.has_permission",
+	**{doctype: _LOCATION_PERMISSION for doctype in _LOCATED_HEADERS},
 }
 
 export_python_type_annotations = True

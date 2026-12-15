@@ -153,6 +153,7 @@ import {
 import { showSidebar } from 'src/utils/refs';
 import { getFormRoute, openSettings, routeTo } from 'src/utils/ui';
 import { isMobile } from 'src/utils/viewport';
+import { track } from 'src/utils/analytics';
 import { defineComponent } from 'vue';
 import MobilePrintTemplatePicker from './MobilePrintTemplatePicker.vue';
 import { usePDFShare } from './pdfShare';
@@ -263,6 +264,8 @@ export default defineComponent({
     },
   },
   async activated() {
+    // Kept alive, so each opening counts, not only the first mount (spec 0027 AC-7).
+    track('print_opened', { schema_name: this.schemaName });
     await this.initialize();
   },
   unmounted() {
@@ -408,6 +411,8 @@ export default defineComponent({
         return;
       }
 
+      track('print_opened', { schema_name: this.schemaName });
+
       const opened = openPrintView(this.doctype, this.name, this.templateName);
       showToast(
         opened
@@ -423,7 +428,10 @@ export default defineComponent({
       if (this.schemaName == ModelNameEnum.SalesInvoice && this.doc?.is_pos) {
         templateName = this.fyo.singles.Defaults?.pos_print_template;
 
-        const posProfileName = this.fyo.singles.POSSettings?.pos_profile;
+        // The printed sale's own profile, else POS Settings' (spec 0028 AC-8).
+        const posProfileName =
+          (this.doc.pos_profile as string | undefined) ||
+          this.fyo.singles.POSSettings?.pos_profile;
         const profileTemplate =
           posProfileName &&
           (await getValue(

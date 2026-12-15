@@ -132,7 +132,14 @@ export class Shortcuts {
   }
 
   #hasLocalKeyHandler(event: KeyboardEvent): boolean {
-    if (event.altKey || event.ctrlKey || event.metaKey) {
+    // No popup or field uses a function key, so F1 (Documentation) works in the Settings dialog
+    // too, where focus always sits inside the dialog (spec 0015 AC-7).
+    if (
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      /^F\d+$/.test(event.code)
+    ) {
       return false;
     }
 

@@ -4,9 +4,11 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from frappe_books import notifications
 from frappe_books.accounting.accounts import validate_item_usage, validate_party_role
+from frappe_books.accounting.money import as_decimal
 from frappe_books.accounting.returns import set_quantity_signs
-from frappe_books.inventory import invoice_transfer, stock_posting
+from frappe_books.inventory import invoice_transfer, opening_stock, stock_posting
 from frappe_books.inventory.returns import validate_transfer_return
 from frappe_books.inventory.stock import (
 	create_series_batches,
@@ -40,15 +42,23 @@ class StockTransactionController(StatusMixin, SeriesNamingMixin, Document):
 
 	def before_submit(self):
 		validate_stock_available(self.transfer_rows(), self.date)
+		# After the item lock, so a concurrent opening receipt is seen (spec 0031 AC-7, AC-8).
+		opening_stock.validate_not_before_opening(self, invoice=self.flags.invoice)
 
 	def before_cancel(self):
 		validate_stock_available(reverse_transfers(self.transfer_rows()), self.date)
 
 	def on_submit(self):
 		stock_posting.post(self)
+		self.check_low_stock()
 
 	def on_cancel(self):
 		stock_posting.cancel(self)
+		self.check_low_stock()
+
+	def check_low_stock(self):
+		"""Push when a tracked item drops to its reorder level (spec 0026 AC-6)."""
+		notifications.check_low_stock(row["item"] for row in self.transfer_rows())
 
 	def on_trash(self):
 		stock_posting.delete(self)
@@ -60,6 +70,9 @@ class StockMovementController(StockTransactionController):
 
 	def calculate(self):
 		"""Fill row locations, defaults and the total, without writing anything."""
+		if self.movement_type != "MaterialReceipt":
+			# Only a receipt can be opening stock, so the form unticks when the type changes (spec 0031 AC-1).
+			self.is_opening_stock = 0
 		set_movement_locations(self)
 		start_row_quantities(self.items)
 		self.amount = populate_stock_rows(self.items)
@@ -79,6 +92,22 @@ class StockMovementController(StockTransactionController):
 		transfers = self.transfer_rows()
 		_validate_movement_locations(self, transfers)
 		validate_transfer_rows(transfers)
+		if self.is_opening_stock:
+			_validate_opening_rates(self)
+
+	def before_submit(self):
+		if self.is_opening_stock:
+			# Before the item lock, so a refused user takes no locks (spec 0031 AC-4, AC-9).
+			opening_stock.check_can_submit()
+			stock_posting.opening_stock_equity(frappe.get_single("Books Inventory Settings"))
+		super().before_submit()
+		if self.is_opening_stock:
+			opening_stock.validate_no_history(self)
+
+	def before_cancel(self):
+		super().before_cancel()
+		if self.is_opening_stock:
+			opening_stock.validate_cancel(self)
 
 	def transfer_rows(self):
 		return [_transfer_row(row, row.from_location, row.to_location) for row in self.items]
@@ -183,6 +212,13 @@ def _transfer_row(row, from_location, to_location):
 		"batch": row.batch,
 		"serial_number": row.serial_number,
 	}
+
+
+def _validate_opening_rates(movement):
+	"""Opening stock is valued at its rate, after the item's default rate filled an empty one (spec 0031 AC-5)."""
+	for row in movement.items:
+		if as_decimal(row.rate) <= 0:
+			frappe.throw(_("Opening stock row {0} needs a rate above zero.").format(row.idx))
 
 
 def _validate_movement_locations(movement, transfers):

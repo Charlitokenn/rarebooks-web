@@ -581,6 +581,78 @@ test('a status only fetch keeps the plans the browser already has', async () => 
   assert.equal(subscriptionStatus.value.plans_error, null);
 });
 
+const UNLOCK =
+  'After paying, send us your confirmation message so we can unlock your books.';
+const RENEW =
+  'After paying, send us your confirmation message so we can renew your subscription.';
+const ACTIVATE =
+  'After paying, send us your confirmation message so we can activate your subscription.';
+
+test('the Lipa Namba line says unlock when read only, then renew or activate by phase', () => {
+  // covers: spec 0035 AC-2 (the instruction line, read only first, then the phase)
+  const { getLipaNambaInstruction } = subscription;
+  const cases = [
+    // Read only wins over the phase, so a lapsed site says unlock too.
+    [true, 'locked', UNLOCK],
+    [true, 'lapsed', UNLOCK],
+    [true, 'trial', UNLOCK],
+    [true, 'grace', UNLOCK],
+    [false, 'renew_soon', RENEW],
+    [false, 'grace', RENEW],
+    [false, 'trial', ACTIVATE],
+    [false, 'prompt', ACTIVATE],
+    [false, 'lapsed', ACTIVATE],
+    [false, 'active', ACTIVATE],
+    [false, 'unmanaged', ACTIVATE],
+    [false, 'exempt', ACTIVATE],
+  ];
+  for (const [locked, phase, line] of cases) {
+    assert.equal(
+      getLipaNambaInstruction(locked, phase),
+      line,
+      `${phase}, locked ${locked}`
+    );
+  }
+});
+
+test('a status only refresh that turns read only on changes the Lipa Namba line and keeps the block', async () => {
+  // covers: spec 0035 AC-2 (`locked` and `phase` follow the refresh while the block stays)
+  const lipaNamba = {
+    image_url: '/files/books-lipa-namba-0123456789ab.png',
+    alt: 'Lipa Namba 12345678, LIPA DUKA LA MFANO',
+    number: '12345678',
+    account_name: 'LIPA DUKA LA MFANO',
+    amount: 120000,
+    amount_text: 'TZS 120,000',
+    currency: 'TZS',
+    whatsapp_url: 'https://wa.me/255700000001?text=x',
+    support_email: null,
+  };
+  subscriptionStatus.value = trialStatus(25, {
+    offered_provider: 'ClickPesa',
+    plans_error: "Couldn't reach billing. Try again.",
+    lipa_namba: lipaNamba,
+  });
+  const line = () =>
+    subscription.getLipaNambaInstruction(
+      subscriptionStatus.value.locked,
+      subscriptionStatus.value.phase
+    );
+  assert.equal(line(), ACTIVATE);
+
+  // A status only answer always sends a null block (spec 0007 AC-7).
+  globalThis.fetch = async () =>
+    Response.json({ message: trialStatus(26, { lipa_namba: null }) });
+  await subscription.refreshSubscriptionStatus({ withPlans: false });
+  assert.equal(subscriptionStatus.value.locked, true);
+  assert.equal(line(), UNLOCK);
+  assert.deepEqual(subscriptionStatus.value.lipa_namba, lipaNamba);
+  assert.equal(
+    subscriptionStatus.value.plans_error,
+    "Couldn't reach billing. Try again."
+  );
+});
+
 test("a logged out caller's 403 still goes to login, lock type or not", async () => {
   globalThis.document.cookie = 'user_lang=en';
   window.location.href = undefined;
@@ -671,4 +743,133 @@ test('only ?checkout=returned counts as the return from checkout', () => {
   assert.equal(subscription.isCheckoutReturn({ checkout: 'returned' }), true);
   assert.equal(subscription.isCheckoutReturn({ checkout: 'cancelled' }), false);
   assert.equal(subscription.isCheckoutReturn({}), false);
+});
+
+/** `get_subscription`'s Lipa Namba block for a Tanzanian site (spec 0035), with made up details. */
+function lipaNamba(overrides = {}) {
+  return {
+    image_url: '/files/books-lipa-namba-0123456789ab.png',
+    alt: 'Lipa Namba 00000000, TEST ACCOUNT',
+    number: '00000000',
+    account_name: 'TEST ACCOUNT',
+    amount: 120000,
+    amount_text: 'TZS 120,000',
+    currency: 'TZS',
+    whatsapp_url: 'https://wa.me/255700000001?text=I%20paid',
+    support_email: null,
+    ...overrides,
+  };
+}
+
+const CLICKPESA_YEARLY = {
+  provider: 'ClickPesa',
+  billing_period: 'Yearly',
+  amount: 120000,
+  currency: 'TZS',
+  label: null,
+};
+
+test('the Lipa Namba panel shows only on a ClickPesa failure', () => {
+  // covers: spec 0035 AC-1 (the show rule kept from spec 0034)
+  const { shouldShowLipaNamba } = subscription;
+  const working = trialStatus(27, {
+    plans: [CLICKPESA_YEARLY],
+    plans_error: null,
+    lipa_namba: lipaNamba(),
+  });
+  assert.equal(shouldShowLipaNamba(working, false), false);
+  assert.equal(shouldShowLipaNamba(working, true), true);
+  assert.equal(
+    shouldShowLipaNamba(
+      {
+        ...working,
+        plans: [],
+        plans_error: "Couldn't reach billing. Try again.",
+      },
+      false
+    ),
+    true
+  );
+  assert.equal(shouldShowLipaNamba({ ...working, plans: [] }, false), true);
+  assert.equal(
+    shouldShowLipaNamba({ ...working, lipa_namba: null }, true),
+    false
+  );
+  assert.equal(shouldShowLipaNamba(null, true), false);
+});
+
+test('a status only fetch keeps the Lipa Namba block it always sends null', async () => {
+  // covers: spec 0034 AC-4 (the panel can't vanish on a lock notice fetch)
+  const block = lipaNamba();
+  subscriptionStatus.value = trialStatus(27, {
+    plans: [],
+    plans_error: null,
+    lipa_namba: block,
+  });
+  globalThis.fetch = async () =>
+    Response.json({ message: trialStatus(27, { lipa_namba: null }) });
+  await subscription.refreshSubscriptionStatus({ withPlans: false });
+  assert.deepEqual(subscriptionStatus.value.lipa_namba, block);
+});
+
+test('only a PaymentUnavailable Subscribe failure brings the panel, never a refusal', async () => {
+  // covers: spec 0035 AC-1 (`being_removed` and `already_subscribed` keep their message and no panel)
+  const { hasErrorType, shouldShowLipaNamba, PAYMENT_UNAVAILABLE } =
+    subscription;
+  const working = trialStatus(27, {
+    plans: [CLICKPESA_YEARLY],
+    plans_error: null,
+    lipa_namba: lipaNamba(),
+  });
+  // What Subscription.vue does with a failed Subscribe: the panel follows the error's server type.
+  const failedSubscribe = async (excType) => {
+    respondV1(417, excType);
+    const error = await subscription
+      .startCheckout('Yearly')
+      .catch((error) => error);
+    return {
+      message: error.message,
+      panel: shouldShowLipaNamba(
+        working,
+        hasErrorType(error, PAYMENT_UNAVAILABLE)
+      ),
+    };
+  };
+
+  // being_removed and already_subscribed reach the page as a plain ValidationError.
+  assert.deepEqual(await failedSubscribe('ValidationError'), {
+    message: 'Server says no',
+    panel: false,
+  });
+  assert.deepEqual(await failedSubscribe('PaymentUnavailable'), {
+    message: 'Server says no',
+    panel: true,
+  });
+});
+
+test('the Save image name keeps the cached file extension', () => {
+  // covers: spec 0035 AC-2 (`<a download="lipa-namba.<ext>">`)
+  const { getLipaNambaSaveName } = subscription;
+  assert.equal(
+    getLipaNambaSaveName('/files/books-lipa-namba-0123456789ab.webp'),
+    'lipa-namba.webp'
+  );
+  assert.equal(
+    getLipaNambaSaveName('/files/books-lipa-namba-0123456789ab.jpg'),
+    'lipa-namba.jpg'
+  );
+  assert.equal(getLipaNambaSaveName(''), 'lipa-namba.png');
+});
+
+test('the report helpers of spec 0034 are gone', () => {
+  // covers: spec 0035 AC-11
+  for (const name of [
+    'reportLipaNamba',
+    'isValidLipaReference',
+    'normalizeLipaReference',
+    'getLipaNambaPendingNote',
+    'REPORT_UNSENT',
+  ]) {
+    assert.equal(subscription[name], undefined, name);
+  }
 });

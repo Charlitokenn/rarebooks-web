@@ -61,6 +61,35 @@ _Avoid_: payment details
 Paying for a POS sale with its tender and submitting it, or paying the rest of a submitted sale.
 _Avoid_: transaction
 
+## Online store
+
+**Online store**:
+The shop's public website at its own address, where guests browse published items and place online orders without an account; staff keep using /books.
+_Avoid_: webshop, e-commerce site, storefront
+
+**Published item**:
+An item a Books Manager has marked to show on the online store; only items that are sold, without batch or serial tracking, can be published.
+_Avoid_: listed item, live item
+
+**Store open**:
+The online store is turned on and the site is not locked; a locked site counts as closed whatever the switch says.
+
+**Pickup point**:
+A place the shop names for buyers to collect an online order, with its own address and the location its stock comes from.
+_Avoid_: branch, store location
+
+**Store cart**:
+The buyer's list of items and quantities in their browser before checkout; not the POS Cart.
+_Avoid_: basket, bag
+
+**Online order**:
+What a guest places through the store checkout; staff mark it paid, fulfil it into a sale, or cancel it in /books.
+_Avoid_: web order, store sale, order (on its own)
+
+**Hold**:
+Stock an online order keeps aside at its location until it is fulfilled, cancelled or released.
+_Avoid_: reservation, allocation
+
 ## Documents
 
 **Preview**:

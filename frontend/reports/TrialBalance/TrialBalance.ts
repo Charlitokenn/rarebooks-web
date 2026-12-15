@@ -4,7 +4,10 @@ import { PhoneTreeLayout } from 'reports/types';
 import { Field } from 'schemas/types';
 
 export class TrialBalance extends AccountReport {
-  static title = t`Trial Balance`;
+  // A getter, so the title is translated after the language loads.
+  static get title() {
+    return t`Trial Balance`;
+  }
   static reportName = 'trial-balance';
   static serverReportName = 'Books Trial Balance';
   static phoneLayout: PhoneTreeLayout = {

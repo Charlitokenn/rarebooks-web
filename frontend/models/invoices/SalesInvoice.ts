@@ -1,8 +1,15 @@
 import { Fyo } from 'fyo';
-import { Action, HiddenMap, ListViewSettings } from 'fyo/model/types';
+import {
+  Action,
+  HiddenMap,
+  ListViewSettings,
+  ReadOnlyMap,
+  RequiredMap,
+} from 'fyo/model/types';
 import { getDocStatusListColumn, getInvoiceActions } from 'models/helpers';
 import { getInsufficientItems } from 'models/inventory/insufficientStock';
 import { ModelNameEnum } from 'models/types';
+import { locationTrackingOn } from 'src/utils/locations';
 import type { SubmitWarning } from 'src/frappe/document';
 import { AppliedCouponCode } from './AppliedCouponCode';
 import { INVOICE_FIELDS, Invoice } from './Invoice';
@@ -23,6 +30,7 @@ export class SalesInvoice extends Invoice {
       'party',
       'account',
       'date',
+      'location',
       'price_list',
       'items',
       'net_total',
@@ -74,6 +82,13 @@ export class SalesInvoice extends Invoice {
       !this.fyo.singles.AccountingSettings?.enable_pricing_rule,
   };
 
+  override readOnly: ReadOnlyMap = { ...this.postingReadOnly };
+
+  override required: RequiredMap = {
+    ...this.required,
+    ...this.postingRequired,
+  };
+
   /** The server ships no short stock, so a Yes submits without the shipment. */
   override async getSubmitWarning(): Promise<SubmitWarning | undefined> {
     if (!this.make_auto_stock_transfer) {
@@ -106,6 +121,7 @@ export class SalesInvoice extends Invoice {
         getDocStatusListColumn(),
         'party',
         'date',
+        ...(locationTrackingOn() ? ['location'] : []),
         'base_grand_total',
         'outstanding_amount',
       ],

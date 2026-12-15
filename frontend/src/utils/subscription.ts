@@ -48,6 +48,28 @@ export interface SubscriptionStatus {
   plans?: SubscriptionPlan[];
   /** "Couldn't reach billing. Try again." when the control site couldn't be reached (AC-16). */
   plans_error?: string | null;
+  /** The M-Pesa Lipa Namba fallback for a ClickPesa site, null where it doesn't apply (spec 0034 AC-4). */
+  lipa_namba?: LipaNamba | null;
+}
+
+/**
+ * `get_subscription`'s `lipa_namba` block, from the site's cached copy of the control site settings. The
+ * number, name and WhatsApp number never live in this app (spec 0035 AC-5).
+ */
+export interface LipaNamba {
+  /** The cached payment image; null when the site has none, which shows the contact only panel (AC-3). */
+  image_url: string | null;
+  alt: string | null;
+  number: string | null;
+  account_name: string | null;
+  /** Whole TZS, or null when no price is known (AC-6). */
+  amount: number | null;
+  /** For example "TZS 120,000", written by the server. */
+  amount_text: string | null;
+  currency: string;
+  /** `https://wa.me/...` with the message already written, or null with no WhatsApp number (AC-4). */
+  whatsapp_url: string | null;
+  support_email: string | null;
 }
 
 /** A plan the control site offers this site, with its price. */
@@ -72,6 +94,8 @@ export const BANNER_DISMISSED_KEY = 'books_subscription_banner_dismissed';
 const LOCK_DAY = 26;
 const TRIAL_LAST_DAY = 21;
 const LOCK_ERROR_TYPES = new Set(['SiteLockedError', 'InReadOnlyMode']);
+/** A ClickPesa checkout outage: the page offers Lipa Namba (spec 0034 AC-1). */
+export const PAYMENT_UNAVAILABLE = 'PaymentUnavailable';
 
 /** A refused write: the lock's own error, or the read only transaction's (never judged by HTTP status). */
 export function isLockErrorType(excType?: string): boolean {
@@ -338,10 +362,13 @@ export async function refreshSubscriptionStatus({
     args,
     { skipLockStatus: true }
   );
-  // A status only answer carries no plans, so the Subscription page keeps the ones it has.
+  // A status only answer carries no plans and a null Lipa Namba block, so the page keeps the ones it has.
   subscriptionStatus.value = withPlans
     ? status
-    : { ...getKeptPlans(subscriptionStatus.value), ...status };
+    : {
+        ...status,
+        ...getKeptPlans(subscriptionStatus.value),
+      };
   return subscriptionStatus.value;
 }
 
@@ -358,16 +385,23 @@ export function fetchLockStatus(): Promise<SubscriptionStatus> {
   return pendingLockStatus;
 }
 
+type KeptKeys = 'plans' | 'plans_error' | 'lipa_namba';
+
+/** The keys a status only answer can't speak for: the plans, and the Lipa Namba block it always sends null. */
 function getKeptPlans(
   status: SubscriptionStatus | null
-): Pick<SubscriptionStatus, 'plans' | 'plans_error'> {
-  const kept: Pick<SubscriptionStatus, 'plans' | 'plans_error'> = {};
+): Pick<SubscriptionStatus, KeptKeys> {
+  const kept: Pick<SubscriptionStatus, KeptKeys> = {};
   if (status?.plans !== undefined) {
     kept.plans = status.plans;
   }
 
   if (status?.plans_error !== undefined) {
     kept.plans_error = status.plans_error;
+  }
+
+  if (status?.lipa_namba !== undefined) {
+    kept.lipa_namba = status.lipa_namba;
   }
 
   return kept;
@@ -424,4 +458,61 @@ export function dismissBanner(today: string): void {
   } catch {
     // Without storage the banner shows again on the next load.
   }
+}
+
+/** Whether the plans hold the ClickPesa Yearly plan a Tanzanian site subscribes with. */
+export function hasClickPesaYearly(plans: SubscriptionPlan[] | undefined) {
+  return (plans ?? []).some(
+    (plan) => plan.provider === 'ClickPesa' && plan.billing_period === 'Yearly'
+  );
+}
+
+/**
+ * The Lipa Namba panel shows on a site the server offers it to, when the plans failed to load, there is
+ * no ClickPesa Yearly plan, or Subscribe failed with `PaymentUnavailable` (spec 0034 AC-1, AC-2, kept by spec 0035 AC-1).
+ */
+export function shouldShowLipaNamba(
+  status: SubscriptionStatus | null,
+  checkoutUnavailable: boolean
+): boolean {
+  if (!status?.lipa_namba) {
+    return false;
+  }
+
+  return (
+    !!status.plans_error ||
+    !hasClickPesaYearly(status.plans) ||
+    checkoutUnavailable
+  );
+}
+
+/**
+ * The Lipa Namba panel's line after paying. Read only comes first (the same `locked` flag the page's
+ * "Read only" heading follows, so `lapsed` says unlock too), then a subscription that already exists
+ * (`renew_soon`, `grace`) says renew, and anything else says activate (spec 0035 AC-2).
+ */
+export function getLipaNambaInstruction(
+  locked: boolean,
+  phase: SubscriptionPhase
+): string {
+  if (locked) {
+    return t`After paying, send us your confirmation message so we can unlock your books.`;
+  }
+
+  if (phase === 'renew_soon' || phase === 'grace') {
+    return t`After paying, send us your confirmation message so we can renew your subscription.`;
+  }
+
+  return t`After paying, send us your confirmation message so we can activate your subscription.`;
+}
+
+/** The error's server type is this one. */
+export function hasErrorType(error: unknown, excType: string): boolean {
+  return (error as { excType?: string } | null)?.excType === excType;
+}
+
+/** The Save image file name, with the extension of the cached file, for example `lipa-namba.png` (AC-2). */
+export function getLipaNambaSaveName(imageUrl: string): string {
+  const extension = /\.(jpg|png|webp)$/.exec(imageUrl)?.[1] ?? 'png';
+  return `lipa-namba.${extension}`;
 }

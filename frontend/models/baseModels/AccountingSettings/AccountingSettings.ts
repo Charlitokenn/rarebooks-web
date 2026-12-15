@@ -57,6 +57,7 @@ export class AccountingSettings extends FrappeDoc {
   declare enableitem_group?: boolean;
   declare enable_point_of_sale_with_out_inventory?: boolean;
   declare enable_partial_payment?: boolean;
+  declare enable_location_tracking?: boolean;
   declare dashboard_accounts?: (FrappeDoc & { account?: string })[];
 
   static filters: FiltersMap = {

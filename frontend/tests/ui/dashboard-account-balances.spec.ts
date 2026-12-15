@@ -158,8 +158,26 @@ test('many rows scroll under a header and Total that stay visible', async ({
   const last = card(page).getByRole('link', { name: 'Bank 30', exact: true });
   await last.scrollIntoViewIfNeeded();
   await expect(last).toBeInViewport();
-  await expect(card(page).locator('thead')).toBeInViewport();
-  await expect(card(page).locator('tfoot')).toBeInViewport();
+
+  // The cells are what stick, not the thead row: once the rows scroll, the
+  // thead box itself leaves the scroll area while its cells stay at its top.
+  const header = card(page).locator('thead th').first();
+  const total = card(page).locator('tfoot th').first();
+  await expect(header).toBeInViewport();
+  await expect(total).toBeInViewport();
+  const edges = await header.evaluate((cell) => {
+    const area = cell.closest('.overflow-y-auto')!.getBoundingClientRect();
+    const foot = cell
+      .closest('table')!
+      .querySelector('tfoot th')!
+      .getBoundingClientRect();
+    return {
+      headerTop: cell.getBoundingClientRect().top - area.top,
+      totalBottom: area.bottom - foot.bottom,
+    };
+  });
+  expect(Math.abs(edges.headerTop)).toBeLessThanOrEqual(1);
+  expect(Math.abs(edges.totalBottom)).toBeLessThanOrEqual(1);
   await expect(
     card(page).getByRole('link', { name: 'Bank 1', exact: true })
   ).not.toBeInViewport();

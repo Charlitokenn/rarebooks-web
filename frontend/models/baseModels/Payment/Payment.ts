@@ -1,9 +1,17 @@
 import { Fyo, t } from 'fyo';
-import { Action, FiltersMap, ListViewSettings } from 'fyo/model/types';
+import {
+  Action,
+  FiltersMap,
+  HiddenMap,
+  ListViewSettings,
+  ReadOnlyMap,
+  RequiredMap,
+} from 'fyo/model/types';
 import { getDocStatusListColumn, getLedgerLinkAction } from 'models/helpers';
 import { Field } from 'schemas/types';
 import { getValue } from 'src/frappe/api';
 import { FrappeDoc } from 'src/frappe/document';
+import { locationTrackingOn } from 'src/utils/locations';
 import { PaymentFor } from '../PaymentFor/PaymentFor';
 import { TaxSummary } from 'models/invoices/TaxSummary';
 import { AccountFieldEnum, PaymentTypeEnum } from './types';
@@ -27,6 +35,7 @@ export class Payment extends FrappeDoc {
       'number_series',
       'party',
       'date',
+      'location',
       'payment_type',
       'account',
       'payment_account',
@@ -46,6 +55,7 @@ export class Payment extends FrappeDoc {
       'number_series',
       'party',
       'date',
+      'location',
       'payment_method',
       'account',
       'payment_type',
@@ -70,7 +80,25 @@ export class Payment extends FrappeDoc {
     party: ['payment_type', 'account'],
     payment_type: ['account', 'payment_account'],
     payment_method: ['payment_account'],
-    payment_references: ['amount', 'payment_type'],
+    payment_references: ['amount', 'payment_type', 'location'],
+  };
+
+  declare location?: string | null;
+  declare location_from_invoices?: boolean;
+
+  // The location shows only while tracking is on (spec 0029 AC-1, AC-20).
+  hidden: HiddenMap = {
+    location: () => !locationTrackingOn(),
+  };
+
+  // Taken from the invoices when they all share one, so it is read only then (AC-9).
+  readOnly: ReadOnlyMap = {
+    location: () => !!this.location_from_invoices,
+  };
+
+  // The server fills it from the default chain and refuses it empty; mirrored to show it at the field.
+  required: RequiredMap = {
+    location: () => locationTrackingOn(),
   };
 
   get isTransactional() {
@@ -156,7 +184,14 @@ export class Payment extends FrappeDoc {
 
   static getListViewSettings(): ListViewSettings {
     return {
-      columns: ['name', getDocStatusListColumn(), 'party', 'date', 'amount'],
+      columns: [
+        'name',
+        getDocStatusListColumn(),
+        'party',
+        'date',
+        ...(locationTrackingOn() ? ['location'] : []),
+        'amount',
+      ],
     };
   }
 }

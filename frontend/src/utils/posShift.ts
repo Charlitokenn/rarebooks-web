@@ -4,12 +4,13 @@ import { getAllDocuments } from 'src/frappe/api';
 import { getFrappeDoc } from 'src/frappe/documents';
 import { call } from 'src/web/api';
 import { computed, reactive, shallowRef } from 'vue';
+import { currentPOSProfile } from './posProfiles';
 
 const GET_OPEN_SHIFT =
   'frappe_books.frappe_books.doctype.books_pos_opening_shift.books_pos_opening_shift.get_open_shift';
 
 /**
- * The open POS shift and the payment methods it counts, as of the last
+ * The open POS shift of the current profile and the payment methods it counts, as of the last
  * `refresh`. Cash methods are those of the Cash type, as on the server: the
  * counted drawer covers them all.
  */
@@ -20,7 +21,7 @@ export function usePOSShift() {
 
   async function refresh() {
     const [name, methods] = await Promise.all([
-      call<string | null>(GET_OPEN_SHIFT),
+      call<string | null>(GET_OPEN_SHIFT, { pos_profile: currentPOSProfile() }),
       getAllDocuments('Books Payment Method', { fields: ['name', 'type'] }),
     ]);
     openShift.value = name

@@ -30,6 +30,9 @@ def map_return(invoice_doctype, invoice_name):
 					"make_auto_payment",
 					"redeem_loyalty_points",
 					"loyalty_points",
+					# A return takes the refunding POS's profile and its open shift (spec 0028 AC-10).
+					"pos_profile",
+					"pos_opening_shift",
 				],
 			},
 			item_doctype: {"doctype": item_doctype},

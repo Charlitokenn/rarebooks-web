@@ -1,3 +1,4 @@
+import { isOnTemporaryAddress } from 'src/utils/address';
 import { computed, ref, shallowRef } from 'vue';
 
 export type InstallPromptEvent = Event & {
@@ -19,9 +20,15 @@ export const installPrompt = shallowRef<InstallPromptEvent | null>(null);
 /** Whether the install sheet (src/mobile/InstallSheet.vue) is open. */
 export const isInstallSheetOpen = ref(false);
 
-/** Chrome offers a prompt; iOS Safari installs from its share sheet. */
+/**
+ * Chrome offers a prompt; iOS Safari installs from its share sheet. Never on the temporary address, since an
+ * app installed there would open on the old name after the move (spec 0038 AC-14).
+ */
 export const canInstall = computed(
-  () => !isInstalledApp() && (!!installPrompt.value || isIOS())
+  () =>
+    !isInstalledApp() &&
+    !isOnTemporaryAddress() &&
+    (!!installPrompt.value || isIOS())
 );
 
 /** Books shows its own install sheet, so it keeps the browser's prompt. */
@@ -59,5 +66,7 @@ export function registerServiceWorker() {
 
   navigator.serviceWorker
     .register('/books/sw.js', { scope: '/books/' })
-    .catch((error) => console.error('Books could not install offline support.', error));
+    .catch((error) =>
+      console.error('Books could not install offline support.', error)
+    );
 }

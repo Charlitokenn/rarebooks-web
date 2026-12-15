@@ -177,6 +177,26 @@
     ["0", "2026-11-28", "Rent"],
     ["0", "31-02-2026", "Rent"]
    ]
+  },
+  {
+   "name": "a price list per rate row: rows apart in the grid come together, the last parent value wins, a blank check or unit stays blank (spec 0030 AC-3, AC-4)",
+   "schema_name": "PriceList",
+   "doctype": "Books Price List",
+   "number_format": "#,###.##",
+   "date_format": "dd-mm-yyyy",
+   "site_only": false,
+   "columns": ["name", "is_enabled", "is_sales", "is_purchase", "price_list_item.item", "price_list_item.unit", "price_list_item.rate"],
+   "rows": [
+    ["Retail", "", "", "", "Pen", "", "1.50"],
+    ["Trade", "1", "0", "1", "Pen", "Box", "10"],
+    ["Retail", "", "", "1", "Ink", "Unit", "2.25"]
+   ],
+   "csv": [
+    ["docstatus", "name", "is_enabled", "is_sales", "is_purchase", "price_list_item.item", "price_list_item.unit", "price_list_item.rate"],
+    ["0", "Retail", "", "", "1", "Pen", "", "1.5"],
+    ["", "", "", "", "", "Ink", "Unit", "2.25"],
+    ["0", "Trade", "1", "0", "1", "Pen", "Box", "10"]
+   ]
   }
  ]
 }

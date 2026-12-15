@@ -44,28 +44,45 @@ export interface BestSellers {
   total: number;
 }
 
+/**
+ * The location picked on the dashboard, sent only when one is picked: an
+ * empty pick is "All locations" (spec 0029 AC-14).
+ */
+function locationArgs(location?: string): { location?: string } {
+  return location ? { location } : {};
+}
+
 /** Dashboard figures are computed on the server for a period that ends today. */
 export function getDashboardData<T>(
   method: 'get_cashflow' | 'get_profit_and_loss' | 'get_top_expenses',
-  period: PeriodKey
+  period: PeriodKey,
+  location?: string
 ): Promise<T> {
-  return call<T>(`frappe_books.reports.dashboard.${method}`, { period });
+  return call<T>(`frappe_books.reports.dashboard.${method}`, {
+    period,
+    ...locationArgs(location),
+  });
 }
 
 export function getInvoiceSummary(
   doctype: string,
-  period: PeriodKey
+  period: PeriodKey,
+  location?: string
 ): Promise<InvoiceSummary> {
   return call<InvoiceSummary>(
     'frappe_books.reports.dashboard.get_invoice_summary',
-    { doctype, period }
+    { doctype, period, ...locationArgs(location) }
   );
 }
 
 /** The period's five best selling items, and the total sales of every item. */
-export function getBestSellers(period: PeriodKey): Promise<BestSellers> {
+export function getBestSellers(
+  period: PeriodKey,
+  location?: string
+): Promise<BestSellers> {
   return call<BestSellers>('frappe_books.reports.dashboard.get_best_sellers', {
     period,
+    ...locationArgs(location),
   });
 }
 

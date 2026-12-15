@@ -19,10 +19,12 @@ const TEMPLATES = new URL(
   import.meta.url
 );
 
-/** What the Import Wizard offers a user who may import everything, inventory on. */
+/** What the Import Wizard offers a user who may import everything, inventory and price lists on. */
 function getAllImportableSchemaNames() {
   const everything = {
-    singles: { AccountingSettings: { enable_inventory: true } },
+    singles: {
+      AccountingSettings: { enable_inventory: true, enable_price_list: true },
+    },
     can: () => true,
   };
   return getImportableSchemaNames(everything);
@@ -103,4 +105,42 @@ test('each template starts with the name column, which is required', () => {
       `${template.schema_name}: child columns are never required`
     );
   }
+});
+
+// covers: spec 0030 AC-1, AC-2
+test('the wizard offers Price List right after Item, only with price lists on and the import right', () => {
+  const offered = (settings, can = () => true) =>
+    getImportableSchemaNames({
+      singles: { AccountingSettings: settings },
+      can,
+    });
+
+  const on = offered({ enable_price_list: true });
+  assert.deepEqual(on.slice(on.indexOf('Item'), on.indexOf('Item') + 3), [
+    'Item',
+    'PriceList',
+    'JournalEntry',
+  ]);
+  assert.equal(on.at(-1), 'NumberSeries');
+  assert.ok(!offered({ enable_price_list: false }).includes('PriceList'));
+  assert.ok(!offered({}).includes('PriceList'));
+
+  const everything = offered({
+    enable_price_list: true,
+    enable_inventory: true,
+  });
+  assert.deepEqual(everything.slice(-5), [
+    'NumberSeries',
+    'StockMovement',
+    'Shipment',
+    'PurchaseReceipt',
+    'Location',
+  ]);
+
+  // A Books User or Cashier holds no import right on Price List.
+  const noRight = offered(
+    { enable_price_list: true },
+    (schemaName) => schemaName !== 'PriceList'
+  );
+  assert.ok(!noRight.includes('PriceList'));
 });

@@ -39,6 +39,29 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 24 | Dashboard greeting | Slice 11 | done |
 | 25 | Docs and blog restyle | Slice 12 | in-progress |
 | 26 | Bulk import from the control site | Slice 13 | in-progress |
+| 27 | Push notifications | Slice 14 | done |
+| 28 | Product analytics with PostHog | Slice 15 | in-progress |
+| 29 | Per user POS profiles | Slice 16 | done |
+| 30 | Location tracking for income and expenses | Slice 16 | done |
+| 31 | Bulk upload of Price Lists | Slice 17 | done |
+| 32 | Opening stock on a Material Receipt | Slice 18 | done |
+| 33 | User docs for location tracking, POS profiles and push | Slice 19 | done |
+| 34 | Swahili everywhere on /books | Slice 20 | in-progress |
+| 35 | Lipa Namba fallback on the Subscription page | Slice 21 | done |
+| 36 | Grand slam offers on the marketing site | Slice 22 | reverted |
+| 37 | Campaign attribution funnel | Slice 15 | done |
+| 38 | Temporary address until the domain is live | Slice 23 | in-progress |
+| 39 | Ad conversions for TikTok and Meta | Slice 24 | in-progress |
+| 40 | Online store settings | Slice 25 | in-progress |
+| 41 | Store home and item listing | Slice 25 | in-progress |
+| 42 | Store item page | Slice 25 | in-progress |
+| 43 | Store cart | Slice 25 | in-progress |
+| 44 | Store checkout | Slice 25 | planned |
+| 45 | Online orders in Books | Slice 25 | planned |
+| 46 | TikTok and Meta pixels on the store | Slice 26 | planned |
+| 47 | Store search engines and link sharing | Slice 26 | planned |
+| 48 | Store load speed on cheap phones | Slice 26 | planned |
+| 49 | User docs for the online store | Slice 26 | planned |
 
 ## Already built
 
@@ -405,7 +428,7 @@ spec [0022](../specs/0022-marketing-site-load-speed/index.md) · code in `rarebo
 
 ## Slice 11: Dashboard greeting
 
-### 24. Dashboard greeting · Beta
+### 24. Dashboard greeting · done · Beta
 Greet each signed in user by name at the top of the dashboard, above the paid and unpaid invoice cards: Good morning, Good afternoon or Good evening, by the time of day.
 **Done when:** the dashboard shows "Good morning, <first name>" before 12:00, "Good afternoon, <first name>" from 12:00 to 17:00 and "Good evening, <first name>" from 17:00, on the user's own device clock; the name comes from the signed in Frappe user (first name, else full name, else the greeting alone), so each user sees their own; the text is translated; and it fits on a phone.
 code in `frontend/src/utils/greeting.ts`, `frontend/src/pages/Dashboard/DashboardGreeting.vue` and `frontend/src/pages/Dashboard/Dashboard.vue`
@@ -447,7 +470,350 @@ spec [0025](../specs/0025-bulk-import-control-site/index.md) · code in `frappe_
 - [x] Review it (fresh model): `/check review bulk import from the control site`
 - [ ] Document it: `/document bulk import from the control site`
 
+## Slice 14: Push notifications
+
+### 27. Push notifications · done
+Push notifications on phones and computers for three events: a payment received, an item reaching its reorder level, and the subscription nearing or reaching its end. Each user turns them on per device from the app menu; Books Managers receive them; a shop switches whole events off in Settings. Sent straight to Firebase Cloud Messaging with one Firebase project for every hosted site; off on any site without the Firebase keys.
+**Done when:** a Manager who turned notifications on gets a push for a customer payment (one per POS sale), for an item crossing its reorder level (once until restocked), and for the trial ending, renewal due, grace and read only phases, in their own language, and tapping it opens the right /books screen; a user can turn it off per device and sign out stops it on that browser; a failed send never blocks a submit; and the service account key never leaves the server.
+spec: [0026](../specs/0026-push-notifications/index.md)
+code in `frappe_books/notifications/`, `frontend/src/utils/pushNotifications.ts` and `frappe_books/pwa/service_worker.js`
+- [x] Design it (spec): `/architect push notifications`
+- [x] Build it: `/develop push notifications`
+  - [x] The thread, a payment push end to end: `fcm.py`, Books Push Device and the register calls, the boot block, Books Notification Settings and its Settings tab, `notify` and `send_job`, the payment and POS sale hooks (AC-1, AC-3, AC-5, AC-8, AC-9, AC-10, AC-12)
+  - [x] The device side: the `firebase` module, the app menu entry, start up re register, sign out, and the service worker `push` and `notificationclick` handlers (AC-2, AC-3, AC-4, AC-11, AC-13)
+  - [x] Low stock: the Books Item fields and the locked check after stock posting and on item save (AC-6)
+  - [x] Subscription and cleanup: the hourly phase job, the locked site case, stale device removal, and the Playwright pass (AC-7, AC-13, AC-14)
+  - [x] The verify amend: the trial push names the lock date (`lock_starts_on`) with the new text, and skips a site whose PayPal subscription is set to start after the trial (AC-7, build plan step 11)
+  - [x] The daily low stock summary: the 08:00 hourly job, its own switch and the patch, one push for all low items (AC-8, AC-15, build plan step 12)
+- [x] Verify it: `/check verify push notifications` (real iPhone step still to try)
+- [x] Test it: `/test push notifications`
+- [x] Review it (fresh model): `/check review push notifications`
+- [x] Document it: `/document push notifications`
+
+## Slice 15: Product analytics
+
+### 28. Product analytics with PostHog · in-progress
+PostHog in the /books app and the control site, joined to the marketing site's PostHog (spec 0022). /books sends pageviews by route template, generic doc events and frontend errors under a keyed hash id; the control site sends the lifecycle (sign up, trial, checkout, payment, lapse, removal) from Python after commit. No email, person's name, record name or shop amount leaves a site; shops can opt out; self hosted installs send nothing.
+**Done when:** a shop user's screens, doc events and errors reach the PostHog EU project with no record names; each lifecycle moment on the control site sends its event once and never touches billing when PostHog is down; a marketing sign up click joins that shop's lifecycle; a Books Manager can turn it off; and the privacy page says what is sent.
+spec: [0027](../specs/0027-product-analytics-posthog/index.md) · code in `frappe_books/analytics.py`, `frontend/src/utils/analytics.ts`, `rarebooks_control` (`providers/posthog.py`, `analytics.py`) and `rarebooks-site` (`src/pages/api/onboarding/signup.ts`, `src/pages/privacy.astro`)
+- [x] Design it (spec): `/architect product analytics with PostHog`
+- [ ] Build it: `/develop product analytics with PostHog`
+  - [x] The /books thread: boot block with the hash id, lazy `posthog-js`, route template pageviews and `before_send` (AC-1 to AC-6, AC-19)
+  - [x] /books thickened: the opt out field, doc and POS, import and print events with the early queue, errors and silent failure (AC-7 to AC-11)
+  - [x] Control site: `providers/posthog.py`, `queue_event` after commit, every lifecycle event and the daily date job (AC-12 to AC-16)
+  - [x] Funnel and rollout: the Books Signup field, the Worker cookie read, the privacy line and the config keys (AC-17 to AC-19)
+- [ ] Verify it: `/check verify product analytics with PostHog`
+- [x] Test it: `/test product analytics with PostHog`
+- [x] Review it (fresh model): `/check review product analytics with PostHog`
+- [ ] Document it: `/document product analytics with PostHog`
+
+### 37. Campaign attribution funnel · done
+Carry the campaign tags of a visitor's first tagged visit (the flyer QR codes first) from rarebooks.cc through sign up to the shop: a server set cookie, the tags stored once on Books Signup, sent on `site_requested` and as `acquisition_*` properties of the `site` group, and a PostHog dashboard from scan to sign up and from sign up to first sale and first payment. Amends spec 0027; no change in /books.
+**Done when:** a tagged scan followed by a sign up shows its tags on the Books Signup in the desk, on `site_requested` and on the site group; the "Campaign funnel" dashboard counts scans, sign ups, first sales and first payments by flyer, side and area; and nothing about attribution can fail a sign up.
+spec: [0037](../specs/0037-flyer-attribution-funnel/index.md) · code in `rarebooks-site` on `site-revamp` (`src/middleware.ts`, `src/lib/attribution.ts`, `src/pages/api/onboarding/signup.ts`, `src/pages/privacy.astro`) and `rarebooks_control` (`attribution.py`, `onboarding.py`, `analytics.py`, Books Signup)
+- [x] Design it (spec): `/architect campaign attribution funnel`
+- [x] Build it: `/develop campaign attribution funnel` (accepted with the Lighthouse TBT miss moved to feature 22)
+  - [x] Control site thread: the cleaning rule and shared fixture, the six Books Signup fields, `request_site` storing the tags once (AC-3, AC-5, AC-8)
+  - [x] Marketing thread: the middleware cookie, `signup.ts` with the signed `attribution` (no retry), landing coverage and the `www` redirect (AC-1 to AC-4, AC-13). Deployed and checked live 2026-12-12 (cookie, landing paths, `www` 301); Cloudflare's Google tag gateway turned off; still owed: TBT 221 to 264 ms against the 200 ms spec 0022 budget (PostHog and Clerk now the top scripts)
+  - [x] Events and words: tags on `site_requested`, `acquisition_*` on every site event (a `site_key` breakdown, no group analytics), the privacy line, the spec 0027 exception and the anonymization note (AC-6 to AC-10)
+  - [x] Staging proof and the "Campaign funnel" dashboard (AC-11, AC-12). Dashboard built (PostHog 1205373); a real phone scan and sign up on production proved the whole path on one PostHog person (2026-12-12)
+- [x] Verify it: `/check verify campaign attribution funnel` (12 of 13 ACs live; AC-13's control site half owed to `/test`)
+- [x] Test it: `/test campaign attribution funnel` (AC-13 control half added; the two PostHog dashboard queries stay manual)
+- [x] Review it (fresh model): `/check review campaign attribution funnel`
+- [x] Document it: `/document campaign attribution funnel`
+
+## Slice 16: Multi location shops
+
+Two shop locations, each with its own counter, stock, cash and shift, and a P&L you can view per location or for all locations together. The balance sheet stays combined for the whole site (no balance sheet per location). Stock per location already works.
+
+### 29. Per user POS profiles · done
+Each POS user works under their own POS profile, so two cashiers can sell from two locations at the same time. Each profile has its own counter cash account and its own shifts, and every POS invoice records the profile and location it was sold from. Today the profile, cash account and open shift are one shared value on Books Pos Settings.
+**Done when:** two users with profiles for different locations sell at the same time, each sale takes stock from its own profile's location; each profile opens, counts and closes its own shift against its own cash account; a POS invoice shows the profile and location it came from; a cashier cannot pick a profile they are not allowed to use (checked on the server); and a site with one profile works as it does today.
+spec [0028](../specs/0028-per-user-pos-profiles/index.md)
+code in `frappe_books/commerce/pos_profiles.py` and `frontend/src/utils/posProfiles.ts`
+- [x] Design it (spec): `/architect per user POS profiles`
+- [x] Build it: `/develop per user POS profiles`
+  - [x] Thin thread: users table, shifts and the counter lock per profile, invoices linked to their shift, payment accounts (AC-1, AC-2, AC-4 to AC-8, AC-13)
+  - [x] The profile drives the sale: location, customer, pricing, print, stock check, returns, amends and held drafts (AC-8 to AC-11)
+  - [x] Picker, header and profile form, shift list column, frozen location and cash account, translations, Playwright on desktop and phone (AC-3, AC-12, AC-15, AC-16)
+  - [x] Upgrade patch, the turn POS off guard and the rollback check (AC-14, AC-15)
+- [x] Verify it: `/check verify per user POS profiles`
+- [x] Test it: `/test per user POS profiles`
+- [x] Review it (fresh model): `/check review per user POS profiles`
+- [x] Document it: `/document per user POS profiles`
+
+### 30. Location tracking for income and expenses · done
+Income and expense postings carry the location they belong to, so P&L and the sales and purchase reports can show one location or all locations together. Assets, liabilities and equity are not split, so the balance sheet stays combined. Builds on feature 29, which gives POS invoices their location.
+**Done when:** every income and expense ledger entry from invoices, expenses, journal entries and the POS shift close records a location; P&L, the sales and purchase lists and their reports filter by one location, with "All locations" giving today's combined totals; the balance sheet is unchanged; existing entries are given a location by a patch or show as "No location"; and a user only sees locations they are allowed to.
+spec [0029](../specs/0029-location-tracking-income-expenses/index.md)
+code in `frappe_books/accounting/locations.py` and `frontend/src/utils/locations.ts`
+- [x] Design it (spec): `/architect location tracking for income and expenses`
+- [x] Build it: `/develop location tracking for income and expenses`
+  - [x] Thin thread: the tracking switch, the ledger `location` column and posting, expenses with their default chain, the P&L filter (AC-1 to AC-3, AC-10, AC-11, AC-13)
+  - [x] Invoices, returns, the automatic transfer and stock postings split per location; journals per row, the POS cash journal and payments; the General Ledger filter (AC-3 to AC-9, AC-12, AC-13)
+  - [x] Access: the Users table on Books Location synced to User Permissions, the permission hooks, and the Balance Sheet, Trial Balance and balances guard (AC-15 to AC-17)
+  - [x] Dashboard location picker, then the backfill when tracking is turned on, translations and Playwright on desktop and phone (AC-1, AC-14, AC-18 to AC-21)
+- [x] Verify it: `/check verify location tracking for income and expenses`
+- [x] Test it: `/test location tracking for income and expenses`
+- [x] Review it (fresh model): `/check review location tracking for income and expenses`
+- [x] Document it: `/document location tracking for income and expenses`
+
+## Slice 17: Price List import
+
+### 31. Bulk upload of Price Lists · done
+Let you load many Price Lists, each with its item rates, from a spreadsheet: in the site's Import Wizard, and in the control site's bulk import grid (feature 26), which picks the type up from the site's importable list.
+**Done when:** a user with the right role sees Price List in the Import Wizard and imports price lists with their item, unit and rate rows through the controller's rules; a Billing Manager can pick Price List in the control site grid, sees wrong cells marked before sending, and gets the rows imported into the one picked site; a user without import rights on Price List, or an unsigned call, imports nothing.
+spec [0030](../specs/0030-price-list-import/index.md) · code in `frappe_books/subscription/bulk_import.py`, `frontend/src/importer.ts`, the Books Price List DocType, and `bulk_import.py` in the `rarebooks_control` repo
+- [x] Design it (spec): `/architect bulk upload of price lists` (settle who may import Price Lists (Books Price List has no import permission today), what happens when a price list name already exists (Update existing is deferred in spec 0025), one row per item rate with the parent repeated or one row per list, and whether this amends spec 0025 or gets its own spec)
+- [x] Build it: `/develop bulk upload of price lists`
+  - [x] The thread, one price list end to end: the import right, Price List in both lists, the template fixture, a blank unit and defaults, Books User refused (AC-1, AC-3, AC-4)
+  - [x] The gate and its refusal: one gate table on `enable_price_list`, the drift tests, a signed 409 `type_not_offered` on the site and Refused on the control site (AC-2, AC-8, AC-9)
+  - [x] Edges and the control site: an existing name, a duplicate rate and the resend, one grid import end to end (AC-5, AC-6, AC-7)
+  - [x] Docs and translations: the import section in `masters/price-list.mdx` in rarebooks-site (AC-10)
+- [x] Verify it: `/check verify bulk upload of price lists`
+- [x] Test it: `/test bulk upload of price lists`
+- [x] Review it (fresh model): `/check review bulk upload of price lists`
+- [x] Document it: `/document bulk upload of price lists`
+
+## Slice 18: Opening stock
+
+### 32. Opening stock on a Material Receipt · done
+A box you can tick on a Material Receipt to mark it as opening stock (goods the shop already owned when it started using RareBooks). A ticked receipt credits Opening Balance Equity instead of Stock Adjustment, so loading stock no longer shows up as profit in the P&L. A plain receipt, used to correct a stock count, still posts to Stock Adjustment as it does today.
+**Done when:** a Books Manager can tick Opening stock on a Material Receipt and its stock value is credited to Opening Balance Equity, with no Stock Adjustment line in the P&L; the box is off by default and a receipt left unticked posts exactly as before; a Books User or Books Cashier cannot submit a ticked receipt (checked on the server); a ticked row is refused for an item that already has stock history at that location; cancelling a ticked receipt reverses its equity entry; Material Issue, Transfer and Manufacture are unchanged; and opening stock receipts can be told apart on the form and in the list.
+spec [0031](../specs/0031-opening-stock-material-receipt/index.md) · code in `frappe_books/inventory/opening_stock.py`, `inventory/stock_posting.py`, `inventory/transaction.py`
+- [x] Design it (spec): `/architect opening stock on a material receipt`
+- [x] Build it: `/develop opening stock on a material receipt`
+  - [x] Thin thread: the two fields, `counter_account` in stock posting so post, cancel and repost credit Opening Stock Equity (AC-1 to AC-3, AC-9 to AC-11)
+  - [x] Rules: Manager only submit, rate above zero, history and serial checks as locking reads, the backdating refusal on every stock document and invoice transfer, the cancel guard (AC-4 to AC-8, AC-10)
+  - [x] Settings, setup wizard and patch for the equity account; the demo shop (AC-12, AC-13, AC-15; AC-15 accepted on the code)
+  - [x] List column and form, Playwright, and the docs pages with the journal entry recipe (AC-14, AC-16)
+- [x] Verify it: `/check verify opening stock on a material receipt` (on demo-us, 2026-12-02; AC-15 demo seed and the AC-6 batch and serial checks were not run there, accepted by the engineer on the code and automated tests)
+- [x] Test it: `/test opening stock on a material receipt` (2026-12-02: 50 stock movement tests pass on books-test, five value sourcing checks added)
+- [x] Review it (fresh model): `/check review opening stock on a material receipt`
+- [x] Document it: `/document opening stock on a material receipt`
+
+## Slice 19: Docs catch up
+
+### 33. User docs for location tracking, POS profiles and push · done
+Docs pages on rarebooks.cc for three features that shipped without them: a Location Tracking page (spec 0029), a rewrite of the POS profile and shift parts of the Point of Sale page (spec 0028), and a Notifications page (spec 0026), with four screenshots taken by a script from a local demo site and the /books Documentation links mapped to them.
+**Done when:** the Location form, a POS Profile and the Settings Notifications tab open their own docs page; the Point of Sale page says nothing that contradicts per user profiles; the four screenshots can be taken again with one command against a local demo site only; and every existing docs URL, title and canonical is unchanged.
+spec [0032](../specs/0032-docs-locations-pos-push/index.md) · code in `rarebooks-site` (`src/content/docs/settings/`, `src/content/docs/transactions/point-of-sale.mdx`, `scripts/docs-screenshots.mjs`, `public/images/docs/`) and `frontend/src/utils/docs.ts`
+- [x] Design it (spec): `/architect docs for location tracking, POS profiles and push`
+- [x] Build it: `/develop user docs for location tracking, POS profiles and push`
+  - [x] Location tracking thread: the page, the capture script with its first two shots, the link map entry and the head snapshot (AC-1, AC-8, AC-9, AC-11, AC-12)
+  - [x] Location links from ten existing pages and the spec 0029 docs item ticked (AC-2, AC-13)
+  - [x] Point of Sale rewrite with the profile picker shot and the POS Profile link (AC-3 to AC-5, AC-9, AC-11)
+  - [x] Notifications page, Reorder level on Items, the Notifications tab shot and link (AC-6, AC-7, AC-9 to AC-12)
+- [x] Verify it: `/check verify user docs for location tracking, POS profiles and push`
+- [x] Test it: `/test user docs for location tracking, POS profiles and push` (2026-12-06: 16 tests in rarebooks-site `tests/docs/spec-0032.test.ts`, full suite 117 of 117; the link check found and fixed the `#install-rarebooks` anchor in settings.mdx)
+- [x] Review it (fresh model): `/check review user docs for location tracking, POS profiles and push` (2026-12-06: Changes requested, 1 major, [findings](../reviews/2026-12-06-v16-dashboard-features-docs-locations-pos-push.md))
+- [x] Document it: `/document user docs for location tracking, POS profiles and push`
+
+## Slice 20: Swahili
+
+### 34. Swahili everywhere on /books · in-progress
+Every screen of /books reads in Swahili for a user who picks it, including the labels, buttons and messages that come from Frappe core, not only RareBooks' own strings. Swahili is turned on by default on every site, new and existing, and each user picks their own language from Settings in /books, without opening the desk. A machine drafted `frappe_books/locale/sw.po` (1,768 of 1,942 strings) and a regenerated `main.pot` are already committed locally (29fb314, not pushed) as a starting point.
+**Done when:** a user who picks Swahili in /books Settings sees every /books screen they can open (forms, lists, reports, POS, setup wizard, dialogs, errors, print templates and push notifications) in Swahili after the page reloads, with no English left except brand names and data; Swahili can be picked on every site with no manual step, new sites and existing ones after migrate; a user changes only their own language, checked on the server; right to left and number formats are unchanged; and a native Tanzanian Swahili speaker has reviewed the strings.
+spec [0033](../specs/0033-swahili-everywhere-books/index.md) · code in `frappe_books/language.py`, `frappe_books/subscription/lock.py`, `frappe_books/translations/sw.csv`, `frappe_books/locale/sw.po`, `frappe_books/translation_review.py`, `frontend/patches/`, `frontend/src/utils/appMenu.ts`, `frontend/src/utils/language.ts`, `frontend/src/pages/SetupWizard/SetupWizard.vue`, `frontend/src/web/translations.ts` and `frontend/tests/ui/`
+- [x] Design it (spec): `/architect swahili everywhere on /books` (settle how Frappe core strings /books shows get Swahili, since Frappe ships none; whether Swahili only becomes selectable or also the default language for new sites; where the language picker sits in /books Settings and what a reload looks like; how strings are found that are not in `main.pot` yet; and who reviews the draft and how)
+- [ ] Build it: `/develop swahili everywhere on /books`
+  - [x] Thin thread: enable `sw` on every site, `set_my_language`, the boot list and its cache clear, the app menu picker with the unsaved work guard, reload and other tabs (AC-1 to AC-9); a locked site may switch language too (build step 3, AC-5)
+  - [x] Setup wizard Language select and frappe-ui strings through props and the patch (AC-11, AC-12); the setup wizard select is built (build step 4, AC-12); the frappe-ui strings are built through `window.__` and `frontend/patches/frappe-ui+1.0.0.patch` (build step 5, AC-11)
+  - [x] Month and weekday names in the user's language: Intl months and `__()` weekday headers through a `books` dayjs locale and luxon `Settings`, Sunday first, Latin digits, Swahili and English typed months both parse, in the picker and every displayed date (build step 5a, AC-18)
+  - [x] The Swahili walk on every screen for three roles, desktop and phone, filling `sw.csv` and `sw.po` until it passes, prints included (AC-10, AC-13, AC-14, AC-17); the walk is `frontend/tests/ui/translation-walk.spec.ts` (build step 6), and the review sheet commands are built in `frappe_books/translation_review.py` (build step 7)
+  - [ ] Review sheet export and apply, then the native speaker's review applied and the Draft tag removed (AC-15, AC-16)
+- [ ] Verify it: `/check verify swahili everywhere on /books`
+- [ ] Test it: `/test swahili everywhere on /books`
+- [ ] Review it (fresh model): `/check review swahili everywhere on /books`
+- [ ] Document it: `/document swahili everywhere on /books`
+
+## Slice 21: Lipa Namba fallback
+
+### 35. Lipa Namba fallback on the Subscription page · done
+When a Tanzanian site (TZS pricing) cannot reach a ClickPesa checkout, because ClickPesa is not set up or the checkout call fails, the Subscription page shows a fallback way to pay by M-Pesa Lipa Namba instead of a dead end. That fallback is your Lipa Namba payment image, which you can swap at any time from the control site, with a full width "Send payment confirmation" chat button to send the M-Pesa message after paying (the WhatsApp button is hidden since 2026-12-09). International (USD, PayPal) sites never see it.
+**Done when:** a Tanzanian site whose ClickPesa checkout is not set up or errors out sees the payment image, the number to copy, the amount, and one full width "Send payment confirmation" chat button, in English and Swahili, on desktop and phone, even while the control site is down; a site whose ClickPesa works sees the normal Subscribe button only; a USD site never sees it; the image, number and WhatsApp number change from the control site with no release; and a Lipa Namba payment, once a Billing Manager confirms it in desk, lifts the lock the same way a ClickPesa payment does.
+spec [0035](../specs/0035-lipa-namba-image/index.md) (supersedes [0034](../specs/0034-lipa-namba-fallback/index.md)) · code in `frappe_books/subscription/` (`lipa_namba.py`, `api.py`, `state.py`, `lock.py`), `frontend/src/pages/Subscription/`, and the `rarebooks_control` repo (`api.py`, `billing.py`, Books Lipa Namba Payment, Books Lipa Namba Settings)
+- [x] Design it (spec): `/architect lipa namba fallback on the subscription page` (0034 first; redesigned as a swappable image in 0035)
+- [x] Build the 0034 version (typed transaction ID flow), now superseded; its show rule, `PaymentUnavailable`, `last_yearly_price` and desk confirm are kept by 0035
+- [x] Build it: `/develop lipa namba fallback on the subscription page`
+  - [x] Control site: Books Lipa Namba Settings with its checks, and the `lipa_namba` block in `get_state` (AC-7, AC-8)
+  - [x] Customer site: cache the image safely and reshape the `lipa_namba` block, with the WhatsApp link (AC-1 to AC-6, AC-8, AC-9)
+  - [x] The panel end to end against a local control bench, including the outage case (AC-1 to AC-4, AC-10)
+  - [x] Retire the 0034 report flow on both sites, and the rejection email wording (AC-11, AC-12)
+  - [x] Confirm dialog time zone fix, Swahili, layout checks and the number guard (AC-5, AC-13, AC-14)
+  - [x] Wording amendment 2026-12-09: the instruction line by read only and phase (unlock, renew, activate), "My confirmation message:" on WhatsApp, Swahili and tests (spec 0035 step 11; AC-2, AC-4, AC-14)
+  - [x] Contact button amendment 2026-12-09: hide the WhatsApp button, one full width "Send payment confirmation" chat button, hide the support card while the panel shows, Swahili and tests (spec 0035 step 12; AC-3, AC-4, AC-14, AC-15)
+- [x] Verify it: `/check verify lipa namba fallback on the subscription page`
+- [x] Test it: `/test lipa namba fallback on the subscription page`
+- [x] Review it (fresh model): `/check review lipa namba fallback on the subscription page`
+- [x] Document it: `/document lipa namba fallback on the subscription page`
+
+## Slice 22: Grand slam offers
+
+### 36. Grand slam offers on the marketing site · reverted
+**Reverted 2026-12-12:** `rarebooks-site` commit `4263b45` undid the build (`f95e9dc`), so the site is back to its earlier copy. The steps below record how far it got; the deferred items from spec 0036 only apply if the offers come back.
+Turn the one plan into two named offers on rarebooks.cc: **Funga Daftari** for Tanzania (a year of RareBooks with the shop set up free when paid by day 21, plus the Duka Linalingana refund guarantee) and **The Weekend Switch** abroad (the yearly plan with the history import and setup included, plus a 60 day Switch Back Free guarantee). The homepage hero, a new offer band, the pricing page and a new Refunds section in the terms change; the plans and checkout do not.
+**Done when:** each country sees its offer word for word on the homepage and `/pricing` from one shared component; every number comes from `src/constants/`; only real standalone prices are shown; `/terms` has the Refunds section; every new promise is confirmed in `verify.md`; and the pages still pass the contrast and load speed tests at phone width.
+spec [0036](../specs/0036-grand-slam-offers/index.md) · code in `rarebooks-site` (`src/constants/offers.ts`, `src/constants/terms.ts`, `src/constants/home.ts`, `src/constants/pricingPage.ts`, `src/constants/pricing.ts`, `src/constants/index.ts`, `src/lib/marketing/home.ts`, `src/lib/marketing/offers.ts`, `src/lib/marketing/pricing.ts`, `src/components/marketing/MkOffer.astro`, `src/components/marketing/home/`, `src/components/marketing/pricing/PricingSetup.astro`, `src/pages/terms.astro`, `tests/marketing/`)
+- [x] Design it (spec): `/architect grand slam offers on the marketing site`
+- [ ] Build it: `/develop grand slam offers on the marketing site`
+  - [x] Offer constants, the per day and 3 month values, and `homeValues` on the new sources (AC-6)
+  - [ ] The Tanzania homepage thread: hero, offer band with its three buttons, signed in swap, deployed to a preview (AC-1, AC-3, AC-5, AC-7)
+  - [x] The abroad homepage, the pricing page offer sections, the new FAQ items and trial step (AC-2, AC-4, AC-8 to AC-10, AC-14)
+  - [x] The terms Refunds section, phone width, contrast and load speed (AC-11, AC-13)
+  - [ ] `verify.md`: every new promise confirmed before merge (AC-12)
+- [ ] Verify it: `/check verify grand slam offers on the marketing site`
+- [ ] Test it: `/test grand slam offers on the marketing site`
+- [ ] Review it (fresh model): `/check review grand slam offers on the marketing site`
+- [ ] Document it: `/document grand slam offers on the marketing site`
+
+## Slice 23: Temporary address
+
+### 38. Temporary address until the domain is live · in-progress
+A new owner opens their site on its `.frappe.cloud` address as soon as their account exists, not after the 25+ minute domain steps. Once `<subdomain>.rarebooks.cc` is primary, Books redirects browser pages from the old name and the open app moves itself, carrying the sign in with a single use token. Amends specs 0012, 0014 and 0023.
+**Done when:** a new sign up is Ready right after its Owner step, its owner works on `.frappe.cloud` with the temporary address banner, and after the Primary step lands signed in on `<subdomain>.rarebooks.cc` without losing unsaved edits; API calls and checkout returns on the old name still work; a domain failure after Ready never fails the sign up or discards the site.
+spec [0038](../specs/0038-temporary-address-until-domain/index.md) · code in `frappe_books/subscription/` (`address.py`, `onboarding.py`, `lock.py`), `frappe_books/hooks.py`, `frontend/src/` (app move, banner, PWA gate), the `rarebooks_control` repo (`onboarding.py`, `registry.py`, a patch) and `rarebooks-site` (`/welcome` checklist)
+- [x] Design it (spec): `/architect temporary address until the domain is live`
+- [ ] Build it: `/develop temporary address until the domain is live`
+  - [ ] The thread: `address.py`, `owner_link` on the current address, `planned_host`, the page redirect with the token handover and lock allowlist, Ready at the Owner step, checked on staging (AC-1, AC-2, AC-6 to AC-10a)
+  - [x] The app move: boot block, the 60 second check, the open document registry and dirty guard, the banner and the PWA gate (AC-11 to AC-14)
+  - [x] Control rules: domain failure no longer fails a sign up, the release refusal, the rollout patch (AC-3 to AC-5a)
+  - [x] `/welcome`: three step checklist and Ready card wording (AC-15, AC-16)
+  - [ ] Rollout in the Migration plan order, one live sign up watched end to end (AC-1 to AC-16)
+- [ ] Verify it: `/check verify temporary address until the domain is live`
+- [ ] Test it: `/test temporary address until the domain is live`
+- [ ] Review it (fresh model): `/check review temporary address until the domain is live`
+- [ ] Document it: `/document temporary address until the domain is live`
+
+## Slice 24: Ad conversions for TikTok and Meta
+
+### 39. Ad conversions for TikTok and Meta · in-progress
+Send TikTok (Events API) and Meta (Conversions API) the moments that matter from the control site, so both ad networks learn which clicks become shops: CompleteRegistration at sign up, StartTrial when the shop is ready, Subscribe on the first payment. Each is matched on that network's click id and browser cookie and the hashed owner email. Both pixels on rarebooks.cc stay for page views, in production only. Amends spec 0027's no email rule with one written exception.
+**Done when:** a staging sign up from a link carrying `ttclid` and `fbclid` shows all three events in both networks' Test events tabs with the hashed email and click id; renewals, exempt sites and skipped emails send nothing; a failure at one network never touches a sign up, a payment, an email, PostHog or the other network; and the privacy page names TikTok and Meta.
+spec [0039](../specs/0039-tiktok-ads-conversions/index.md) · code in the `rarebooks_control` repo (`providers/tiktok.py`, `providers/meta.py`, `ads.py`, `onboarding.py`, `billing.py`, Books Signup) and `rarebooks-site` (`src/middleware.ts`, `src/lib/ads.ts`, `src/pages/api/onboarding/signup.ts`, `src/components/TiktokPixel.astro`, `src/components/MetaPixel.astro`, `src/pages/privacy.astro`)
+- [x] Design it (spec): `/architect ad conversions for tiktok and meta`
+- [ ] Build it: `/develop ad conversions for tiktok and meta`
+  - [ ] The thread: TikTok and Meta providers, `ads.py`, CompleteRegistration with hashed email, seen in both Test events tabs (AC-6 to AC-9, AC-11)
+  - [ ] Matching data: `rb_ttclid` and `rb_fbc` cookies, `signup.ts` body, shared cases fixture, the four Books Signup fields (AC-2 to AC-5, AC-8)
+  - [ ] StartTrial and first payment Subscribe for both networks with all skip rules (AC-8, AC-9)
+  - [ ] Pixel gates in production, privacy line, spec 0027 exception, daily test code check (AC-1, AC-10, AC-11, AC-13)
+  - [ ] Staging proof and production config (AC-12)
+- [ ] Verify it: `/check verify ad conversions for tiktok and meta`
+- [ ] Test it: `/test ad conversions for tiktok and meta`
+- [ ] Review it (fresh model): `/check review ad conversions for tiktok and meta`
+- [ ] Document it: `/document ad conversions for tiktok and meta`
+
+## Slice 25: Online store
+
+Each shop gets its own public store on its own address (`<subdomain>.rarebooks.cc` or its custom domain), while staff keep using `/books`. Buyers browse published items, fill a cart and check out as guests, paying by the shop's manual payment details or on delivery or pickup. The order lands in Books. Included in every plan. Built as one thin thread first (one item listed, one guest order placed and seen in Books), then each page is completed.
+
+### 40. Online store settings · in-progress
+One place in Books where a Manager turns the store on and sets it up: store name, logo, one brand colour, a banner, contact and social links, which items are published, delivery and pickup (with one flat delivery fee), the payment methods offered (manual details such as a Lipa Namba or bank account, and pay on delivery or pickup), and the shop's delivery, return and privacy text.
+**Done when:** a Books Manager can turn the store on and off and save every setting; nothing is public until the store is on; only published, sellable items can be listed; a user without the right gets a permission error from the server; the screen works on a phone.
+spec [0040](../specs/0040-online-store-settings/index.md) · code in `frappe_books/store/`, the Books Store Settings and Books Item doctypes, and the Online Store screen in `frontend/`
+- [x] Design it (spec): `/architect online store settings`
+- [ ] Build it: `/develop online store settings`
+  - [ ] The thin thread: the settings single with the turn on rules, the publish check on Item, `store_is_open` and `public_settings`, and the Online Store screen (AC-1 to AC-7, AC-13, AC-15, AC-17, AC-23)
+  - [ ] Bulk publish from the Item list (AC-8)
+  - [ ] Public image copies, look and prefill (AC-9 to AC-11, AC-22)
+  - [ ] Delivery fee, price list, contact, policies and the store address (AC-12, AC-14, AC-16, AC-18, AC-19)
+  - [ ] Change history, usage events and Swahili (AC-20, AC-21)
+- [ ] Verify it: `/check verify online store settings`
+- [ ] Test it: `/test online store settings`
+- [ ] Review it (fresh model): `/check review online store settings`
+- [ ] Document it: `/document online store settings`
+
+### 41. Store home and item listing · in-progress
+The public front page of the store at the shop's root address: banner, the shop's name and logo in its colour, published items by item group with price, image and a sold out mark, and a footer with contact, social and policy links. Decides how the root address serves the store while `/books` and the API keep working, and what a guest may read.
+**Done when:** a visitor with no account sees only published items with the right price and stock state; a turned off store shows a plain "closed" page; `/books`, sign in and API calls are unchanged; draft prices, costs and unpublished items never leave the server; the page works on a phone.
+spec [0041](../specs/0041-store-home-item-listing/index.md) · code in `frappe_books/store/` (the page renderer, root state and catalogue) and `frappe_books/templates/store/`
+- [x] Design it (spec): `/architect store home and item listing`
+- [ ] Build it: `/develop store home and item listing`
+  - [ ] The thin thread: the pinned root test, `store_ever_opened`, `root_state`, the store page renderer, a bare home and the closed page (AC-1 to AC-4, AC-17, AC-21)
+  - [ ] The catalogue: listed items, prices, sold out, order, the 60 second cache and its clearing, home sections (AC-5 to AC-10, AC-19, AC-20)
+  - [ ] Group and search pages, paging, and the temporary address moves (AC-11, AC-16)
+  - [ ] Header, footer, staff bar and policy pages with escaping (AC-12 to AC-15, AC-18)
+  - [ ] The look from the screenshots and the phone checks (AC-19, AC-22)
+- [ ] Verify it: `/check verify store home and item listing`
+- [ ] Test it: `/test store home and item listing`
+- [ ] Review it (fresh model): `/check review store home and item listing`
+- [ ] Document it: `/document store home and item listing`
+
+### 42. Store item page · in-progress
+One page per published item: images, description, price, stock state and units, with Add to cart.
+**Done when:** a visitor opens an item from the listing or a shared link, sees its price and whether it is in stock, and can add a quantity up to what is available; an unpublished or deleted item shows a not found page.
+spec [0042](../specs/0042-store-item-page/index.md) · code in `frappe_books/store/` (the item page, raw path parsing and live stock), `frappe_books/templates/store/` (the item page, buy box and cart script) and the Books Item `store_description` field
+- [x] Design it (spec): `/architect store item page`
+- [ ] Build it: `/develop store item page`
+  - [ ] The thin thread: the `/item` route with raw path decoding, the not found page, live stock line and limit, the buy box and the cart script writing `books_store_cart_v1` with the header count (AC-1, AC-2, AC-5 to AC-7, AC-9, AC-17)
+  - [ ] Store description on Books Item and on the page (AC-4, AC-16)
+  - [ ] Image, back link, no price case, WhatsApp, Share, noscript order link, More from this group and the temporary address move (AC-3, AC-8, AC-10 to AC-16, AC-18)
+  - [ ] The 0041 look, clamping, the phone checks and the 0041 script rule amendment (AC-6, AC-7, AC-16, AC-17, AC-19)
+- [ ] Verify it: `/check verify store item page`
+- [ ] Test it: `/test store item page`
+- [ ] Review it (fresh model): `/check review store item page`
+- [ ] Document it: `/document store item page`
+
+### 43. Store cart · in-progress
+The buyer's cart, kept in their browser across visits: change quantities, remove items, see the subtotal, the delivery fee or pickup, and the total.
+**Done when:** the cart survives a reload; prices and stock are checked again on the server before checkout, and a changed price or a sold out item is shown to the buyer, never silently charged; an empty cart shows a way back to the store.
+spec [0043](../specs/0043-store-cart/index.md) · code in `frappe_books/store/` (`cart.py` with `quote` and `build_cart`, `totals.py`, `available_quantities` by location) and `frappe_books/templates/store/` (the cart page, fragment and the shared cart script)
+- [x] Design it (spec): `/architect store cart`
+- [ ] Build it: `/develop store cart`
+  - [ ] The thin thread: `/cart` and its states, autoescape in every store partial, `quote` and `build_cart` with the live listed check and prices, the script call, and the header cart link (AC-1 to AC-5, AC-17 to AC-20)
+  - [ ] Totals with tax and the delivery fee through `store_totals` (AC-12, AC-20)
+  - [ ] Delivery or pickup, stock per point, and the line rules: lowering, lines that can't be ordered, empty cart, Checkout (AC-6 to AC-9, AC-13, AC-14)
+  - [ ] Price change marks with the 0042 seen price amendment, editing, and the fallbacks (AC-10, AC-11, AC-15, AC-16, AC-22)
+  - [ ] The 0041 look and the phone checks (AC-19 to AC-21)
+- [ ] Verify it: `/check verify store cart`
+- [ ] Test it: `/test store cart`
+- [ ] Review it (fresh model): `/check review store cart`
+- [ ] Document it: `/document store cart`
+
+### 44. Store checkout · needs a decision
+Guest checkout: name, phone, delivery address or pickup, and one of the shop's payment methods. The order is placed, its items are held, and the thank you page shows the order number, how to pay (the shop's details for manual pay) and a WhatsApp link to the shop about the order.
+**Done when:** a guest places an order without an account; the server recomputes every price, fee and total and refuses a sold out item; two buyers can't both buy the last unit; the buyer becomes (or matches) a Customer in Books; a resubmitted form doesn't create a second order; abuse such as bot orders is limited.
+- [ ] Design it (spec): `/architect store checkout`
+
+### 45. Online orders in Books · needs a decision
+Where staff see and work online orders in `/books`: a list of new orders, mark one paid, fulfil it (it becomes the sale in the ledger and stock), or cancel it. Staff get a push notification for each new order. An unpaid order that is never fulfilled releases its held items after a time the shop sets.
+**Done when:** a new online order shows in Books and pushes to shop staff within a minute; marking paid and fulfilling post the sale and move stock exactly once; cancelling or expiry releases the hold; each action checks the caller's role on the server; the order screens work on a phone.
+- [ ] Design it (spec): `/architect online orders in books`
+
+## Slice 26: Store reach
+
+### 46. TikTok and Meta pixels on the store · needs a decision
+A shop pastes its TikTok and Meta pixel ids in the store settings, and the store fires the standard events itself: ViewContent on an item page, AddToCart, InitiateCheckout, and Purchase with value and currency when an order is placed. No hand written scripts from shops. The store tells buyers it uses ad pixels.
+**Done when:** with both ids set, all four events show in each network's test events tool with the right value and currency; with no id set no pixel loads; a bad id never breaks the store or checkout; Purchase fires once per order; the store's privacy notice names TikTok and Meta.
+- [ ] Design it (spec): `/architect tiktok and meta pixels on the store`
+
+### 47. Store search engines and link sharing · needs a decision
+Make store and item pages findable and nice to share: page titles and descriptions, the item image and price in the preview when a link is shared on WhatsApp, Instagram or Facebook, product structured data, and a sitemap per store.
+**Done when:** a shared item link previews its image, name and price; each store serves its own sitemap of published items only; a turned off store and unpublished items are not indexed.
+- [ ] Design it (spec): `/architect store search engines and link sharing`
+
+### 48. Store load speed on cheap phones · needs a decision
+Buyers arrive from ads on mobile data, so the store must open fast on a low end phone on a slow connection.
+**Done when:** the store home and an item page meet a set load target on a slow mobile profile, item images are sized for the screen, and the pixels never block the first paint.
+- [ ] Design it (spec): `/architect store load speed on cheap phones`
+
+### 49. User docs for the online store · Beta
+Docs pages in `rarebooks-site` on turning the store on, publishing items, payment and delivery settings, working online orders, and adding the TikTok and Meta pixels.
+**Done when:** each page is in the docs sidebar, and the Books store screens link to their page.
+- [ ] Write them: `/develop user docs for the online store`
+
 ## Deferred
+
+- Online store: mobile money paid straight into the shop's own provider account and confirmed automatically, and card payments (from the slice 25 scope)
+- Online store: delivery fees by area, buyer accounts with past orders, SMS or email confirmations to the buyer, a choice of store themes, the buyer facing store in Swahili, server side Purchase events for the shop's own pixels, and a review of whether the store stays in every plan once usage is known (from the slice 25 scope)
+- Tell visitors about the online store on the marketing homepage and pricing page (from the slice 25 scope)
+- Online store: a buyer facing display name on Books Item, if shops' item codes read like codes (from spec 0041)
+- Online store: more than one image per item, ordering in other units from `uom_conversions`, and decimal quantities for units that are not whole (from spec 0042)
+
+- A control site action to record a refund and end the plan, so a refunded site can't stay active (from spec 0036)
+- A loss anchor on the offer, once 5 to 10 shop owners have said how much stock or cash goes missing each month (from spec 0036)
+- A quarterly TZS price for owners who can't pay TZS 300,000 at once (new Books Plan rows) (from spec 0036)
+- Get the marketing terms approved (`legal.approved`), with the Refunds section read by a lawyer, before the offers go live (from spec 0036)
 
 - Bulk import: an Update existing mode, an email to the site owner after an import, a workbook of several types sent in order, and an asynchronous dry run if 2,000 rows proves too small (from spec 0025)
 - Add a sitemap with `/pricing`, `/compare/*` and `/alternatives/*` (from spec 0020)
@@ -459,14 +825,19 @@ spec [0025](../specs/0025-bulk-import-control-site/index.md) · code in `frappe_
 - Docs pages for Sales Quote, the GST reports and Expenses in `rarebooks-site`, then repoint their map entries (from spec 0015)
 
 - Repoint the `docs.frappe.io` link in `rarebooks-site`'s `point-of-sale.mdx` (from spec 0015)
+- After opening stock ships, check how often shops hit the backdating refusal; if it is common, revisit allowing a same day entry (from spec 0031)
 
 - Support chat: load tawk.to at app start for proactive chat if the team wants to reach out first; a widget per language keyed by the user's Frappe language (from spec 0009)
+
+- Push notifications: invoice overdue (needs a due date on Sales Invoice) and a POS shift close sales summary (from spec 0026; the summary should name the POS profile, from spec 0028)
 
 - Fiscal (TRA VFD/EFD) receipts for Tanzanian payments (from spec 0008; self serve signup moved to feature 13)
 
 - A "Removed" page so a removed site's URL explains what happened (from spec 0007)
 
-- Anonymize Books Signup rows some time after their site is removed (from spec 0014)
+- A "Change your language" docs page in `rarebooks-site`, contributing the core Swahili in `sw.csv` upstream to Frappe, and a check after deploy that the Swahili `.mo` compiled (from spec 0033)
+
+- Anonymize Books Signup rows some time after their site is removed (from spec 0014); keep the six campaign fields (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, `utm_first_seen`) when a row is anonymized (spec 0037 AC-8)
 
 - Name Clerk, Cloudflare Turnstile and Resend in the marketing site's privacy policy (from spec 0014)
 
@@ -477,6 +848,13 @@ spec [0025](../specs/0025-bulk-import-control-site/index.md) · code in `frappe_
 - An outside heartbeat (an uptime check on a control site URL that reports `last_run_on`), so a stopped control site scheduler alerts you (from spec 0010)
 
 - Small polish from the feature 6 review: clamp a future `issued_at` to now when storing `last_synced_on`, return `plans_error` as a typed object, and send `days_left` in the status so the client stops copying `LOCK_DAY` and `TRIAL_LAST_DAY` (from review 2026-11-18-v16-dashboard-features-trial-lock)
+
+- A balance sheet per location (entries between locations for shared bank, payables and capital), if location level balance sheets are needed (from the slice 16 scope)
+- A Manager tool to set the location on old submitted entries left as "No location" (from spec 0029)
+- Location on the GSTR reports, if a shop ever files per branch (from spec 0029)
+- A side by side P&L with one column per location (from spec 0029)
+- A docs page for location tracking in `rarebooks-site`, and its documentation map entry (from spec 0029)
+- A read only finance role, so a shop manager sees their P&L without Books Manager rights (from spec 0029)
 
 - Tax on expenses (a Books Tax per row, posting to tax accounts), if input tax needs claiming back (from spec 0004)
 - Foreign currency expenses with an exchange rate, if foreign bills become common (from spec 0004)

@@ -13,7 +13,7 @@ import {
   registerFrappeModels,
   stubFrappe,
 } from './helpers/frappe.mjs';
-import { baseTemplate } from '../src/utils/printFormats.ts';
+import { getBaseTemplate } from '../src/utils/printFormats.ts';
 import { getLayout } from './helpers/models.mjs';
 import { previousForms } from './helpers/previousForms.mjs';
 
@@ -279,7 +279,9 @@ test('the System tab offers sample dates and takes custom formats and locales', 
   ]);
   assert.equal(field('currency').readOnly, true);
   assert.equal(field('display_precision').maxvalue, 9);
-  assert.deepEqual(fieldnames('SystemSettings').slice(4, 8), [
+  // The opt out sits with the other switches, before the number section (spec 0027 AC-10).
+  assert.equal(fieldnames('SystemSettings')[4], 'share_usage_analytics');
+  assert.deepEqual(fieldnames('SystemSettings').slice(5, 9), [
     'locale',
     'display_precision',
     'currency',
@@ -462,5 +464,5 @@ test("the Print tab font is Frappe's print font, set through its method when cha
 });
 
 test("a new template prints in Frappe's print font", () => {
-  assert.equal(baseTemplate.includes('font-family'), false);
+  assert.equal(getBaseTemplate('').includes('font-family'), false);
 });

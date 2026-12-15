@@ -6,40 +6,89 @@ import frappe
 from frappe import _
 from frappe.query_builder import Order
 from frappe.utils import getdate
+from frappe.utils.caching import site_cache
 
 from frappe_books.accounting import settlement
 from frappe_books.accounting.money import as_decimal, rounded
+from frappe_books.commerce.pos_profiles import fresh_counter_read, invoice_counter_account, settings_profile
+
+_SETTINGS_PROFILE = object()
 
 
-def open_shift_name():
-	"""Return the submitted opening shift that has no submitted closing shift."""
+def open_shift_name(profile=_SETTINGS_PROFILE, lock=False):
+	"""Return the profile's submitted opening shift that has no submitted closing shift.
+
+	`None` is the default counter, which matches shifts with an empty profile (spec 0028 AC-5). With no
+	profile given it is the POS Settings one, as for any POS call that sends none (AC-2).
+
+	Pass `lock` once the counter lock is held. A plain read sees the transaction's snapshot, which can
+	be older than the lock wait, so it would miss a shift opened or closed while this request waited
+	(AC-5, AC-8). A locking read sees the latest committed rows, and only this profile's, by the index;
+	where the database refuses it instead (snapshot isolation), the request is asked to try again.
+	"""
+	if profile is _SETTINGS_PROFILE:
+		profile = settings_profile()
+	query, opening = _open_shifts_query(ordered=not lock)
+	if lock:
+		# A locking read locks every row it walks, so it must walk this profile's rows only. Walking the
+		# date index (what `ORDER BY opening_date` invites) would lock other profiles' shifts and hold up
+		# their sales; a profile has at most one open shift, so the order is not needed here (AC-5).
+		if index := profile_index_name():
+			query = query.force_index(index)
+	if profile:
+		query = query.where(opening.pos_profile == profile)
+	else:
+		query = query.where(opening.pos_profile.isnull() | (opening.pos_profile == ""))
+	query = query.limit(1)
+	if lock:
+		with fresh_counter_read(profile):
+			names = query.for_update().run(pluck=True)
+	else:
+		names = query.run(pluck=True)
+	return names[0] if names else None
+
+
+@site_cache()
+def profile_index_name():
+	"""Return the name of the opening shift `pos_profile` index, or `None` if the table has none.
+
+	Frappe names one index two ways: `pos_profile` when it creates the table (a new site) and
+	`pos_profile_index` when it adds the field to a table that already exists (`bench migrate`). Forcing
+	a name the table lacks fails every locked read with MariaDB error 1176, so look it up by its column.
+	"""
+	index = frappe.db.get_column_index("tabBooks Pos Opening Shift", "pos_profile")
+	return index.Key_name if index else None
+
+
+def open_shifts():
+	"""Return every open shift as {profile: shift name}, `None` being the default counter."""
+	query, opening = _open_shifts_query()
+	rows = query.select(opening.pos_profile).run(as_dict=True)
+	shifts = {}
+	for row in rows:
+		shifts.setdefault(row.pos_profile or None, row.name)
+	return shifts
+
+
+def _open_shifts_query(ordered=True):
 	opening = frappe.qb.DocType("Books Pos Opening Shift")
 	closing = frappe.qb.DocType("Books Pos Closing Shift")
-	names = (
+	query = (
 		frappe.qb.from_(opening)
 		.left_join(closing)
 		.on((closing.opening_shift == opening.name) & (closing.docstatus == 1))
 		.select(opening.name)
 		.where((opening.docstatus == 1) & closing.name.isnull())
-		.orderby(opening.opening_date, order=Order.desc)
-		.limit(1)
-	).run(pluck=True)
-	return names[0] if names else None
+	)
+	if ordered:
+		query = query.orderby(opening.opening_date, order=Order.desc)
+	return query, opening
 
 
-def pos_customer():
-	"""Return the customer of the POS profile in use, else the Books Defaults POS customer."""
-	profile = frappe.db.get_single_value("Books Pos Settings", "pos_profile")
+def pos_customer(profile):
+	"""Return the customer of the POS profile, else the Books Defaults POS customer."""
 	customer = profile and frappe.db.get_value("Books Pos Profile", profile, "pos_customer")
 	return customer or frappe.db.get_single_value("Books Defaults", "pos_customer")
-
-
-def counter_cash_account():
-	"""Return the account that POS cash goes through until the shift closes."""
-	account = frappe.db.get_single_value("Books Pos Settings", "cash_account")
-	if not account:
-		frappe.throw(_("POS Counter Cash Account is not set. Please set it on POS Settings"))
-	return account
 
 
 def is_cash_method(payment_method):
@@ -47,10 +96,10 @@ def is_cash_method(payment_method):
 	return frappe.get_cached_value("Books Payment Method", payment_method, "type") == "Cash"
 
 
-def counter_payment_account(payment_method):
-	"""Cash goes through the counter; other methods use their own account."""
+def counter_payment_account(payment_method, invoice):
+	"""Cash goes through the invoice's counter; other methods use their own account."""
 	if is_cash_method(payment_method):
-		return counter_cash_account()
+		return invoice_counter_account(invoice)
 	return frappe.get_cached_value("Books Payment Method", payment_method, "account")
 
 
@@ -69,32 +118,31 @@ def counter_payment_amounts(rows, due):
 	return [(row, paid) for row, paid in amounts if paid]
 
 
-def lock_pos_settings():
-	"""Lock POS Settings so shift state changes run one at a time."""
-	settings = frappe.get_doc("Books Pos Settings", for_update=True)
-	if not settings.cash_account:
-		frappe.throw(_("POS Counter Cash Account is not set. Please set it on POS Settings"))
-	return settings
+def transacted_amounts(opening_shift, lock=False):
+	"""Return the payments per method of the POS invoices sold under the opening shift (spec 0028 AC-7).
 
-
-def transacted_amounts(from_date, to_date):
-	invoices = frappe.get_all(
+	The close passes `lock` once it holds the counter lock, so a sale committed while it waited is
+	counted: a plain read would see the snapshot from before the wait (AC-8).
+	"""
+	invoices = _read(
 		"Books Sales Invoice",
-		filters={"is_pos": 1, "docstatus": 1, "date": ["between", [from_date, to_date]]},
-		fields=["name", "return_against"],
+		{"is_pos": 1, "docstatus": 1, "pos_opening_shift": opening_shift},
+		["name", "return_against"],
+		lock,
 	)
 	if not invoices:
 		return {}
-	references = frappe.get_all(
+	references = _read(
 		"Books Payment For",
-		filters={
+		{
 			"parenttype": "Books Payment",
 			"reference_type": "Books Sales Invoice",
 			"reference_name": ["in", [invoice.name for invoice in invoices]],
 		},
-		fields=["parent", "reference_name", "amount"],
+		["parent", "reference_name", "amount"],
+		lock,
 	)
-	methods = _submitted_payment_methods({reference.parent for reference in references})
+	methods = _submitted_payment_methods({reference.parent for reference in references}, lock)
 	invoices = {invoice.name: invoice for invoice in invoices}
 	result = defaultdict(as_decimal)
 	for reference in references:
@@ -102,6 +150,10 @@ def transacted_amounts(from_date, to_date):
 		if method:
 			result[method] += settlement.signed(invoices[reference.reference_name], reference.amount)
 	return {method: rounded(amount) for method, amount in result.items()}
+
+
+def _read(doctype, filters, fields, lock):
+	return frappe.qb.get_query(doctype, fields=fields, filters=filters, for_update=lock).run(as_dict=True)
 
 
 def validate_cash_rows(rows):
@@ -120,13 +172,21 @@ def cash_account():
 	return "Cash"
 
 
-def make_cash_journal(posting_date, rows, remark):
-	"""Submit a cash journal of the rows' non-zero net per account, as the counter can be the cash account."""
+def make_cash_journal(posting_date, rows, remark, location=None):
+	"""Submit a cash journal of the rows' non-zero net per account, as the counter can be the cash account.
+
+	Every row is at `location`, the shift profile's, so the counter's cash is at its shop (spec 0029 AC-7).
+	"""
 	net = defaultdict(as_decimal)
 	for account, debit, credit in rows:
 		net[account] += as_decimal(debit) - as_decimal(credit)
 	accounts = [
-		{"account": account, "debit": rounded(max(amount, 0)), "credit": rounded(max(-amount, 0))}
+		{
+			"account": account,
+			"debit": rounded(max(amount, 0)),
+			"credit": rounded(max(-amount, 0)),
+			"location": location,
+		}
 		for account, amount in net.items()
 		if rounded(amount)
 	]
@@ -153,14 +213,10 @@ def cancel_cash_journal(name):
 	journal.cancel()
 
 
-def _submitted_payment_methods(names):
+def _submitted_payment_methods(names, lock=False):
 	if not names:
 		return {}
-	return dict(
-		frappe.get_all(
-			"Books Payment",
-			filters={"name": ["in", sorted(names)], "docstatus": 1},
-			fields=["name", "payment_method"],
-			as_list=True,
-		)
+	rows = _read(
+		"Books Payment", {"name": ["in", sorted(names)], "docstatus": 1}, ["name", "payment_method"], lock
 	)
+	return {row.name: row.payment_method for row in rows}

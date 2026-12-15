@@ -35,6 +35,23 @@ class UnitTestTranslationExtractors(UnitTestCase):
 			],
 		)
 
+	def test_context_calls_become_messages_with_their_context(self):
+		# spec 0033 AC-18: the weekday headers share msgids, so each carries its own context.
+		code = """
+		__('S', null, 'weekday initial: Sunday'),
+		__('T', undefined, 'weekday initial: Tuesday'),
+		__('No context'),
+		x__('Not a call', null, 'ctx'),
+		"""
+		found = [(line, function, message) for line, function, message, _ in extract(code)]
+		self.assertEqual(
+			found,
+			[
+				(2, "pgettext", ("weekday initial: Sunday", "S")),
+				(3, "pgettext", ("weekday initial: Tuesday", "T")),
+			],
+		)
+
 	def test_template_messages_keep_their_lines(self):
 		lines = [line for line, *_ in extract_template_strings(to_file("\n\nt`Save`"), None, None, None)]
 		self.assertEqual(lines, [3])
@@ -86,6 +103,10 @@ class UnitTestTranslationExtractors(UnitTestCase):
 
 def messages(extractor, text):
 	return [message for _line, _function, message, _comments in extractor(to_file(text), [], [], {})]
+
+
+def extract(text):
+	return list(extract_template_strings(to_file(text), [], [], {}))
 
 
 def to_file(text):

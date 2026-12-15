@@ -5,6 +5,22 @@ import { loadFrappeFixture } from './frappe';
 
 export const shift = { open: true };
 
+/**
+ * The profiles the user may sell under (spec 0028). One by default, so the
+ * POS opens straight on it; `?profiles=two` gives the user a second shop.
+ */
+export const posProfiles =
+  new URLSearchParams(globalThis.location?.search).get('profiles') === 'two'
+    ? [
+        {
+          name: 'Front Counter',
+          inventory: 'POS Counter',
+          open_shift: 'SHIFT-001',
+        },
+        { name: 'Harbour Shop', inventory: 'Harbour Store', open_shift: null },
+      ]
+    : [{ name: null, inventory: 'POS Counter', open_shift: 'SHIFT-001' }];
+
 export const products = [
   'Organic Assam Tea',
   'Roasted Arabica Coffee Beans',
@@ -80,6 +96,14 @@ const records: Record<string, Row[]> = {
   'Books Coupon Code': [{ name: 'FOSSCLUB' }, { name: 'EXPIRED' }],
   'Books Batch': [coffeeBatch],
   'Books Pos Opening Shift': [openingShift],
+  'Books Pos Profile': ['Front Counter', 'Harbour Shop'].map((name) => ({
+    name,
+    inventory: name === 'Front Counter' ? inventory : 'Harbour Store',
+    pos_ui: 'Modern',
+    item_visibility: 'All Items',
+    can_change_rate: 1,
+    can_edit_discount: 1,
+  })),
   'Books Sales Invoice': [
     ...Array.from({ length: 24 }, (_, index) => ({
       name: `SINV-2026-${String(index + 1).padStart(4, '0')}`,
@@ -155,6 +179,8 @@ export async function preparePOSData() {
 /** What the server answers each request the POS makes. */
 function answer(path: string, body: Row, params: Row): unknown {
   const method = path.split('/').pop()!;
+  // The whitelisted methods the POS called, for tests that check what it sent.
+  ((globalThis as any).posCalls ??= []).push({ method, body });
   const methods: Record<string, () => unknown> = {
     'frappe.client.get_list': () =>
       getPage(
@@ -164,6 +190,7 @@ function answer(path: string, body: Row, params: Row): unknown {
       ),
     'frappe.desk.search.search_widget': () => getList(body.doctype),
     get_open_shift: () => (shift.open ? openingShift.name : null),
+    get_pos_profiles: () => posProfiles,
     get_stock_location: () => inventory,
     get_sale_shortfalls: () => [],
   };

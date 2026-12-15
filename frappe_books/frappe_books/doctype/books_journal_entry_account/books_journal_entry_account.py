@@ -17,6 +17,7 @@ class BooksJournalEntryAccount(Document):
 		account: DF.Link
 		credit: DF.Currency
 		debit: DF.Currency
+		location: DF.Link | None
 		parent: DF.Data
 		parentfield: DF.Data
 		parenttype: DF.Data

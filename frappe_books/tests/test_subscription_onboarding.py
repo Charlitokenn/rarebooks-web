@@ -7,7 +7,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import get_datetime, now_datetime
 
-from frappe_books.subscription import onboarding
+from frappe_books.subscription import address, onboarding
 from frappe_books.subscription.clock import DOCTYPE, utc_now
 from frappe_books.tests.subscription import TEST_SECRET, SubscriptionTestMixin, managed_site, store_facts
 from frappe_books.tests.test_subscription_remote import signed_json, site_call
@@ -143,25 +143,47 @@ class IntegrationTestClaimSite(SubscriptionTestMixin, IntegrationTestCase):
 		signed_json(response)
 		self.assertFalse(frappe.db.exists("User", OWNER))
 
-	def test_owner_link_waits_for_the_subdomain_then_mints_a_fresh_link_each_time(self):
-		# covers: AC-23
-		self.assertEqual(self.claim().status_code, 200)
+	def test_owner_link_answers_on_the_current_address_and_mints_a_fresh_link_each_time(self):
+		# covers: AC-23, spec 0038 AC-7 (the `.frappe.cloud` name until the primary address exists)
 		_body, response = site_call("owner_link")
-		self.assertEqual(response.status_code, 409, "not before the address is primary")
+		self.assertEqual(response.status_code, 409, "no owner yet")
+		self.assertEqual(self.claim().status_code, 200)
 
-		with patch("frappe_books.subscription.onboarding._primary_host", return_value=HOST):
+		temporary = f"https://{frappe.local.site}"
+		with patch("frappe_books.subscription.address.primary_host", return_value=None):
+			before = signed_json(site_call("owner_link")[1])
+		self.assertFalse(before["password_set"])
+		self.assertTrue(before["url"].startswith(f"{temporary}/update-password?key="), before["url"])
+
+		with patch("frappe_books.subscription.address.primary_host", return_value=HOST):
 			first = signed_json(site_call("owner_link")[1])
 			second = signed_json(site_call("owner_link")[1])
-		self.assertFalse(first["password_set"])
-		self.assertIn("/update-password?key=", first["url"])
+		self.assertTrue(first["url"].startswith(f"{HOST}/update-password?key="), first["url"])
 		self.assertNotEqual(first["url"], second["url"], "each call makes a new key")
 
 		frappe.db.set_value("User", OWNER, "last_login", now_datetime())
 		frappe.db.commit()
-		with patch("frappe_books.subscription.onboarding._primary_host", return_value=HOST):
+		with patch("frappe_books.subscription.address.primary_host", return_value=HOST):
 			answer = signed_json(site_call("owner_link")[1])
 		self.assertEqual(answer["url"], f"{HOST}/login")
 		self.assertTrue(answer["password_set"])
+
+	def test_a_claim_keeps_a_well_formed_planned_host_and_ignores_a_bad_one(self):
+		# covers: spec 0038 AC-6 (a bad value never fails the claim)
+		self.addCleanup(
+			lambda: frappe.db.set_default(address.PLANNED_HOST_DEFAULT, None) or frappe.db.commit()
+		)
+		response = self.claim(planned_host="https://acme.rarebooks.cc/")
+		self.assertEqual(response.status_code, 200)
+		self.assertIsNone(frappe.db.get_default(address.PLANNED_HOST_DEFAULT))
+		frappe.delete_doc("User", OWNER, ignore_permissions=True, force=True)
+		frappe.db.set_default(onboarding.OWNER_DEFAULT, None)
+		frappe.db.commit()
+
+		self.assertEqual(self.claim(planned_host="acme.rarebooks.cc").status_code, 200)
+		self.assertEqual(frappe.db.get_default(address.PLANNED_HOST_DEFAULT), "acme.rarebooks.cc")
+		self.assertEqual(self.claim(planned_host="other.rarebooks.cc").status_code, 200, "a repeat")
+		self.assertEqual(frappe.db.get_default(address.PLANNED_HOST_DEFAULT), "acme.rarebooks.cc")
 
 	def test_claim_report_shows_the_owner_and_whether_they_logged_in(self):
 		# covers: AC-23 (read before a discard, AC-19)
@@ -173,16 +195,3 @@ class IntegrationTestClaimSite(SubscriptionTestMixin, IntegrationTestCase):
 		frappe.db.set_value("User", OWNER, "last_login", now_datetime())
 		frappe.db.commit()
 		self.assertTrue(signed_json(site_call("claim_report")[1])["owner_logged_in"])
-
-	def test_the_primary_host_is_the_host_name_only_when_it_is_not_the_pool_name(self):
-		# covers: AC-23
-		cases = {
-			None: None,
-			frappe.local.site: None,
-			f"https://{frappe.local.site}": None,
-			"acme.rarebooks.cc": HOST,
-			HOST: HOST,
-		}
-		for host_name, expected in cases.items():
-			with self.subTest(host_name=host_name), patch.dict(frappe.local.conf, {"host_name": host_name}):
-				self.assertEqual(onboarding._primary_host(), expected)

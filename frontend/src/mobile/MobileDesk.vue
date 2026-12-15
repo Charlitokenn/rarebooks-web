@@ -1,5 +1,6 @@
 <template>
   <FrappeMobileShell>
+    <TemporaryAddressBanner />
     <SubscriptionBanner />
     <router-view v-slot="{ Component }">
       <keep-alive>
@@ -27,6 +28,7 @@
 <script setup lang="ts">
 import { MobileShell as FrappeMobileShell } from 'frappe-ui';
 import SubscriptionBanner from 'src/components/SubscriptionBanner.vue';
+import TemporaryAddressBanner from 'src/components/TemporaryAddressBanner.vue';
 import { openNavSheetKey } from 'src/utils/injectionKeys';
 import { computed, onMounted, provide, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';

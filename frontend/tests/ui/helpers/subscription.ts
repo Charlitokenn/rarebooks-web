@@ -53,13 +53,14 @@ export async function benchExecute(
   if (options.kwargs) {
     argv.push('--kwargs', JSON.stringify(options.kwargs));
   }
-  await promisify(execFile)('bench', argv, {
+  const { stdout } = await promisify(execFile)('bench', argv, {
     cwd: bench,
     env: {
       ...process.env,
       PYTHONPATH: path.resolve(__dirname, '../../../..'),
     },
   });
+  return stdout;
 }
 
 /** Makes the site hosted and puts it in `phase`, then waits until the web workers see it. */

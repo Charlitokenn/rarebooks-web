@@ -54,6 +54,59 @@ test('a stock movement takes its series, rate and locations from the server', as
   await expect(page.getByText('View stock entries')).toBeVisible();
 });
 
+test('opening stock is a box on a material receipt only, shown in the list', async ({
+  page,
+}) => {
+  // Spec 0031 AC-1, AC-14. The session user is a manager, so it may submit opening stock.
+  const item = await insertItem(page, 'Opening Item', 15);
+  await page.goto('/books/edit/StockMovement/new');
+  await waitForBooks(page);
+  const box = page.getByRole('checkbox', { name: 'Opening stock' });
+
+  await choose(page, 'Movement Type', 'Material Issue');
+  await expect(box).toHaveCount(0);
+  await choose(page, 'Movement Type', 'Material Receipt');
+  await box.check();
+  // Changing the type unticks it, so an issue is never saved as opening stock.
+  const previewed = page.waitForResponse((response) =>
+    response.url().includes('/run_doc_method')
+  );
+  await choose(page, 'Movement Type', 'Material Transfer');
+  await expect(box).toHaveCount(0);
+  await previewed;
+  await choose(page, 'Movement Type', 'Material Receipt');
+  await expect(box).not.toBeChecked();
+
+  await box.check();
+  await page.getByText('Add row', { exact: true }).click();
+  await pickLink(page, 'Item', item);
+  await expect(page.getByRole('textbox', { name: 'Rate' })).toHaveValue(
+    '15.00'
+  );
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Yes', exact: true }).click();
+  await expect(page).toHaveURL(/\/books\/edit\/StockMovement\/SMOV-/);
+  const name = decodeURIComponent(page.url().split('/').pop()!);
+  await page.getByRole('button', { name: 'Submit', exact: true }).click();
+  await page.getByRole('button', { name: 'Yes', exact: true }).click();
+  await expect(page.getByText('View stock entries')).toBeVisible();
+  await expect(box).toBeChecked();
+  await expect(box).toBeDisabled();
+
+  await page.goto('/books/list/StockMovement');
+  await waitForBooks(page);
+  await expect(page.getByText('Opening stock', { exact: true })).toBeVisible();
+  const row = page.getByRole('row').filter({ hasText: name });
+  await expect(row.getByText('Yes', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  await page.getByRole('button', { name: 'Add a filter', exact: true }).click();
+  await choose(page, 'Field', 'Opening stock');
+  await choose(page, 'Value', 'No');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await expect(row).toHaveCount(0);
+});
+
 test('form table columns resize by dragging and keep their width', async ({
   page,
 }) => {

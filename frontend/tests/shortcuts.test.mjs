@@ -35,6 +35,21 @@ test('modifier shortcuts remain available inside editable controls', () => {
   assert.equal(event.defaultPrevented, true);
 });
 
+test('F1 inside a dialog or input still opens Documentation (spec 0015 AC-7)', () => {
+  const shortcuts = new Shortcuts(false);
+  let calls = 0;
+  shortcuts.set('page', ['F1'], () => calls++);
+  assert.equal(
+    shortcuts.handleKeydown(keyEvent('F1', { closest: () => ({}) })),
+    true
+  );
+  assert.equal(
+    shortcuts.handleKeydown(keyEvent('F1', { tagName: 'INPUT' })),
+    true
+  );
+  assert.equal(calls, 2);
+});
+
 function keyEvent(code, target = null, modifiers = {}) {
   const event = new Event('keydown', { cancelable: true });
   Object.assign(event, { code, ...modifiers });

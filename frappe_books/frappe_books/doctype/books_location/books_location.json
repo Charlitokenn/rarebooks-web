@@ -9,7 +9,9 @@
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
-  "address"
+  "address",
+  "users_section_break",
+  "users"
  ],
  "fields": [
   {
@@ -17,12 +19,26 @@
    "fieldtype": "Link",
    "label": "Address",
    "options": "Books Address"
+  },
+  {
+   "fieldname": "users_section_break",
+   "fieldtype": "Section Break",
+   "label": "Users",
+   "permlevel": 1
+  },
+  {
+   "description": "Users listed here see only the locations they are listed on. A user on no location sees every location.",
+   "fieldname": "users",
+   "fieldtype": "Table",
+   "label": "Users",
+   "options": "Books Location User",
+   "permlevel": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-30 12:00:00.000000",
+ "modified": "2026-11-30 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe Books",
  "name": "Books Location",
@@ -69,6 +85,18 @@
    "read": 1,
    "report": 1,
    "role": "Books Cashier"
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Books Manager",
+   "write": 1
   }
  ],
  "row_format": "Dynamic",

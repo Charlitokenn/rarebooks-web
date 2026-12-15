@@ -78,6 +78,7 @@ test('each screen maps to the page the spec names for it', () => {
     Lead: '/transactions/lead/',
     POS: '/transactions/point-of-sale/',
     POSSettings: '/transactions/point-of-sale/',
+    POSProfile: '/transactions/point-of-sale/',
     PricingRule: '/masters/pricing-rule/',
     CouponCode: '/masters/coupon-code/',
     StockMovement: '/inventory/stock-movement/',
@@ -100,6 +101,8 @@ test('each screen maps to the page the spec names for it', () => {
     Settings: '/settings/settings/',
     ChartOfAccounts: '/getting-started/chart-of-accounts/',
     CustomForm: '/settings/customize-form/',
+    Location: '/settings/location-tracking/',
+    NotificationSettings: '/settings/notifications/',
   });
 });
 

@@ -25,6 +25,7 @@ import type { SalesInvoice } from 'models/invoices/SalesInvoice';
 import { ModalName } from 'src/components/POS/types';
 import { getCount, type Filter } from 'src/frappe/api';
 import { fyo } from 'src/initFyo';
+import { heldSaleFilters } from 'src/utils/posProfiles';
 import {
   isCouponOffered,
   isLoyaltyOffered,
@@ -44,9 +45,11 @@ type MenuAction = {
 const props = defineProps<{
   enableReturns: boolean;
   appliedCouponsCount: number;
+  /** The user may sell under more than one profile (spec 0028 AC-3). */
+  canSwitchProfile?: boolean;
 }>();
 
-const emit = defineEmits<{ select: [name: ModalName] }>();
+const emit = defineEmits<{ select: [name: ModalName]; switchProfile: [] }>();
 const open = defineModel<boolean>('open', { required: true });
 
 const sinvDoc = inject('sinvDoc') as Ref<SalesInvoice>;
@@ -54,11 +57,18 @@ const savedCount = ref(0);
 
 watch(open, async (isOpen) => {
   if (isOpen) {
+    // Only this profile's held sales, as the held list shows (spec 0028 AC-11).
+    const held = heldSaleFilters();
     const filters = [
       ['is_pos', '=', 1],
       ['docstatus', '=', 0],
+      ...held.filters,
     ] as Filter[];
-    savedCount.value = await getCount('Books Sales Invoice', filters, []);
+    savedCount.value = await getCount(
+      'Books Sales Invoice',
+      filters,
+      held.orFilters
+    );
   }
 });
 
@@ -119,6 +129,12 @@ const options = computed<DropdownOptions>(() => {
     icon: 'lucide-log-out',
   };
 
+  const switchProfile = {
+    label: t`Switch profile`,
+    icon: 'lucide-store',
+    onClick: () => emit('switchProfile'),
+  };
+
   return [
     {
       key: 'actions',
@@ -130,7 +146,10 @@ const options = computed<DropdownOptions>(() => {
       key: 'shift',
       group: '',
       hideLabel: true,
-      options: [toOption(shiftClose)],
+      options: [
+        ...(props.canSwitchProfile ? [switchProfile] : []),
+        toOption(shiftClose),
+      ],
     },
   ];
 });

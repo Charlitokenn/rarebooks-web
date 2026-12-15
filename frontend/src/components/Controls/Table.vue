@@ -84,8 +84,7 @@
         <div
           v-if="value"
           :class="{
-            'overflow-x-hidden overflow-y-auto':
-              rowsOverflow,
+            'overflow-x-hidden overflow-y-auto': rowsOverflow,
             'overscroll-contain': rowsOverflow,
           }"
           :style="{ 'max-height': maxHeight }"
@@ -111,7 +110,10 @@
           @click="addRow"
         >
           <FrappeListCell class="justify-center">
-            <span class="lucide-plus size-4 text-ink-gray-5" aria-hidden="true" />
+            <span
+              class="lucide-plus size-4 text-ink-gray-5"
+              aria-hidden="true"
+            />
           </FrappeListCell>
           <FrappeListCell
             class="justify-between px-2"
@@ -146,7 +148,7 @@ import {
   ListHeaderCell as FrappeListHeaderCell,
   ListRow as FrappeListRow,
 } from 'frappe-ui/list';
-import { getFields, getSchema } from 'src/frappe/registry';
+import { getFields, getModel, getSchema } from 'src/frappe/registry';
 import { ColumnWidths } from 'src/utils/columnWidths';
 import { languageDirectionKey } from 'src/utils/injectionKeys';
 import { nextTick } from 'vue';
@@ -270,7 +272,10 @@ export default {
       return this.size === 'small' ? 'px-2' : 'px-3';
     },
     tableFields() {
-      const fieldnames = getSchema(this.df.target)?.tableFields ?? [];
+      const hidden = getModel(this.df.target)?.hiddenTableFields() ?? [];
+      const fieldnames = (getSchema(this.df.target)?.tableFields ?? []).filter(
+        (fieldname) => !hidden.includes(fieldname)
+      );
       return getFields(this.df.target, fieldnames);
     },
   },

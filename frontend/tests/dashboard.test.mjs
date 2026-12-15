@@ -27,6 +27,34 @@ test('dashboard figures come from the server for the chosen period', async () =>
   ]);
 });
 
+// covers: spec 0029 AC-14
+test('the dashboard sends its location pick, and none for all locations', async () => {
+  const calls = stubServer(() => ({ items: [], total: 0 }));
+
+  await getDashboardData('get_profit_and_loss', 'This Year', 'Shop A');
+  await getInvoiceSummary('Books Sales Invoice', 'YTD', '__none__');
+  await getBestSellers('This Month', '');
+
+  assert.deepEqual(calls, [
+    {
+      method: 'frappe_books.reports.dashboard.get_profit_and_loss',
+      args: { period: 'This Year', location: 'Shop A' },
+    },
+    {
+      method: 'frappe_books.reports.dashboard.get_invoice_summary',
+      args: {
+        doctype: 'Books Sales Invoice',
+        period: 'YTD',
+        location: '__none__',
+      },
+    },
+    {
+      method: 'frappe_books.reports.dashboard.get_best_sellers',
+      args: { period: 'This Month' },
+    },
+  ]);
+});
+
 test('cash balances take no period, as they are as of today', async () => {
   const calls = stubServer(() => ({ accounts: [], total: 0, as_of: '' }));
 

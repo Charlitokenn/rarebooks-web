@@ -3,6 +3,7 @@ import { Account } from './baseModels/Account/Account';
 import { AccountingLedgerEntry } from './baseModels/AccountingLedgerEntry/AccountingLedgerEntry';
 import { AccountingSettings } from './baseModels/AccountingSettings/AccountingSettings';
 import { Country } from './baseModels/Country';
+import { User } from './baseModels/User';
 import { Currency } from './baseModels/Currency/Currency';
 import { Address } from './baseModels/Address/Address';
 import { CustomForm } from './baseModels/CustomForm/CustomForm';
@@ -24,6 +25,7 @@ import { PriceList } from './baseModels/PriceList/PriceList';
 import { PricingRule } from './baseModels/PricingRule/PricingRule';
 import { PrintFormat } from './baseModels/PrintFormat';
 import { PrintSettings } from './baseModels/PrintSettings/PrintSettings';
+import { NotificationSettings } from './baseModels/NotificationSettings/NotificationSettings';
 import { SetupWizard } from './baseModels/SetupWizard/SetupWizard';
 import { SystemSettings } from './baseModels/SystemSettings/SystemSettings';
 import { ItemGroup } from './baseModels/ItemGroup/ItemGroup';
@@ -58,6 +60,7 @@ export const frappeModels: Record<string, FrappeModel> = {
   Defaults,
   NumberSeries,
   PrintSettings,
+  NotificationSettings,
   Account,
   AccountingSettings,
   AccountingLedgerEntry,
@@ -95,6 +98,7 @@ export const frappeModels: Record<string, FrappeModel> = {
   Shipment,
   PurchaseReceipt,
   SystemSettings,
+  User,
 };
 
 /** Regional models of Frappe-backed schemas, which replace their `frappeModels` entries. */

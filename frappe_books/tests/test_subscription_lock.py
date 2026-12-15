@@ -211,6 +211,29 @@ class IntegrationTestReadOnlyLock(SubscriptionTestMixin, IntegrationTestCase):
 		# This site is set up already, so the wizard may refuse; the lock must not be why.
 		self.assertNotIn(exc_type(response), LOCK_TYPES, response.json)
 
+	def test_a_user_can_change_their_own_language_on_a_locked_site(self):
+		# covers: spec 0033 AC-5
+		before = frappe.db.get_value("User", MANAGER, "language")
+		try:
+			with managed_site():
+				saved = self.post(
+					"/api/method/frappe_books.language.set_my_language", {"language": "sw"}, MANAGER
+				)
+				still_locked = self.post(
+					"/api/v2/document/Books Party",
+					{"party_name": "Locked after language", "role": "Customer"},
+					MANAGER,
+				)
+			self.assertEqual(saved.status_code, 200, saved.json)
+			frappe.db.rollback()
+			self.assertEqual(frappe.db.get_value("User", MANAGER, "language"), "sw")
+			self.assert_locked(still_locked)
+			self.assertFalse(frappe.db.exists("Books Party", "Locked after language"))
+		finally:
+			frappe.db.set_value("User", MANAGER, "language", before)
+			frappe.db.commit()
+			frappe.clear_cache(user=MANAGER)
+
 	def test_paying_lifts_the_lock_on_the_next_request(self):
 		insert = {"doctype": "ToDo", "description": "after payment"}
 		with managed_site():

@@ -14,8 +14,10 @@ from frappe_books.accounting.accounts import (
 	validate_payment_account,
 )
 from frappe_books.accounting.ledger import LedgerPosting, delete_entries, reverse_entries
+from frappe_books.accounting.locations import fill_location, require_location, shared_location
 from frappe_books.accounting.money import as_decimal, rounded, sum_decimal
-from frappe_books.commerce.pos import counter_cash_account, is_cash_method
+from frappe_books.commerce.pos import is_cash_method
+from frappe_books.commerce.pos_profiles import invoice_counter_account
 from frappe_books.permissions import check_preview_permission
 from frappe_books.series import SeriesNamingMixin
 from frappe_books.status import StatusMixin
@@ -64,6 +66,31 @@ class PaymentController(StatusMixin, SeriesNamingMixin, Document):
 		self.account = self.account or _default_party_account(party, invoice, self.payment_type)
 		self.payment_account = self.payment_account or _default_payment_account(self.payment_method, invoice)
 		self.set_amounts()
+		self.set_location()
+
+	def set_location(self):
+		"""Take the location every settled invoice shares, else keep the pick, else the default chain.
+
+		Worked out again on every save, so changing the allocation changes it (spec 0029 AC-9).
+		"""
+		if location := self.invoices_location():
+			self.location = location
+		else:
+			fill_location(self)
+
+	def invoices_location(self) -> str | None:
+		"""The one location of the invoices the payment currently settles, if they agree (spec 0029 AC-9)."""
+		values = [
+			frappe.db.get_value(row.reference_type, row.reference_name, "location")
+			for row in self.payment_references
+			if row.reference_name and row.reference_type in REFERENCE_DOCTYPES.values()
+		]
+		return shared_location(values)
+
+	@property
+	def location_from_invoices(self):
+		"""Whether the location comes from the invoices, so the form shows it read only, as a virtual field."""
+		return int(bool(self.location) and self.location == self.invoices_location())
 
 	def get_party(self):
 		fields = ["role", "default_account"]
@@ -90,7 +117,7 @@ class PaymentController(StatusMixin, SeriesNamingMixin, Document):
 			return None
 		fields = ["party", "return_against", "account"]
 		if row.reference_type == "Books Sales Invoice":
-			fields.append("is_pos")
+			fields += ["is_pos", "pos_profile", "pos_opening_shift"]
 		invoice = frappe.db.get_value(row.reference_type, row.reference_name, fields, as_dict=True)
 		return invoice and frappe._dict(invoice, doctype=row.reference_type)
 
@@ -103,6 +130,7 @@ class PaymentController(StatusMixin, SeriesNamingMixin, Document):
 			frappe.throw(_("The From and To accounts cannot be the same."))
 		self.validate_accounts()
 		self.validate_payment_method()
+		require_location(self)
 		allocations = _validate_allocations(self)
 		self.validate_counter_account([invoice for invoice, _amount in allocations])
 		self.set("taxes", _realised_taxes(allocations))
@@ -119,16 +147,17 @@ class PaymentController(StatusMixin, SeriesNamingMixin, Document):
 		validate_payment_details(self.payment_method, self.reference_id, self.clearance_date)
 
 	def validate_counter_account(self, invoices):
-		"""Cash for POS sales goes through the counter, which closing the POS shift reconciles."""
-		if not any(invoice.get("is_pos") for invoice in invoices):
-			return
+		"""Cash for POS sales goes through the counter of the sale's shift, which closing it reconciles."""
 		if not is_cash_method(self.payment_method):
 			return
-		counter = counter_cash_account()
-		if self.payment_account != counter:
-			frappe.throw(
-				_("Cash payments for POS invoices must use the counter cash account {0}.").format(counter)
-			)
+		for invoice in invoices:
+			if not invoice.get("is_pos"):
+				continue
+			counter = invoice_counter_account(invoice)
+			if self.payment_account != counter:
+				frappe.throw(
+					_("Cash payments for POS invoices must use the counter cash account {0}.").format(counter)
+				)
 
 	def on_submit(self):
 		posting = LedgerPosting(self)
@@ -202,7 +231,7 @@ def _default_payment_account(payment_method, invoice):
 	if not method:
 		return None
 	if method.type == "Cash" and invoice and invoice.get("is_pos"):
-		return counter_cash_account()
+		return invoice_counter_account(invoice)
 	if method.account:
 		return method.account
 	return latest_ledger_account("Cash" if method.type == "Cash" else "Bank")
@@ -385,7 +414,7 @@ def default_payment_account(invoice_doctype) -> str | None:
 
 def _settling_account(invoice):
 	if invoice.get("is_pos"):
-		return counter_cash_account()
+		return invoice_counter_account(invoice)
 	account = default_payment_account(invoice.doctype) or frappe.db.get_value(
 		"Books Payment Method", "Cash", "account"
 	)

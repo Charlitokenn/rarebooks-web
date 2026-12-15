@@ -55,7 +55,12 @@
             :width="pageSize.width"
             :height="pageSize.height"
           />
-          <FrappeAlert v-else class="m-4" theme="red" :title="t`Template error`">
+          <FrappeAlert
+            v-else
+            class="m-4"
+            theme="red"
+            :title="t`Template error`"
+          >
             <template #description>
               <p class="whitespace-pre-wrap">{{ error }}</p>
             </template>
@@ -179,9 +184,7 @@
       <div class="overflow-hidden p-4">
         <FrappeSkeleton class="mx-auto aspect-[21/29.7] max-w-md rounded-4" />
       </div>
-      <div
-        class="space-y-3 border-l border-outline-gray-1 bg-surface-base p-4"
-      >
+      <div class="space-y-3 border-l border-outline-gray-1 bg-surface-base p-4">
         <FrappeSkeleton
           v-for="width in ['w-48', 'w-64', 'w-40', 'w-56', 'w-32']"
           :key="width"
@@ -227,7 +230,7 @@ import {
   PageSize,
   PrintHints,
   PrintHTML,
-  baseTemplate,
+  getBaseTemplate,
   getPageSize,
   getPrintDocument,
   getTemplateNameFromFile,
@@ -483,23 +486,45 @@ export default defineComponent({
         return;
       }
 
-      this.shortcuts.ctrl.set(this.context, ['KeyE'], this.toggleEditMode.bind(this));
-      this.shortcuts.ctrl.set(this.context, ['KeyH'], this.toggleShowHints.bind(this));
-      this.shortcuts.ctrl.set(this.context, ['Equal'], () => this.setScale(this.scale + 0.1));
-      this.shortcuts.ctrl.shift.set(this.context, ['Equal'], () =>
-        this.setScale(this.scale + 0.1),
+      this.shortcuts.ctrl.set(
+        this.context,
+        ['KeyE'],
+        this.toggleEditMode.bind(this)
       );
-      this.shortcuts.ctrl.set(this.context, ['Minus'], () => this.setScale(this.scale - 0.1));
+      this.shortcuts.ctrl.set(
+        this.context,
+        ['KeyH'],
+        this.toggleShowHints.bind(this)
+      );
+      this.shortcuts.ctrl.set(this.context, ['Equal'], () =>
+        this.setScale(this.scale + 0.1)
+      );
+      this.shortcuts.ctrl.shift.set(this.context, ['Equal'], () =>
+        this.setScale(this.scale + 0.1)
+      );
+      this.shortcuts.ctrl.set(this.context, ['Minus'], () =>
+        this.setScale(this.scale - 0.1)
+      );
     },
     async initialize() {
       await this.setDoc();
       // The editor takes the template once, when the hints mount it.
       if (this.doc?.notInserted && !this.doc.html) {
-        await this.doc.set('html', baseTemplate);
+        await this.doc.set(
+          'html',
+          getBaseTemplate(
+            this
+              .t`Edit the code in the Template Editor on the right to create your own personalized custom template.`
+          )
+        );
       }
 
       await this.setHints();
-      focusOrSelectFormControl(this.doc as FrappeDoc, this.$refs.nameField, false);
+      focusOrSelectFormControl(
+        this.doc as FrappeDoc,
+        this.$refs.nameField,
+        false
+      );
       await this.setDisplayInitialDoc();
     },
     async setHints() {
@@ -656,7 +681,8 @@ export default defineComponent({
         const label = getSchema(schemaName)?.label ?? schemaName;
         await showDialog({
           title: this.t`No display entries found`,
-          detail: this.t`Please create a ${label} entry to view Template Preview.`,
+          detail: this
+            .t`Please create a ${label} entry to view Template Preview.`,
           type: 'warning',
         });
 
@@ -684,7 +710,7 @@ export default defineComponent({
 
       this.doc = (await getFrappeDocOrNew(
         ModelNameEnum.PrintFormat,
-        this.name,
+        this.name
       )) as PrintFormat;
     },
     async setType(value: unknown) {
@@ -746,7 +772,11 @@ export default defineComponent({
         });
       }
 
-      saveExportData(template, `${name}.template.html`, this.t`Template file saved`);
+      saveExportData(
+        template,
+        `${name}.template.html`,
+        this.t`Template file saved`
+      );
     },
   },
 });

@@ -7,6 +7,7 @@ import frappe
 from frappe import _
 
 from frappe_books.accounting.money import as_decimal, rounded, sum_decimal
+from frappe_books.commerce.pos_profiles import invoice_profile, profile_value
 from frappe_books.settings import require_feature
 
 
@@ -102,14 +103,6 @@ def _stock_unit_rate(row, rates):
 	if is_other_unit and (rate := rates.get((row.item, row.transfer_unit))):
 		return as_decimal(rate) / as_decimal(row.unit_conversion_factor or 1)
 	return rates.get((row.item, row.unit)) or rates.get((row.item, None))
-
-
-def pos_setting(fieldname):
-	"""Read a POS setting from the POS profile in use, or from POS settings without one."""
-	profile = frappe.db.get_single_value("Books Pos Settings", "pos_profile")
-	if profile:
-		return frappe.db.get_value("Books Pos Profile", profile, fieldname)
-	return frappe.db.get_single_value("Books Pos Settings", fieldname)
 
 
 def _reset_row(row):
@@ -361,7 +354,7 @@ def _applies_pricing_rules(invoice):
 	"""Pricing rules are on, and the POS profile or settings of a POS invoice do not ignore them."""
 	if not frappe.db.get_single_value("Books Accounting Settings", "enable_pricing_rule"):
 		return False
-	return not (invoice.get("is_pos") and pos_setting("ignore_pricing_rule"))
+	return not (invoice.get("is_pos") and profile_value(invoice_profile(invoice), "ignore_pricing_rule"))
 
 
 def validate_range(minimum, maximum, label, strict=False, message=None):

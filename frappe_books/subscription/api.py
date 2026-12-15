@@ -10,7 +10,7 @@ from frappe import _
 from frappe.rate_limiter import rate_limit
 from frappe.utils import formatdate, get_url
 
-from frappe_books.subscription import clock
+from frappe_books.subscription import clock, lipa_namba
 from frappe_books.subscription.clock import DOCTYPE, SUBSCRIBER_ROLES, current_clock, offered_plan, utc_now
 from frappe_books.subscription.control import (
 	CREATE_CHECKOUT,
@@ -49,6 +49,15 @@ STAGING_CLOCK_KEY = "books_staging_clock"
 MIN_TRIAL_DAY = 1
 MAX_TRIAL_DAY = 60
 UNSUBSCRIBABLE_PHASES = ("unmanaged", "exempt")
+# A known refusal of a checkout keeps its own message and never offers Lipa Namba (spec 0034 AC-4).
+FINAL_REFUSALS = ("being_removed", "already_subscribed")
+
+
+class PaymentUnavailable(ControlSiteUnreachable):
+	"""A ClickPesa checkout that can't be had now, so /books offers Lipa Namba instead (spec 0034 AC-1).
+
+	A subclass, so code that catches `ControlSiteUnreachable` still catches it.
+	"""
 
 
 # POST too: /books calls every method with a POST, and a POST commits what the pull applied.
@@ -61,8 +70,9 @@ def get_subscription(refresh: bool = False, with_plans: bool = True) -> dict:
 	(spec 0007 AC-7): /books asks for it before it words a lock notice.
 	"""
 	frappe.has_permission(DOCTYPE, "read", throw=True)
+	# The `lipa_namba` key is in every answer, None where the fallback doesn't apply (spec 0035 AC-1).
 	if not with_plans:
-		return current_clock().status()
+		return {**current_clock().status(), "lipa_namba": None}
 
 	pull_error = None
 	if refresh and clock.is_managed() and clock.can_subscribe():
@@ -70,21 +80,40 @@ def get_subscription(refresh: bool = False, with_plans: bool = True) -> dict:
 
 	status = current_clock().status()
 	if not status["can_subscribe"] or status["phase"] in UNSUBSCRIBABLE_PHASES:
-		return status
+		return {**status, "lipa_namba": None}
 
 	plans = frappe.cache.get_value(PLANS_CACHE_KEY)
 	if plans is None and not pull_error:
 		pull_error = _pull_and_report()
 		status = current_clock().status()
 		plans = frappe.cache.get_value(PLANS_CACHE_KEY)
-	return {**status, "plans": _offered(plans or []), "plans_error": pull_error}
+	return {
+		**status,
+		"plans": _offered(plans or []),
+		"plans_error": pull_error,
+		"lipa_namba": lipa_namba.details(current_clock(), status["offered_provider"], plans),
+	}
 
 
 @frappe.whitelist(methods=["POST"])
 def start_checkout(billing_period: Literal["Monthly", "Yearly"]) -> dict:
 	"""Ask the control site for a checkout link for this site's provider and the chosen period (AC-10)."""
 	frappe.only_for(list(SUBSCRIBER_ROLES))
-	subscription_clock = current_clock()
+	_check_payable(current_clock())
+
+	provider, periods = offered_plan()
+	if not provider:
+		frappe.throw(_("Finish setup first."))
+	if billing_period not in periods:
+		frappe.throw(_("{0} billing isn't offered for this site.").format(_(billing_period)))
+
+	checkout_url = _request_checkout(provider, billing_period)
+	mark_checkout_started()
+	return {"checkout_url": checkout_url}
+
+
+def _check_payable(subscription_clock):
+	"""Refuse a payment the site can't take now, with the message for why (spec 0008 AC-21)."""
 	phase = subscription_clock.phase
 	if phase in UNSUBSCRIBABLE_PHASES:
 		frappe.throw(_("This site is not on a hosted plan."))
@@ -98,16 +127,6 @@ def start_checkout(billing_period: Literal["Monthly", "Yearly"]) -> dict:
 		frappe.throw(
 			_("Your first PayPal payment hasn't arrived. Check the payment method in your PayPal account.")
 		)
-
-	provider, periods = offered_plan()
-	if not provider:
-		frappe.throw(_("Finish setup first."))
-	if billing_period not in periods:
-		frappe.throw(_("{0} billing isn't offered for this site.").format(_(billing_period)))
-
-	checkout_url = _request_checkout(provider, billing_period)
-	mark_checkout_started()
-	return {"checkout_url": checkout_url}
 
 
 def _refusal_message(code: str, billing_period: str) -> str:
@@ -125,10 +144,14 @@ def _refusal_message(code: str, billing_period: str) -> str:
 def _request_checkout(provider: str, billing_period: str) -> str:
 	"""The control site's checkout link. Its failure is thrown with a message the user sees (AC-16)."""
 	payload = {"provider": provider, "billing_period": billing_period, "return_url": get_url(RETURN_PATH)}
+	# A ClickPesa outage offers Lipa Namba instead (spec 0034 AC-1); PayPal keeps the plain outage.
+	unavailable = PaymentUnavailable if provider == lipa_namba.PROVIDER else ControlSiteUnreachable
 	try:
 		response = call_control(CREATE_CHECKOUT, {**payload, **site_facts()})
 	except ControlRefusal as refusal:
-		frappe.throw(_refusal_message(refusal.code, billing_period))
+		if refusal.code in FINAL_REFUSALS:
+			frappe.throw(_refusal_message(refusal.code, billing_period))
+		frappe.throw(_refusal_message(refusal.code, billing_period), unavailable)
 	except ControlSiteUnreachable:
 		response = None
 
@@ -140,7 +163,7 @@ def _request_checkout(provider: str, billing_period: str) -> str:
 		elif response is not None:
 			frappe.log_error("Books billing: create_checkout sent no checkout link", defer_insert=True)
 		# A plain raise sends no message, so /books would show a generic server error.
-		frappe.throw(unreachable_message(), ControlSiteUnreachable)
+		frappe.throw(unreachable_message(), unavailable)
 	return checkout_url
 
 
@@ -198,8 +221,13 @@ def pull_state():
 	Raises `ControlSiteUnreachable` when the control site can't be reached or answers badly.
 	"""
 	sent = issued_now()
+	payload = {"issued_at": sent, **site_facts()}
+	# Spec 0035 AC-8: only a ClickPesa site asks for the Lipa Namba block; a PayPal site never sends the key.
+	asks_lipa_namba = offered_plan()[0] == lipa_namba.PROVIDER
+	if asks_lipa_namba:
+		payload[lipa_namba.REQUEST_KEY] = lipa_namba.request_hash(current_clock().facts)
 	try:
-		response = call_control(GET_STATE, {"issued_at": sent, **site_facts()})
+		response = call_control(GET_STATE, payload)
 	except ControlRefusal as refusal:
 		# `config_pending` means the control site hasn't confirmed this site's config yet (spec 0011 AC-5): no
 		# state change, as if unreachable. Any other refusal is a broken answer (spec 0008 AC-2).
@@ -214,15 +242,21 @@ def pull_state():
 		raise ControlSiteUnreachable(unreachable_message())
 	issued_at = parse_issued_at(sent)
 
+	valid_plans = _valid_plans(plans)
+	yearly_price = lipa_namba.yearly_amount(valid_plans)
 	try:
-		applied = apply_synced_state(state, issued_at)
+		applied = apply_synced_state(state, issued_at, yearly_price)
 	except InvalidPushError:
 		frappe.log_error("Books billing: get_state sent a bad value", defer_insert=True)
 		raise ControlSiteUnreachable(unreachable_message()) from None
 
-	frappe.cache.set_value(PLANS_CACHE_KEY, _valid_plans(plans), expires_in_sec=PLANS_CACHE_SECONDS)
-	if applied:
-		# A GET doesn't commit by itself.
+	# Spec 0035 AC-9: saved whether or not the state was newer.
+	lipa_changed = asks_lipa_namba and lipa_namba.sync(response.get(lipa_namba.BLOCK_KEY))
+
+	frappe.cache.set_value(PLANS_CACHE_KEY, valid_plans, expires_in_sec=PLANS_CACHE_SECONDS)
+	if applied or yearly_price or lipa_changed:
+		# A GET doesn't commit by itself. The price (spec 0034 AC-6) or the Lipa Namba copy (spec 0035 AC-9)
+		# may have changed without the state.
 		frappe.local.flags.commit = True
 
 

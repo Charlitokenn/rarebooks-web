@@ -234,6 +234,19 @@ class IntegrationTestPermissions(IntegrationTestCase):
 			with self.subTest(user=user, doctype=doctype), self.set_user(user):
 				self.assertEqual(frappe.has_permission(doctype, "import"), allowed)
 
+	def test_books_user_cannot_import_price_lists(self):
+		# covers: spec 0030 AC-1
+		for user, allowed in ((BOOKS_USER, False), (CASHIER, False), (MANAGER, True), (SYSTEM_MANAGER, True)):
+			with self.subTest(user=user), self.set_user(user):
+				self.assertEqual(frappe.has_permission("Books Price List", "import"), allowed)
+				self.assertTrue(frappe.has_permission("Books Price List", "read"))
+
+		price_lists = {"reference_doctype": "Books Price List"}
+		with self.set_user(MANAGER):
+			self.assertTrue(_new_data_import(**price_lists).insert().name)
+		with self.set_user(BOOKS_USER):
+			self.assertRaises(frappe.PermissionError, _new_data_import(**price_lists).insert)
+
 	def test_only_books_manager_starts_data_imports(self):
 		with self.set_user(MANAGER):
 			own = _new_data_import().insert()
@@ -327,9 +340,13 @@ def _role_rights(doctype, role):
 	return {right for right in RIGHTS for row in rows if row.get(right)}
 
 
-def _new_data_import():
+def _new_data_import(reference_doctype="Books Party"):
 	return frappe.get_doc(
-		{"doctype": "Data Import", "reference_doctype": "Books Party", "import_type": "Insert New Records"}
+		{
+			"doctype": "Data Import",
+			"reference_doctype": reference_doctype,
+			"import_type": "Insert New Records",
+		}
 	)
 
 

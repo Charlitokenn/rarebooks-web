@@ -10,6 +10,8 @@ import { defineComponent } from 'vue';
 export default defineComponent({
   props: {
     period: { type: String as PropType<PeriodKey>, default: 'This Year' },
+    /** The dashboard's location pick; '' is "All locations" (spec 0029 AC-14). */
+    location: { type: String, default: '' },
   },
   data() {
     return {
@@ -68,6 +70,7 @@ export default defineComponent({
   },
   watch: {
     period: 'loadData',
+    location: 'loadData',
   },
   async activated() {
     await this.loadData();

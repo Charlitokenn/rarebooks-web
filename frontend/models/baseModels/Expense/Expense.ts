@@ -1,7 +1,14 @@
 import { Fyo } from 'fyo';
-import { Action, FiltersMap, ListViewSettings } from 'fyo/model/types';
+import {
+  Action,
+  FiltersMap,
+  HiddenMap,
+  ListViewSettings,
+  RequiredMap,
+} from 'fyo/model/types';
 import { getDocStatusListColumn, getLedgerLinkAction } from 'models/helpers';
 import { FrappeDoc } from 'src/frappe/document';
+import { locationTrackingOn } from 'src/utils/locations';
 import { ExpenseAccount } from '../ExpenseAccount/ExpenseAccount';
 
 /**
@@ -23,6 +30,16 @@ export class Expense extends FrappeDoc {
   get isTransactional() {
     return true;
   }
+
+  // The location shows only while tracking is on (spec 0029 AC-1, AC-3).
+  hidden: HiddenMap = {
+    location: () => !locationTrackingOn(),
+  };
+
+  // The server fills it from the default chain and refuses it empty; mirrored to show it at the field.
+  required: RequiredMap = {
+    location: () => locationTrackingOn(),
+  };
 
   static filters: FiltersMap = {
     number_series: () => [['reference_type', '=', 'Expense']],
@@ -51,6 +68,7 @@ export class Expense extends FrappeDoc {
         'date',
         'party',
         'paid_from',
+        ...(locationTrackingOn() ? ['location'] : []),
         'total',
       ],
     };

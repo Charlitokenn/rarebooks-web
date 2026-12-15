@@ -25,7 +25,8 @@ const requests = await loadFrappeModels(frappeModels, (request) =>
   respond(request)
 );
 
-const hidden = (doc, fieldname) => doc.getFieldState(doc.fieldMap[fieldname]).hidden;
+const hidden = (doc, fieldname) =>
+  doc.getFieldState(doc.fieldMap[fieldname]).hidden;
 
 test('item group, unit, location, batch and serial number forms show what they showed', () => {
   assert.deepEqual(getLayout('ItemGroup'), [
@@ -38,9 +39,11 @@ test('item group, unit, location, batch and serial number forms show what they s
     'name | UOM | Item Name | Default',
     'is_whole | Is Whole |  | Default',
   ]);
+  // Spec 0029 AC-15: the Users table, which only Books Managers read and write.
   assert.deepEqual(getLayout('Location'), [
     'name | Location Name |  | Default',
     'address | Address |  | Default',
+    'users | Users |  | Users',
   ]);
   assert.deepEqual(getLayout('Batch'), [
     'name | Batch |  | Default',
@@ -526,7 +529,10 @@ test('the pricing rule form shows each discount scheme as it did', async () => {
     'price_discount_type',
     'discount_percentage',
   ]);
-  assert.equal(rule.getFieldState(rule.fieldMap.price_discount_type).required, true);
+  assert.equal(
+    rule.getFieldState(rule.fieldMap.price_discount_type).required,
+    true
+  );
   await rule.set('discount_type', 'Product Discount');
   await rule.set('is_recursive', true);
   assert.deepEqual(shown().slice(0, 6), [

@@ -6,7 +6,10 @@ import { ColumnField, PhoneLayout, ReportCell } from 'reports/types';
 import { Field, RawValue } from 'schemas/types';
 
 export class StockLedger extends Report {
-  static title = t`Stock Ledger`;
+  // A getter, so the title is translated after the language loads.
+  static get title() {
+    return t`Stock Ledger`;
+  }
   static reportName = 'stock-ledger';
   static serverReportName = 'Books Stock Ledger';
   static phoneLayout: PhoneLayout = {

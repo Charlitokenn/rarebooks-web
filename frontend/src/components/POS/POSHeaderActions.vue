@@ -29,6 +29,12 @@
       @click="$emit('enquiry')"
     />
     <FrappeDivider orientation="vertical" class="h-5" />
+    <FrappeButton
+      v-if="canSwitchProfile"
+      icon-left="lucide-store"
+      :label="t`Switch profile`"
+      @click="$emit('switchProfile')"
+    />
     <FrappeButton :label="t`Close shift`" @click="$emit('closeShift')" />
   </div>
 </template>
@@ -40,12 +46,18 @@ import { POSProfile } from 'models/baseModels/POSProfile/PosProfile';
 import { fyo } from 'src/initFyo';
 import POSActionButton from './POSActionButton.vue';
 
-defineProps<{ profile?: POSProfile | null; enableReturns?: boolean }>();
+defineProps<{
+  profile?: POSProfile | null;
+  enableReturns?: boolean;
+  /** The user may sell under more than one profile (spec 0028 AC-3). */
+  canSwitchProfile?: boolean;
+}>();
 defineEmits<{
   held: [];
   return: [];
   invoices: [];
   enquiry: [];
   closeShift: [];
+  switchProfile: [];
 }>();
 </script>

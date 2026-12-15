@@ -16,7 +16,12 @@ export async function getInsufficientItems(
   invoice: SalesInvoice
 ): Promise<ItemQuantity[]> {
   const date = toFrappeValue(invoice.date!, invoice.fieldMap.date, invoice.fyo);
-  return await getSaleShortfalls(invoice.items ?? [], !!invoice.is_pos, date);
+  return await getSaleShortfalls(
+    invoice.items ?? [],
+    !!invoice.is_pos,
+    date,
+    invoice.pos_profile ?? null
+  );
 }
 
 /**
@@ -26,7 +31,8 @@ export async function getInsufficientItems(
 export async function getSaleShortfalls(
   rows: ItemQuantity[],
   isPOS: boolean,
-  date?: unknown
+  date?: unknown,
+  posProfile: string | null = null
 ): Promise<ItemQuantity[]> {
   const items = rows.map(({ item, batch, quantity }) => ({
     item,
@@ -37,5 +43,6 @@ export async function getSaleShortfalls(
     items,
     date,
     is_pos: isPOS,
+    ...(isPOS && posProfile ? { pos_profile: posProfile } : {}),
   });
 }

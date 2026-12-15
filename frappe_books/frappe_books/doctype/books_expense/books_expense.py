@@ -11,6 +11,7 @@ from frappe_books.accounting.accounts import (
 	validate_party_role,
 )
 from frappe_books.accounting.ledger import LedgerPosting, delete_entries, reverse_entries
+from frappe_books.accounting.locations import fill_location, require_location
 from frappe_books.accounting.money import rounded, sum_decimal
 from frappe_books.permissions import check_preview_permission
 from frappe_books.series import SeriesNamingMixin
@@ -34,6 +35,7 @@ class BooksExpense(StatusMixin, SeriesNamingMixin, Document):
 		amended_from: DF.Link | None
 		attachment: DF.Attach | None
 		date: DF.Date
+		location: DF.Link | None
 		number_series: DF.Link
 		paid_from: DF.Link
 		party: DF.Link | None
@@ -50,7 +52,12 @@ class BooksExpense(StatusMixin, SeriesNamingMixin, Document):
 		"""Fill the values a save would fill, without saving, for the form to show them."""
 		check_preview_permission(self)
 		self.set_number_series()
+		fill_location(self)
 		self._set_total()
+
+	def before_validate(self):
+		# Every save path (form, API, Import Wizard, bulk import) gets the default location (spec 0029 AC-3).
+		fill_location(self)
 
 	def validate(self):
 		if not self.accounts:
@@ -61,6 +68,7 @@ class BooksExpense(StatusMixin, SeriesNamingMixin, Document):
 				frappe.throw(_("Row {0}: amount must be greater than zero.").format(row.idx))
 			validate_account(row, "account", root_types=("Expense",))
 		validate_expense_payment_account(self, "paid_from")
+		require_location(self)
 		validate_party_role(self, is_purchase=True)
 		self._warn_duplicate_reference()
 

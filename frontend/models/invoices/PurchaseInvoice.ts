@@ -1,7 +1,14 @@
 import { Fyo } from 'fyo';
-import { Action, HiddenMap, ListViewSettings } from 'fyo/model/types';
+import {
+  Action,
+  HiddenMap,
+  ListViewSettings,
+  ReadOnlyMap,
+  RequiredMap,
+} from 'fyo/model/types';
 import { getDocStatusListColumn, getInvoiceActions } from 'models/helpers';
 import { ModelNameEnum } from 'models/types';
+import { locationTrackingOn } from 'src/utils/locations';
 import { INVOICE_FIELDS, Invoice } from './Invoice';
 import { PurchaseInvoiceItem } from './InvoiceItem';
 import { TaxSummary } from './TaxSummary';
@@ -18,6 +25,7 @@ export class PurchaseInvoice extends Invoice {
       'party',
       'account',
       'date',
+      'location',
       'price_list',
       'items',
       'net_total',
@@ -49,6 +57,13 @@ export class PurchaseInvoice extends Invoice {
     ...this.postingHidden,
   };
 
+  override readOnly: ReadOnlyMap = { ...this.postingReadOnly };
+
+  override required: RequiredMap = {
+    ...this.required,
+    ...this.postingRequired,
+  };
+
   static getListViewSettings(): ListViewSettings {
     return {
       columns: [
@@ -56,6 +71,7 @@ export class PurchaseInvoice extends Invoice {
         getDocStatusListColumn(),
         'party',
         'date',
+        ...(locationTrackingOn() ? ['location'] : []),
         'base_grand_total',
         'outstanding_amount',
       ],

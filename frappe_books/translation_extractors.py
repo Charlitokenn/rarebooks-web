@@ -7,6 +7,11 @@ from frappe.gettext.extractors import doctype, html_template
 from frappe_books.coa import META_KEYS, STANDARD_CHART
 
 TEMPLATE_TAG = re.compile(r"(?<![\w$])t`")
+# A Frappe style `__('text', null, 'context')` call with a context, as the date picker's weekday
+# headers use (spec 0033 AC-18). The `t` tag has no context, so these are found on their own.
+CONTEXT_CALL = re.compile(
+	r"(?<![\w$])__\(\s*'((?:\\.|[^'\\])*)'\s*,\s*(?:null|undefined)\s*,\s*'((?:\\.|[^'\\])*)'\s*\)"
+)
 ESCAPES = {"n": "\n", "r": "\r", "t": "\t"}
 # A string a model's presentation shows, e.g. `label: 'Quote'`, and the labels in its optionLabels.
 PRESENTATION_STRING = re.compile(r"\b(?:label|placeholder|sub_label|description)\s*:\s*'((?:\\.|[^'\\])*)'")
@@ -21,6 +26,9 @@ def extract_template_strings(fileobj, keywords, comment_tags, options):
 		message, _end = read_template(code, match.end())
 		if message:
 			yield code.count("\n", 0, match.start()) + 1, "_", message, []
+	for match in CONTEXT_CALL.finditer(code):
+		# Babel's pgettext keyword reads (context, message).
+		yield line_of(code, match.start()), "pgettext", (unescape(match[2]), unescape(match[1])), []
 
 
 def read_template(code, start):

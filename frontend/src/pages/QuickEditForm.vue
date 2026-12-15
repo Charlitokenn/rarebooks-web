@@ -116,7 +116,8 @@ import {
 import { isMobile } from 'src/utils/viewport';
 import { getQuickEditFieldnames } from 'src/utils/sheetFields';
 import { useDocShortcuts } from 'src/utils/vueUtils';
-import { computed, defineComponent, inject, ref } from 'vue';
+import { isFormUnsaved, registerUnsavedWork } from 'src/utils/language';
+import { computed, defineComponent, inject, onUnmounted, ref } from 'vue';
 
 export default defineComponent({
   name: 'QuickEditForm',
@@ -150,6 +151,8 @@ export default defineComponent({
     if (shortcuts) {
       context = useDocShortcuts(shortcuts, doc, context, true);
     }
+    // The language switch and the move off the temporary address wait for its edits (spec 0038 AC-12).
+    onUnmounted(registerUnsavedWork(() => isFormUnsaved(doc.value)));
 
     return {
       form: ref<InstanceType<typeof TwoColumnForm> | null>(null),

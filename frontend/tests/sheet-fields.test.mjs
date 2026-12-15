@@ -63,5 +63,6 @@ test('row editors add the custom fields of a row', () => {
     'account',
     'debit',
     'credit',
+    'location',
   ]);
 });

@@ -14,6 +14,8 @@ from frappe_books.accounting.money import as_decimal, currency_unit, rounded
 class EntryKey:
 	account: str
 	party: str | None
+	# The shop location the row belongs to (spec 0029 AC-2).
+	location: str | None = None
 
 
 class LedgerPosting:
@@ -21,17 +23,19 @@ class LedgerPosting:
 		self.voucher = voucher
 		self.debits = defaultdict(as_decimal)
 		self.credits = defaultdict(as_decimal)
+		# A document with a header location puts it on every row (spec 0029 AC-2).
+		self.location = voucher.get("location") or None
 
-	def debit(self, account, amount, party=None):
-		self._add(self.debits, account, amount, party)
+	def debit(self, account, amount, party=None, location=None):
+		self._add(self.debits, account, amount, party, location)
 
-	def credit(self, account, amount, party=None):
-		self._add(self.credits, account, amount, party)
+	def credit(self, account, amount, party=None, location=None):
+		self._add(self.credits, account, amount, party, location)
 
 	def post(self):
 		debits = _rounded_entries(self.debits)
 		credits = _rounded_entries(self.credits)
-		_add_round_off(debits, credits)
+		_add_round_off(debits, credits, self.round_off_location())
 		_validate(debits, credits)
 		for entries, fieldname in ((debits, "debit"), (credits, "credit")):
 			for key, amount in entries.items():
@@ -43,6 +47,7 @@ class LedgerPosting:
 			"posting_date": _posting_date(self.voucher),
 			"party": key.party,
 			"account": key.account,
+			"location": key.location,
 			"debit": 0,
 			"credit": 0,
 			"voucher_type": self.voucher.doctype,
@@ -51,13 +56,17 @@ class LedgerPosting:
 		values[fieldname] = amount
 		frappe.get_doc(values).insert(ignore_permissions=True)
 
-	def _add(self, entries, account, amount, party):
+	def round_off_location(self):
+		"""The round off row takes the header location, so its cents land in that shop (spec 0029 AC-2)."""
+		return self.location
+
+	def _add(self, entries, account, amount, party, location=None):
 		amount = as_decimal(amount)
 		if not account:
 			frappe.throw(_("A ledger account is required."))
 		if amount < 0:
 			frappe.throw(_("Ledger amounts cannot be negative."))
-		entries[EntryKey(account, party)] += amount
+		entries[EntryKey(account, party, location or self.location)] += amount
 
 
 def _rounded_entries(entries):
@@ -68,7 +77,7 @@ def _rounded_entries(entries):
 	return rounded_entries
 
 
-def _add_round_off(debits, credits):
+def _add_round_off(debits, credits, location=None):
 	"""Absorb the cents lost when each entry is rounded on its own."""
 	difference = _total(debits) - _total(credits)
 	if difference == 0:
@@ -79,7 +88,7 @@ def _add_round_off(debits, credits):
 	if not account:
 		frappe.throw(_("Set a round-off account in Books Accounting Settings."))
 	entries = credits if difference > 0 else debits
-	entries[EntryKey(account, None)] += abs(difference)
+	entries[EntryKey(account, None, location)] += abs(difference)
 
 
 def _round_off_limit(entry_count):
@@ -113,7 +122,7 @@ def reverse_entries(voucher):
 			"voucher_no": voucher.name,
 			"reverted": 0,
 		},
-		fields=["name", "account", "party", "debit", "credit"],
+		fields=["name", "account", "party", "location", "debit", "credit"],
 		# Reverse newest first, whatever order the list sorts by.
 		order_by="creation desc",
 	)
@@ -125,6 +134,8 @@ def reverse_entries(voucher):
 				"posting_date": _posting_date(voucher),
 				"party": entry.party,
 				"account": entry.account,
+				# The mirror row stays in the shop of the row it reverses (spec 0029 AC-2).
+				"location": entry.location,
 				"debit": entry.credit,
 				"credit": entry.debit,
 				"voucher_type": voucher.doctype,

@@ -6,15 +6,16 @@ import { ItemVisibility } from 'src/components/POS/types';
 import { getFrappeDoc } from 'src/frappe/documents';
 import { fyo } from 'src/initFyo';
 import { showToast } from './interactive';
+import { currentPOSProfile } from './posProfiles';
 
 export type POSPermissions = {
   canChangeRate: boolean;
   canEditDiscount: boolean;
 };
 
-/** The POS profile that POS Settings names, if any. */
+/** The POS profile this POS sells under, else the one POS Settings names, if any. */
 export async function getPOSProfile(): Promise<POSProfile | undefined> {
-  const name = fyo.singles.POSSettings?.pos_profile;
+  const name = currentPOSProfile() ?? fyo.singles.POSSettings?.pos_profile;
   if (!name) {
     return undefined;
   }
@@ -48,7 +49,8 @@ export function validateIsPosSettingsSet(profile?: POSProfile | null) {
       );
     }
 
-    const cashAccount = fyo.singles.POSSettings?.cash_account;
+    const cashAccount =
+      profile?.cash_account || fyo.singles.POSSettings?.cash_account;
     if (!cashAccount) {
       throw new ValidationError(
         t`POS Counter Cash Account is not set. Please set it on POS Settings`

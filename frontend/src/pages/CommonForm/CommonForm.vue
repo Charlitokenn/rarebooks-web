@@ -80,7 +80,12 @@
           >
             {{ t`Save` }}
           </FrappeButton>
-          <FrappeButton v-else-if="doc.canSubmit" variant="solid" @click="submit">{{ t`Submit` }}</FrappeButton>
+          <FrappeButton
+            v-else-if="doc.canSubmit"
+            variant="solid"
+            @click="submit"
+            >{{ t`Submit` }}</FrappeButton
+          >
         </template>
       </PageHeader>
     </template>
@@ -181,10 +186,12 @@ import {
   getPrintRoute,
   isPrintable,
   routeTo,
+  tabLabel,
 } from 'src/utils/ui';
+import { isFormUnsaved, registerUnsavedWork } from 'src/utils/language';
 import { isMobile } from 'src/utils/viewport';
 import { useDocShortcuts } from 'src/utils/vueUtils';
-import { computed, defineComponent, inject, nextTick } from 'vue';
+import { computed, defineComponent, inject, nextTick, onUnmounted } from 'vue';
 import CommonFormSection from './CommonFormSection.vue';
 import FormSkeleton from './FormSkeleton.vue';
 import LinkedEntries from './LinkedEntries.vue';
@@ -224,6 +231,8 @@ export default defineComponent({
     if (shortcuts) {
       context = useDocShortcuts(shortcuts, docOrNull, 'CommonForm', true);
     }
+    // A language switch reloads the page, so it asks first while this form has edits (spec 0033 AC-1a).
+    onUnmounted(registerUnsavedWork(() => isFormUnsaved(docOrNull.value)));
 
     return {
       docOrNull,
@@ -334,7 +343,9 @@ export default defineComponent({
     doc(): FrappeDoc {
       const doc = this.docOrNull;
       if (!doc) {
-        throw new ValidationError(this.t`Doc ${this.schema.label} ${this.name} not set`);
+        throw new ValidationError(
+          this.t`Doc ${this.schema.label} ${this.name} not set`
+        );
       }
       return doc;
     },
@@ -351,7 +362,10 @@ export default defineComponent({
       return this.docOrNull.formTitle || this.t`New entry`;
     },
     breadcrumbs(): BreadcrumbsProps['items'] {
-      const list = { label: this.schema.label, route: `/list/${this.schemaName}` };
+      const list = {
+        label: this.schema.label,
+        route: `/list/${this.schemaName}`,
+      };
       return this.title ? [list, { label: this.title }] : [list];
     },
     schema(): Schema {
@@ -378,7 +392,7 @@ export default defineComponent({
     tabOptions(): { value: string; label: string }[] {
       return [...(this.groupedFields?.keys() ?? [])].map((value) => ({
         value,
-        label: value,
+        label: tabLabel(value),
       }));
     },
     groupedActions(): ActionGroup[] {
@@ -390,7 +404,12 @@ export default defineComponent({
       const more = groups.find(({ group }) => !group)?.actions ?? [];
       return [
         ...groups.filter(({ group }) => group),
-        { group: '', label: '', type: 'secondary', actions: [...this.viewActions, ...more] },
+        {
+          group: '',
+          label: '',
+          type: 'secondary',
+          actions: [...this.viewActions, ...more],
+        },
       ];
     },
     /** Linked entries and the width toggle lead the … menu, as on phones. */
@@ -430,7 +449,8 @@ export default defineComponent({
       void this.refreshDoc();
     }
     this.useFullWidth = !!this.fyo.singles.Misc?.use_full_width;
-    docsPathRef.value = docsPathMap[this.schemaName] ?? docsPathMap.Entries ?? '';
+    docsPathRef.value =
+      docsPathMap[this.schemaName] ?? docsPathMap.Entries ?? '';
     this.shortcuts?.pmod.set(this.context, ['KeyP'], () => {
       if (!this.canPrint) {
         return;
@@ -475,7 +495,10 @@ export default defineComponent({
         return;
       }
 
-      this.groupedFields = getFieldsGroupedByTabAndSection(this.schema, this.doc);
+      this.groupedFields = getFieldsGroupedByTabAndSection(
+        this.schema,
+        this.doc
+      );
       if (!this.groupedFields.has(this.activeTab)) {
         this.activeTab = [...this.groupedFields.keys()][0] ?? this.t`Default`;
       }
@@ -556,7 +579,11 @@ export default defineComponent({
     },
     onRowRemove({ idx, parentFieldname }: FrappeDoc) {
       const row = this.row;
-      if (!row || row.fieldname !== parentFieldname || typeof idx !== 'number') {
+      if (
+        !row ||
+        row.fieldname !== parentFieldname ||
+        typeof idx !== 'number'
+      ) {
         return;
       }
 

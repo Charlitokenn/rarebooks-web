@@ -756,6 +756,8 @@ test('the Import Wizard imports a draft expense, refuses a zero row, and is a Ma
     'Date',
     'Paid From',
     'Supplier',
+    // The Import Wizard offers the location column for every expense (spec 0029 AC-3).
+    'Location',
     'Reference Number',
     'Remark',
     'ID (Expenses)',
