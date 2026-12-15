@@ -8,6 +8,13 @@
       "skillPath": "skills/agents-sdk/SKILL.md",
       "computedHash": "7522d2aa3b6b850e3778af08ba3f0d70d1dc9b8c2c5da47e7f2e3f5944e4d691"
     },
+    "ai-slop-detector": {
+      "source": "FeedHive/ai-slop-detector",
+      "commit": "95d550706040191b0e75f1d89296a648bacb126e",
+      "sourceType": "github",
+      "skillPath": "skills/ai-slop-detector/SKILL.md",
+      "computedHash": "3ba38edb77ad4d32b558f4f7e476e10bc13dbc228704e249b284828ae81f3cd7"
+    },
     "aws-sdk-python-usage": {
       "source": "aws/agent-toolkit-for-aws",
       "commit": "522e65e46c4e6f6ab60d1c0c442aad38ab2f20f8",
