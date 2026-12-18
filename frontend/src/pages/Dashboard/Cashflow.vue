@@ -27,7 +27,7 @@
 <script lang="ts">
 import { LineChart as FrappeLineChart } from 'frappe-ui/charts';
 import { fyo } from 'src/initFyo';
-import { formatXLabels } from 'src/utils/chart';
+import { formatXLabels, skipMissing } from 'src/utils/chart';
 import { getDashboardData, MonthlyCashflow } from 'src/utils/dashboard';
 import DashboardChartBase from './BaseDashboardChart.vue';
 import ChartLoadError from './ChartLoadError.vue';
@@ -46,7 +46,9 @@ export default defineComponent({
   }),
   computed: {
     chartData() {
-      const format = (value: number) => fyo.format(value ?? 0, 'Currency');
+      const format = skipMissing((value: number) =>
+        fyo.format(value, 'Currency')
+      );
       return {
         seriesConfig: {
           inflow: { label: this.t`Inflow`, smooth: true },

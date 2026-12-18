@@ -162,6 +162,7 @@
 import { getOptionList } from 'fyo/utils';
 import { Button as FrappeButton, Combobox as FrappeCombobox } from 'frappe-ui';
 import { FieldTypeEnum } from 'schemas/types';
+import { handleError } from 'src/errorHandling';
 import { fuzzyMatch } from 'src/utils';
 import { getModel, getSchema, toSchemaName } from 'src/frappe/registry';
 import { fyo } from 'src/initFyo';
@@ -306,6 +307,12 @@ export default {
         if (request === this.suggestionRequest) {
           this.suggestions = suggestions;
         }
+      } catch (error) {
+        // Callers don't await this, so a failed search would go unhandled.
+        if (request === this.suggestionRequest) {
+          this.suggestions = [];
+        }
+        await handleError(true, error);
       } finally {
         if (request === this.suggestionRequest) {
           this.isLoading = false;
