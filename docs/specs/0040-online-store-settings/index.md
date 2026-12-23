@@ -1,7 +1,7 @@
 # 0040. Online store settings
 
 **Date**: 2026-12-14
-**Status**: Proposed
+**Status**: In Progress
 
 Decision history (context, options and reasoning) lives in [rationale.md](rationale.md).
 

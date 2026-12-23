@@ -37,6 +37,7 @@ export enum ModelNameEnum {
   PrintFormat = 'PrintFormat',
   PrintSettings = 'PrintSettings',
   NotificationSettings = 'NotificationSettings',
+  StoreSettings = 'StoreSettings',
   PurchaseInvoice = 'PurchaseInvoice',
   PurchaseInvoiceItem = 'PurchaseInvoiceItem',
   SalesInvoice = 'SalesInvoice',

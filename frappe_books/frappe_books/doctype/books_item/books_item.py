@@ -91,6 +91,7 @@ class BooksItem(Document):
 			frappe.throw(_("Barcode must contain exactly 12 digits."))
 		self.validate_unit_conversions()
 		self.validate_series()
+		self.validate_store()
 
 	def on_update(self):
 		# A new level is checked at once, so one set above current stock alerts on this save (spec 0026 AC-6).
@@ -118,10 +119,40 @@ class BooksItem(Document):
 				label = _(self.meta.get_label(fieldname))
 				validate_prefix(self.get(fieldname), message.format(label, INVALID_PREFIX_CHARACTERS))
 
+	def validate_store(self):
+		"""Only items the store can sell are published (spec 0040 AC-7).
+
+		This runs after Frappe resets a permission level 1 value the user may not write, so an item that
+		stops selling is taken off the store even when a Books User saves it (AC-6).
+		"""
+		if not self.show_in_store:
+			return
+		refusal = store_refusal(self)
+		if not refusal:
+			return
+		before = self.get_doc_before_save()
+		if before and before.show_in_store:
+			self.show_in_store = 0
+			frappe.msgprint(
+				_("{0} was taken off the online store because it is no longer sold.").format(self.name),
+				indicator="orange",
+			)
+		else:
+			frappe.throw(refusal)
+
 	def validate_accounts(self):
 		"""A tracked item is bought into stock received but not billed, a liability."""
 		validate_account(self, "income_account", root_types=("Income",))
 		validate_account(self, "expense_account", root_types=("Liability" if self.track_item else "Expense",))
+
+
+def store_refusal(item) -> str | None:
+	"""Why `item` can't be shown on the online store, or None when it can (spec 0040 AC-7)."""
+	if item.item_usage not in ("Sales", "Both"):
+		return _("Only items that are sold can be shown on the online store.")
+	if item.has_batch or item.has_serial_number:
+		return _("Items with batches or serial numbers can't be shown on the online store yet.")
+	return None
 
 
 def _default_income_account(item_type):

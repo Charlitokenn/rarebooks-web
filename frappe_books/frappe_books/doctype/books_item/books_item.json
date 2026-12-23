@@ -15,6 +15,7 @@
   "item_group",
   "item_usage",
   "item_type",
+  "show_in_store",
   "details_section_break_7",
   "unit",
   "rate",
@@ -77,6 +78,16 @@
    "options": "Product\nService",
    "placeholder": "Type",
    "set_only_once": 1
+  },
+  {
+   "default": "0",
+   "description": "Published items are listed on your online store.",
+   "fieldname": "show_in_store",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Show on online store",
+   "permlevel": 1
   },
   {
    "fieldname": "details_section_break_7",
@@ -225,7 +236,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-28 12:00:00.000000",
+ "modified": "2026-12-23 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe Books",
  "name": "Books Item",

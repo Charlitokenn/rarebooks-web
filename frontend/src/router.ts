@@ -153,6 +153,19 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
+    // The store's own screen, saved on its own, without the Settings dialog (spec 0040 AC-2).
+    path: '/online-store',
+    name: 'OnlineStore',
+    components: {
+      default: CommonForm,
+      edit: QuickEditForm,
+    },
+    props: {
+      default: { schemaName: 'StoreSettings', name: 'StoreSettings' },
+      edit: (route) => route.query,
+    },
+  },
+  {
     path: '/subscription',
     name: 'Subscription',
     component: Subscription,

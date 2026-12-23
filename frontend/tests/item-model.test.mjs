@@ -36,6 +36,7 @@ test('the Item form shows the fields, labels, placeholders and sections it showe
     'item_group | Item Group | Item Group | Default',
     'item_usage | Purpose |  | Default',
     'item_type | Type | Type | Default',
+    'show_in_store | Show on online store |  | Default',
     'unit | Unit Type | Unit Type | Details',
     'rate | Rate |  | Details',
     'description | Description | Item Description | Details',

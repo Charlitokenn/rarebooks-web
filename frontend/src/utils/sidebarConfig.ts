@@ -42,6 +42,8 @@ function isVisible(item: SidebarItem | SidebarRoot): boolean {
 /** Pages that need a right, by their route's first part. */
 const pageRights: Record<string, () => boolean> = {
   'chart-of-accounts': () => fyo.can('Account', 'read'),
+  // Only Books Manager and System Manager read the store settings (spec 0040 AC-2).
+  'online-store': () => fyo.can('StoreSettings', 'read'),
   settings: canEditSettings,
 };
 
@@ -363,6 +365,12 @@ function getCompleteSidebar(): SidebarConfig {
     getInventorySidebar(),
     getPOSSidebar(),
     getRegionalSidebar(),
+    {
+      label: t`Online Store`,
+      name: 'online-store',
+      route: '/online-store',
+      icon: 'lucide-shopping-bag',
+    },
     {
       label: t`Subscription`,
       name: 'subscription',

@@ -335,7 +335,7 @@ export default defineComponent({
         return false;
       }
 
-      return this.doc.inserted;
+      return this.doc.inserted && !this.doc.schema.isSingle;
     },
     hasDoc(): boolean {
       return this.docOrNull instanceof FrappeDoc;
@@ -355,6 +355,10 @@ export default defineComponent({
         return '';
       }
 
+      if (this.schema.isSingle) {
+        return this.schema.label;
+      }
+
       if (this.schema.isSubmittable && this.docOrNull.notInserted) {
         return this.t`New entry`;
       }
@@ -362,6 +366,11 @@ export default defineComponent({
       return this.docOrNull.formTitle || this.t`New entry`;
     },
     breadcrumbs(): BreadcrumbsProps['items'] {
+      // A single has no list, like the Online Store settings (spec 0040 AC-2).
+      if (this.schema.isSingle) {
+        return [{ label: this.schema.label }];
+      }
+
       const list = {
         label: this.schema.label,
         route: `/list/${this.schemaName}`,
@@ -555,7 +564,7 @@ export default defineComponent({
       }
     },
     replacePathAfterSync() {
-      if (!this.hasDoc || this.doc.inserted) {
+      if (!this.hasDoc || this.doc.inserted || this.doc.schema.isSingle) {
         return;
       }
 

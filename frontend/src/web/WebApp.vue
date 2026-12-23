@@ -196,12 +196,15 @@ export default defineComponent({
   },
 });
 
-/** Notification Settings loads only with push on, for those who may read it (spec 0026 AC-8). */
+/**
+ * Notification Settings loads only with push on, for those who may read it (spec 0026 AC-8).
+ * The store settings load when the Online Store screen opens, since only Managers read them (spec 0040 AC-1).
+ */
 function isStartupSingle(name: string): boolean {
   if (name === ModelNameEnum.NotificationSettings) {
     return hasPush() && fyo.can(name, 'read');
   }
-  return true;
+  return name !== ModelNameEnum.StoreSettings;
 }
 </script>
 

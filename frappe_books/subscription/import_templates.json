@@ -914,6 +914,14 @@
     "csv_key": "item_type"
    },
    {
+    "key": "show_in_store",
+    "label": "Show on online store",
+    "required": false,
+    "table": null,
+    "table_label": null,
+    "csv_key": "show_in_store"
+   },
+   {
     "key": "unit",
     "label": "Unit Type",
     "required": false,

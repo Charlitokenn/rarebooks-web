@@ -26,6 +26,7 @@ import { PricingRule } from './baseModels/PricingRule/PricingRule';
 import { PrintFormat } from './baseModels/PrintFormat';
 import { PrintSettings } from './baseModels/PrintSettings/PrintSettings';
 import { NotificationSettings } from './baseModels/NotificationSettings/NotificationSettings';
+import { StoreSettings } from './baseModels/StoreSettings/StoreSettings';
 import { SetupWizard } from './baseModels/SetupWizard/SetupWizard';
 import { SystemSettings } from './baseModels/SystemSettings/SystemSettings';
 import { ItemGroup } from './baseModels/ItemGroup/ItemGroup';
@@ -61,6 +62,7 @@ export const frappeModels: Record<string, FrappeModel> = {
   NumberSeries,
   PrintSettings,
   NotificationSettings,
+  StoreSettings,
   Account,
   AccountingSettings,
   AccountingLedgerEntry,

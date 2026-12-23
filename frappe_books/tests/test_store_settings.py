@@ -1,0 +1,279 @@
+"""Online store settings: the turn on rules, the open check, the guest view and the publish check (spec 0040)."""
+
+from unittest.mock import patch
+
+import frappe
+import frappe.client
+from frappe.tests import IntegrationTestCase
+
+from frappe_books.store.settings import public_settings, store_is_open
+from frappe_books.tests.accounting import ensure_user, make_account, make_item, unique_name
+
+DOCTYPE = "Books Store Settings"
+MANAGER = "store-manager@example.com"
+BOOKS_USER = "store-user@example.com"
+CASHIER = "store-cashier@example.com"
+
+PUBLIC_KEYS = {
+	"store_name",
+	"logo",
+	"banner",
+	"brand_color",
+	"whatsapp_number",
+	"phone",
+	"email",
+	"contact_address",
+	"instagram_url",
+	"tiktok_url",
+	"facebook_url",
+	"offer_delivery",
+	"delivery_fee",
+	"offer_pickup",
+	"pickup_points",
+	"pay_on_delivery",
+	"payment_options",
+	"delivery_policy",
+	"return_policy",
+	"privacy_policy",
+	"store_tagline",
+	"store_url",
+	"currency",
+}
+
+
+def make_location(label="Store Shelf"):
+	return frappe.get_doc({"doctype": "Books Location", "name": unique_name(label)}).insert().name
+
+
+def store_settings(**values):
+	"""The single cleared of rows, then given `values`, unsaved."""
+	settings = frappe.get_single(DOCTYPE)
+	settings.store_enabled = 0
+	settings.payment_options = []
+	settings.pickup_points = []
+	settings.pay_on_delivery = 0
+	settings.pay_on_delivery_method = None
+	settings.offer_delivery = 0
+	settings.offer_pickup = 0
+	settings.delivery_location = None
+	settings.hold_hours = 48
+	settings.update(values)
+	return settings
+
+
+def ready_settings(**values):
+	"""Everything a store needs to turn on: a name, WhatsApp, one way to pay and one pickup point."""
+	ready = {
+		"store_name": "Kilima Hardware",
+		"whatsapp_number": "255712345678",
+		"offer_pickup": 1,
+		"pickup_points": [{"label": "Town shop", "address": "Mkwepu Street", "location": make_location()}],
+		"payment_options": [
+			{"label": "Lipa Namba", "instructions": "Lipa Namba 123456, Kilima", "payment_method": "Cash"}
+		],
+		"store_enabled": 1,
+	}
+	return store_settings(**{**ready, **values})
+
+
+class IntegrationTestStoreSettings(IntegrationTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		ensure_user(MANAGER, "Books Manager")
+		ensure_user(BOOKS_USER, "Books User")
+		ensure_user(CASHIER, "Books Cashier")
+		frappe.db.commit()
+
+	def tearDown(self):
+		frappe.db.rollback()
+		frappe.set_user("Administrator")
+		super().tearDown()
+
+	# covers: AC-1, AC-3, AC-4, AC-5, AC-13
+	def test_a_manager_turns_the_store_on_and_guests_see_only_public_values(self):
+		with self.set_user(MANAGER):
+			ready_settings(
+				payment_options=[
+					{"label": "Lipa Namba", "instructions": "Lipa Namba 123456", "payment_method": "Cash"},
+					{"label": "Old bank", "instructions": "Closed", "payment_method": "Bank", "enabled": 0},
+				]
+			).save()
+			self.assertTrue(store_is_open())
+
+		settings = public_settings()
+		self.assertEqual(set(settings), PUBLIC_KEYS)
+		self.assertEqual(settings["store_name"], "Kilima Hardware")
+		self.assertEqual(
+			settings["payment_options"], [{"label": "Lipa Namba", "instructions": "Lipa Namba 123456"}]
+		)
+		self.assertTrue(settings["offer_pickup"])
+		self.assertFalse(settings["offer_delivery"])
+
+	# covers: AC-4
+	def test_a_locked_site_is_closed_whatever_the_switch_says(self):
+		ready_settings().save()
+		with patch("frappe_books.subscription.clock.is_locked", return_value=True):
+			self.assertFalse(store_is_open())
+		self.assertTrue(store_is_open())
+
+	# covers: AC-4
+	def test_a_never_saved_store_is_closed(self):
+		frappe.db.delete("Singles", {"doctype": DOCTYPE})
+		self.assertFalse(store_is_open())
+		self.assertEqual(public_settings()["payment_options"], [])
+
+	# covers: AC-4, AC-5
+	def test_a_guest_reads_the_open_check_and_public_settings(self):
+		ready_settings().save()
+		with self.set_user("Guest"):
+			self.assertTrue(store_is_open())
+			self.assertEqual(set(public_settings()), PUBLIC_KEYS)
+
+	# covers: AC-5, AC-23
+	def test_pickup_points_show_their_label_address_and_hours_but_never_the_location(self):
+		ready_settings(
+			pickup_points=[
+				{
+					"label": "Town",
+					"address": "Mkwepu St",
+					"opening_hours": "8 to 6",
+					"location": make_location(),
+				},
+				{"label": "Port", "address": "Bandari Rd", "location": make_location()},
+				{"label": "Closed", "address": "Old Rd", "location": make_location(), "enabled": 0},
+			]
+		).save()
+		points = public_settings()["pickup_points"]
+		self.assertEqual([point["label"] for point in points], ["Town", "Port"])
+		self.assertEqual(set(points[0]), {"key", "label", "address", "opening_hours"})
+		self.assertEqual(points[0]["opening_hours"], "8 to 6")
+
+	# covers: AC-3
+	def test_turning_on_needs_what_a_buyer_needs(self):
+		cases = {
+			"Store Name": {"store_name": ""},
+			"WhatsApp Number": {"whatsapp_number": None},
+			"payment option": {"payment_options": []},
+			"Offer delivery": {"offer_pickup": 0, "pickup_points": []},
+			"pickup point": {"pickup_points": []},
+			"Deliver From": {"offer_delivery": 1},
+		}
+		for words, values in cases.items():
+			with self.subTest(words), self.assertRaisesRegex(frappe.ValidationError, words):
+				ready_settings(**values).save()
+
+	# covers: AC-3
+	def test_pay_on_delivery_alone_is_a_way_to_pay(self):
+		ready_settings(payment_options=[], pay_on_delivery=1, pay_on_delivery_method="Cash").save()
+		self.assertTrue(store_is_open())
+
+	# covers: AC-3
+	def test_turning_off_is_always_allowed_and_keeps_the_values(self):
+		ready_settings().save()
+		settings = frappe.get_single(DOCTYPE)
+		settings.store_enabled = 0
+		settings.payment_options = []
+		settings.save()
+		self.assertFalse(store_is_open())
+		self.assertEqual(frappe.db.get_single_value(DOCTYPE, "store_name"), "Kilima Hardware")
+
+	# covers: AC-13
+	def test_payment_options_are_named_once_and_pay_on_delivery_needs_a_method(self):
+		twice = [
+			{"label": "Lipa Namba", "instructions": "One", "payment_method": "Cash"},
+			{"label": " lipa namba ", "instructions": "Two", "payment_method": "Bank"},
+		]
+		with self.assertRaisesRegex(frappe.ValidationError, "listed more than once"):
+			store_settings(payment_options=twice).save()
+		with self.assertRaises(frappe.ValidationError):
+			store_settings(pay_on_delivery=1).save()
+		long_text = [{"label": "Bank", "instructions": "x" * 501, "payment_method": "Bank"}]
+		with self.assertRaisesRegex(frappe.ValidationError, "at most 500"):
+			store_settings(payment_options=long_text).save()
+
+	# covers: AC-15
+	def test_hold_hours_run_from_1_to_336(self):
+		for hours in (0, 337):
+			with self.subTest(hours), self.assertRaises(frappe.ValidationError):
+				store_settings(hold_hours=hours).save()
+		store_settings(hold_hours=336).save()
+		self.assertEqual(frappe.db.get_single_value(DOCTYPE, "hold_hours"), 336)
+
+	# covers: AC-23
+	def test_each_location_serves_one_pickup_point(self):
+		location = make_location()
+		points = [
+			{"label": "Front", "address": "A", "location": location},
+			{"label": "Back", "address": "B", "location": location},
+		]
+		with self.assertRaisesRegex(frappe.ValidationError, "more than one pickup point"):
+			store_settings(pickup_points=points).save()
+		with self.assertRaisesRegex(frappe.ValidationError, "needs a location"):
+			store_settings(pickup_points=[{"label": "Front", "address": "A"}]).save()
+
+	# covers: AC-1
+	def test_only_managers_read_or_write_the_store_settings(self):
+		for user in (BOOKS_USER, CASHIER):
+			with self.subTest(user), self.set_user(user):
+				self.assertRaises(frappe.PermissionError, frappe.client.get, DOCTYPE)
+				self.assertRaises(frappe.PermissionError, store_settings(store_name="Mine").save)
+
+
+class IntegrationTestPublishedItems(IntegrationTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		ensure_user(BOOKS_USER, "Books User")
+		frappe.db.commit()
+
+	def setUp(self):
+		super().setUp()
+		self.income = make_account("Store Income", root_type="Income").name
+		self.expense = make_account("Store Expense", root_type="Expense").name
+
+	def tearDown(self):
+		frappe.db.rollback()
+		frappe.set_user("Administrator")
+		super().tearDown()
+
+	# covers: AC-7
+	def test_only_sold_items_are_published(self):
+		self.assertEqual(make_item(self.income, self.expense, show_in_store=1).show_in_store, 1)
+		service = make_item(
+			self.income, self.expense, item_type="Service", item_usage="Sales", show_in_store=1
+		)
+		self.assertEqual(service.show_in_store, 1)
+		with self.assertRaisesRegex(frappe.ValidationError, "Only items that are sold"):
+			make_item(self.income, self.expense, item_usage="Purchases", show_in_store=1)
+
+	# covers: AC-7
+	def test_batch_and_serial_items_are_not_published_yet(self):
+		received = make_account("Store Received", root_type="Liability").name
+		with self.change_settings("Books Inventory Settings", {"enable_batches": 1}):
+			with self.assertRaisesRegex(frappe.ValidationError, "batches or serial numbers"):
+				make_item(self.income, received, track_item=1, has_batch=1, show_in_store=1)
+
+	# covers: AC-6, AC-7
+	def test_an_item_that_stops_selling_leaves_the_store_even_when_a_books_user_saves_it(self):
+		item = make_item(self.income, self.expense, show_in_store=1)
+		with self.set_user(BOOKS_USER):
+			doc = frappe.get_doc("Books Item", item.name)
+			doc.item_usage = "Purchases"
+			doc.save()
+		self.assertEqual(frappe.db.get_value("Books Item", item.name, "show_in_store"), 0)
+
+	# covers: AC-6
+	def test_a_books_user_cannot_publish(self):
+		item = make_item(self.income, self.expense)
+		with self.set_user(BOOKS_USER):
+			doc = frappe.get_doc("Books Item", item.name)
+			doc.show_in_store = 1
+			doc.save()
+		self.assertEqual(frappe.db.get_value("Books Item", item.name, "show_in_store"), 0)
+
+	# covers: AC-6
+	def test_publishing_works_while_the_store_is_off(self):
+		frappe.db.set_single_value(DOCTYPE, "store_enabled", 0)
+		item = make_item(self.income, self.expense, show_in_store=1)
+		self.assertEqual(frappe.db.get_value("Books Item", item.name, "show_in_store"), 1)
