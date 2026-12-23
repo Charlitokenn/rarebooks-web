@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { choose, setValue } from './helpers/filter-fixture';
 import { insertDocument } from './helpers/records';
 import { useBooksSession, waitForBooks } from './helpers/session';
 
@@ -64,6 +65,15 @@ test('a manager publishes the selected items and sees the one that was skipped',
   await expect(row(page, sold)).toContainText('Published');
   await expect(row(page, sold)).not.toContainText('Not published');
   await expect(row(page, bought)).toContainText('Not published');
+
+  // The filter on the same field narrows the list to published items.
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  await page.getByRole('button', { name: 'Add a filter', exact: true }).click();
+  await choose(page, 'Field', 'Show on online store');
+  await setValue(page, 'Yes');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await expect(row(page, sold)).toBeVisible();
+  await expect(row(page, bought)).toHaveCount(0);
 });
 
 test.describe('on a phone', () => {

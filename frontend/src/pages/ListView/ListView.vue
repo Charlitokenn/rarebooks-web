@@ -392,7 +392,7 @@ export default defineComponent({
 async function showPublishResult(result: PublishResult, publish: boolean) {
   const { changed, skipped } = result;
   showToast({
-    type: 'success',
+    type: changed ? 'success' : 'info',
     message: publish
       ? translate`Published on the online store: ${changed}`
       : translate`Removed from the online store: ${changed}`,

@@ -84,6 +84,20 @@ class IntegrationTestBulkPublish(IntegrationTestCase):
 		self.assertEqual(frappe.message_log, [])
 
 	# covers: AC-8
+	def test_a_missing_required_field_is_skipped_with_its_readable_message(self):
+		name = self.item()
+		frappe.db.set_value("Books Item", name, "expense_account", None)
+		with (
+			self.set_user(MANAGER),
+			patch(f"{ITEM_CONTROLLER}.latest_ledger_account", return_value=None),
+		):
+			result = set_published([name], True)
+		self.assertEqual(result["changed"], 0)
+		[skipped] = result["skipped"]
+		self.assertIn("Value missing for Books Item: Purchase Acc.", skipped["reason"])
+		self.assertNotIn("[Books Item", skipped["reason"])
+
+	# covers: AC-8
 	def test_more_than_500_items_are_refused(self):
 		with self.set_user(MANAGER), self.assertRaisesRegex(frappe.ValidationError, "at most 500"):
 			set_published([f"Item {index}" for index in range(MAX_ITEMS + 1)], True)

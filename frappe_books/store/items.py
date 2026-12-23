@@ -56,7 +56,17 @@ def _save(name: str, value: int) -> str | None:
 		raise
 	except (frappe.ValidationError, frappe.PermissionError) as error:
 		frappe.db.rollback(save_point=SAVEPOINT)
+		reason = _reason(error, frappe.message_log[messages:])
 		# The refusal goes back in the result, not as a message box beside it.
 		del frappe.message_log[messages:]
-		return strip_html(str(error)).strip() or _("Could not be saved")
+		return reason
 	return None
+
+
+def _reason(error: Exception, messages: list) -> str:
+	"""The readable refusal. A missing required field raises a coded `[doctype, name]: fields` text and
+	sends the translated "Value missing" line as a message, so the messages the save added come first.
+	"""
+	texts = [frappe.parse_json(message).get("message") for message in messages]
+	text = "\n".join(str(t) for t in texts if t) or str(error)
+	return strip_html(text).strip() or _("Could not be saved")
