@@ -118,13 +118,18 @@ test('locations are asked for only while inventory is on', async () => {
   const settings = newFrappeDoc('StoreSettings');
   await settings.append('pickup_points', {});
   const [point] = settings.pickup_points;
+  const { pickup_points: StorePickupPoint } =
+    frappeModels.StoreSettings.rowModels;
   withInventory(false, () => {
     assert.equal(settings.hidden.delivery_location(), true);
     assert.equal(point.hidden.location(), true);
+    // The table's column goes too, not only the row editor's field.
+    assert.deepEqual(StorePickupPoint.hiddenTableFields(), ['location']);
   });
   withInventory(true, () => {
     assert.equal(settings.hidden.delivery_location(), false);
     assert.equal(point.hidden.location(), false);
+    assert.deepEqual(StorePickupPoint.hiddenTableFields(), []);
   });
 });
 

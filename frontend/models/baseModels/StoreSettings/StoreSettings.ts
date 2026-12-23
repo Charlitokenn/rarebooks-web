@@ -5,6 +5,7 @@ import { t } from 'fyo/utils/translation';
 import { runDocMethod } from 'src/frappe/api';
 import { FrappeDoc } from 'src/frappe/document';
 import { validateEmail } from 'src/frappe/validation';
+import { fyo } from 'src/initFyo';
 import { track } from 'src/utils/analytics';
 
 // What the server fills for a store never saved (AC-11).
@@ -73,8 +74,8 @@ function socialValidation(site: string) {
 }
 
 /** Stock is tracked, so delivery and pickup name the location that holds it (spec 0040 AC-17). */
-function inventoryOn(doc: FrappeDoc): boolean {
-  return !!doc.fyo.singles.AccountingSettings?.enable_inventory;
+function inventoryOn(): boolean {
+  return !!fyo.singles.AccountingSettings?.enable_inventory;
 }
 
 /** A way buyers pay, and the payment method staff record it under (spec 0040 AC-13). */
@@ -113,8 +114,13 @@ export class StorePickupPoint extends FrappeDoc {
   declare enabled?: boolean;
 
   hidden: HiddenMap = {
-    location: () => !inventoryOn(this),
+    location: () => !inventoryOn(),
   };
+
+  // The table's Location column goes with it (spec 0040 AC-3, AC-23).
+  static override hiddenTableFields(): string[] {
+    return inventoryOn() ? [] : ['location'];
+  }
 }
 
 /**
@@ -228,7 +234,7 @@ export class StoreSettings extends FrappeDoc {
 
   // With inventory off no location holds stock, so none is asked for (AC-3).
   hidden: HiddenMap = {
-    delivery_location: () => !inventoryOn(this),
+    delivery_location: () => !inventoryOn(),
     // The store shows item rates while price lists are off (AC-16).
     price_list: () => !this.fyo.singles.AccountingSettings?.enable_price_list,
   };
