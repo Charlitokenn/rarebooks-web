@@ -180,3 +180,86 @@ test('typing while the prefill is on its way keeps the typed value and still fil
   assert.equal(settings.logo, '/private/files/logo.png');
   assert.equal(settings.privacy_policy, 'We collect your name');
 });
+
+// covers: AC-14
+test('contact fields show a bad value at the field and take what the server tidies', async () => {
+  const settings = newFrappeDoc('StoreSettings');
+  const accepted = {
+    whatsapp_number: ['255712345678', '+255 (712) 345-678'],
+    email: ['shop@example.com'],
+    instagram_url: [
+      'https://instagram.com/kilima',
+      'http://WWW.Instagram.com/kilima',
+      'instagram.com/kilima',
+    ],
+    tiktok_url: ['https://www.tiktok.com/@kilima'],
+    facebook_url: ['https://facebook.com/kilima?ref=bio'],
+  };
+  const refused = {
+    whatsapp_number: ['0712 345 678', '2557123', '25571234567x'],
+    email: ['not an email', 'a@example.com, b@example.com'],
+    instagram_url: [
+      'https://instagram.com/',
+      'https://instagram.com@evil.com/x',
+      'https://m.instagram.com/x',
+      'ftp://instagram.com/x',
+    ],
+    tiktok_url: ['https://instagram.com/kilima'],
+    facebook_url: ['https://facebook.com.evil.com/x'],
+  };
+  for (const [fieldname, values] of Object.entries(accepted)) {
+    for (const value of values) {
+      await settings.set(fieldname, value);
+    }
+  }
+  for (const [fieldname, values] of Object.entries(refused)) {
+    for (const value of values) {
+      await assert.rejects(
+        settings.set(fieldname, value),
+        { name: 'ValidationError' },
+        `${fieldname}: ${value}`
+      );
+    }
+  }
+});
+
+// covers: AC-16
+test('the price list is asked for only while price lists are on', () => {
+  const settings = newFrappeDoc('StoreSettings');
+  const previous = fyo.singles.AccountingSettings;
+  try {
+    fyo.singles.AccountingSettings = { enable_price_list: false };
+    assert.equal(settings.hidden.price_list(), true);
+    fyo.singles.AccountingSettings = { enable_price_list: true };
+    assert.equal(settings.hidden.price_list(), false);
+  } finally {
+    fyo.singles.AccountingSettings = previous;
+  }
+});
+
+// covers: AC-12
+test('the fee item is asked for only when delivery has a fee', async () => {
+  const settings = newFrappeDoc('StoreSettings');
+  const field = getSchema('StoreSettings').fields.find(
+    (f) => f.fieldname === 'delivery_fee_item'
+  );
+  const state = async (offer, fee) => {
+    await settings.set('offer_delivery', offer);
+    await settings.set('delivery_fee', fyo.pesa(fee));
+    const { hidden, required } = settings.getFieldState(field);
+    return { hidden: !!hidden, required: !!required };
+  };
+  assert.deepEqual(await state(true, 5000), { hidden: false, required: true });
+  assert.equal((await state(true, 0)).hidden, true);
+  assert.equal((await state(false, 5000)).hidden, true);
+});
+
+// covers: AC-19
+test('the store address is a read only link the screen offers to copy and open', () => {
+  const field = getSchema('StoreSettings').fields.find(
+    (f) => f.fieldname === 'store_url'
+  );
+  assert.equal(field.readOnly, true);
+  assert.equal(field.url, true);
+  assert.equal(field.placeholder, 'Your store address is not ready yet');
+});

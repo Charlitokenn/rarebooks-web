@@ -51,14 +51,24 @@ def _price_discount_type(rule_name):
 def standard_rates(invoice):
 	"""Map (item, unit) to the rate a row gets when nobody edits it; unit None is the item rate."""
 	items = list({row.item for row in invoice.items})
+	use_list = frappe.db.get_single_value("Books Accounting Settings", "enable_price_list")
+	return item_rates(items, invoice.price_list if use_list else None)
+
+
+def item_rates(items, price_list=None):
+	"""Map (item, unit) to each item's rate, then the price list's rows over it.
+
+	A list row with no unit stands for the item in any unit, so it replaces the item rate. Read without a
+	permission check: the online store prices items for guests (spec 0040 AC-16).
+	"""
 	rates = {
 		(item.name, None): item.rate
 		for item in frappe.get_all("Books Item", filters={"name": ["in", items]}, fields=["name", "rate"])
 	}
-	if invoice.price_list and frappe.db.get_single_value("Books Accounting Settings", "enable_price_list"):
+	if price_list:
 		for row in frappe.get_all(
 			"Books Price List Item",
-			filters={"parent": invoice.price_list, "item": ["in", items]},
+			filters={"parent": price_list, "item": ["in", items]},
 			fields=["item", "unit", "rate"],
 		):
 			rates[row.item, row.unit] = row.rate
@@ -88,7 +98,7 @@ def validate_price_list(invoice):
 
 def standard_rate(invoice, row, rates):
 	"""Return the row's standard rate per stock unit from `standard_rates` in the invoice currency, or None."""
-	rate = _stock_unit_rate(row, rates)
+	rate = stock_unit_rate(row, rates)
 	return in_invoice_currency(invoice, rate) if rate else None
 
 
@@ -97,7 +107,7 @@ def in_invoice_currency(invoice, amount):
 	return rounded(as_decimal(amount) / as_decimal(invoice.exchange_rate or 1), invoice.get("currency"))
 
 
-def _stock_unit_rate(row, rates):
+def stock_unit_rate(row, rates):
 	"""Prefer the price of the transfer unit, then of the stock unit, then the item rate."""
 	is_other_unit = row.transfer_unit and row.transfer_unit != row.unit
 	if is_other_unit and (rate := rates.get((row.item, row.transfer_unit))):

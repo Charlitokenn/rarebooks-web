@@ -60,6 +60,9 @@ def store_settings(**values):
 	settings.offer_delivery = 0
 	settings.offer_pickup = 0
 	settings.delivery_location = None
+	settings.delivery_fee = 0
+	settings.delivery_fee_item = None
+	settings.price_list = None
 	settings.hold_hours = 48
 	settings.update(values)
 	return settings

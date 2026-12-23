@@ -1,6 +1,10 @@
-import type { HiddenMap } from 'fyo/model/types';
+import { DocValue } from 'fyo/core/types';
+import type { HiddenMap, ValidationMap } from 'fyo/model/types';
+import { ValidationError } from 'fyo/utils/errors';
+import { t } from 'fyo/utils/translation';
 import { runDocMethod } from 'src/frappe/api';
 import { FrappeDoc } from 'src/frappe/document';
+import { validateEmail } from 'src/frappe/validation';
 
 // What the server fills for a store never saved (AC-11).
 const PREFILLED_FIELDS = ['store_name', 'logo', 'privacy_policy'] as const;
@@ -20,6 +24,49 @@ const BRAND_COLORS = [
   { label: 'Pink', value: '#be185d' },
   { label: 'Black', value: '#000000' },
 ];
+
+/**
+ * Mirrors of the server's contact checks (AC-14), so a bad value gets its
+ * message at the field. They accept what the server tidies: spaces, dashes,
+ * brackets and a leading plus in a number, `http://` and capitals in a link.
+ */
+function validateWhatsapp(value: DocValue) {
+  const digits = String(value ?? '')
+    .replace(/[\s\-()]/g, '')
+    .replace(/^\+/, '');
+  if (digits && !/^[1-9][0-9]{7,14}$/.test(digits)) {
+    throw new ValidationError(
+      t`Enter the number with its country code, for example 255712345678.`
+    );
+  }
+}
+
+function validateSingleEmail(value: DocValue) {
+  if (String(value ?? '').includes(',')) {
+    throw new ValidationError(t`Enter one email address.`);
+  }
+  validateEmail(value);
+}
+
+function socialValidation(site: string) {
+  return (value: DocValue) => {
+    let text = String(value ?? '').trim();
+    if (!text) {
+      return;
+    }
+    if (!text.includes('://')) {
+      text = `https://${text}`;
+    }
+    const match = /^(https?):\/\/([^/?#]*)([^?#]*)/i.exec(text);
+    const host = match?.[2].toLowerCase();
+    const path = match?.[3].replace(/\//g, '');
+    if (!match || (host !== site && host !== `www.${site}`) || !path) {
+      throw new ValidationError(
+        t`Enter a link to your page on ${site}, like https://${site}/yourshop.`
+      );
+    }
+  };
+}
 
 /** Stock is tracked, so delivery and pickup name the location that holds it (spec 0040 AC-17). */
 function inventoryOn(doc: FrappeDoc): boolean {
@@ -74,6 +121,10 @@ export class StoreSettings extends FrappeDoc {
       delivery_location: { create: false },
       pay_on_delivery_method: { create: false },
       brand_color: { options: BRAND_COLORS },
+      price_list: { create: false },
+      delivery_fee_item: { create: false },
+      // Worked out by the server on every read, never saved (AC-19).
+      store_url: { url: true },
     },
   };
   static override rowModels = {
@@ -82,6 +133,7 @@ export class StoreSettings extends FrappeDoc {
   };
 
   declare store_enabled?: boolean;
+  declare store_url?: string;
   declare store_name?: string;
   declare store_tagline?: string;
   declare logo?: string;
@@ -95,8 +147,27 @@ export class StoreSettings extends FrappeDoc {
   declare payment_options?: StorePaymentOption[];
   declare pay_on_delivery?: boolean;
   declare pay_on_delivery_method?: string;
+  declare price_list?: string;
+  declare delivery_fee?: unknown;
+  declare delivery_fee_item?: string;
   declare whatsapp_number?: string;
+  declare phone?: string;
+  declare email?: string;
+  declare contact_address?: string;
+  declare instagram_url?: string;
+  declare tiktok_url?: string;
+  declare facebook_url?: string;
+  declare delivery_policy?: string;
+  declare return_policy?: string;
   declare privacy_policy?: string;
+
+  validations: ValidationMap = {
+    whatsapp_number: validateWhatsapp,
+    email: validateSingleEmail,
+    instagram_url: socialValidation('instagram.com'),
+    tiktok_url: socialValidation('tiktok.com'),
+    facebook_url: socialValidation('facebook.com'),
+  };
 
   /**
    * Until the first save, the screen starts from the shop's Print Settings
@@ -130,5 +201,7 @@ export class StoreSettings extends FrappeDoc {
   // With inventory off no location holds stock, so none is asked for (AC-3).
   hidden: HiddenMap = {
     delivery_location: () => !inventoryOn(this),
+    // The store shows item rates while price lists are off (AC-16).
+    price_list: () => !this.fyo.singles.AccountingSettings?.enable_price_list,
   };
 }

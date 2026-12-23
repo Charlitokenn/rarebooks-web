@@ -1,14 +1,18 @@
-"""Whether the store is open, and the store settings a guest may read (spec 0040 AC-4, AC-5).
+"""Whether the store is open, the store settings a guest may read, and an item's store price
+(spec 0040 AC-4, AC-5, AC-16).
 
-Both functions read without a permission check, so the store pages can call them for Guest. They are
+These functions read without a permission check, so the store pages can call them for Guest. They are
 plain functions, not whitelisted: spec 0041's guest methods decide what they expose.
 """
+
+from decimal import Decimal
 
 import frappe
 from frappe import _
 from frappe.utils import cint, get_url
 
-from frappe_books.accounting.money import company_currency
+from frappe_books.accounting.money import company_currency, rounded
+from frappe_books.commerce import pricing
 from frappe_books.subscription import address, clock
 
 DOCTYPE = "Books Store Settings"
@@ -50,7 +54,8 @@ def public_settings() -> dict:
 	settings = {field: stored.get(field) for field in PUBLIC_FIELDS}
 	settings.update({field: bool(cint(stored.get(field))) for field in PUBLIC_CHECKS})
 	settings["brand_color"] = settings["brand_color"] or DEFAULT_BRAND_COLOR
-	settings["delivery_fee"] = stored.get("delivery_fee") or 0
+	# Singles come back as stored text, so "0.000000000" would read as a fee.
+	settings["delivery_fee"] = rounded(stored.get("delivery_fee") or 0)
 	settings["pickup_points"] = [
 		{"key": row.name, "label": row.label, "address": row.address, "opening_hours": row.opening_hours}
 		for row in _enabled_rows("pickup_points", ["name", "label", "address", "opening_hours"])
@@ -62,6 +67,26 @@ def public_settings() -> dict:
 	settings["store_url"] = store_url()
 	settings["currency"] = company_currency()
 	return settings
+
+
+def store_price(item: str) -> Decimal:
+	"""The price of one stock unit of `item` in the store, as entered, tax included or not (AC-16).
+
+	The store's price list row for the item when price lists are on and the list is still enabled and for
+	sales; else the item's own rate. Read at call time, so a list disabled later stops counting at once.
+	"""
+	stored = frappe.db.get_singles_dict(DOCTYPE)
+	price_list = stored.get("price_list")
+	if price_list and not (price_lists_on() and _selling_list(price_list)):
+		price_list = None
+	unit = frappe.db.get_value("Books Item", item, "unit")
+	rates = pricing.item_rates([item], price_list)
+	rate = pricing.stock_unit_rate(frappe._dict(item=item, unit=unit, transfer_unit=None), rates)
+	return rounded(rate or 0)
+
+
+def price_lists_on() -> bool:
+	return bool(frappe.db.get_single_value("Books Accounting Settings", "enable_price_list"))
 
 
 def default_privacy_policy() -> str:
@@ -79,6 +104,11 @@ def store_url() -> str:
 	if clock.is_managed():
 		return address.primary_host() or ""
 	return get_url()
+
+
+def _selling_list(price_list: str) -> bool:
+	values = frappe.db.get_value("Books Price List", price_list, ["is_enabled", "is_sales"], as_dict=True)
+	return bool(values and values.is_enabled and values.is_sales)
 
 
 def _enabled_rows(parentfield: str, fields: list[str]) -> list:

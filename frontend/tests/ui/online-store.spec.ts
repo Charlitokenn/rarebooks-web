@@ -22,7 +22,14 @@ async function readyStore(page: Page) {
     store_enabled: 0,
     store_name: '',
     whatsapp_number: '',
+    // Empty, so Contact starts collapsed on a phone whatever ran before.
+    phone: null,
+    email: null,
+    instagram_url: null,
+    return_policy: null,
     offer_delivery: 0,
+    delivery_fee: 0,
+    delivery_fee_item: null,
     offer_pickup: 1,
     pickup_points: [
       {
@@ -135,6 +142,54 @@ test('an uploaded logo is saved as a public copy a signed out visitor can load',
   await guest.dispose();
 });
 
+// covers: AC-12, AC-14, AC-18, AC-19
+test('a manager sets the fee, contact links and policies, and copies the store address', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await readyStore(page);
+
+  const address = (await page.getByTestId('url-value').textContent())!.trim();
+  expect(address).toMatch(/^https?:\/\//);
+  await page.getByRole('button', { name: 'Copy', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: 'Copied', exact: true })
+  ).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    address
+  );
+
+  // A bad value shows its message at the field, before any save.
+  await page.getByLabel('WhatsApp Number').fill('0712 345 678');
+  await page.keyboard.press('Tab');
+  await expect(page.getByText(/with its country code/)).toBeVisible();
+  await page.getByLabel('WhatsApp Number').fill('+255 712 345 678');
+  await page.keyboard.press('Tab');
+  await expect(page.getByText(/with its country code/)).toHaveCount(0);
+
+  // The item is asked for only once delivery has a fee.
+  await expect(page.getByText('Bill Delivery Fee As')).toHaveCount(0);
+  await page.getByLabel('Offer delivery').check();
+  await page.getByLabel('Delivery Fee', { exact: true }).fill('5000');
+  await page.keyboard.press('Tab');
+  await expect(page.getByText('Bill Delivery Fee As')).toBeVisible();
+  await page.getByLabel('Delivery Fee', { exact: true }).fill('0');
+  await page.keyboard.press('Tab');
+  await expect(page.getByText('Bill Delivery Fee As')).toHaveCount(0);
+
+  await page.getByLabel('Instagram').fill('http://instagram.com/kilima');
+  await page.getByLabel('Return Policy').fill('Returns within 7 days.');
+  await page.keyboard.press('Tab');
+  await save(page);
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  // The screen shows what the server stored.
+  await expect(page.getByLabel('WhatsApp Number')).toHaveValue('255712345678');
+  await expect(page.getByLabel('Instagram')).toHaveValue(
+    'https://instagram.com/kilima'
+  );
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 375, height: 740 } });
 
@@ -155,8 +210,10 @@ test.describe('on a phone', () => {
     ).toHaveValue('Lipa Namba 123456');
     await page.getByRole('button', { name: 'Done', exact: true }).click();
 
-    // Empty sections start collapsed on a phone; opening them shows their fields.
-    await page.getByRole('button', { name: 'General' }).click();
+    // General holds the store address, so it starts open; empty sections start collapsed.
+    await expect(
+      page.getByRole('button', { name: 'Open', exact: true })
+    ).toBeVisible();
     await page.getByLabel('Store is on').check();
     await page.getByLabel('Store Name').fill('Kilima Hardware');
     await page.getByRole('button', { name: 'Contact' }).click();

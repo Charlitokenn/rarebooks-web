@@ -2,28 +2,54 @@
 # For license information, please see license.txt
 
 import re
+from urllib.parse import urlsplit, urlunsplit
 
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import flt, validate_email_address
 
 from frappe_books.permissions import check_preview_permission
 from frappe_books.store import images
-from frappe_books.store.settings import default_privacy_policy
+from frappe_books.store import settings as store_settings
 
 HOLD_HOURS = (1, 336)
 INSTRUCTIONS_LENGTH = 500
 ADDRESS_LENGTH = 500
 POLICY_LENGTH = 5000
 # Frappe checks a Data field's length only for tables, not for a single, so these are checked here.
-TEXT_LENGTHS = {"store_name": 140, "store_tagline": 140, "privacy_policy": POLICY_LENGTH}
+TEXT_LENGTHS = {
+	"store_name": 140,
+	"store_tagline": 140,
+	"delivery_policy": POLICY_LENGTH,
+	"return_policy": POLICY_LENGTH,
+	"privacy_policy": POLICY_LENGTH,
+}
 IMAGE_FIELDS = ("logo", "banner")
 # White text on the brand colour must stay readable: WCAG AA for normal text (AC-10).
 MIN_CONTRAST = 4.5
+# The links a buyer follows from the store footer, and the sites each may point at (AC-14).
+SOCIAL_HOSTS = {
+	"instagram_url": "instagram.com",
+	"tiktok_url": "tiktok.com",
+	"facebook_url": "facebook.com",
+}
+# What a WhatsApp number may be written with; stored as the digits alone (AC-14).
+PHONE_PUNCTUATION = re.compile(r"[\s\-()]")
 
 
 class BooksStoreSettings(Document):
 	"""The online store's setup (spec 0040). Only Books Manager and System Manager read or write it (AC-1)."""
+
+	@property
+	def store_url(self) -> str:
+		"""Where buyers open the store, worked out on every read and never stored (AC-19)."""
+		return store_settings.store_url()
+
+	def update_single(self, d):
+		# Frappe writes a single's virtual fields with the rest, so a stored copy would go stale (AC-19).
+		d.pop("store_url", None)
+		super().update_single(d)
 
 	@frappe.whitelist()
 	def preview(self):
@@ -42,7 +68,7 @@ class BooksStoreSettings(Document):
 			# The private upload; the save makes its public copy (AC-9).
 			self.logo = print_settings.get("logo")
 		if not (self.privacy_policy or "").strip():
-			self.privacy_policy = default_privacy_policy()
+			self.privacy_policy = store_settings.default_privacy_policy()
 
 	def validate(self):
 		self.prefilled = 1
@@ -50,6 +76,9 @@ class BooksStoreSettings(Document):
 		self.validate_payment_options()
 		self.validate_pickup_points()
 		self.validate_brand_color()
+		self.validate_delivery_fee()
+		self.validate_price_list()
+		self.validate_contact()
 		for fieldname, limit in TEXT_LENGTHS.items():
 			check_length(self, fieldname, limit)
 		if self.store_enabled:
@@ -69,6 +98,75 @@ class BooksStoreSettings(Document):
 		if contrast_with_white(color) < MIN_CONTRAST:
 			frappe.throw(_("Pick a darker colour so white text on it stays readable."))
 		self.brand_color = color
+
+	def validate_delivery_fee(self):
+		"""The fee is billed as a sold service item with no stock, checked on every save (AC-12)."""
+		if flt(self.delivery_fee) < 0:
+			frappe.throw(_("{0} can't be below 0.").format(self.label("delivery_fee")))
+		if not (self.offer_delivery and flt(self.delivery_fee) > 0):
+			return
+		if not self.delivery_fee_item:
+			frappe.throw(_("Pick the item the {0} is billed as.").format(self.label("delivery_fee")))
+		item = frappe.db.get_value(
+			"Books Item", self.delivery_fee_item, ["item_type", "item_usage", "track_item"], as_dict=True
+		)
+		if not item:
+			return  # Frappe's link check names the missing item.
+		if item.item_type != "Service" or item.item_usage not in ("Sales", "Both"):
+			frappe.throw(
+				_("{0} must be a service item that is sold.").format(self.label("delivery_fee_item"))
+			)
+		if item.track_item:
+			frappe.throw(
+				_("{0} must not track stock, since a delivery fee has none.").format(
+					self.label("delivery_fee_item")
+				)
+			)
+
+	def validate_price_list(self):
+		"""A newly picked list must be enabled and for sales; one disabled since only warns (AC-16)."""
+		if not (self.price_list and store_settings.price_lists_on()):
+			return
+		price_list = frappe.db.get_value(
+			"Books Price List", self.price_list, ["is_enabled", "is_sales"], as_dict=True
+		)
+		if not price_list:
+			return  # Frappe's link check names the missing list.
+		before = self.get_doc_before_save()
+		newly_picked = not before or before.price_list != self.price_list
+		if not price_list.is_sales:
+			frappe.throw(_("Price List {0} is not for {1}.").format(self.price_list, _("Sales")))
+		if price_list.is_enabled:
+			return
+		if newly_picked:
+			frappe.throw(_("Price List {0} is disabled.").format(self.price_list))
+		frappe.msgprint(
+			_("Price list {0} is disabled, so the store shows item rates.").format(self.price_list),
+			indicator="orange",
+		)
+
+	def validate_contact(self):
+		"""Buyers reach the shop from these, so each must work as typed into WhatsApp or a browser (AC-14)."""
+		self.whatsapp_number = whatsapp_digits(self.whatsapp_number)
+		if self.whatsapp_number and not re.fullmatch(r"[1-9][0-9]{7,14}", self.whatsapp_number):
+			frappe.throw(_("Enter the number with its country code, for example 255712345678."))
+		self.email = (self.email or "").strip() or None
+		# One address: Frappe's own email check would let a comma separated list through.
+		if self.email and ("," in self.email or not validate_email_address(self.email)):
+			frappe.throw(_("{0} is not a valid email address.").format(self.email))
+		for fieldname, site in SOCIAL_HOSTS.items():
+			value = (self.get(fieldname) or "").strip()
+			if not value:
+				self.set(fieldname, None)
+				continue
+			url = social_url(value, site)
+			if not url:
+				frappe.throw(
+					_("{0} must be a link to your page on {1}, like https://{1}/yourshop.").format(
+						self.label(fieldname), site
+					)
+				)
+			self.set(fieldname, url)
 
 	def set_public_images(self):
 		"""`logo` and `banner` hold a public copy's URL, made when the value changes (AC-9)."""
@@ -163,6 +261,31 @@ def contrast_with_white(color: str) -> float:
 	red, green, blue = (channel(color[i : i + 2]) for i in (1, 3, 5))
 	luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue
 	return 1.05 / (luminance + 0.05)
+
+
+def whatsapp_digits(value: str | None) -> str | None:
+	"""Spaces, dashes, brackets and one leading plus dropped, the way a buyer's phone reads the number."""
+	value = PHONE_PUNCTUATION.sub("", value or "")
+	return value.removeprefix("+") or None
+
+
+def social_url(value: str, site: str) -> str | None:
+	"""`https://` on `site` or `www.site` with a path, host lowercased; None for anything else (AC-14).
+
+	The whole host part is compared, so a user name or port (`site@evil.com`, `site:8080`) is refused.
+	"""
+	if "://" not in value:
+		value = f"https://{value}"
+	try:
+		parts = urlsplit(value)
+	except ValueError:
+		return None
+	host = parts.netloc.lower()
+	if parts.scheme.lower() not in ("http", "https") or host not in (site, f"www.{site}"):
+		return None
+	if parts.path.strip("/") == "":
+		return None
+	return urlunsplit(("https", host, parts.path, parts.query, parts.fragment))
 
 
 def inventory_on() -> bool:

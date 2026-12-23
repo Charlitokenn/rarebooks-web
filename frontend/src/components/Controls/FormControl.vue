@@ -16,6 +16,7 @@ import Int from './Int.vue';
 import Link from './Link.vue';
 import Select from './Select.vue';
 import Text from './Text.vue';
+import UrlValue from './UrlValue.vue';
 
 const components = {
   AttachImage,
@@ -58,7 +59,9 @@ export default {
   },
   render() {
     const fieldtype = this.$attrs.df.fieldtype;
-    const component = components[fieldtype] ?? Data;
+    const component = this.$attrs.df.url
+      ? UrlValue
+      : (components[fieldtype] ?? Data);
 
     return h(component, {
       ...(fieldtype === 'Check' ? { layout: 'field' } : {}),

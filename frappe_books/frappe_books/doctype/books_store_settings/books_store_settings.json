@@ -7,8 +7,10 @@
  "field_order": [
   "general_section",
   "store_enabled",
+  "store_url",
   "store_name",
   "store_tagline",
+  "price_list",
   "prefilled",
   "look_section",
   "logo",
@@ -17,6 +19,8 @@
   "delivery_section",
   "offer_delivery",
   "delivery_location",
+  "delivery_fee",
+  "delivery_fee_item",
   "offer_pickup",
   "pickup_points",
   "hold_hours",
@@ -26,7 +30,15 @@
   "pay_on_delivery_method",
   "contact_section",
   "whatsapp_number",
+  "phone",
+  "email",
+  "contact_address",
+  "instagram_url",
+  "tiktok_url",
+  "facebook_url",
   "policies_section",
+  "delivery_policy",
+  "return_policy",
   "privacy_policy"
  ],
  "fields": [
@@ -43,6 +55,16 @@
    "label": "Store is on"
   },
   {
+   "description": "Where buyers open your store.",
+   "fieldname": "store_url",
+   "fieldtype": "Data",
+   "is_virtual": 1,
+   "label": "Store Address",
+   "options": "URL",
+   "placeholder": "Your store address is not ready yet",
+   "read_only": 1
+  },
+  {
    "fieldname": "store_name",
    "fieldtype": "Data",
    "label": "Store Name",
@@ -56,6 +78,14 @@
    "label": "Tagline",
    "length": 140,
    "placeholder": "Tools and building supplies in Arusha"
+  },
+  {
+   "description": "Prices the store shows. Items not on the list, or every item while the list is disabled, show their own rate.",
+   "fieldname": "price_list",
+   "fieldtype": "Link",
+   "label": "Price List",
+   "link_filters": "[[\"Books Price List\",\"is_enabled\",\"=\",1],[\"Books Price List\",\"is_sales\",\"=\",1]]",
+   "options": "Books Price List"
   },
   {
    "default": "0",
@@ -105,6 +135,25 @@
    "fieldtype": "Link",
    "label": "Deliver From",
    "options": "Books Location"
+  },
+  {
+   "default": "0",
+   "depends_on": "offer_delivery",
+   "description": "One flat fee added to every delivery order.",
+   "fieldname": "delivery_fee",
+   "fieldtype": "Currency",
+   "label": "Delivery Fee",
+   "non_negative": 1
+  },
+  {
+   "depends_on": "eval:doc.offer_delivery && doc.delivery_fee > 0",
+   "description": "A service item the fee is billed as, so it posts to that item's income account.",
+   "fieldname": "delivery_fee_item",
+   "fieldtype": "Link",
+   "label": "Bill Delivery Fee As",
+   "link_filters": "[[\"Books Item\",\"item_type\",\"=\",\"Service\"],[\"Books Item\",\"item_usage\",\"in\",[\"Sales\",\"Both\"]],[\"Books Item\",\"track_item\",\"=\",0]]",
+   "mandatory_depends_on": "eval:doc.offer_delivery && doc.delivery_fee > 0",
+   "options": "Books Item"
   },
   {
    "default": "0",
@@ -166,9 +215,56 @@
    "placeholder": "255712345678"
   },
   {
+   "fieldname": "phone",
+   "fieldtype": "Data",
+   "label": "Phone",
+   "options": "Phone",
+   "placeholder": "255712345678"
+  },
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Email",
+   "options": "Email",
+   "placeholder": "shop@example.com"
+  },
+  {
+   "fieldname": "contact_address",
+   "fieldtype": "Small Text",
+   "label": "Address"
+  },
+  {
+   "fieldname": "instagram_url",
+   "fieldtype": "Data",
+   "label": "Instagram",
+   "placeholder": "https://instagram.com/yourshop"
+  },
+  {
+   "fieldname": "tiktok_url",
+   "fieldtype": "Data",
+   "label": "TikTok",
+   "placeholder": "https://tiktok.com/@yourshop"
+  },
+  {
+   "fieldname": "facebook_url",
+   "fieldtype": "Data",
+   "label": "Facebook",
+   "placeholder": "https://facebook.com/yourshop"
+  },
+  {
    "fieldname": "policies_section",
    "fieldtype": "Section Break",
    "label": "Policies"
+  },
+  {
+   "fieldname": "delivery_policy",
+   "fieldtype": "Small Text",
+   "label": "Delivery Policy"
+  },
+  {
+   "fieldname": "return_policy",
+   "fieldtype": "Small Text",
+   "label": "Return Policy"
   },
   {
    "fieldname": "privacy_policy",

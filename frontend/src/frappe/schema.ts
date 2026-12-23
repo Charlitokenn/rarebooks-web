@@ -49,6 +49,8 @@ export type FieldPresentation = Partial<Field> &
   Pick<OptionField, 'optionLabels' | 'allowCustom'> & {
     create?: boolean;
     edit?: boolean;
+    /** A read only web address shown with Copy and Open (`UrlValue`). */
+    url?: boolean;
   };
 
 /** Presentations of Links that offer no Create, by fieldname. */
