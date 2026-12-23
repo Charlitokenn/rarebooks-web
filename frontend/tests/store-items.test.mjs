@@ -1,0 +1,99 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { getBooksMeta } from './helpers/doctypes.mjs';
+import {
+  fyo,
+  getFilterFields,
+  getModel,
+  getSchema,
+  stubFrappe,
+} from './helpers/frappe.mjs';
+import { loadFrappeModels } from './helpers/models.mjs';
+
+await loadFrappeModels();
+
+async function asRoles(roles, run) {
+  const previous = window.frappe.boot.user.roles;
+  window.frappe.boot.user.roles = roles;
+  try {
+    await loadFrappeModels();
+    await run();
+  } finally {
+    window.frappe.boot.user.roles = previous;
+    await loadFrappeModels();
+  }
+}
+
+function itemList() {
+  const Item = getModel('Item');
+  const { columns } = Item.getListViewSettings(fyo);
+  const fieldnames = columns.map((c) =>
+    typeof c === 'object' ? c.fieldname : c
+  );
+  const filters = getFilterFields(getSchema('Item').fields, columns).map(
+    ({ fieldname }) => fieldname
+  );
+  return { Item, columns, fieldnames, filters };
+}
+
+// covers: AC-8
+test('a Books Manager sees the Published column and filter and may publish', () => {
+  const { Item, columns, fieldnames, filters } = itemList();
+  assert.ok(fieldnames.includes('show_in_store'));
+  assert.ok(filters.includes('show_in_store'));
+  assert.equal(Item.canPublish(), true);
+
+  const column = columns.find((c) => c.fieldname === 'show_in_store');
+  assert.equal(column.label, 'Published');
+  assert.deepEqual(column.badge({ show_in_store: 1 }), {
+    label: 'Published',
+    theme: 'green',
+  });
+  assert.deepEqual(column.badge({ show_in_store: 0 }), {
+    label: 'Not published',
+    theme: 'gray',
+  });
+});
+
+// covers: AC-6, AC-8
+test('Books Users and Cashiers see no Published column, filter or actions', async () => {
+  for (const role of ['Books User', 'Books Cashier']) {
+    await asRoles([role], () => {
+      const { Item, fieldnames, filters } = itemList();
+      assert.ok(!fieldnames.includes('show_in_store'), role);
+      assert.ok(!filters.includes('show_in_store'), role);
+      assert.equal(Item.canPublish(), false, role);
+    });
+  }
+});
+
+// covers: AC-8
+test('the actions send the selected items to set_published', async () => {
+  const requests = stubFrappe(({ path, body }) =>
+    path.endsWith('get_books_meta')
+      ? { message: getBooksMeta(body.doctypes) }
+      : {
+          message: {
+            changed: 1,
+            skipped: [{ item: 'Nails', reason: 'Not found' }],
+          },
+        }
+  );
+  const result = await getModel('Item').setPublished(
+    ['Hammer', 'Nails'],
+    false
+  );
+  const request = requests.at(-1);
+  assert.equal(
+    request.path,
+    '/api/method/frappe_books.store.items.set_published'
+  );
+  assert.deepEqual(request.body, {
+    items: ['Hammer', 'Nails'],
+    publish: false,
+  });
+  assert.deepEqual(result, {
+    changed: 1,
+    skipped: [{ item: 'Nails', reason: 'Not found' }],
+  });
+});

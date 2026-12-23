@@ -1,0 +1,105 @@
+import { expect, test, type Page } from '@playwright/test';
+import { insertDocument } from './helpers/records';
+import { useBooksSession, waitForBooks } from './helpers/session';
+
+// Bulk publish from the Item list (spec 0040 AC-8).
+useBooksSession('/books/list/Item');
+
+const run = Date.now().toString(36);
+let batches = 0;
+
+/** One item that sells and one that is only bought, newest first in the list. */
+async function twoItems(page: Page) {
+  const batch = `${run}-${++batches}`;
+  const sold = `Store Hammer ${batch}`;
+  const bought = `Store Cement ${batch}`;
+  for (const [name, item_usage] of [
+    [bought, 'Purchases'],
+    [sold, 'Both'],
+  ]) {
+    await insertDocument(page, 'Books Item', {
+      name,
+      item_usage,
+      rate: 100,
+      income_account: 'Sales',
+      expense_account: 'Cost of Goods Sold',
+    });
+  }
+  await page.reload();
+  await waitForBooks(page);
+  return { sold, bought };
+}
+
+function row(page: Page, name: string) {
+  return page.getByRole('row').filter({ hasText: name });
+}
+
+// covers: AC-7, AC-8
+test('a manager publishes the selected items and sees the one that was skipped', async ({
+  page,
+}) => {
+  const { sold, bought } = await twoItems(page);
+  await expect(
+    page.getByRole('columnheader', { name: 'Published' })
+  ).toBeVisible();
+  await expect(row(page, sold)).toContainText('Not published');
+
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  for (const name of [sold, bought]) {
+    await row(page, name).getByRole('checkbox').check();
+  }
+  await page.getByRole('button', { name: 'Online store', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Publish on store' }).click();
+
+  await expect(
+    page.getByText('Published on the online store: 1', { exact: true })
+  ).toBeVisible();
+  const skipped = page.getByRole('dialog', {
+    name: 'These items were skipped',
+  });
+  await expect(skipped).toContainText(
+    `${bought}: Only items that are sold can be shown on the online store.`
+  );
+  await skipped.getByRole('button', { name: 'Okay', exact: true }).click();
+  await expect(row(page, sold)).toContainText('Published');
+  await expect(row(page, sold)).not.toContainText('Not published');
+  await expect(row(page, bought)).toContainText('Not published');
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 375, height: 740 }, hasTouch: true });
+
+  // covers: AC-8
+  test('the selection footer removes items from the store', async ({
+    page,
+  }) => {
+    const { sold } = await twoItems(page);
+    await page.getByRole('button', { name: 'Select', exact: true }).tap();
+    await page.getByText(sold, { exact: true }).tap();
+    await expect(page.getByText('1 selected')).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+
+    await page.getByRole('button', { name: 'Online store', exact: true }).tap();
+    await page
+      .getByRole('dialog', { name: 'Online store' })
+      .getByRole('button', { name: 'Publish on store' })
+      .tap();
+    await expect(
+      page.getByText('Published on the online store: 1', { exact: true })
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: 'Select', exact: true }).tap();
+    await page.getByText(sold, { exact: true }).tap();
+    await page.getByRole('button', { name: 'Online store', exact: true }).tap();
+    await page
+      .getByRole('dialog', { name: 'Online store' })
+      .getByRole('button', { name: 'Remove from store' })
+      .tap();
+    await expect(
+      page.getByText('Removed from the online store: 1', { exact: true })
+    ).toBeVisible();
+  });
+});

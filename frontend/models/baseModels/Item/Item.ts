@@ -4,6 +4,7 @@ import {
   Action,
   FiltersMap,
   HiddenMap,
+  ColumnConfig,
   ListViewSettings,
   ValidationMap,
 } from 'fyo/model/types';
@@ -13,6 +14,8 @@ import { isHsnCodeHidden } from 'models/regionalModels/in/hsnCode';
 import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
 import { FrappeDoc } from 'src/frappe/document';
+import { getField } from 'src/frappe/registry';
+import { call } from 'src/web/api';
 import { getFrappeRows } from 'src/frappe/list';
 import { AccountRootTypeEnum } from '../Account/types';
 import { UOMConversionItem } from './UOMConversionItem';
@@ -117,10 +120,40 @@ export class Item extends FrappeDoc {
     ];
   }
 
-  static getListViewSettings(): ListViewSettings {
+  static getListViewSettings(fyo: Fyo): ListViewSettings {
     return {
-      columns: ['name', 'unit', 'tax', 'rate'],
+      columns: [
+        'name',
+        'unit',
+        'tax',
+        'rate',
+        // Frappe strips the level 1 field from other roles' reads (spec 0040 AC-6).
+        ...(Item.canReadPublished() ? [getPublishedColumn(fyo)] : []),
+      ],
     };
+  }
+
+  /** Whether the user's roles read the level 1 `show_in_store` field. */
+  static canReadPublished(): boolean {
+    const field = getField(ModelNameEnum.Item, 'show_in_store');
+    return !!field && !field.hidden;
+  }
+
+  /** Whether the user's roles may publish items; the server checks again (spec 0040 AC-8). */
+  static canPublish(): boolean {
+    const field = getField(ModelNameEnum.Item, 'show_in_store');
+    return !!field && !field.hidden && !field.readOnly;
+  }
+
+  /** Publishes or removes `names` on the online store, skipping the ones the server refuses (AC-8). */
+  static async setPublished(
+    names: string[],
+    publish: boolean
+  ): Promise<PublishResult> {
+    return await call<PublishResult>('frappe_books.store.items.set_published', {
+      items: names,
+      publish,
+    });
   }
 
   /** The documents that take all the items; the server refuses one kept for the other side. */
@@ -138,4 +171,22 @@ export class Item extends FrappeDoc {
       ...(usages.includes('Sales') ? [] : [ModelNameEnum.PurchaseInvoice]),
     ];
   }
+}
+
+/** What `set_published` answers: the count changed and why each other item was skipped. */
+export interface PublishResult {
+  changed: number;
+  skipped: { item: string; reason: string }[];
+}
+
+function getPublishedColumn(fyo: Fyo): ColumnConfig {
+  return {
+    label: fyo.t`Published`,
+    fieldname: 'show_in_store',
+    fieldtype: 'Check',
+    badge: (doc) =>
+      doc.show_in_store
+        ? { label: fyo.t`Published`, theme: 'green' }
+        : { label: fyo.t`Not published`, theme: 'gray' },
+  };
 }

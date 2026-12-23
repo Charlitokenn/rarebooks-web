@@ -21,6 +21,13 @@
               <FrappeButton>{{ t`Create` }}</FrappeButton>
             </template>
           </FrappeDropdown>
+          <FrappeDropdown v-if="canPublish" :options="storeOptions" align="end">
+            <template #trigger>
+              <FrappeButton :loading="isPublishing">{{
+                t`Online store`
+              }}</FrappeButton>
+            </template>
+          </FrappeDropdown>
         </template>
         <FrappeButton
           :label="isSelectionMode ? t`Done` : t`Select`"
@@ -35,7 +42,11 @@
       >
         {{ t`Export` }}
       </FrappeButton>
-      <FilterDropdown ref="filterDropdown" :schema-name="schemaName" @change="applyFilter" />
+      <FilterDropdown
+        ref="filterDropdown"
+        :schema-name="schemaName"
+        @change="applyFilter"
+      />
       <FrappeButton
         v-if="canCreate"
         variant="solid"
@@ -83,6 +94,14 @@
         :disabled="!selectedItems.length"
         @click="isCreateSheetOpen = true"
       />
+      <FrappeButton
+        v-if="canPublish"
+        size="lg"
+        :label="t`Online store`"
+        :disabled="!selectedItems.length"
+        :loading="isPublishing"
+        @click="isStoreSheetOpen = true"
+      />
     </MobileFooter>
     <MobileOptionsSheet
       v-if="isMobile"
@@ -91,6 +110,14 @@
       :title="t`Create`"
       :options="createOptions"
       @select="(value) => createInvoice(String(value))"
+    />
+    <MobileOptionsSheet
+      v-if="isMobile && canPublish"
+      v-model:open="isStoreSheetOpen"
+      actions
+      :title="t`Online store`"
+      :options="publishOptions"
+      @select="(value) => setPublished(value === 'publish')"
     />
     <ExportWizard
       v-model:open="openExportModal"
@@ -110,7 +137,12 @@ import ExportWizard from 'src/components/ExportWizard.vue';
 import FilterDropdown from 'src/components/FilterDropdown.vue';
 import PageHeader from 'src/components/PageHeader.vue';
 
-import { getField, getModel, getSchema, getSearchFields } from 'src/frappe/registry';
+import {
+  getField,
+  getModel,
+  getSchema,
+  getSearchFields,
+} from 'src/frappe/registry';
 import { newFrappeDoc } from 'src/frappe/documents';
 import { fyo } from 'src/initFyo';
 import { shortcutsKey } from 'src/utils/injectionKeys';
@@ -128,7 +160,10 @@ import MobileOptionsSheet from 'src/mobile/MobileOptionsSheet.vue';
 import MobileListToolbar from './MobileListToolbar.vue';
 import { getMobileRowLayout } from './mobileRowLayout';
 import type { Invoice } from 'models/invoices/Invoice';
-import { Item } from 'models/baseModels/Item/Item';
+import { Item, type PublishResult } from 'models/baseModels/Item/Item';
+import { t as translate } from 'fyo';
+import { handleErrorWithDialog } from 'src/errorHandling';
+import { showDialog, showToast } from 'src/utils/interactive';
 import { ModelNameEnum } from 'models/types';
 
 export default defineComponent({
@@ -168,6 +203,8 @@ export default defineComponent({
       selectedItems: [] as string[],
       invoiceSchemaNames: [] as string[],
       isCreateSheetOpen: false,
+      isStoreSheetOpen: false,
+      isPublishing: false,
     } as {
       listConfig: undefined | ReturnType<typeof getListConfig>;
       openExportModal: boolean;
@@ -176,6 +213,8 @@ export default defineComponent({
       selectedItems: string[];
       invoiceSchemaNames: string[];
       isCreateSheetOpen: boolean;
+      isStoreSheetOpen: boolean;
+      isPublishing: boolean;
     };
   },
   computed: {
@@ -192,7 +231,8 @@ export default defineComponent({
     /** The row title and the schema's search fields, as stored columns. */
     searchFields(): string[] {
       const columns = getListColumns(this.schemaName, this.listConfig);
-      const title = getMobileRowLayout(this.schemaName, columns).title.fieldname;
+      const title = getMobileRowLayout(this.schemaName, columns).title
+        .fieldname;
       const keywords = getSearchFields(this.schemaName);
       return [...new Set(['name', title, ...keywords])].filter((fieldname) => {
         const field = getField(this.schemaName, fieldname);
@@ -213,12 +253,31 @@ export default defineComponent({
       return [
         { value: ModelNameEnum.SalesQuote, label: this.t`Sales Quote` },
         { value: ModelNameEnum.SalesInvoice, label: this.t`Sales Invoice` },
-        { value: ModelNameEnum.PurchaseInvoice, label: this.t`Purchase Invoice` },
+        {
+          value: ModelNameEnum.PurchaseInvoice,
+          label: this.t`Purchase Invoice`,
+        },
       ].filter(
         (option) =>
           this.invoiceSchemaNames.includes(option.value) &&
           fyo.can(option.value, 'create')
       );
+    },
+    /** Bulk publish is for the roles that write `show_in_store` (spec 0040 AC-8). */
+    canPublish(): boolean {
+      return this.schemaName === ModelNameEnum.Item && Item.canPublish();
+    },
+    publishOptions(): { value: string; label: string }[] {
+      return [
+        { value: 'publish', label: this.t`Publish on store` },
+        { value: 'remove', label: this.t`Remove from store` },
+      ];
+    },
+    storeOptions(): DropdownOptions {
+      return this.publishOptions.map((option) => ({
+        ...option,
+        onClick: () => this.setPublished(option.value === 'publish'),
+      }));
     },
     actionOptions(): DropdownOptions {
       return this.createOptions.map((option) => ({
@@ -229,7 +288,8 @@ export default defineComponent({
   },
   activated() {
     this.listConfig = getListConfig(this.schemaName);
-    docsPathRef.value = docsPathMap[this.schemaName] ?? docsPathMap.Entries ?? '';
+    docsPathRef.value =
+      docsPathMap[this.schemaName] ?? docsPathMap.Entries ?? '';
 
     this.setShortcuts();
   },
@@ -244,7 +304,9 @@ export default defineComponent({
       }
 
       this.shortcuts.pmod.set(this.context, ['KeyN'], () => this.makeNewDoc());
-      this.shortcuts.pmod.set(this.context, ['KeyE'], () => this.exportButton?.$el.click());
+      this.shortcuts.pmod.set(this.context, ['KeyE'], () =>
+        this.exportButton?.$el.click()
+      );
     },
     updatedData(listFilters: Filter[]) {
       this.listFilters = listFilters;
@@ -292,6 +354,24 @@ export default defineComponent({
       }
     },
 
+    async setPublished(publish: boolean) {
+      if (this.isPublishing || !this.selectedItems.length) {
+        return;
+      }
+
+      this.isPublishing = true;
+      try {
+        const result = await Item.setPublished(this.selectedItems, publish);
+        this.selectedItems = [];
+        this.isSelectionMode = false;
+        await this.list?.updateData();
+        await showPublishResult(result, publish);
+      } catch (error) {
+        await handleErrorWithDialog(error, undefined, true);
+      } finally {
+        this.isPublishing = false;
+      }
+    },
     async updateSelectedItems(selected: string[]) {
       this.selectedItems = selected;
       this.invoiceSchemaNames = [];
@@ -307,6 +387,26 @@ export default defineComponent({
     },
   },
 });
+
+/** The count changed as a toast, and each skipped item with its reason (spec 0040 AC-8). */
+async function showPublishResult(result: PublishResult, publish: boolean) {
+  const { changed, skipped } = result;
+  showToast({
+    type: 'success',
+    message: publish
+      ? translate`Published on the online store: ${changed}`
+      : translate`Removed from the online store: ${changed}`,
+  });
+  if (!skipped.length) {
+    return;
+  }
+
+  await showDialog({
+    title: translate`These items were skipped`,
+    type: 'warning',
+    detail: skipped.map(({ item, reason }) => `${item}: ${reason}`),
+  });
+}
 
 function getListConfig(schemaName: string) {
   const listConfig = getModel(schemaName)?.getListViewSettings?.(fyo);
