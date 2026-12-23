@@ -95,6 +95,24 @@ test('payment options and pickup points open each row in the row editor', () => 
   }
 });
 
+// covers: AC-13, AC-23
+test('the row editor offers every field of a payment option and a pickup point', async () => {
+  const settings = newFrappeDoc('StoreSettings');
+  for (const fieldname of ['payment_options', 'pickup_points']) {
+    await settings.append(fieldname, {});
+    const { schema } = settings[fieldname][0];
+    const own = schema.fields.filter(({ meta }) => !meta);
+    assert.deepEqual(
+      [...(schema.quickEditFields ?? schema.tableFields)].sort(),
+      own
+        .map((field) => field.fieldname)
+        .filter((f) => f !== 'name')
+        .sort(),
+      fieldname
+    );
+  }
+});
+
 // covers: AC-3, AC-17, AC-23
 test('locations are asked for only while inventory is on', async () => {
   const settings = newFrappeDoc('StoreSettings');

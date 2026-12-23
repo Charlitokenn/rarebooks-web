@@ -210,6 +210,11 @@ test.describe('on a phone', () => {
     ).toHaveValue('Lipa Namba 123456');
     await page.getByRole('button', { name: 'Done', exact: true }).click();
 
+    // Not a table column, so only the row editor can take it (AC-23).
+    await page.getByText('Town shop', { exact: true }).click();
+    await page.getByLabel('Opening Hours').fill('Mon to Sat, 8:00 to 18:00');
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+
     // General holds the store address, so it starts open; empty sections start collapsed.
     await expect(
       page.getByRole('button', { name: 'Open', exact: true })
@@ -225,5 +230,9 @@ test.describe('on a phone', () => {
       () => document.documentElement.scrollWidth - window.innerWidth
     );
     expect(after).toBeLessThanOrEqual(0);
+    await page.getByText('Town shop', { exact: true }).click();
+    await expect(page.getByLabel('Opening Hours')).toHaveValue(
+      'Mon to Sat, 8:00 to 18:00'
+    );
   });
 });

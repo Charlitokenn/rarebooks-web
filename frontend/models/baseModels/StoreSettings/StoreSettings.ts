@@ -94,6 +94,15 @@ export class StorePaymentOption extends FrappeDoc {
 export class StorePickupPoint extends FrappeDoc {
   static override presentation = {
     label: 'Pickup Point',
+    // The row editor shows only the table's columns unless told, and the
+    // opening hours are not a column (AC-23).
+    quickEditFields: [
+      'label',
+      'address',
+      'opening_hours',
+      'location',
+      'enabled',
+    ],
     fields: { location: { create: false } },
   };
 
