@@ -26,6 +26,14 @@ _Milestone 1 (the thin thread): AC-1 to AC-7, AC-13, AC-15, AC-17, AC-23. Milest
 - [ ] Run the same action on items already in that state → toast "… : 0" as an info toast, nothing skipped, their `modified` unchanged → AC-8
 - [ ] At 375 px wide: **Select**, tap an item, the footer shows **Online store**; Publish and Remove work from its sheet and there is no sideways scroll → AC-8
 - [ ] Sign in as a Books User and as a Books Cashier → no Published column, no Published filter, no **Online store** action; calling `frappe_books.store.items.set_published` answers `PermissionError` → AC-6, AC-8
+- [ ] On a site whose store was never saved, set Books Print Settings **Company Name** and a **Logo**, then open `/books/online-store` as a Books Manager → **Store Name**, **Logo** and **Privacy Policy** are filled; a field typed before the screen finished loading keeps the typed value → AC-11
+- [ ] Save that prefilled store → it saves; **Logo** now shows a `/files/...` image (not `/private/files/...`); change Print Settings' name and reopen → the store name doesn't follow → AC-9, AC-11
+- [ ] Empty **Privacy Policy**, save, reload → it stays empty (nothing is filled after the first save) → AC-11
+- [ ] In **Look**, upload a PNG logo and a JPEG banner and save → both show `/files/...` URLs from the server's answer; open each URL in a private window (signed out) → the image loads → AC-9
+- [ ] Upload an SVG, or a PNG over 5 MB, as the banner and save → refused "The image could not be prepared for the online store." and the saved banner is unchanged → AC-9
+- [ ] Pick a **Brand Colour** swatch, then type the custom hex `#FFD400` and save → the swatch saves as lowercase `#rrggbb`; `#FFD400` is refused "Pick a darker colour so white text on it stays readable." → AC-10
+- [ ] Type a **Tagline** of 140 characters → saves; 141 characters → refused "Tagline can be at most 140 characters." → AC-22
+- [ ] As a Books User, change the image of a published item and save → it saves; the item's `store_image` (API) is a new `/files/...` URL a signed out request loads → AC-6, AC-9
 
 ## Commands
 - [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_store_settings` → 18 tests OK → AC-1, AC-3 to AC-7, AC-13, AC-15, AC-23
@@ -34,6 +42,8 @@ _Milestone 1 (the thin thread): AC-1 to AC-7, AC-13, AC-15, AC-17, AC-23. Milest
 - [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_store_items` → 8 tests OK → AC-6, AC-7, AC-8
 - [ ] `cd frontend && node --test tests/store-items.test.mjs` → 3 pass → AC-6, AC-8
 - [ ] `cd frontend && yarn test:ui tests/ui/online-store-publish.spec.ts` against a served site with a background worker → 2 pass → AC-8
+- [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_store_look` → 15 pass → AC-9, AC-10, AC-11, AC-22
+- [ ] `cd frontend && node --test tests/store-settings.test.mjs` and `yarn test:ui tests/ui/online-store.spec.ts` → the prefill and the signed out logo load pass → AC-9, AC-10, AC-11
 
 ## Value sources
 - [ ] Inventory on or off (Books Accounting Settings `enable_inventory`): with it on, delivery needs **Deliver From** and pickup points need a location; with it off neither is asked for → AC-3, AC-17
@@ -46,6 +56,13 @@ _Milestone 1 (the thin thread): AC-1 to AC-7, AC-13, AC-15, AC-17, AC-23. Milest
 - [ ] Bulk input (`items`, `publish`): send 501 names → refused "Choose at most 500 items at a time."; send one name twice and one that doesn't exist → counted once, the missing one skipped with "Not found" → AC-8
 - [ ] Skip reason (the save's messages, else the error text, HTML stripped): blank a required field on an item (for example `expense_account` with no Cost of Goods Sold account to refill it) and publish it → skipped with Frappe's "Value missing for Books Item: …" line, never the coded `[Books Item, …]` text, and no message box beside the result → AC-8
 - [ ] Locked site (`refuse_when_locked`): on a locked site, publish two items → the call fails with `SiteLockedError` and neither item changes → AC-8
+- [ ] Image copy (the new public File's `file_url`): after saving a private logo, the File at the stored URL has `is_private` 0 and is attached to Books Store Settings, and the private original is still private; a guest `GET` of `/private/files/<name>` answers 403 → AC-9
+- [ ] Image source (a File the user may read): save the store with a `/private/files/...` URL of a file that is attached to nothing and was uploaded by another user → refused with the image message, no public copy made → AC-9
+- [ ] Rolled back copy: save a private logo inside a transaction that then rolls back (`test_a_rolled_back_save_deletes_the_copy_s_bytes`) → no File row and no bytes left under `public/files` → AC-9
+- [ ] Prefill (Books Print Settings `company_name`, `logo`): change both before the first save and the screen shows the new values; after the first save, changing them changes nothing → AC-11
+- [ ] Privacy text (default string, site language `frappe.local.lang`): with the site language set to Swahili once AC-21's strings exist, a never saved store's privacy text is in Swahili; it stays as stored after a language change → AC-11
+- [ ] Never prefilled before (the hidden `prefilled` check): `prefilled` is 0 on a never saved site, 1 after any save, and the preview fills nothing while it is 1 → AC-11
+- [ ] Brand colour default: with **Brand Colour** empty, `public_settings()["brand_color"]` is `#1f2937`; on a never saved site too → AC-10
 
 ## Acceptance-criteria coverage
 - AC-1: UI steps 2, 4 · command 1
@@ -53,10 +70,14 @@ _Milestone 1 (the thin thread): AC-1 to AC-7, AC-13, AC-15, AC-17, AC-23. Milest
 - AC-3: UI steps 3, 4, 5, 10, 11 · value source 1
 - AC-4: value sources 2, 3, 4
 - AC-5: value sources 3 to 7
-- AC-6: UI steps 13, 15, 16, 23 · commands 4, 5
+- AC-6: UI steps 13, 15, 16, 23, 31 · commands 4, 5
 - AC-7: UI steps 14, 15, 18 · command 4
 - AC-8: UI steps 17 to 23 · commands 4 to 6 · value sources 8 to 10
 - AC-13: UI steps 6, 7
 - AC-15: UI step 8
 - AC-17: UI steps 10, 11 · value source 1
+- AC-9: UI steps 25, 27, 28, 31 · command 7 · value sources 11 to 13
+- AC-10: UI step 29 · commands 7, 8 · value source 17
+- AC-11: UI steps 24 to 26 · commands 7, 8 · value sources 14 to 16
+- AC-22: UI step 30 · command 7
 - AC-23: UI steps 9, 10, 11
