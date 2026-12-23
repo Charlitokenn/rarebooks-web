@@ -5,6 +5,7 @@ plain functions, not whitelisted: spec 0041's guest methods decide what they exp
 """
 
 import frappe
+from frappe import _
 from frappe.utils import cint, get_url
 
 from frappe_books.accounting.money import company_currency
@@ -33,6 +34,9 @@ PUBLIC_FIELDS = (
 )
 PUBLIC_CHECKS = ("offer_delivery", "offer_pickup", "pay_on_delivery")
 
+# What the store uses when no brand colour is saved (AC-10).
+DEFAULT_BRAND_COLOR = "#1f2937"
+
 
 def store_is_open() -> bool:
 	"""On, and the site not locked. Every store page checks this before it serves anything (AC-4)."""
@@ -45,6 +49,7 @@ def public_settings() -> dict:
 	stored = frappe.db.get_singles_dict(DOCTYPE)
 	settings = {field: stored.get(field) for field in PUBLIC_FIELDS}
 	settings.update({field: bool(cint(stored.get(field))) for field in PUBLIC_CHECKS})
+	settings["brand_color"] = settings["brand_color"] or DEFAULT_BRAND_COLOR
 	settings["delivery_fee"] = stored.get("delivery_fee") or 0
 	settings["pickup_points"] = [
 		{"key": row.name, "label": row.label, "address": row.address, "opening_hours": row.opening_hours}
@@ -57,6 +62,17 @@ def public_settings() -> dict:
 	settings["store_url"] = store_url()
 	settings["currency"] = company_currency()
 	return settings
+
+
+def default_privacy_policy() -> str:
+	"""The privacy text a new store starts with, in the site's language (AC-11). Spec 0046 adds the pixel
+	sentence when it adds pixels.
+	"""
+	return _(
+		"We collect your name, phone number and delivery address only to handle your order. "
+		"We use them to contact you about your order by WhatsApp or phone. "
+		"We don't sell or share them with anyone else."
+	)
 
 
 def store_url() -> str:

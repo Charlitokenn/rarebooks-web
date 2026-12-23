@@ -13,11 +13,19 @@ import {
   stubFrappe,
 } from './helpers/frappe.mjs';
 
-stubFrappe(({ path, body }) =>
-  path.endsWith('get_books_meta')
-    ? { message: getBooksMeta(body.doctypes) }
-    : { data: [] }
-);
+// What the server's preview answers; a test sets it.
+let previewed = (document) => document;
+const previewCalls = [];
+stubFrappe(({ path, body }) => {
+  if (path.endsWith('get_books_meta')) {
+    return { message: getBooksMeta(body.doctypes) };
+  }
+  if (path.endsWith('run_doc_method')) {
+    previewCalls.push(body.method);
+    return { docs: [previewed(body.document)] };
+  }
+  return { data: [] };
+});
 registerFrappeModels({
   StoreSettings: frappeModels.StoreSettings,
   AccountingSettings: frappeModels.AccountingSettings,
@@ -61,7 +69,14 @@ test('the Online Store screen groups its fields into its sections', () => {
   }
   assert.deepEqual(
     [...sections.keys()],
-    ['General', 'Delivery and pickup', 'Payments', 'Contact']
+    [
+      'General',
+      'Look',
+      'Delivery and pickup',
+      'Payments',
+      'Contact',
+      'Policies',
+    ]
   );
   assert.ok(
     !sections.get('General').includes('prefilled'),
@@ -105,4 +120,42 @@ test('the Online Store sidebar entry shows only to those who can read the store 
     assert.equal(canOpen('/online-store'), false);
     assert.equal(hasEntry(), false);
   });
+});
+
+// covers: AC-10
+test('the brand colour offers only swatches dark enough for white text', () => {
+  const field = getSchema('StoreSettings').fields.find(
+    (f) => f.fieldname === 'brand_color'
+  );
+  const values = field.options.map(({ value }) => value);
+  assert.ok(values.includes('#1f2937'));
+  assert.ok(!values.includes('#fde047'), 'no light defaults');
+});
+
+// covers: AC-11
+test('opening the screen fills only empty fields from the server preview', async () => {
+  previewed = (document) => ({
+    ...document,
+    store_name: document.store_name || 'Kilima Ltd',
+    logo: document.logo || '/private/files/logo.png',
+    privacy_policy: document.privacy_policy || 'We collect your name',
+  });
+  const settings = newFrappeDoc('StoreSettings');
+  settings.store_name = 'Mine';
+  await settings.afterOpen();
+
+  assert.deepEqual(previewCalls.slice(-1), ['preview']);
+  assert.equal(settings.store_name, 'Mine');
+  assert.equal(settings.logo, '/private/files/logo.png');
+  assert.equal(settings.privacy_policy, 'We collect your name');
+  assert.equal(settings.dirty, true, 'the prefill is saved by the next save');
+});
+
+// covers: AC-11
+test('a store already saved gets nothing filled on open', async () => {
+  previewed = (document) => document;
+  const settings = newFrappeDoc('StoreSettings');
+  await settings.afterOpen();
+  assert.equal(settings.store_name ?? null, null);
+  assert.equal(settings.privacy_policy ?? null, null);
 });

@@ -15,6 +15,7 @@ from frappe_books.permissions import check_preview_permission
 from frappe_books.regional import validate_hsn_codes
 from frappe_books.series import INVALID_PREFIX_CHARACTERS, ITEM_SERIES, validate_prefix
 from frappe_books.settings import require_features
+from frappe_books.store import images
 
 # Item fields the Books app offers only while their feature is on.
 ITEM_FEATURES = {
@@ -92,6 +93,8 @@ class BooksItem(Document):
 		self.validate_unit_conversions()
 		self.validate_series()
 		self.validate_store()
+		# Last, so a check above that refuses the save never leaves a public copy behind (AC-9).
+		self.set_store_image()
 
 	def on_update(self):
 		# A new level is checked at once, so one set above current stock alerts on this save (spec 0026 AC-6).
@@ -139,6 +142,19 @@ class BooksItem(Document):
 			)
 		else:
 			frappe.throw(refusal)
+
+	def set_store_image(self):
+		"""Keep `store_image` a public copy of `image` while the item is published (spec 0040 AC-9).
+
+		It is set only here: a value the client sends is replaced by the stored one. A new image clears the
+		old copy even on an unpublished item, so a later publish never shows the old picture.
+		"""
+		before = self.get_doc_before_save()
+		self.store_image = before.store_image if before else None
+		if not before or before.image != self.image:
+			self.store_image = None
+		if self.show_in_store and self.image and not self.store_image:
+			self.store_image = images.public_url(self, self.image)
 
 	def validate_accounts(self):
 		"""A tracked item is bought into stock received but not billed, a liability."""

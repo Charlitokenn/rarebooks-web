@@ -8,7 +8,12 @@
   "general_section",
   "store_enabled",
   "store_name",
+  "store_tagline",
   "prefilled",
+  "look_section",
+  "logo",
+  "banner",
+  "brand_color",
   "delivery_section",
   "offer_delivery",
   "delivery_location",
@@ -20,7 +25,9 @@
   "pay_on_delivery",
   "pay_on_delivery_method",
   "contact_section",
-  "whatsapp_number"
+  "whatsapp_number",
+  "policies_section",
+  "privacy_policy"
  ],
  "fields": [
   {
@@ -43,11 +50,42 @@
    "placeholder": "Kilima Hardware"
   },
   {
+   "description": "A short line about your shop, shown under its name.",
+   "fieldname": "store_tagline",
+   "fieldtype": "Data",
+   "label": "Tagline",
+   "length": 140,
+   "placeholder": "Tools and building supplies in Arusha"
+  },
+  {
    "default": "0",
    "fieldname": "prefilled",
    "fieldtype": "Check",
    "hidden": 1,
    "label": "Prefilled"
+  },
+  {
+   "fieldname": "look_section",
+   "fieldtype": "Section Break",
+   "label": "Look"
+  },
+  {
+   "fieldname": "logo",
+   "fieldtype": "Attach Image",
+   "label": "Logo"
+  },
+  {
+   "description": "A wide picture across the top of the store.",
+   "fieldname": "banner",
+   "fieldtype": "Attach Image",
+   "label": "Banner"
+  },
+  {
+   "description": "Buttons and the header use it with white text, so pick a dark colour.",
+   "fieldname": "brand_color",
+   "fieldtype": "Color",
+   "label": "Brand Colour",
+   "placeholder": "#1f2937"
   },
   {
    "fieldname": "delivery_section",
@@ -126,12 +164,22 @@
    "label": "WhatsApp Number",
    "options": "Phone",
    "placeholder": "255712345678"
+  },
+  {
+   "fieldname": "policies_section",
+   "fieldtype": "Section Break",
+   "label": "Policies"
+  },
+  {
+   "fieldname": "privacy_policy",
+   "fieldtype": "Small Text",
+   "label": "Privacy Policy"
   }
  ],
  "grid_page_length": 50,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-23 12:00:00.000000",
+ "modified": "2026-12-23 19:00:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe Books",
  "name": "Books Store Settings",

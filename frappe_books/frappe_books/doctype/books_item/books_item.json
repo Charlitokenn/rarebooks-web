@@ -16,6 +16,7 @@
   "item_usage",
   "item_type",
   "show_in_store",
+  "store_image",
   "details_section_break_7",
   "unit",
   "rate",
@@ -88,6 +89,15 @@
    "in_standard_filter": 1,
    "label": "Show on online store",
    "permlevel": 1
+  },
+  {
+   "description": "A public copy of the image, for the online store.",
+   "fieldname": "store_image",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Store Image",
+   "no_copy": 1,
+   "read_only": 1
   },
   {
    "fieldname": "details_section_break_7",
@@ -236,7 +246,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-23 12:00:00.000000",
+ "modified": "2026-12-23 19:00:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe Books",
  "name": "Books Item",

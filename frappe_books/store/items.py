@@ -4,16 +4,15 @@ import frappe
 from frappe import _
 from frappe.utils import cint, strip_html
 
-from frappe_books.subscription.lock import SiteLockedError
+from frappe_books.store import images
 
 DOCTYPE = "Books Item"
 PUBLISHERS = ("Books Manager", "System Manager")
 MAX_ITEMS = 500
 SAVEPOINT = "books_set_published"
 
-# A refusal that must stop the whole call, not skip one item: the site lock (AC-8) and the database's own
-# read only or transaction errors, which a savepoint can't recover from.
-ABORT_ERRORS = (SiteLockedError, frappe.InReadOnlyMode, frappe.QueryDeadlockError, frappe.QueryTimeoutError)
+# A refusal that must stop the whole call, not skip one item (AC-8).
+ABORT_ERRORS = images.ABORT_ERRORS
 
 
 @frappe.whitelist(methods=["POST"])
@@ -56,6 +55,8 @@ def _save(name: str, value: int) -> str | None:
 		raise
 	except (frappe.ValidationError, frappe.PermissionError) as error:
 		frappe.db.rollback(save_point=SAVEPOINT)
+		# A savepoint rollback runs no callbacks, so a public image copy made for this item goes here (AC-9).
+		images.discard_orphans()
 		reason = _reason(error, frappe.message_log[messages:])
 		# The refusal goes back in the result, not as a message box beside it.
 		del frappe.message_log[messages:]

@@ -1,25 +1,82 @@
 # Copyright (c) 2026, Frappe Technologies Pvt. Ltd. and contributors
 # For license information, please see license.txt
 
+import re
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from frappe_books.permissions import check_preview_permission
+from frappe_books.store import images
+from frappe_books.store.settings import default_privacy_policy
+
 HOLD_HOURS = (1, 336)
 INSTRUCTIONS_LENGTH = 500
 ADDRESS_LENGTH = 500
+POLICY_LENGTH = 5000
+# Frappe checks a Data field's length only for tables, not for a single, so these are checked here.
+TEXT_LENGTHS = {"store_name": 140, "store_tagline": 140, "privacy_policy": POLICY_LENGTH}
+IMAGE_FIELDS = ("logo", "banner")
+# White text on the brand colour must stay readable: WCAG AA for normal text (AC-10).
+MIN_CONTRAST = 4.5
 
 
 class BooksStoreSettings(Document):
 	"""The online store's setup (spec 0040). Only Books Manager and System Manager read or write it (AC-1)."""
+
+	@frappe.whitelist()
+	def preview(self):
+		"""Fill the name, logo and privacy text for a store never saved, where they are empty (AC-11).
+
+		Reads `prefilled` from the database, since the screen doesn't send it. The first save stores the
+		values, so they never follow Print Settings or a language change again.
+		"""
+		check_preview_permission(self)
+		if frappe.db.get_single_value(self.doctype, "prefilled"):
+			return
+		print_settings = frappe.db.get_singles_dict("Books Print Settings")
+		if not (self.store_name or "").strip():
+			self.store_name = print_settings.get("company_name")
+		if not self.logo:
+			# The private upload; the save makes its public copy (AC-9).
+			self.logo = print_settings.get("logo")
+		if not (self.privacy_policy or "").strip():
+			self.privacy_policy = default_privacy_policy()
 
 	def validate(self):
 		self.prefilled = 1
 		self.validate_hold_hours()
 		self.validate_payment_options()
 		self.validate_pickup_points()
+		self.validate_brand_color()
+		for fieldname, limit in TEXT_LENGTHS.items():
+			check_length(self, fieldname, limit)
 		if self.store_enabled:
 			self.validate_turn_on()
+		# Last, so a check above that refuses the save never leaves a public copy behind (AC-9).
+		self.set_public_images()
+
+	def validate_brand_color(self):
+		"""Stored as lowercase `#rrggbb`, dark enough for white text on it (AC-10). Empty means the default."""
+		value = (self.brand_color or "").strip()
+		if not value:
+			self.brand_color = None
+			return
+		color = normalize_color(value)
+		if not color:
+			frappe.throw(_("{0} must be a colour like #1f2937.").format(self.label("brand_color")))
+		if contrast_with_white(color) < MIN_CONTRAST:
+			frappe.throw(_("Pick a darker colour so white text on it stays readable."))
+		self.brand_color = color
+
+	def set_public_images(self):
+		"""`logo` and `banner` hold a public copy's URL, made when the value changes (AC-9)."""
+		before = self.get_doc_before_save()
+		for fieldname in IMAGE_FIELDS:
+			if before and before.get(fieldname) == self.get(fieldname):
+				continue
+			self.set(fieldname, images.public_url(self, self.get(fieldname)))
 
 	def validate_hold_hours(self):
 		low, high = HOLD_HOURS
@@ -83,6 +140,29 @@ class BooksStoreSettings(Document):
 
 	def needed(self, fieldname):
 		return _("{0} is needed to turn the store on.").format(self.label(fieldname))
+
+
+def normalize_color(value: str) -> str | None:
+	"""`#rgb` or `#rrggbb` as lowercase `#rrggbb`; None for anything else, `rgba(...)` included."""
+	match = re.fullmatch(r"#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})", value)
+	if not match:
+		return None
+	digits = match.group(1).lower()
+	if len(digits) == 3:
+		digits = "".join(digit * 2 for digit in digits)
+	return f"#{digits}"
+
+
+def contrast_with_white(color: str) -> float:
+	"""The WCAG contrast ratio of white against `#rrggbb`, from its relative luminance."""
+
+	def channel(hex_pair: str) -> float:
+		value = int(hex_pair, 16) / 255
+		return value / 12.92 if value <= 0.03928 else ((value + 0.055) / 1.055) ** 2.4
+
+	red, green, blue = (channel(color[i : i + 2]) for i in (1, 3, 5))
+	luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue
+	return 1.05 / (luminance + 0.05)
 
 
 def inventory_on() -> bool:

@@ -1,6 +1,7 @@
 import { loadDocPermissions } from 'src/utils/doc';
 import type { DocRef } from 'src/utils/types';
 import { ref } from 'vue';
+import { showPreviewError } from './document';
 import { getFrappeDoc, getFrappeDocOrNew } from './documents';
 
 /** A form's document with the user's rights on it. */
@@ -17,6 +18,8 @@ export function useBooksDoc() {
     // A new document shows what the server fills, like its number series and defaults, from the start.
     if (loaded.notInserted) {
       loaded.startPreview();
+    } else {
+      loaded.afterOpen().catch(showPreviewError);
     }
   }
 

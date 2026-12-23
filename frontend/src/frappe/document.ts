@@ -1045,6 +1045,8 @@ export class FrappeDoc extends Observable<DocValue | FrappeDoc[]> {
   }
 
   async afterSync() {}
+  /** Runs once a form has loaded a saved document, e.g. to fill a first time default. */
+  async afterOpen() {}
   async beforeDelete() {}
   async afterDelete() {}
 
@@ -1211,7 +1213,7 @@ export interface FrappeValueOptions {
   clearServerFilled?: boolean;
 }
 
-async function showPreviewError(error: unknown) {
+export async function showPreviewError(error: unknown) {
   const { showToast } = await import('src/utils/interactive');
   const message = error instanceof Error ? error.message : String(error);
   showToast({ type: 'error', message });

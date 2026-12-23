@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, request, test, type Page } from '@playwright/test';
 import { insertDocument, updateSingle } from './helpers/records';
 import {
   useBooksSession,
@@ -88,6 +88,51 @@ test('the sidebar offers the Online Store only to those who can read it', async 
   await expect(
     page.getByRole('link', { name: 'Online Store', exact: true })
   ).toHaveCount(0);
+});
+
+// A tiny PNG, its bytes unique per run so no other File shares them.
+function png(): Buffer {
+  const pixel =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  return Buffer.concat([Buffer.from(pixel, 'base64'), Buffer.from(run)]);
+}
+
+async function savedLogo(page: Page): Promise<string> {
+  return await page.evaluate(async (doctype) => {
+    const path = [doctype, doctype].map(encodeURIComponent).join('/');
+    const result = await fetch(`/api/v2/document/${path}`);
+    return (await result.json()).data.logo;
+  }, SETTINGS);
+}
+
+// covers: AC-9
+test('an uploaded logo is saved as a public copy a signed out visitor can load', async ({
+  page,
+  baseURL,
+}) => {
+  await readyStore(page);
+  await updateSingle(page, SETTINGS, { logo: null });
+  await page.reload();
+  await waitForBooks(page);
+
+  await page
+    .locator('[title="Logo"] input[type=file]')
+    .setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: png() });
+  const preview = page.locator('[title="Logo"] img');
+  await expect(preview).toHaveAttribute('src', /\/files\//);
+  await save(page);
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+
+  const logo = await savedLogo(page);
+  expect(logo).toMatch(/^\/files\//);
+  // The screen keeps the server's answer, not the private upload.
+  await expect(preview).toHaveAttribute('src', logo);
+
+  const guest = await request.newContext({ baseURL });
+  const response = await guest.get(logo);
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toContain('image/png');
+  await guest.dispose();
 });
 
 test.describe('on a phone', () => {
