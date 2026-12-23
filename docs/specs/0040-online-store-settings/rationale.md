@@ -59,3 +59,13 @@ The two helper functions are the real safety net. `store_is_open` joins the on s
 
 Two of your choices carry a cost worth naming. Buyers see a total stock figure until they pick a pickup point, then that point's own stock; this keeps the listing simple and makes the promise exact where it matters, at the place the buyer will go, at the cost of a buyer occasionally learning in the cart that their chosen point lacks an item. Pickup points are a table the shop writes rather than every Books Location, so a warehouse stays hidden and each point gets a name buyers recognise. Delivery orders keep one default location staff can change, since the buyer does not care where a parcel starts. Making public copies of images doubles storage for published images, but it never turns a file that may be attached elsewhere (for example to an invoice) public, and it keeps image loads off Python.
 
+## Amendment 2026-12-23: the language of the default privacy text
+
+**Context**: AC-11 said "the site's language", but its value source named `frappe.local.lang`, which on a signed in request is the user's own language. The two gave the same text until the Swahili strings of AC-21 existed. After that, a Manager who picked Kiswahili on an English site got a Swahili privacy text. Two other decisions frame the choice: System Settings `language` stays `en` on hosted sites, since picking a language changes only the user (spec 0033), and the store's pages are English only for now (spec 0041 AC-17).
+
+**Options**:
+- **The site's language (chosen)**: matches the pages buyers read, and gives the same text whichever Manager opens the screen first. The cost is that a Manager who works in Kiswahili starts from an English text.
+- **The Manager's language**: the Manager can read what they publish, but the store would mix a Swahili policy into English pages, and the result would depend on who opened the screen first.
+- **Always English**: the simplest, and the same result on almost every site today, but it ignores a site deliberately set to another language and would need changing when a Swahili store ships.
+
+**Why**: buyers read this text, not staff, so it follows the shop rather than the person setting it up. `_()` already takes a `lang`, as `notifications/events.py` uses it, so the change is one argument. No data patch: a store already saved keeps its stored text, as AC-11 says.

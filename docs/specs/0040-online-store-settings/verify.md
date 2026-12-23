@@ -79,7 +79,7 @@ _Milestone 1 (the thin thread): AC-1 to AC-7, AC-13, AC-15, AC-17, AC-23. Milest
 - [ ] Image source (a File the user may read): save the store with a `/private/files/...` URL of a file that is attached to nothing and was uploaded by another user → refused with the image message, no public copy made → AC-9
 - [ ] Rolled back copy: save a private logo inside a transaction that then rolls back (`test_a_rolled_back_save_deletes_the_copy_s_bytes`) → no File row and no bytes left under `public/files` → AC-9
 - [ ] Prefill (Books Print Settings `company_name`, `logo`): change both before the first save and the screen shows the new values; after the first save, changing them changes nothing → AC-11
-- [ ] Privacy text (default string, site language `frappe.local.lang`): with the site language set to Swahili once AC-21's strings exist, a never saved store's privacy text is in Swahili; it stays as stored after a language change → AC-11
+- [ ] Privacy text (default string, System Settings `language`, else `en`): on a never saved store with the site's language set to Swahili, the text is in Swahili even for a Manager who uses English; once saved, it stays as stored after a language change → AC-11
 - [ ] Never prefilled before (the hidden `prefilled` check): `prefilled` is 0 on a never saved site, 1 after any save, and the preview fills nothing while it is 1 → AC-11
 - [ ] Brand colour default: with **Brand Colour** empty, `public_settings()["brand_color"]` is `#1f2937`; on a never saved site too → AC-10
 - [ ] Store price (the list's row for the item's stock unit): give an item a "Unit" row at 80 and a "Box" row at 900, stock unit "Unit", item rate 100 → `store_price(item)` is 80, as Guest too; an item not on the list gives its own rate → AC-16
@@ -88,7 +88,7 @@ _Milestone 1 (the thin thread): AC-1 to AC-7, AC-13, AC-15, AC-17, AC-23. Milest
 - [ ] Store address (`primary_host()`, else `get_url()`): on a hosted site with no primary host yet the screen shows "Your store address is not ready yet" (open **General** on a phone if it starts collapsed); once the host exists it shows with no save → AC-19
 - [ ] Store address is never stored: send `store_url` as another address, then as `garbage`, in a save → both save, the answer has the real address, and there is no `store_url` row in `tabSingles` or in the version history → AC-19
 - [ ] Turn on event (the saved `store_enabled` against the loaded value): with the screen open, have another Manager turn the store on, then save yours → refused as changed elsewhere and no event; reload and save the tagline → still no event → AC-20
-- [ ] Privacy text language (`frappe.local.lang`): on an English site never saved, open the screen as a Manager whose own language is Kiswahili → the prefilled text is in Swahili today, though AC-11 says the site's language; settle which is meant → AC-11, AC-21
+- [ ] Privacy text is not in the Manager's language: on an English site never saved, open the screen as a Manager whose own language is Kiswahili → the labels are in Swahili and the prefilled privacy text is in English → AC-11, AC-21
 
 ## Acceptance-criteria coverage
 - AC-1: UI steps 2, 4 · command 1
