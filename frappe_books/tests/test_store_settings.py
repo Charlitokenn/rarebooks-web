@@ -41,6 +41,10 @@ PUBLIC_KEYS = {
 }
 
 
+INVENTORY = "Books Accounting Settings"
+CONTROLLER = "frappe_books.frappe_books.doctype.books_store_settings.books_store_settings"
+
+
 def make_location(label="Store Shelf"):
 	return frappe.get_doc({"doctype": "Books Location", "name": unique_name(label)}).insert().name
 
@@ -120,6 +124,8 @@ class IntegrationTestStoreSettings(IntegrationTestCase):
 	# covers: AC-4
 	def test_a_never_saved_store_is_closed(self):
 		frappe.db.delete("Singles", {"doctype": DOCTYPE})
+		for table in ("Books Store Payment Option", "Books Store Pickup Point"):
+			frappe.db.delete(table, {"parent": DOCTYPE})
 		self.assertFalse(store_is_open())
 		self.assertEqual(public_settings()["payment_options"], [])
 
@@ -159,9 +165,10 @@ class IntegrationTestStoreSettings(IntegrationTestCase):
 			"pickup point": {"pickup_points": []},
 			"Deliver From": {"offer_delivery": 1},
 		}
-		for words, values in cases.items():
-			with self.subTest(words), self.assertRaisesRegex(frappe.ValidationError, words):
-				ready_settings(**values).save()
+		with self.change_settings(INVENTORY, {"enable_inventory": 1}):
+			for words, values in cases.items():
+				with self.subTest(words), self.assertRaisesRegex(frappe.ValidationError, words):
+					ready_settings(**values).save()
 
 	# covers: AC-3
 	def test_pay_on_delivery_alone_is_a_way_to_pay(self):
@@ -209,8 +216,21 @@ class IntegrationTestStoreSettings(IntegrationTestCase):
 		]
 		with self.assertRaisesRegex(frappe.ValidationError, "more than one pickup point"):
 			store_settings(pickup_points=points).save()
-		with self.assertRaisesRegex(frappe.ValidationError, "needs a location"):
+		with (
+			self.change_settings(INVENTORY, {"enable_inventory": 1}),
+			self.assertRaisesRegex(frappe.ValidationError, "needs a location"),
+		):
 			store_settings(pickup_points=[{"label": "Front", "address": "A"}]).save()
+
+	# covers: AC-3, AC-17, AC-23
+	def test_with_inventory_off_no_location_is_needed(self):
+		# Inventory can't be turned off once on, so the switch is read as off here.
+		with patch(f"{CONTROLLER}.inventory_on", return_value=False):
+			ready_settings(
+				offer_delivery=1,
+				pickup_points=[{"label": "Town shop", "address": "Mkwepu Street"}],
+			).save()
+			self.assertTrue(store_is_open())
 
 	# covers: AC-1
 	def test_only_managers_read_or_write_the_store_settings(self):
@@ -250,7 +270,10 @@ class IntegrationTestPublishedItems(IntegrationTestCase):
 	# covers: AC-7
 	def test_batch_and_serial_items_are_not_published_yet(self):
 		received = make_account("Store Received", root_type="Liability").name
-		with self.change_settings("Books Inventory Settings", {"enable_batches": 1}):
+		with (
+			self.change_settings(INVENTORY, {"enable_inventory": 1}),
+			self.change_settings("Books Inventory Settings", {"enable_batches": 1}),
+		):
 			with self.assertRaisesRegex(frappe.ValidationError, "batches or serial numbers"):
 				make_item(self.income, received, track_item=1, has_batch=1, show_in_store=1)
 
