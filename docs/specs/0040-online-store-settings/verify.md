@@ -1,6 +1,6 @@
 # Verify: online store settings · spec 0040 · updated 2026-12-23
 _Steps derived from spec 0040 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones._
-_Milestone 1 (the thin thread): AC-1 to AC-7, AC-13, AC-15, AC-17, AC-23. Milestone 2 (bulk publish): AC-8. Milestone 3 (images, look, prefill): AC-9 to AC-11, AC-22. Milestone 4 (fee, price list, contact, policies, address): AC-12, AC-14, AC-16, AC-18, AC-19. Later milestones append their steps here._
+_Milestone 1 (the thin thread): AC-1 to AC-7, AC-13, AC-15, AC-17, AC-23. Milestone 2 (bulk publish): AC-8. Milestone 3 (images, look, prefill): AC-9 to AC-11, AC-22. Milestone 4 (fee, price list, contact, policies, address): AC-12, AC-14, AC-16, AC-18, AC-19. Milestone 5 (history, events, Swahili): AC-20, AC-21, plus the pickup point's opening hours (AC-23)._
 
 ## UI / manual
 - [ ] Sign in as a Books Manager, open /books → the sidebar shows **Online Store**; it opens `/books/online-store` with the sections General, Delivery and pickup, Payments and Contact (Look and Policies come with later milestones) → AC-2
@@ -43,9 +43,15 @@ _Milestone 1 (the thin thread): AC-1 to AC-7, AC-13, AC-15, AC-17, AC-23. Milest
 - [ ] Pick a price list and save, disable that list, save the store settings again → saves with an orange "Price list … is disabled, so the store shows item rates." → AC-16
 - [ ] Enter 5001 characters in **Delivery Policy**, **Return Policy** and **Privacy Policy** in turn → each refused "… can be at most 5000 characters."; 5000 saves → AC-18
 - [ ] Under **Store Address**, press **Copy** → it says "Copied" and the clipboard holds the address (needs https or localhost); **Open** opens it in a new tab; at 375 px a long address wraps with no sideways scroll → AC-19
+- [ ] On a site with usage analytics on (a hosted site with a PostHog key), watch the requests to `eu.i.posthog.com`: tick **Store is on** and save → one `store_enabled`; untick and save → one `store_disabled`; neither has properties beyond the shared ones → AC-20
+- [ ] On the same site, change only the **Tagline** and save, then try to turn the store on with no way to pay (refused) → neither sends a store event → AC-20
+- [ ] Turn the store on as one Manager and off as another, then open the Books Store Settings history in the desk → both changes to **Store is on** show, each with who made it and when → AC-20
+- [ ] Pick Kiswahili as your language and open `/books/online-store` on desktop and at 375 px → every label, help text, placeholder, brand colour name and row editor field is in Swahili; so is the refusal when a needed field is missing → AC-21
+- [ ] In Kiswahili on the Item list, publish a sold item and a purchase only item → the menu, the count and "Bidhaa hizi zilirukwa" with its reason are in Swahili → AC-21
+- [ ] Open a pickup point's row on desktop and on a phone → **Opening Hours** is there; type it, save, reopen → it is kept → AC-23
 
 ## Commands
-- [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_store_settings` → 18 tests OK → AC-1, AC-3 to AC-7, AC-13, AC-15, AC-23
+- [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_store_settings` → 20 tests OK → AC-1, AC-3 to AC-7, AC-13, AC-15, AC-20, AC-21, AC-23
 - [ ] `cd frontend && node --test tests/store-settings.test.mjs tests/item-model.test.mjs` → all pass → AC-2, AC-3, AC-6, AC-17, AC-23
 - [ ] `cd frontend && yarn test:ui tests/ui/online-store.spec.ts` against a served site → 5 pass → AC-2, AC-3, AC-9, AC-12, AC-14, AC-18, AC-19
 - [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_store_items` → 8 tests OK → AC-6, AC-7, AC-8
@@ -54,7 +60,9 @@ _Milestone 1 (the thin thread): AC-1 to AC-7, AC-13, AC-15, AC-17, AC-23. Milest
 - [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_store_look` → 15 pass → AC-9, AC-10, AC-11, AC-22
 - [ ] `cd frontend && node --test tests/store-settings.test.mjs` and `yarn test:ui tests/ui/online-store.spec.ts` → the prefill and the signed out logo load pass → AC-9, AC-10, AC-11
 - [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_store_delivery_contact` → 12 tests OK → AC-12, AC-14, AC-16, AC-18, AC-19
-- [ ] `cd frontend && node --test tests/store-settings.test.mjs` → 12 pass → AC-12, AC-14, AC-16, AC-19
+- [ ] `cd frontend && node --test tests/store-settings.test.mjs` → 15 pass → AC-12 to AC-14, AC-16, AC-19, AC-20, AC-23
+- [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_translation_files` → 6 tests OK → AC-21
+- [ ] `cd frontend && yarn test:ui tests/ui/translation-walk.spec.ts` against a built site (about half an hour, not run for this build) → passes, and rewrites `translation-where.json` with the store's strings; commit it → AC-21
 
 ## Value sources
 - [ ] Inventory on or off (Books Accounting Settings `enable_inventory`): with it on, delivery needs **Deliver From** and pickup points need a location; with it off neither is asked for → AC-3, AC-17
@@ -79,6 +87,8 @@ _Milestone 1 (the thin thread): AC-1 to AC-7, AC-13, AC-15, AC-17, AC-23. Milest
 - [ ] Delivery fee (`public_settings()["delivery_fee"]`): 5000 gives 5000 and an empty or 0 fee gives a real 0, rounded to the site currency → AC-12
 - [ ] Store address (`primary_host()`, else `get_url()`): on a hosted site with no primary host yet the screen shows "Your store address is not ready yet" (open **General** on a phone if it starts collapsed); once the host exists it shows with no save → AC-19
 - [ ] Store address is never stored: send `store_url` as another address, then as `garbage`, in a save → both save, the answer has the real address, and there is no `store_url` row in `tabSingles` or in the version history → AC-19
+- [ ] Turn on event (the saved `store_enabled` against the loaded value): with the screen open, have another Manager turn the store on, then save yours → refused as changed elsewhere and no event; reload and save the tagline → still no event → AC-20
+- [ ] Privacy text language (`frappe.local.lang`): on an English site never saved, open the screen as a Manager whose own language is Kiswahili → the prefilled text is in Swahili today, though AC-11 says the site's language; settle which is meant → AC-11, AC-21
 
 ## Acceptance-criteria coverage
 - AC-1: UI steps 2, 4 · command 1
@@ -101,4 +111,6 @@ _Milestone 1 (the thin thread): AC-1 to AC-7, AC-13, AC-15, AC-17, AC-23. Milest
 - AC-10: UI step 29 · commands 7, 8 · value source 17
 - AC-11: UI steps 24 to 26 · commands 7, 8 · value sources 14 to 16
 - AC-22: UI step 30 · command 7
-- AC-23: UI steps 9, 10, 11
+- AC-20: UI steps 41 to 43 · commands 1, 10 · value source 23
+- AC-21: UI steps 44, 45 · commands 1, 11, 12 · value source 24
+- AC-23: UI steps 9, 10, 11, 46 · commands 1, 3, 10
