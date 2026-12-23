@@ -1,6 +1,6 @@
 # Verify: online store settings · spec 0040 · updated 2026-12-23
 _Steps derived from spec 0040 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones._
-_Milestone 1 (the thin thread): AC-1 to AC-7, AC-13, AC-15, AC-17, AC-23. Milestone 2 (bulk publish): AC-8. Later milestones append their steps here._
+_Milestone 1 (the thin thread): AC-1 to AC-7, AC-13, AC-15, AC-17, AC-23. Milestone 2 (bulk publish): AC-8. Milestone 3 (images, look, prefill): AC-9 to AC-11, AC-22. Milestone 4 (fee, price list, contact, policies, address): AC-12, AC-14, AC-16, AC-18, AC-19. Later milestones append their steps here._
 
 ## UI / manual
 - [ ] Sign in as a Books Manager, open /books → the sidebar shows **Online Store**; it opens `/books/online-store` with the sections General, Delivery and pickup, Payments and Contact (Look and Policies come with later milestones) → AC-2
@@ -34,16 +34,27 @@ _Milestone 1 (the thin thread): AC-1 to AC-7, AC-13, AC-15, AC-17, AC-23. Milest
 - [ ] Pick a **Brand Colour** swatch, then type the custom hex `#FFD400` and save → the swatch saves as lowercase `#rrggbb`; `#FFD400` is refused "Pick a darker colour so white text on it stays readable." → AC-10
 - [ ] Type a **Tagline** of 140 characters → saves; 141 characters → refused "Tagline can be at most 140 characters." → AC-22
 - [ ] As a Books User, change the image of a published item and save → it saves; the item's `store_image` (API) is a new `/files/...` URL a signed out request loads → AC-6, AC-9
+- [ ] Tick **Offer delivery** and set **Delivery Fee** to 5000 → **Bill Delivery Fee As** appears; save with it empty → refused; its list offers only sold service items; pick one → saves. Set the fee to 0 → the field hides and it saves with no item → AC-12
+- [ ] Change that service item's Purpose to Purchases, then save the store settings, store on or off → refused "Bill Delivery Fee As must be a service item that is sold." → AC-12
+- [ ] Type `0712 345 678` in **WhatsApp Number** and leave the field → "Enter the number with its country code, for example 255712345678." at the field; `+255 712 345 678` saves and shows as `255712345678` → AC-14
+- [ ] Type `a@example.com, b@example.com`, then `Jo <jo@example.com>`, in **Email** → both refused at the field; `shop@example.com` saves → AC-14
+- [ ] Type `http://instagram.com/yourshop` in **Instagram** and save → shows `https://instagram.com/yourshop`; `https://instagram.com/` (no page) and a link to another site are refused at the field; the same for **TikTok** and **Facebook** → AC-14
+- [ ] Turn price lists off in Accounting Settings → **Price List** is hidden on the Online Store screen; turn them on → it shows and offers only enabled sales lists → AC-16
+- [ ] Pick a price list and save, disable that list, save the store settings again → saves with an orange "Price list … is disabled, so the store shows item rates." → AC-16
+- [ ] Enter 5001 characters in **Delivery Policy**, **Return Policy** and **Privacy Policy** in turn → each refused "… can be at most 5000 characters."; 5000 saves → AC-18
+- [ ] Under **Store Address**, press **Copy** → it says "Copied" and the clipboard holds the address (needs https or localhost); **Open** opens it in a new tab; at 375 px a long address wraps with no sideways scroll → AC-19
 
 ## Commands
 - [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_store_settings` → 18 tests OK → AC-1, AC-3 to AC-7, AC-13, AC-15, AC-23
 - [ ] `cd frontend && node --test tests/store-settings.test.mjs tests/item-model.test.mjs` → all pass → AC-2, AC-3, AC-6, AC-17, AC-23
-- [ ] `cd frontend && yarn test:ui tests/ui/online-store.spec.ts` against a served site → 3 pass → AC-2, AC-3
+- [ ] `cd frontend && yarn test:ui tests/ui/online-store.spec.ts` against a served site → 5 pass → AC-2, AC-3, AC-9, AC-12, AC-14, AC-18, AC-19
 - [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_store_items` → 8 tests OK → AC-6, AC-7, AC-8
 - [ ] `cd frontend && node --test tests/store-items.test.mjs` → 3 pass → AC-6, AC-8
 - [ ] `cd frontend && yarn test:ui tests/ui/online-store-publish.spec.ts` against a served site with a background worker → 2 pass → AC-8
 - [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_store_look` → 15 pass → AC-9, AC-10, AC-11, AC-22
 - [ ] `cd frontend && node --test tests/store-settings.test.mjs` and `yarn test:ui tests/ui/online-store.spec.ts` → the prefill and the signed out logo load pass → AC-9, AC-10, AC-11
+- [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_store_delivery_contact` → 12 tests OK → AC-12, AC-14, AC-16, AC-18, AC-19
+- [ ] `cd frontend && node --test tests/store-settings.test.mjs` → 12 pass → AC-12, AC-14, AC-16, AC-19
 
 ## Value sources
 - [ ] Inventory on or off (Books Accounting Settings `enable_inventory`): with it on, delivery needs **Deliver From** and pickup points need a location; with it off neither is asked for → AC-3, AC-17
@@ -63,6 +74,11 @@ _Milestone 1 (the thin thread): AC-1 to AC-7, AC-13, AC-15, AC-17, AC-23. Milest
 - [ ] Privacy text (default string, site language `frappe.local.lang`): with the site language set to Swahili once AC-21's strings exist, a never saved store's privacy text is in Swahili; it stays as stored after a language change → AC-11
 - [ ] Never prefilled before (the hidden `prefilled` check): `prefilled` is 0 on a never saved site, 1 after any save, and the preview fills nothing while it is 1 → AC-11
 - [ ] Brand colour default: with **Brand Colour** empty, `public_settings()["brand_color"]` is `#1f2937`; on a never saved site too → AC-10
+- [ ] Store price (the list's row for the item's stock unit): give an item a "Unit" row at 80 and a "Box" row at 900, stock unit "Unit", item rate 100 → `store_price(item)` is 80, as Guest too; an item not on the list gives its own rate → AC-16
+- [ ] Store price fallback (item `rate`): with price lists off, the list disabled, or the list no longer for sales → `store_price(item)` is 100 with no settings save → AC-16
+- [ ] Delivery fee (`public_settings()["delivery_fee"]`): 5000 gives 5000 and an empty or 0 fee gives a real 0, rounded to the site currency → AC-12
+- [ ] Store address (`primary_host()`, else `get_url()`): on a hosted site with no primary host yet the screen shows "Your store address is not ready yet" (open **General** on a phone if it starts collapsed); once the host exists it shows with no save → AC-19
+- [ ] Store address is never stored: send `store_url` as another address, then as `garbage`, in a save → both save, the answer has the real address, and there is no `store_url` row in `tabSingles` or in the version history → AC-19
 
 ## Acceptance-criteria coverage
 - AC-1: UI steps 2, 4 · command 1
@@ -73,8 +89,13 @@ _Milestone 1 (the thin thread): AC-1 to AC-7, AC-13, AC-15, AC-17, AC-23. Milest
 - AC-6: UI steps 13, 15, 16, 23, 31 · commands 4, 5
 - AC-7: UI steps 14, 15, 18 · command 4
 - AC-8: UI steps 17 to 23 · commands 4 to 6 · value sources 8 to 10
+- AC-12: UI steps 32, 33 · commands 3, 9, 10 · value source 20
 - AC-13: UI steps 6, 7
+- AC-14: UI steps 34 to 36 · commands 3, 9, 10
 - AC-15: UI step 8
+- AC-16: UI steps 37, 38 · commands 9, 10 · value sources 18, 19
+- AC-18: UI step 39 · commands 3, 9
+- AC-19: UI step 40 · commands 3, 9, 10 · value sources 7, 21, 22
 - AC-17: UI steps 10, 11 · value source 1
 - AC-9: UI steps 25, 27, 28, 31 · command 7 · value sources 11 to 13
 - AC-10: UI step 29 · commands 7, 8 · value source 17
