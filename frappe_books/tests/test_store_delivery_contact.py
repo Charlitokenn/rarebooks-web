@@ -176,7 +176,7 @@ class IntegrationTestStoreContact(IntegrationTestCase):
 	def test_the_email_is_one_valid_address(self):
 		store_settings(email=" shop@example.com ").save()
 		self.assertEqual(frappe.db.get_single_value(DOCTYPE, "email"), "shop@example.com")
-		for refused in ("not an email", "a@example.com, b@example.com"):
+		for refused in ("not an email", "a@example.com, b@example.com", "Jo <jo@example.com>"):
 			with self.subTest(refused):
 				with self.assertRaises(frappe.ValidationError):
 					store_settings(email=refused).save()
@@ -236,14 +236,16 @@ class IntegrationTestStoreAddress(IntegrationTestCase):
 
 	# covers: AC-19
 	def test_the_store_address_is_never_stored_and_a_sent_value_is_ignored(self):
-		settings = store_settings()
-		settings.update({"store_url": "https://phish.example"})
-		settings.save()
+		for sent in ("https://phish.example", "garbage"):
+			settings = store_settings(store_tagline=unique_name("Tagline"))
+			settings.update({"store_url": sent})
+			settings.save(ignore_version=False)
+			self.assertEqual(settings.store_url, frappe.utils.get_url())
 
 		self.assertNotIn("store_url", frappe.db.get_singles_dict(DOCTYPE))
 		self.assertEqual(settings.as_dict()["store_url"], frappe.get_single(DOCTYPE).store_url)
 		self.assertNotEqual(settings.as_dict()["store_url"], "https://phish.example")
-		for version in frappe.get_all(
-			"Version", filters={"ref_doctype": DOCTYPE, "docname": DOCTYPE}, pluck="data"
-		):
+		versions = frappe.get_all("Version", filters={"ref_doctype": DOCTYPE}, pluck="data")
+		self.assertTrue(any("store_tagline" in version for version in versions))
+		for version in versions:
 			self.assertNotIn("store_url", version)

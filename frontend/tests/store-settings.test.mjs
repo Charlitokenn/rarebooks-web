@@ -197,7 +197,11 @@ test('contact fields show a bad value at the field and take what the server tidi
   };
   const refused = {
     whatsapp_number: ['0712 345 678', '2557123', '25571234567x'],
-    email: ['not an email', 'a@example.com, b@example.com'],
+    email: [
+      'not an email',
+      'a@example.com, b@example.com',
+      'Jo <jo@example.com>',
+    ],
     instagram_url: [
       'https://instagram.com/',
       'https://instagram.com@evil.com/x',

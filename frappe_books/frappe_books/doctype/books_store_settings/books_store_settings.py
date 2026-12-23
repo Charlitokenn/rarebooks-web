@@ -71,6 +71,8 @@ class BooksStoreSettings(Document):
 			self.privacy_policy = store_settings.default_privacy_policy()
 
 	def validate(self):
+		# A sent address is ignored: left in place, Frappe's URL check would judge it (AC-19).
+		self.__dict__.pop("store_url", None)
 		self.prefilled = 1
 		self.validate_hold_hours()
 		self.validate_payment_options()
@@ -151,8 +153,8 @@ class BooksStoreSettings(Document):
 		if self.whatsapp_number and not re.fullmatch(r"[1-9][0-9]{7,14}", self.whatsapp_number):
 			frappe.throw(_("Enter the number with its country code, for example 255712345678."))
 		self.email = (self.email or "").strip() or None
-		# One address: Frappe's own email check would let a comma separated list through.
-		if self.email and ("," in self.email or not validate_email_address(self.email)):
+		# One plain address: Frappe's own check also takes a list, or a name with `<address>`.
+		if self.email and (re.search(r"[,<>]", self.email) or not validate_email_address(self.email)):
 			frappe.throw(_("{0} is not a valid email address.").format(self.email))
 		for fieldname, site in SOCIAL_HOSTS.items():
 			value = (self.get(fieldname) or "").strip()

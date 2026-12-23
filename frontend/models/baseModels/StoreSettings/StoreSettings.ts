@@ -42,8 +42,11 @@ function validateWhatsapp(value: DocValue) {
 }
 
 function validateSingleEmail(value: DocValue) {
-  if (String(value ?? '').includes(',')) {
-    throw new ValidationError(t`Enter one email address.`);
+  // Frappe's check also takes a list, or a name with `<address>`.
+  if (/[,<>]/.test(String(value ?? ''))) {
+    throw new ValidationError(
+      t`Enter one email address, for example shop@example.com.`
+    );
   }
   validateEmail(value);
 }
