@@ -196,6 +196,12 @@ class IntegrationTestStoreImages(IntegrationTestCase):
 
 
 class IntegrationTestStoreLook(IntegrationTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		ensure_user(MANAGER, "Books Manager")
+		frappe.db.commit()
+
 	def tearDown(self):
 		frappe.db.rollback()
 		super().tearDown()

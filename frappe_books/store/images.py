@@ -105,8 +105,9 @@ def _copy(doc, source) -> str:
 
 def _remember(url: str) -> None:
 	written = frappe.local.flags.setdefault("books_store_image_copies", [])
-	if not written:
-		frappe.db.after_rollback.add(discard_orphans)
+	# Every time: a commit drops the callbacks, and a job may commit between two copies. Running it
+	# twice is harmless.
+	frappe.db.after_rollback.add(discard_orphans)
 	if url not in written:
 		written.append(url)
 

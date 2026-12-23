@@ -69,9 +69,8 @@ def default_privacy_policy() -> str:
 	sentence when it adds pixels.
 	"""
 	return _(
-		"We collect your name, phone number and delivery address only to handle your order. "
-		"We use them to contact you about your order by WhatsApp or phone. "
-		"We don't sell or share them with anyone else."
+		"We collect your name, phone number and delivery address to handle your order, "
+		"and we contact you about it by WhatsApp or phone."
 	)
 
 

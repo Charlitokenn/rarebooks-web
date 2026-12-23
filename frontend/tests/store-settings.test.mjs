@@ -159,3 +159,24 @@ test('a store already saved gets nothing filled on open', async () => {
   assert.equal(settings.store_name ?? null, null);
   assert.equal(settings.privacy_policy ?? null, null);
 });
+
+// covers: AC-11
+test('typing while the prefill is on its way keeps the typed value and still fills the rest', async () => {
+  const settings = newFrappeDoc('StoreSettings');
+  previewed = (document) => {
+    // The Manager types a name and a tagline before the answer arrives.
+    settings.store_name = 'Typed name';
+    settings.store_tagline = 'Typed line';
+    return {
+      ...document,
+      store_name: 'Kilima Ltd',
+      logo: '/private/files/logo.png',
+      privacy_policy: 'We collect your name',
+    };
+  };
+  await settings.afterOpen();
+  assert.equal(settings.store_name, 'Typed name');
+  assert.equal(settings.store_tagline, 'Typed line');
+  assert.equal(settings.logo, '/private/files/logo.png');
+  assert.equal(settings.privacy_policy, 'We collect your name');
+});

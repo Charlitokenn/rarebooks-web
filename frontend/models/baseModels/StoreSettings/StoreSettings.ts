@@ -110,7 +110,6 @@ export class StoreSettings extends FrappeDoc {
       return;
     }
 
-    const edits = this._edits;
     const filled = await runDocMethod(
       'preview',
       this.getMethodDocument(),
@@ -119,11 +118,7 @@ export class StoreSettings extends FrappeDoc {
         quiet: true,
       }
     );
-    // The Manager started typing meanwhile; their values win.
-    if (edits !== this._edits) {
-      return;
-    }
-
+    // A field the Manager filled meanwhile keeps their value.
     for (const fieldname of PREFILLED_FIELDS) {
       const value = filled[fieldname] as string | undefined;
       if (value && !this[fieldname]) {
