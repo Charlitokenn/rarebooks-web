@@ -1,7 +1,12 @@
+import re
+
 from babel.messages.pofile import read_po
 from frappe.tests import UnitTestCase
 
 from frappe_books.translation_review import APP_PATH, placeholders, read_catalog, read_csv_rows
+
+# `import { t as translate } from 'fyo'`
+RENAMED_TAG = re.compile(r"import\s*\{[^}]*\bt as \w+[^}]*\}")
 
 
 def pot_keys():
@@ -46,3 +51,15 @@ class UnitTestSwahiliFiles(UnitTestCase):
 			(row[0], row[1]) for row in read_csv_rows() if placeholders(row[0]) != placeholders(row[1])
 		]
 		self.assertFalse(mismatched, f"Placeholders differ: {mismatched}")
+
+	# covers: AC-17
+	def test_the_t_tag_is_never_renamed(self):
+		# The extractor finds only t`...`, so a string under another name never reaches main.pot.
+		frontend = APP_PATH.parent / "frontend"
+		renamed = [
+			str(path.relative_to(frontend))
+			for folder in ("src", "models", "fyo", "reports")
+			for path in (frontend / folder).rglob("*")
+			if path.suffix in (".ts", ".vue") and RENAMED_TAG.search(path.read_text(encoding="utf-8"))
+		]
+		self.assertFalse(renamed, f"Import t under its own name: {renamed}")

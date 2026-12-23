@@ -6,7 +6,7 @@ import frappe
 import frappe.client
 from frappe.tests import IntegrationTestCase
 
-from frappe_books.store.settings import public_settings, store_is_open
+from frappe_books.store.settings import default_privacy_policy, public_settings, store_is_open
 from frappe_books.tests.accounting import ensure_user, make_account, make_item, unique_name
 
 DOCTYPE = "Books Store Settings"
@@ -303,3 +303,31 @@ class IntegrationTestPublishedItems(IntegrationTestCase):
 		frappe.db.set_single_value(DOCTYPE, "store_enabled", 0)
 		item = make_item(self.income, self.expense, show_in_store=1)
 		self.assertEqual(frappe.db.get_value("Books Item", item.name, "show_in_store"), 1)
+
+	# covers: AC-20
+	def test_the_history_shows_who_turned_the_store_on_and_off(self):
+		ready_settings(store_enabled=0).save()
+		frappe.db.delete("Version", {"ref_doctype": DOCTYPE})
+		with self.set_user(MANAGER):
+			for enabled in (1, 0):
+				settings = frappe.get_single(DOCTYPE)
+				settings.store_enabled = enabled
+				# Frappe skips Versions while tests run, unless asked.
+				settings.save(ignore_version=False)
+
+		versions = frappe.get_all("Version", {"ref_doctype": DOCTYPE}, ["owner", "data"])
+		self.assertEqual({version.owner for version in versions}, {MANAGER})
+		changes = [change for version in versions for change in frappe.parse_json(version.data)["changed"]]
+		switched = sorted(
+			(int(old), int(new)) for fieldname, old, new in changes if fieldname == "store_enabled"
+		)
+		self.assertEqual(switched, [(0, 1), (1, 0)])
+
+	# covers: AC-21
+	def test_a_kiswahili_shop_starts_with_a_kiswahili_privacy_text(self):
+		english = default_privacy_policy()
+		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
+		frappe.local.lang = "sw"
+		swahili = default_privacy_policy()
+		self.assertNotEqual(swahili, english)
+		self.assertIn("Tunakusanya jina lako", swahili)

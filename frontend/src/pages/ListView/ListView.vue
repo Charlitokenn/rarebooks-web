@@ -161,7 +161,7 @@ import MobileListToolbar from './MobileListToolbar.vue';
 import { getMobileRowLayout } from './mobileRowLayout';
 import type { Invoice } from 'models/invoices/Invoice';
 import { Item, type PublishResult } from 'models/baseModels/Item/Item';
-import { t as translate } from 'fyo';
+import { t } from 'fyo';
 import { handleErrorWithDialog } from 'src/errorHandling';
 import { showDialog, showToast } from 'src/utils/interactive';
 import { ModelNameEnum } from 'models/types';
@@ -394,15 +394,15 @@ async function showPublishResult(result: PublishResult, publish: boolean) {
   showToast({
     type: changed ? 'success' : 'info',
     message: publish
-      ? translate`Published on the online store: ${changed}`
-      : translate`Removed from the online store: ${changed}`,
+      ? t`Published on the online store: ${changed}`
+      : t`Removed from the online store: ${changed}`,
   });
   if (!skipped.length) {
     return;
   }
 
   await showDialog({
-    title: translate`These items were skipped`,
+    title: t`These items were skipped`,
     type: 'warning',
     detail: skipped.map(({ item, reason }) => `${item}: ${reason}`),
   });

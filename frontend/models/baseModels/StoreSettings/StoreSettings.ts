@@ -5,6 +5,7 @@ import { t } from 'fyo/utils/translation';
 import { runDocMethod } from 'src/frappe/api';
 import { FrappeDoc } from 'src/frappe/document';
 import { validateEmail } from 'src/frappe/validation';
+import { track } from 'src/utils/analytics';
 
 // What the server fills for a store never saved (AC-11).
 const PREFILLED_FIELDS = ['store_name', 'logo', 'privacy_policy'] as const;
@@ -199,6 +200,21 @@ export class StoreSettings extends FrappeDoc {
         await this.set(fieldname, value);
       }
     }
+  }
+
+  /**
+   * Counts the store being turned on or off, only once this user's own save
+   * went through and changed it (AC-20). A stale copy never gets here: the
+   * server refuses it, so another user's change is not counted as this one's.
+   */
+  override async _sync(): Promise<FrappeDoc> {
+    const wasEnabled = !!this._savedValues.store_enabled;
+    const doc = await super._sync();
+    const isEnabled = !!this._savedValues.store_enabled;
+    if (isEnabled !== wasEnabled) {
+      track(isEnabled ? 'store_enabled' : 'store_disabled');
+    }
+    return doc;
   }
 
   // With inventory off no location holds stock, so none is asked for (AC-3).

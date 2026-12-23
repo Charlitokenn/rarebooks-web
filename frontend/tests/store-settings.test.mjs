@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { getBooksMeta } from './helpers/doctypes.mjs';
 import {
+  analytics,
   canOpen,
   frappeModels,
   fyo,
   getSchema,
   getSidebarConfig,
   loadFrappeDocTypes,
+  loadSaved,
   newFrappeDoc,
   registerFrappeModels,
   stubFrappe,
@@ -266,4 +268,61 @@ test('the store address is a read only link the screen offers to copy and open',
   assert.equal(field.readOnly, true);
   assert.equal(field.url, true);
   assert.equal(field.placeholder, 'Your store address is not ready yet');
+});
+
+/** Saves a store loaded with `store_enabled` and changed by `values`; returns the events PostHog got. */
+async function eventsOfSave(loaded, values, refuse = false) {
+  const events = [];
+  const posthog = {
+    init() {},
+    identify() {},
+    group() {},
+    register() {},
+    capture: (...args) => events.push(args),
+  };
+  const boot = { key: 'phc_test', distinct_id: 'u', site_key: 's', roles: [] };
+  const fetch = globalThis.fetch;
+  analytics.resetAnalytics();
+  analytics.setLoader(async () => posthog);
+  await analytics.startAnalytics(boot, '16.1.0');
+  try {
+    const settings = newFrappeDoc('StoreSettings');
+    await loadSaved(settings, { store_enabled: loaded, hold_hours: 48 });
+    for (const [fieldname, value] of Object.entries(values)) {
+      await settings.set(fieldname, value);
+    }
+    stubFrappe(({ body }) =>
+      refuse
+        ? {
+            status: 417,
+            body: { errors: [{ type: 'ValidationError', message: 'No' }] },
+          }
+        : { data: body }
+    );
+    if (refuse) {
+      await assert.rejects(settings.sync());
+    } else {
+      await settings.sync();
+    }
+  } finally {
+    globalThis.fetch = fetch;
+    analytics.resetAnalytics();
+  }
+  return events;
+}
+
+// covers: AC-20
+test('a save that turns the store on or off sends one event with no properties', async () => {
+  assert.deepEqual(await eventsOfSave(0, { store_enabled: true }), [
+    ['store_enabled', {}],
+  ]);
+  assert.deepEqual(await eventsOfSave(1, { store_enabled: false }), [
+    ['store_disabled', {}],
+  ]);
+});
+
+// covers: AC-20
+test('a save that leaves the switch alone, or is refused, sends nothing', async () => {
+  assert.deepEqual(await eventsOfSave(1, { store_name: 'Kilima' }), []);
+  assert.deepEqual(await eventsOfSave(0, { store_enabled: true }, true), []);
 });
