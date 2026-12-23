@@ -712,13 +712,13 @@ One place in Books where a Manager turns the store on and sets it up: store name
 **Done when:** a Books Manager can turn the store on and off and save every setting; nothing is public until the store is on; only published, sellable items can be listed; a user without the right gets a permission error from the server; the screen works on a phone.
 spec [0040](../specs/0040-online-store-settings/index.md) · code in `frappe_books/store/`, the Books Store Settings and Books Item doctypes, and the Online Store screen in `frontend/`
 - [x] Design it (spec): `/architect online store settings`
-- [ ] Build it: `/develop online store settings`
+- [x] Build it: `/develop online store settings`
   - [x] The thin thread: the settings single with the turn on rules, the publish check on Item, `store_is_open` and `public_settings`, and the Online Store screen (AC-1 to AC-7, AC-13, AC-15, AC-17, AC-23)
   - [x] Bulk publish from the Item list (AC-8)
   - [x] Public image copies, look and prefill (AC-9 to AC-11, AC-22)
   - [x] Delivery fee, price list, contact, policies and the store address (AC-12, AC-14, AC-16, AC-18, AC-19)
   - [x] Change history, usage events and Swahili (AC-20, AC-21)
-  - [ ] The starting privacy text in the site's language, not the Manager's (AC-11)
+  - [x] The starting privacy text in the site's language, not the Manager's (AC-11)
 - [ ] Verify it: `/check verify online store settings`
 - [ ] Test it: `/test online store settings`
 - [ ] Review it (fresh model): `/check review online store settings`

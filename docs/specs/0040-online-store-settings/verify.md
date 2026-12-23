@@ -51,7 +51,7 @@ _Milestone 1 (the thin thread): AC-1 to AC-7, AC-13, AC-15, AC-17, AC-23. Milest
 - [ ] Open a pickup point's row on desktop and on a phone → **Opening Hours** is there; type it, save, reopen → it is kept → AC-23
 
 ## Commands
-- [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_store_settings` → 20 tests OK → AC-1, AC-3 to AC-7, AC-13, AC-15, AC-20, AC-21, AC-23
+- [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_store_settings` → 21 tests OK → AC-1, AC-3 to AC-7, AC-13, AC-15, AC-20, AC-21, AC-23
 - [ ] `cd frontend && node --test tests/store-settings.test.mjs tests/item-model.test.mjs` → all pass → AC-2, AC-3, AC-6, AC-17, AC-23
 - [ ] `cd frontend && yarn test:ui tests/ui/online-store.spec.ts` against a served site → 5 pass → AC-2, AC-3, AC-9, AC-12, AC-14, AC-18, AC-19
 - [ ] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_store_items` → 8 tests OK → AC-6, AC-7, AC-8

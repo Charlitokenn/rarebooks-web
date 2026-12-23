@@ -90,12 +90,14 @@ def price_lists_on() -> bool:
 
 
 def default_privacy_policy() -> str:
-	"""The privacy text a new store starts with, in the site's language (AC-11). Spec 0046 adds the pixel
-	sentence when it adds pixels.
+	"""The privacy text a new store starts with, in the site's language (AC-11): buyers read it, so the
+	language of the Manager who opens the screen never picks it. Spec 0046 adds the pixel sentence when it
+	adds pixels.
 	"""
 	return _(
 		"We collect your name, phone number and delivery address to handle your order, "
-		"and we contact you about it by WhatsApp or phone."
+		"and we contact you about it by WhatsApp or phone.",
+		lang=frappe.get_system_settings("language") or "en",
 	)
 
 

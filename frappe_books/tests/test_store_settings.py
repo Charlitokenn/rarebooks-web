@@ -6,7 +6,7 @@ import frappe
 import frappe.client
 from frappe.tests import IntegrationTestCase
 
-from frappe_books.store.settings import default_privacy_policy, public_settings, store_is_open
+from frappe_books.store.settings import public_settings, store_is_open
 from frappe_books.tests.accounting import ensure_user, make_account, make_item, unique_name
 
 DOCTYPE = "Books Store Settings"
@@ -323,11 +323,23 @@ class IntegrationTestPublishedItems(IntegrationTestCase):
 		)
 		self.assertEqual(switched, [(0, 1), (1, 0)])
 
-	# covers: AC-21
-	def test_a_kiswahili_shop_starts_with_a_kiswahili_privacy_text(self):
-		english = default_privacy_policy()
+	def _starting_privacy_text(self, site_language: str, user_language: str) -> str:
+		"""The text the screen's preview fills on a store never saved."""
 		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
-		frappe.local.lang = "sw"
-		swahili = default_privacy_policy()
-		self.assertNotEqual(swahili, english)
-		self.assertIn("Tunakusanya jina lako", swahili)
+		frappe.db.set_single_value(DOCTYPE, "prefilled", 0)
+		with self.change_settings("System Settings", {"language": site_language}):
+			frappe.local.lang = user_language
+			settings = frappe.get_single(DOCTYPE)
+			settings.privacy_policy = None
+			settings.preview()
+		return settings.privacy_policy
+
+	# covers: AC-11
+	def test_a_kiswahili_manager_on_an_english_site_gets_the_english_privacy_text(self):
+		self.assertIn("We collect your name", self._starting_privacy_text("en", "sw"))
+
+	# covers: AC-11, AC-21
+	def test_a_kiswahili_site_starts_with_the_kiswahili_privacy_text_whoever_opens_it(self):
+		for user_language in ("en", "sw"):
+			with self.subTest(user_language=user_language):
+				self.assertIn("Tunakusanya jina lako", self._starting_privacy_text("sw", user_language))
