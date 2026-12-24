@@ -245,6 +245,20 @@ class IntegrationTestStoreSettings(IntegrationTestCase):
 			with self.subTest(next(iter(rows))), self.assertRaises(frappe.MandatoryError):
 				store_settings(**rows).save()
 
+	# covers: AC-13, AC-23
+	def test_labels_of_only_spaces_are_missing_labels(self):
+		options = [{"label": " ", "instructions": text, "payment_method": "Cash"} for text in ("One", "Two")]
+		with self.assertRaises(frappe.MandatoryError):
+			store_settings(payment_options=options).save()
+
+	# covers: AC-23
+	def test_a_pickup_point_with_no_label_or_location_is_refused_for_its_label_first(self):
+		with (
+			self.change_settings(INVENTORY, {"enable_inventory": 1}),
+			self.assertRaises(frappe.MandatoryError),
+		):
+			store_settings(pickup_points=[{"address": "Mkwepu Street"}]).save()
+
 	# covers: AC-3, AC-13, AC-23
 	def test_text_longer_than_its_limit_is_refused_and_text_at_the_limit_is_kept(self):
 		def option(**values):

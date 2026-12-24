@@ -200,7 +200,8 @@ class BooksStoreSettings(Document):
 		locations = set()
 		for row in self.pickup_points:
 			check_length(row, "address", ADDRESS_LENGTH)
-			if inventory and not row.location:
+			# With no label to name the row by, Frappe's required field check refuses it instead.
+			if inventory and row.label and not row.location:
 				frappe.throw(
 					_("Pickup point {0} needs a location, so its orders know where their stock is.").format(
 						row.label
@@ -296,10 +297,15 @@ def inventory_on() -> bool:
 
 
 def check_unique_labels(rows, message):
-	"""Labels are what buyers pick by, so two that differ only in case or outer spaces are refused."""
+	"""Labels are what buyers pick by, so two that differ only in case or outer spaces are refused.
+
+	This runs before Frappe's required field check, which names each row whose label is missing.
+	"""
 	seen = set()
 	for row in rows:
 		key = (row.label or "").strip().casefold()
+		if not key:
+			continue
 		if key in seen:
 			frappe.throw(message.format(row.label.strip()))
 		seen.add(key)
