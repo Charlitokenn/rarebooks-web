@@ -8,6 +8,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
 from frappe.utils import cint, flt
+from frappe.utils.html_utils import has_html_tags
 
 from frappe_books import notifications
 from frappe_books.accounting.accounts import latest_ledger_account, validate_account
@@ -154,6 +155,10 @@ class BooksItem(Document):
 			frappe.throw(
 				_("Store description can't be longer than {0} characters.").format(STORE_DESCRIPTION_LENGTH)
 			)
+		# Frappe cleans a value with a tag in it after this check: unknown tags vanish and & becomes &amp;, which
+		# buyers would read. `ignore_xss_filter` is no way out, Desk's report view shows Small Text unescaped.
+		if has_html_tags(self.store_description or ""):
+			frappe.throw(_("Store description can't contain HTML tags. Remove any text in angle brackets."))
 
 	def validate_store(self):
 		"""Only items the store can sell are published (spec 0040 AC-7).

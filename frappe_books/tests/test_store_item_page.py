@@ -23,7 +23,8 @@ CASHIER = "store-cashier@example.com"
 
 def attribute(html, name):
 	"""The value of the first `name="…"` in the page, as a browser reads it."""
-	found = re.search(rf'\b{name}="([^"]*)"', html)
+	# A space first, so `max` is never read from `data-max`.
+	found = re.search(rf'\s{name}="([^"]*)"', html)
 	return html_parser.unescape(found[1]) if found else None
 
 
@@ -402,6 +403,35 @@ class IntegrationTestStoreDescription(IntegrationTestCase):
 				frappe.ValidationError, "Store description can't be longer than 2000 characters."
 			):
 				item.save()
+
+	# covers: AC-4
+	def test_a_tag_is_refused_so_buyers_read_what_was_typed(self):
+		# Frappe's cleaner would drop the unknown tag and turn every & into &amp; without a word.
+		with self.set_user(MANAGER):
+			item = make_item(self.income, self.expense)
+			for text in ("A & B <new> edition", "Pack of 3 <br> & more", ATTACK):
+				with self.subTest(text):
+					item.store_description = text
+					with self.assertRaisesRegex(
+						frappe.ValidationError, "Store description can't contain HTML tags."
+					):
+						item.save()
+				item.reload()
+			for text in ("A & B edition", "Fits < 10 mm and > 5 mm", "<3 years & up"):
+				with self.subTest(text):
+					item.store_description = text
+					item.save()
+					self.assertEqual(self.stored(item.name), text)
+
+	# covers: AC-4
+	def test_an_older_text_with_a_tag_never_stops_a_books_user(self):
+		item = make_item(self.income, self.expense)
+		item.db_set("store_description", "Pack of 3 <br> more")
+		with self.set_user(BOOKS_USER):
+			doc = frappe.get_doc("Books Item", item.name)
+			doc.description = "For staff"
+			doc.save()
+		self.assertEqual(self.stored(item.name), "Pack of 3 <br> more")
 
 	# covers: AC-4
 	def test_an_older_long_text_never_stops_a_books_user(self):

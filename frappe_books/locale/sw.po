@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: RareBooks VERSION\n"
 "Report-Msgid-Bugs-To: hello@frappe.io\n"
-"POT-Creation-Date: 2026-12-24 15:09+0000\n"
+"POT-Creation-Date: 2026-12-24 16:01+0000\n"
 "PO-Revision-Date: 2026-12-07 08:26+0000\n"
 "Last-Translator: RareBooks\n"
 "Language: sw\n"
@@ -1030,7 +1030,7 @@ msgstr "Kiambishi cha Msimbopau"
 msgid "Barcode must be exactly 12 digits."
 msgstr "Msimbopau lazima uwe na tarakimu 12 kamili."
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:95
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:96
 msgid "Barcode must contain exactly 12 digits."
 msgstr "Msimbopau lazima uwe na tarakimu 12 kamili."
 
@@ -2374,7 +2374,7 @@ msgstr "Kigezo cha Ubadilishaji"
 msgid "Conversion error"
 msgstr "Hitilafu ya ubadilishaji"
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:132
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:133
 msgid "Conversion factors must be greater than zero."
 msgstr "Vigezo vya ubadilishaji lazima viwe zaidi ya sifuri."
 
@@ -3141,7 +3141,7 @@ msgstr "Fikisha Kutoka"
 msgid "Delivered"
 msgstr "Imefikishwa"
 
-#: frappe_books/store/pages.py:309
+#: frappe_books/store/pages.py:310
 msgid "Delivery"
 msgstr "Ufikishaji"
 
@@ -3555,7 +3555,7 @@ msgstr "Kila daraja la uaminifu lazima liwe na kiwango cha chini cha matumizi ki
 msgid "Each morning, one reminder listing the items still at or below their reorder level."
 msgstr "Kila asubuhi, kikumbusho kimoja kinachoorodhesha bidhaa ambazo bado ziko kwenye au chini ya kiwango chao cha kuagiza upya."
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:130
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:131
 msgid "Each unit can have only one conversion factor."
 msgstr "Kila kipimo kinaweza kuwa na kigezo kimoja tu cha ubadilishaji."
 
@@ -4572,17 +4572,17 @@ msgstr "Imesimamishwa"
 msgid "Held Button Colour"
 msgstr "Rangi ya Kitufe cha Kusimamisha"
 
-#: frappe_books/store/pages.py:146
+#: frappe_books/store/pages.py:147
 #, python-brace-format
 msgid "Hello, I have a question about {0}: {1}"
 msgstr "Habari, nina swali kuhusu {0}: {1}"
 
-#: frappe_books/store/pages.py:149
+#: frappe_books/store/pages.py:150
 #, python-brace-format
 msgid "Hello, I would like to order {0}: {1}"
 msgstr "Habari, ningependa kuagiza {0}: {1}"
 
-#: frappe_books/store/pages.py:240
+#: frappe_books/store/pages.py:241
 #, python-brace-format
 msgid "Hello, what is the price of {0}?"
 msgstr "Habari, bei ya {0} ni kiasi gani?"
@@ -4740,7 +4740,7 @@ msgstr "Idadi Iliyoingia"
 msgid "In Value"
 msgstr "Thamani Iliyoingia"
 
-#: frappe_books/store/pages.py:162
+#: frappe_books/store/pages.py:163
 #: frontend/reports/inventory/StockBalance.ts:103
 msgid "In stock"
 msgstr "Ipo stoku"
@@ -5333,7 +5333,7 @@ msgstr "Bidhaa"
 msgid "Items in your cart"
 msgstr "Bidhaa kwenye kikapu chako"
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:208
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:213
 msgid "Items with batches or serial numbers can't be shown on the online store yet."
 msgstr "Bidhaa zenye bechi au namba za mfululizo bado haziwezi kuonyeshwa kwenye duka la mtandaoni."
 
@@ -6165,13 +6165,13 @@ msgstr "Vitendo zaidi"
 msgid "More filters"
 msgstr "Vichujio zaidi"
 
-#: frappe_books/store/pages.py:143
+#: frappe_books/store/pages.py:144
 #, python-brace-format
 msgid "More from {0}"
 msgstr "Zaidi kutoka {0}"
 
-#: frappe_books/store/pages.py:78 frappe_books/store/pages.py:88
-#: frappe_books/store/pages.py:142 frappe_books/store/pages.py:143
+#: frappe_books/store/pages.py:79 frappe_books/store/pages.py:89
+#: frappe_books/store/pages.py:143 frappe_books/store/pages.py:144
 msgid "More items"
 msgstr "Bidhaa zaidi"
 
@@ -6341,7 +6341,7 @@ msgstr "Hakuna ankara zilizopatikana"
 msgid "No items found"
 msgstr "Hakuna bidhaa zilizopatikana"
 
-#: frappe_books/store/pages.py:99
+#: frappe_books/store/pages.py:100
 #, python-brace-format
 msgid "No items match {0}."
 msgstr "Hakuna bidhaa zinazolingana na {0}."
@@ -6439,7 +6439,7 @@ msgstr "Hakuna"
 msgid "Not Saved"
 msgstr "Haijahifadhiwa"
 
-#: frappe_books/store/pages.py:170
+#: frappe_books/store/pages.py:171
 msgid "Not available"
 msgstr "Haipatikani"
 
@@ -6634,7 +6634,7 @@ msgstr "Punguza moja"
 msgid "One more"
 msgstr "Ongeza moja"
 
-#: frappe_books/store/pages.py:187
+#: frappe_books/store/pages.py:188
 #: frontend/models/baseModels/StoreSettings/StoreSettings.ts:134
 #: frontend/src/utils/sidebarConfig.ts:370
 msgid "Online Store"
@@ -6670,19 +6670,19 @@ msgstr "Ni akaunti za kundi pekee zinazoweza kuwa akaunti za msingi. Chagua kund
 msgid "Only invoices move stock from a default location."
 msgstr "Ni ankara pekee zinazohamisha stoku kutoka mahali chaguo-msingi."
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:206
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:211
 msgid "Only items that are sold can be shown on the online store."
 msgstr "Ni bidhaa zinazouzwa pekee zinazoweza kuonyeshwa kwenye duka la mtandaoni."
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:125
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:126
 msgid "Only items that track inventory can have batches."
 msgstr "Ni bidhaa zinazofuatilia stoku pekee zinazoweza kuwa na bechi."
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:123
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:124
 msgid "Only items that track inventory can have serial numbers."
 msgstr "Ni bidhaa zinazofuatilia stoku pekee zinazoweza kuwa na namba za mfululizo."
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:121
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:122
 msgid "Only products can track inventory."
 msgstr "Ni bidhaa halisi pekee zinazoweza kufuatilia stoku."
 
@@ -6698,7 +6698,7 @@ msgstr "Ni watumiaji wanaoweza kuona maeneo yote pekee wanaoweza kuona maingizo 
 msgid "Only users who can see every location can view this report."
 msgstr "Ni watumiaji wanaoweza kuona maeneo yote pekee wanaoweza kuona ripoti hii."
 
-#: frappe_books/store/pages.py:161
+#: frappe_books/store/pages.py:162
 #, python-brace-format
 msgid "Only {0} left"
 msgstr "Zimebaki {0} tu"
@@ -7127,7 +7127,7 @@ msgstr "Ukurasa"
 msgid "Page Setup"
 msgstr "Mpangilio wa Ukurasa"
 
-#: frappe_books/store/pages.py:175 frappe_books/store/pages.py:176
+#: frappe_books/store/pages.py:176 frappe_books/store/pages.py:177
 msgid "Page not found"
 msgstr "Ukurasa haujapatikana"
 
@@ -7872,7 +7872,7 @@ msgstr "Chapisha {0}"
 msgid "Priority"
 msgstr "Kipaumbele"
 
-#: frappe_books/store/pages.py:309
+#: frappe_books/store/pages.py:310
 msgid "Privacy"
 msgstr "Faragha"
 
@@ -8764,7 +8764,7 @@ msgstr "Rejesha Ankara ya Mauzo"
 msgid "Return an invoice"
 msgstr "Rejesha ankara"
 
-#: frappe_books/store/pages.py:309
+#: frappe_books/store/pages.py:310
 msgid "Returns"
 msgstr "Marejesho"
 
@@ -9179,7 +9179,7 @@ msgstr "Soma msimbopau au chagua bidhaa ili kuanza."
 msgid "Scan barcode"
 msgstr "Soma msimbopau"
 
-#: frappe_books/store/pages.py:100
+#: frappe_books/store/pages.py:101
 #: frappe_books/templates/store/search_box.html:4
 #: frontend/src/components/Controls/AutoComplete.vue:63
 #: frontend/src/components/SearchBar.vue:5
@@ -9714,7 +9714,7 @@ msgstr "Kijivu cha mawe"
 msgid "Softwares"
 msgstr "Programu za Kompyuta"
 
-#: frappe_books/store/pages.py:159
+#: frappe_books/store/pages.py:160
 #: frappe_books/templates/store/item_card.html:6
 msgid "Sold out"
 msgstr "Zimeisha"
@@ -9977,10 +9977,14 @@ msgstr "Jina la Duka"
 msgid "Store description"
 msgstr "Maelezo ya dukani"
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:155
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:156
 #, python-brace-format
 msgid "Store description can't be longer than {0} characters."
 msgstr "Maelezo ya dukani hayawezi kuzidi herufi {0}."
+
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:161
+msgid "Store description can't contain HTML tags. Remove any text in angle brackets."
+msgstr "Maelezo ya dukani hayawezi kuwa na lebo za HTML. Ondoa maandishi yaliyo ndani ya mabano ya pembe."
 
 #. Label of the store_enabled (Check) field in DocType 'Books Store Settings'
 #: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.json:56
@@ -10667,7 +10671,7 @@ msgstr "Ankara hii tayari imerejeshwa kikamilifu."
 msgid "This invoice is already submitted. Its payment can be taken later."
 msgstr "Ankara hii tayari imewasilishwa. Malipo yake yanaweza kupokelewa baadaye."
 
-#: frappe_books/store/pages.py:171
+#: frappe_books/store/pages.py:172
 msgid "This item is not available."
 msgstr "Bidhaa hii haipatikani."
 
@@ -10676,7 +10680,7 @@ msgstr "Bidhaa hii haipatikani."
 msgid "This month"
 msgstr "Mwezi huu"
 
-#: frappe_books/store/pages.py:177
+#: frappe_books/store/pages.py:178
 msgid "This page is not in the store."
 msgstr "Ukurasa huu haupo dukani."
 
@@ -11060,7 +11064,7 @@ msgstr "Washa {0} au {1} kabla ya kuwasha duka."
 msgid "Type"
 msgstr "Aina"
 
-#: frappe_books/store/pages.py:95
+#: frappe_books/store/pages.py:96
 msgid "Type at least 2 letters to search."
 msgstr "Andika angalau herufi 2 ili kutafuta."
 
@@ -11915,7 +11919,7 @@ msgstr "{0} haiwezi kuzimwa baada ya kuwashwa."
 msgid "{0} cannot be the group account {1}."
 msgstr "{0} haiwezi kuwa akaunti ya kundi {1}."
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:137
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:138
 #, python-brace-format
 msgid "{0} cannot contain the following characters: {1}"
 msgstr "{0} haiwezi kuwa na herufi zifuatazo: {1}"
@@ -12231,7 +12235,7 @@ msgstr "{0} imehifadhiwa, lakini mwonekano haukuweza kusasishwa kikamilifu. Paki
 msgid "{0} was submitted, but the view could not be fully updated. Reload the page before continuing."
 msgstr "{0} imewasilishwa, lakini mwonekano haukuweza kusasishwa kikamilifu. Pakia upya ukurasa kabla ya kuendelea."
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:175
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:180
 #, python-brace-format
 msgid "{0} was taken off the online store because it is no longer sold."
 msgstr "{0} imeondolewa kwenye duka la mtandaoni kwa sababu haiuzwi tena."

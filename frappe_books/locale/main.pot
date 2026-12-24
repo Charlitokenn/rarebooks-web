@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: RareBooks VERSION\n"
 "Report-Msgid-Bugs-To: hello@frappe.io\n"
-"POT-Creation-Date: 2026-12-24 15:09+0000\n"
-"PO-Revision-Date: 2026-12-24 15:09+0000\n"
+"POT-Creation-Date: 2026-12-24 16:01+0000\n"
+"PO-Revision-Date: 2026-12-24 16:01+0000\n"
 "Last-Translator: hello@frappe.io\n"
 "Language-Team: hello@frappe.io\n"
 "MIME-Version: 1.0\n"
@@ -1030,7 +1030,7 @@ msgstr ""
 msgid "Barcode must be exactly 12 digits."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:95
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:96
 msgid "Barcode must contain exactly 12 digits."
 msgstr ""
 
@@ -2380,7 +2380,7 @@ msgstr ""
 msgid "Conversion error"
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:132
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:133
 msgid "Conversion factors must be greater than zero."
 msgstr ""
 
@@ -3171,7 +3171,7 @@ msgstr ""
 msgid "Delivered"
 msgstr ""
 
-#: frappe_books/store/pages.py:309
+#: frappe_books/store/pages.py:310
 msgid "Delivery"
 msgstr ""
 
@@ -3595,7 +3595,7 @@ msgstr ""
 msgid "Each morning, one reminder listing the items still at or below their reorder level."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:130
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:131
 msgid "Each unit can have only one conversion factor."
 msgstr ""
 
@@ -4613,17 +4613,17 @@ msgstr ""
 msgid "Held Button Colour"
 msgstr ""
 
-#: frappe_books/store/pages.py:146
+#: frappe_books/store/pages.py:147
 #, python-brace-format
 msgid "Hello, I have a question about {0}: {1}"
 msgstr ""
 
-#: frappe_books/store/pages.py:149
+#: frappe_books/store/pages.py:150
 #, python-brace-format
 msgid "Hello, I would like to order {0}: {1}"
 msgstr ""
 
-#: frappe_books/store/pages.py:240
+#: frappe_books/store/pages.py:241
 #, python-brace-format
 msgid "Hello, what is the price of {0}?"
 msgstr ""
@@ -4783,7 +4783,7 @@ msgstr ""
 msgid "In Value"
 msgstr ""
 
-#: frappe_books/store/pages.py:162
+#: frappe_books/store/pages.py:163
 #: frontend/reports/inventory/StockBalance.ts:103
 msgid "In stock"
 msgstr ""
@@ -5382,7 +5382,7 @@ msgstr ""
 msgid "Items in your cart"
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:208
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:213
 msgid "Items with batches or serial numbers can't be shown on the online store yet."
 msgstr ""
 
@@ -6217,13 +6217,13 @@ msgstr ""
 msgid "More filters"
 msgstr ""
 
-#: frappe_books/store/pages.py:143
+#: frappe_books/store/pages.py:144
 #, python-brace-format
 msgid "More from {0}"
 msgstr ""
 
-#: frappe_books/store/pages.py:78 frappe_books/store/pages.py:88
-#: frappe_books/store/pages.py:142 frappe_books/store/pages.py:143
+#: frappe_books/store/pages.py:79 frappe_books/store/pages.py:89
+#: frappe_books/store/pages.py:143 frappe_books/store/pages.py:144
 msgid "More items"
 msgstr ""
 
@@ -6393,7 +6393,7 @@ msgstr ""
 msgid "No items found"
 msgstr ""
 
-#: frappe_books/store/pages.py:99
+#: frappe_books/store/pages.py:100
 #, python-brace-format
 msgid "No items match {0}."
 msgstr ""
@@ -6492,7 +6492,7 @@ msgstr ""
 msgid "Not Saved"
 msgstr ""
 
-#: frappe_books/store/pages.py:170
+#: frappe_books/store/pages.py:171
 msgid "Not available"
 msgstr ""
 
@@ -6687,7 +6687,7 @@ msgstr ""
 msgid "One more"
 msgstr ""
 
-#: frappe_books/store/pages.py:187
+#: frappe_books/store/pages.py:188
 #: frontend/models/baseModels/StoreSettings/StoreSettings.ts:134
 #: frontend/src/utils/sidebarConfig.ts:370
 msgid "Online Store"
@@ -6723,19 +6723,19 @@ msgstr ""
 msgid "Only invoices move stock from a default location."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:206
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:211
 msgid "Only items that are sold can be shown on the online store."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:125
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:126
 msgid "Only items that track inventory can have batches."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:123
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:124
 msgid "Only items that track inventory can have serial numbers."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:121
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:122
 msgid "Only products can track inventory."
 msgstr ""
 
@@ -6751,7 +6751,7 @@ msgstr ""
 msgid "Only users who can see every location can view this report."
 msgstr ""
 
-#: frappe_books/store/pages.py:161
+#: frappe_books/store/pages.py:162
 #, python-brace-format
 msgid "Only {0} left"
 msgstr ""
@@ -7183,7 +7183,7 @@ msgstr ""
 msgid "Page Setup"
 msgstr ""
 
-#: frappe_books/store/pages.py:175 frappe_books/store/pages.py:176
+#: frappe_books/store/pages.py:176 frappe_books/store/pages.py:177
 msgid "Page not found"
 msgstr ""
 
@@ -7928,7 +7928,7 @@ msgstr ""
 msgid "Priority"
 msgstr ""
 
-#: frappe_books/store/pages.py:309
+#: frappe_books/store/pages.py:310
 msgid "Privacy"
 msgstr ""
 
@@ -8828,7 +8828,7 @@ msgstr ""
 msgid "Return an invoice"
 msgstr ""
 
-#: frappe_books/store/pages.py:309
+#: frappe_books/store/pages.py:310
 msgid "Returns"
 msgstr ""
 
@@ -9243,7 +9243,7 @@ msgstr ""
 msgid "Scan barcode"
 msgstr ""
 
-#: frappe_books/store/pages.py:100
+#: frappe_books/store/pages.py:101
 #: frappe_books/templates/store/search_box.html:4
 #: frontend/src/components/Controls/AutoComplete.vue:63
 #: frontend/src/components/SearchBar.vue:5
@@ -9783,7 +9783,7 @@ msgstr ""
 msgid "Softwares"
 msgstr ""
 
-#: frappe_books/store/pages.py:159
+#: frappe_books/store/pages.py:160
 #: frappe_books/templates/store/item_card.html:6
 msgid "Sold out"
 msgstr ""
@@ -10048,9 +10048,13 @@ msgstr ""
 msgid "Store description"
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:155
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:156
 #, python-brace-format
 msgid "Store description can't be longer than {0} characters."
+msgstr ""
+
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:161
+msgid "Store description can't contain HTML tags. Remove any text in angle brackets."
 msgstr ""
 
 #. Label of the store_enabled (Check) field in DocType 'Books Store Settings'
@@ -10740,7 +10744,7 @@ msgstr ""
 msgid "This invoice is already submitted. Its payment can be taken later."
 msgstr ""
 
-#: frappe_books/store/pages.py:171
+#: frappe_books/store/pages.py:172
 msgid "This item is not available."
 msgstr ""
 
@@ -10749,7 +10753,7 @@ msgstr ""
 msgid "This month"
 msgstr ""
 
-#: frappe_books/store/pages.py:177
+#: frappe_books/store/pages.py:178
 msgid "This page is not in the store."
 msgstr ""
 
@@ -11136,7 +11140,7 @@ msgstr ""
 msgid "Type"
 msgstr ""
 
-#: frappe_books/store/pages.py:95
+#: frappe_books/store/pages.py:96
 msgid "Type at least 2 letters to search."
 msgstr ""
 
@@ -11996,7 +12000,7 @@ msgstr ""
 msgid "{0} cannot be the group account {1}."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:137
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:138
 #, python-brace-format
 msgid "{0} cannot contain the following characters: {1}"
 msgstr ""
@@ -12312,7 +12316,7 @@ msgstr ""
 msgid "{0} was submitted, but the view could not be fully updated. Reload the page before continuing."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:175
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:180
 #, python-brace-format
 msgid "{0} was taken off the online store because it is no longer sold."
 msgstr ""
