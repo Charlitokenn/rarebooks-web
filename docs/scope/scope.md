@@ -723,7 +723,7 @@ spec [0040](../specs/0040-online-store-settings/index.md) · code in `frappe_boo
 - [x] Verify it: `/check verify online store settings`
 - [x] Test it: `/test online store settings`
 - [x] Review it (fresh model): `/check review online store settings`
-- [ ] Document it: `/document online store settings`
+- [x] Document it: `/document online store settings`
 
 ### 41. Store home and item listing · in-progress
 The public front page of the store at the shop's root address: banner, the shop's name and logo in its colour, published items by item group with price, image and a sold out mark, and a footer with contact, social and policy links. Decides how the root address serves the store while `/books` and the API keep working, and what a guest may read.
