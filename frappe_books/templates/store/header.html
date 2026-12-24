@@ -9,7 +9,6 @@
 </span>
 </a>
 {% if store.whatsapp_url %}<a class="button" href="{{ store.whatsapp_url }}" rel="noopener">{{ whatsapp()|safe }}<span>{{ _("WhatsApp") }}</span></a>{% endif %}
-{# Shown by `cart_script.html` once the cart holds something; spec 0043 makes it a link. #}
-<span class="cart" hidden>{{ cart()|safe }}<span class="unseen">{{ _("Items in your cart") }}</span><span data-cart-count hidden></span></span>
+<a class="cart" href="/cart">{{ cart()|safe }}<span class="unseen">{{ _("Cart") }}</span> <span data-cart-count hidden></span></a>
 </div></header>
 {% endautoescape %}

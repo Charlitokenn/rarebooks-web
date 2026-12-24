@@ -1,28 +1,52 @@
 {#- The store's only script, on every page but the closed one (spec 0042 AC-7, AC-9, AC-13, AC-17). It holds no
-English and no database value: both reach it through `data-` attributes. The key and its shape are a contract
-with the cart page (spec 0043). -#}
+English and no database value: both reach it through `data-` attributes. Its three keys and their shapes are a
+contract with checkout (spec 0044). On the cart page, and only there, it calls the server (spec 0043 AC-19). -#}
 <script>
 (() => {
 	const KEY = 'books_store_cart_v1';
+	const SEEN_KEY = 'books_store_seen_v1';
+	const FULFIL_KEY = 'books_store_fulfil_v1';
 	const MAX_QTY = 20;
 	const MAX_CART_LINES = 50;
 	const find = (selector) => document.querySelector(selector);
 	const buyBox = find('[data-buy-box]');
 	const share = find('[data-share]');
+	const cart = find('[data-cart]');
 
 	const isLine = (line) =>
 		!!line && typeof line.item === 'string' && line.item !== '' &&
 		Number.isInteger(line.qty) && line.qty >= 1 && line.qty <= MAX_QTY;
 
-	/* Throws when the browser refuses storage; anything else unreadable is an empty cart. */
-	function readLines() {
-		const stored = localStorage.getItem(KEY);
-		let cart = null;
+	/* What a key holds, or an empty object. Throws only when the browser refuses storage. */
+	function read(key) {
+		const stored = localStorage.getItem(key);
+		let value = null;
 		try {
-			cart = JSON.parse(stored);
+			value = JSON.parse(stored);
 		} catch (error) {}
-		return cart && cart.v === 1 && Array.isArray(cart.lines) ? cart.lines.filter(isLine) : [];
+		return value && value.v === 1 ? value : {};
 	}
+
+	function readLines() {
+		const { lines } = read(KEY);
+		return Array.isArray(lines) ? lines.filter(isLine) : [];
+	}
+
+	const saveLines = (lines) => localStorage.setItem(KEY, JSON.stringify({ v: 1, lines }));
+
+	/* The prices the buyer last saw, as pairs of item and price, for the items in `lines` only. */
+	function readSeen(lines) {
+		const { prices } = read(SEEN_KEY);
+		return Object.entries(prices && typeof prices === 'object' ? prices : {}).filter(([item]) =>
+			lines.some((line) => line.item === item)
+		);
+	}
+
+	/* Sorted, so equal prices are equal text. */
+	const seenText = (pairs) => JSON.stringify({ v: 1, prices: Object.fromEntries(pairs.sort()) });
+
+	const clamp = (value, limit) =>
+		Number.isInteger(value) ? Math.min(Math.max(value, 1), limit) : 1;
 
 	function say(message) {
 		const note = find('[data-message]');
@@ -34,7 +58,7 @@ with the cart page (spec 0043). -#}
 	function sayBlocked() {
 		const order = find('[data-order-link]');
 		if (order) order.hidden = false;
-		say(buyBox.dataset.msgBlocked);
+		say((buyBox || cart).dataset.msgBlocked);
 	}
 
 	function showCount() {
@@ -44,18 +68,21 @@ with the cart page (spec 0043). -#}
 		} catch (error) {
 			if (buyBox) sayBlocked();
 		}
+		setCount(total);
+	}
+
+	function setCount(total) {
 		const count = find('[data-cart-count]');
 		count.textContent = total > 99 ? '99+' : total || '';
-		count.hidden = count.parentElement.hidden = !total;
+		count.hidden = !total;
 	}
 
 	function setUpBuyBox() {
-		const { item, max, msgAdded, msgMost, msgFull } = buyBox.dataset;
+		const { item, max, price, msgAdded, msgMost, msgFull } = buyBox.dataset;
 		const limit = Number(max);
 		const input = buyBox.querySelector('input');
-		const clamp = (value) => (Number.isInteger(value) ? Math.min(Math.max(value, 1), limit) : 1);
-		const setQty = (value) => (input.value = clamp(value));
-		const qty = () => clamp(Number(input.value));
+		const setQty = (value) => (input.value = clamp(value, limit));
+		const qty = () => clamp(Number(input.value), limit);
 
 		function add() {
 			const added = qty();
@@ -70,7 +97,10 @@ with the cart page (spec 0043). -#}
 			const wanted = line.qty + added;
 			/* Stock may have dropped since: a line already past the limit stays as it is. */
 			line.qty = Math.max(line.qty, Math.min(wanted, limit));
-			localStorage.setItem(KEY, JSON.stringify({ v: 1, lines }));
+			/* The price first, so a cart that was saved never lacks it. */
+			const others = readSeen(lines).filter(([name]) => name !== item);
+			localStorage.setItem(SEEN_KEY, seenText([...others, [item, price]]));
+			saveLines(lines);
 			return wanted > limit ? msgMost : msgAdded;
 		}
 
@@ -101,9 +131,285 @@ with the cart page (spec 0043). -#}
 		share.hidden = !share.onclick;
 	}
 
+	function setUpCart() {
+		const QUOTE_DELAY = 400;
+		const QUOTE_TIMEOUT = 10000;
+		const KEYS = [KEY, SEEN_KEY, FULFIL_KEY];
+		const { msgRemoved, msgFailed, msgBusy, msgOrder, msgOrderLines } = cart.dataset;
+		const notices = find('[data-notices]');
+		const title = find('[data-cart-title]');
+		const loading = find('[data-cart-loading]');
+		const empty = find('[data-cart-empty]');
+		const failed = find('[data-cart-failed]');
+		const stored = find('[data-cart-stored]');
+		const orderLink = find('[data-order-link]');
+		let seen, seenSaved, timer, request, troubled, swapping;
+
+		/* The browser's own refusal to store; anything else is a fault of this script and stays one. */
+		function onRefused(error) {
+			if (!(error instanceof DOMException)) throw error;
+			settle();
+			loading.hidden = failed.hidden = true;
+			setOrder(msgOrder);
+			sayBlocked();
+			troubled = true;
+		}
+		const guarded = (action) => (event) => {
+			try {
+				action(event);
+			} catch (error) {
+				onRefused(error);
+			}
+		};
+
+		const snapshot = () => JSON.stringify(KEYS.map((key) => localStorage.getItem(key)));
+		const save = (key, text) => {
+			if (localStorage.getItem(key) !== text) localStorage.setItem(key, text);
+		};
+		const saveChoice = (mode, point) => save(FULFIL_KEY, JSON.stringify({ v: 1, mode, point }));
+
+		function setOrder(text) {
+			if (!orderLink) return;
+			const link = orderLink.querySelector('a');
+			link.href = `${link.href.split('?')[0]}?text=${encodeURIComponent(text)}`;
+		}
+
+		/* The total on screen is out of date until the next answer, so it can't be checked out. */
+		function lockCheckout() {
+			const link = cart.querySelector('[data-checkout]');
+			if (!link) return;
+			link.hidden = true;
+			cart.querySelector('[data-checkout-off]').hidden = false;
+		}
+
+		function wait() {
+			cart.setAttribute('aria-busy', 'true');
+			lockCheckout();
+		}
+
+		function settle() {
+			cart.removeAttribute('aria-busy');
+			lockCheckout();
+		}
+
+		function stopQuote() {
+			clearTimeout(timer);
+			timer = null;
+			if (request) request.abort();
+			request = null;
+		}
+
+		function quoteSoon() {
+			wait();
+			clearTimeout(timer);
+			timer = setTimeout(quote, QUOTE_DELAY);
+		}
+
+		const quote = () => ask().catch(onRefused);
+
+		async function ask() {
+			stopQuote();
+			const lines = readLines();
+			if (!lines.length) return showEmpty();
+			wait();
+			if (!cart.firstElementChild) loading.hidden = false;
+			const sent = snapshot();
+			const { mode, point } = read(FULFIL_KEY);
+			const mine = (request = new AbortController());
+			const late = setTimeout(() => mine.abort(), QUOTE_TIMEOUT);
+			let status, answer;
+			try {
+				const response = await fetch('/api/method/frappe_books.store.cart.quote', {
+					method: 'POST',
+					credentials: 'omit',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({
+						lines,
+						fulfil: mode ? { v: 1, mode, point } : null,
+						seen: Object.fromEntries(seen),
+					}),
+					signal: mine.signal,
+				});
+				status = response.status;
+				if (response.ok) answer = (await response.json()).message;
+			} catch (error) {}
+			clearTimeout(late);
+			if (request !== mine) return;
+			request = null;
+			/* The buyer or another tab changed the cart meanwhile. */
+			if (snapshot() !== sent) return timer ? null : quote();
+			loading.hidden = true;
+			if (status === 429) return showBusy();
+			if (answer && answer.state === 'closed') return location.reload();
+			if (!isAnswer(answer)) return showFailed(lines);
+			showAnswer(answer);
+		}
+
+		const isAnswer = (answer) =>
+			!!answer && answer.state === 'open' && typeof answer.html === 'string' &&
+			Array.isArray(answer.notices) && Array.isArray(answer.dropped) &&
+			!!answer.seen && Number.isInteger(answer.count);
+
+		function showAnswer(answer) {
+			clearTrouble();
+			answer.notices.forEach(addNotice);
+			if (answer.count) {
+				swap(answer.html);
+				cart.removeAttribute('aria-busy');
+			} else {
+				showEmpty();
+			}
+			setCount(answer.count);
+			if (timer) wait();
+			const { dropped, fulfil } = answer;
+			if (dropped.length) saveLines(readLines().filter((line) => !dropped.includes(line.item)));
+			if (fulfil) saveChoice(fulfil.mode, fulfil.point);
+			else localStorage.removeItem(FULFIL_KEY);
+			if (!seenSaved) save(SEEN_KEY, seenText(Object.entries(answer.seen)));
+			seenSaved = true;
+		}
+
+		/* The server's text is escaped HTML: read it as such, then show it as text. Every answer of a page
+		view repeats what still holds, so a notice already there is not added again. */
+		function addNotice(html) {
+			const text = new DOMParser().parseFromString(html, 'text/html').body.textContent;
+			if ([...notices.children].some((notice) => notice.textContent === text)) return;
+			notices.appendChild(document.createElement('p')).textContent = text;
+		}
+
+		const controlId = (control) => {
+			const line = control.closest('[data-item]');
+			return JSON.stringify([line && line.dataset.item, control.dataset.control]);
+		};
+
+		/* Focus stays on the same control of the same line, with what the buyer has typed there so far. */
+		function swap(html) {
+			const active = cart.contains(document.activeElement) ? document.activeElement : null;
+			const line = active && active.closest('[data-item]');
+			const typed = active && active.type === 'number' && active.value !== line.dataset.qty;
+			swapping = true;
+			cart.innerHTML = html;
+			swapping = false;
+			if (!active) return;
+			const id = controlId(active);
+			const control = [...cart.querySelectorAll('[data-control]')].find((each) => controlId(each) === id);
+			(control || title).focus({ preventScroll: true });
+			if (control && typed) control.value = active.value;
+		}
+
+		function showEmpty() {
+			stopQuote();
+			clearTrouble();
+			cart.textContent = '';
+			settle();
+			loading.hidden = true;
+			empty.hidden = false;
+			setCount(0);
+		}
+
+		function clearTrouble() {
+			if (troubled) say('');
+			troubled = false;
+			empty.hidden = failed.hidden = true;
+			if (orderLink) orderLink.hidden = true;
+		}
+
+		/* Too many calls from this address: what is on screen stays, and can't be checked out. */
+		function showBusy() {
+			settle();
+			stored.textContent = '';
+			failed.hidden = false;
+			say(msgBusy);
+			troubled = true;
+		}
+
+		function showFailed(lines) {
+			const texts = lines.map((line) => `${line.qty} × ${line.item}`);
+			cart.textContent = '';
+			settle();
+			stored.textContent = '';
+			texts.forEach((text) => (stored.appendChild(document.createElement('li')).textContent = text));
+			failed.hidden = false;
+			setOrder([msgOrderLines, ...texts].join('\n'));
+			if (orderLink) orderLink.hidden = false;
+			say(msgFailed);
+			troubled = true;
+		}
+
+		/* Writes only what the buyer changed: a quantity lowered for the stock is shown, never saved. */
+		function setQty(line, value) {
+			const box = line.querySelector('input');
+			const qty = (box.value = clamp(value, Number(box.max)));
+			if (String(qty) === line.dataset.qty) return;
+			const { item } = line.dataset;
+			const lines = readLines();
+			const first = lines.findIndex((each) => each.item === item);
+			saveLines(
+				lines
+					.filter((each, index) => each.item !== item || index === first)
+					.map((each) => (each.item === item ? { item, qty } : each))
+			);
+			line.dataset.qty = qty;
+			showCount();
+			quoteSoon();
+		}
+
+		function remove(line) {
+			const { item } = line.dataset;
+			const lines = readLines().filter((each) => each.item !== item);
+			saveLines(lines);
+			line.remove();
+			title.focus({ preventScroll: true });
+			showCount();
+			if (lines.length) quoteSoon();
+			else showEmpty();
+			say(msgRemoved.replace('{0}', () => item));
+		}
+
+		const isBox = (control) => control.type === 'number' && !swapping;
+		const setTyped = (box) => setQty(box.closest('[data-item]'), Number(box.value));
+
+		cart.addEventListener('click', guarded(({ target }) => {
+			const button = target.closest('[data-step], [data-remove]');
+			if (!button) return;
+			const line = button.closest('[data-item]');
+			if (!button.dataset.step) return remove(line);
+			const shown = clamp(Number(line.querySelector('input').value), MAX_QTY);
+			setQty(line, shown + Number(button.dataset.step));
+		}));
+		cart.addEventListener('change', guarded(({ target }) => {
+			if (isBox(target)) return setTyped(target);
+			const { mode, point } = target.dataset;
+			if (!mode) return;
+			saveChoice(mode, point || null);
+			quote();
+		}));
+		/* What was typed before an answer redrew the box makes no `change` of its own. */
+		cart.addEventListener('focusout', guarded(({ target }) => isBox(target) && setTyped(target)));
+		find('[data-cart-retry]').addEventListener('click', () => {
+			clearTrouble();
+			quote();
+		});
+		addEventListener('storage', ({ key }) => {
+			if (key !== null && !KEYS.includes(key)) return;
+			showCount();
+			quote();
+		});
+
+		const start = guarded(() => {
+			seen = readSeen(readLines());
+			seenSaved = false;
+			notices.textContent = '';
+			quote();
+		});
+		start();
+		addEventListener('pageshow', (event) => event.persisted && start());
+	}
+
 	if (buyBox) setUpBuyBox();
 	if (share) setUpShare();
 	showCount();
+	if (cart) setUpCart();
 	/* A page the Back button brings back keeps its old count. */
 	addEventListener('pageshow', (event) => event.persisted && showCount());
 })();

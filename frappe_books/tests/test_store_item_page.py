@@ -326,11 +326,11 @@ class IntegrationTestStoreItemPage(StoreSiteTestCase):
 		self.assertEqual((attribute(html, "data-item"), attribute(html, "data-name")), (name, name))
 		self.assertIn(">&lt;script&gt;alert(1)&lt;/script&gt;</p>", html)
 
-	# covers: AC-9, AC-16, AC-17
+	# covers: AC-9, AC-16, AC-17, and spec 0043 AC-19
 	def test_every_open_page_carries_the_one_script_and_a_place_for_the_count(self):
 		self.item("Hammer")
 		self.save_store(privacy_policy="We keep it.")
-		paths = ("/", "/group/_more", "/search", "/policies/privacy", "/item/Hammer", "/item/None")
+		paths = ("/", "/group/_more", "/search", "/policies/privacy", "/item/Hammer", "/item/None", "/cart")
 		scripts = set()
 		for path in paths:
 			with self.subTest(path):
@@ -345,8 +345,11 @@ class IntegrationTestStoreItemPage(StoreSiteTestCase):
 				self.assertIn("[hidden] { display: none !important; }", html)
 		self.assertEqual(len(scripts), 1, "a page wrote a value of its own into the script")
 		script = scripts.pop()
-		for part in (" src=", "fetch(", "XMLHttpRequest", "sendBeacon", "posthog"):
+		for part in (" src=", "XMLHttpRequest", "sendBeacon", "posthog"):
 			self.assertNotIn(part, script)
+		self.assertEqual(
+			re.findall(r"fetch\(\S*", script), ["fetch('/api/method/frappe_books.store.cart.quote',"]
+		)
 
 
 class IntegrationTestStoreDescription(IntegrationTestCase):

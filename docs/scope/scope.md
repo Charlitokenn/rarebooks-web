@@ -761,12 +761,12 @@ The buyer's cart, kept in their browser across visits: change quantities, remove
 **Done when:** the cart survives a reload; prices and stock are checked again on the server before checkout, and a changed price or a sold out item is shown to the buyer, never silently charged; an empty cart shows a way back to the store.
 spec [0043](../specs/0043-store-cart/index.md) · code in `frappe_books/store/` (`cart.py` with `quote` and `build_cart`, `totals.py`, `available_quantities` by location) and `frappe_books/templates/store/` (the cart page, fragment and the shared cart script)
 - [x] Design it (spec): `/architect store cart`
-- [ ] Build it: `/develop store cart`
-  - [ ] The thin thread: `/cart` and its states, autoescape in every store partial, `quote` and `build_cart` with the live listed check and prices, the script call, and the header cart link (AC-1 to AC-5, AC-17 to AC-20)
-  - [ ] Totals with tax and the delivery fee through `store_totals` (AC-12, AC-20)
-  - [ ] Delivery or pickup, stock per point, and the line rules: lowering, lines that can't be ordered, empty cart, Checkout (AC-6 to AC-9, AC-13, AC-14)
-  - [ ] Price change marks with the 0042 seen price amendment, editing, and the fallbacks (AC-10, AC-11, AC-15, AC-16, AC-22)
-  - [ ] The 0041 look and the phone checks (AC-19 to AC-21)
+- [x] Build it: `/develop store cart`
+  - [x] The thin thread: `/cart` and its states, autoescape in every store partial, `quote` and `build_cart` with the live listed check and prices, the script call, and the header cart link (AC-1 to AC-5, AC-17 to AC-20)
+  - [x] Totals with tax and the delivery fee through `store_totals` (AC-12, AC-20)
+  - [x] Delivery or pickup, stock per point, and the line rules: lowering, lines that can't be ordered, empty cart, Checkout (AC-6 to AC-9, AC-13, AC-14)
+  - [x] Price change marks with the 0042 seen price amendment, editing, and the fallbacks (AC-10, AC-11, AC-15, AC-16, AC-22)
+  - [x] The 0041 look and the phone checks (AC-19 to AC-21)
 - [ ] Verify it: `/check verify store cart`
 - [ ] Test it: `/test store cart`
 - [ ] Review it (fresh model): `/check review store cart`

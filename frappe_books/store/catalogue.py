@@ -107,16 +107,19 @@ def build_catalogue() -> list[dict]:
 	return sorted(rows, key=lambda row: (row["sold_out"], row["name"].casefold(), row["name"]))
 
 
-def available_quantities(items: list[str]) -> dict[str, Decimal]:
-	"""Map each item to its stock over every location; an item with no stock entry is left out.
+def available_quantities(items: list[str], location: str | None = None) -> dict[str, Decimal]:
+	"""Map each item to its stock over every location, or at one; an item with no stock entry is left out.
 
 	The only place the store works out what can be sold, so spec 0044 takes held orders off here.
 	"""
 	if not items:
 		return {}
+	filters = {"item": ["in", items]}
+	if location:
+		filters["location"] = location
 	rows = frappe.get_all(
 		"Books Stock Ledger Entry",
-		filters={"item": ["in", items]},
+		filters=filters,
 		fields=["item", {"SUM": "quantity", "as": "quantity"}],
 		group_by="item",
 		order_by="item",

@@ -114,6 +114,7 @@ test('a buyer reaches everything on the home by keyboard and searches with Enter
   for (const target of [
     banner.getByRole('link', { name: /^Kilima Hardware/ }),
     banner.getByRole('link', { name: 'WhatsApp' }),
+    banner.getByRole('link', { name: 'Cart' }),
     search.getByRole('searchbox', { name: 'Search items' }),
     search.getByRole('button', { name: 'Search' }),
     page.getByRole('link', { name: `See all in ${GROUP}` }),

@@ -25,6 +25,9 @@ STORE_PATHS = (
 	"/search",
 	"/search?q=ab",
 	"/policies/privacy",
+	"/cart",
+	"/cart/x",
+	"/checkout",
 )
 CLOSED_LINE = "This store is closed right now."
 

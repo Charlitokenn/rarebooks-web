@@ -1,0 +1,30 @@
+{#- What `quote` answers with. After each answer the script gives focus back to the control with the same
+`data-control` on the same line (spec 0043 AC-3). -#}
+{% autoescape true %}
+<div class="cart-grid">
+<div>
+<ul class="cart-lines">
+{% for line in lines %}
+{% set lazy = loop.index > 2 %}
+{% include "templates/store/cart_line.html" %}
+{% endfor %}
+</ul>
+{% if choices %}
+<fieldset class="choices">
+<legend>{{ _("How do you want to get your order?") }}</legend>
+{% for choice in choices %}
+<label class="choice">
+<input type="radio" name="fulfil" data-control="choice {{ choice.point or '' }}" data-mode="{{ choice.mode }}"{% if choice.point %} data-point="{{ choice.point }}"{% endif %}{% if choice.checked %} checked{% endif %}>
+<span class="choice-text"><strong>{{ choice.label }}</strong>
+{% if choice.address %}<span class="prose">{{ choice.address }}</span>{% endif %}
+{% if choice.opening_hours %}<span class="prose">{{ choice.opening_hours }}</span>{% endif %}
+</span>
+{% if choice.fee %}<span class="choice-fee">{{ choice.fee }}</span>{% endif %}
+</label>
+{% endfor %}
+</fieldset>
+{% endif %}
+</div>
+{% include "templates/store/cart_totals.html" %}
+</div>
+{% endautoescape %}

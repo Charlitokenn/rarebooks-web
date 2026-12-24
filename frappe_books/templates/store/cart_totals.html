@@ -1,0 +1,16 @@
+{% autoescape true %}
+<section class="totals" aria-label="{{ _('Total') }}">
+<dl>
+<div><dt>{{ _("Subtotal") }}</dt><dd>{{ subtotal }}</dd></div>
+{% if delivery %}<div><dt>{{ _("Delivery") }}</dt><dd>{{ delivery }}</dd></div>{% endif %}
+{% if tax %}<div><dt>{{ _("Tax") }}</dt><dd>{{ tax }}</dd></div>{% endif %}
+<div class="total"><dt>{{ total_label }}</dt><dd>{{ total }}</dd></div>
+</dl>
+{% if left_out %}<p class="hint">{{ _("Items that can't be ordered are left out of your total.") }}</p>{% endif %}
+{# The script swaps the two while prices are being checked, since a link can't be disabled. #}
+{% if can_checkout %}<a class="button" href="/checkout" data-checkout data-control="checkout">{{ _("Checkout") }}</a>{% endif %}
+<button class="button" type="button" disabled data-checkout-off{% if can_checkout %} hidden{% endif %}>{{ _("Checkout") }}</button>
+{% if reason %}<p class="hint">{{ reason }}</p>{% endif %}
+<a class="back" href="/" data-control="shop">{{ _("Continue shopping") }}</a>
+</section>
+{% endautoescape %}

@@ -1,7 +1,7 @@
 # 0043. Store cart
 
 **Date**: 2026-12-14
-**Status**: Proposed
+**Status**: In Progress
 
 Decision history (context, options and reasoning) lives in [rationale.md](rationale.md).
 
@@ -166,13 +166,13 @@ Constants in `frappe_books/store/cart.py`: `MAX_CART_LINES = 50`, `MAX_LINE_QTY 
 
 Tracer Bullet: one stored line travels from the item page to a priced cart before the cart is thickened. Spec 0041 tasks 1 and 2 and spec 0042 task 1 come first.
 
-1. **Thin thread**: the renderer claims `/cart` (states, the `/cart/<x>` not found, `text/html`, noindex, title, `REDIRECT_PATHS`); `{% autoescape true %}` in every store partial; the shell with `data-msg-*`; `quote` and `build_cart` with the AC-18 contract, rate limit, `read_only`, live listed check with the exact name compare, prices and a bare fragment of lines and subtotal; the cart script part that reads the key, POSTs JSON without cookies, reads `message`, inserts `html`, removes `dropped` and sets the count; the header cart link; Python tests for the contract and states and one Playwright test from Add to cart to a priced cart; satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-5**, **AC-17**, **AC-18**, **AC-19**, **AC-20**
-2. **Totals**: `store/totals.py` `store_totals` with line tax (item, else group), fee and fee tax, using `frappe.get_all` reads only; the totals partial with Subtotal, Delivery, Tax and Total; unit tests against `accounting/invoice.py` for the same inputs (the cart total equals a draft invoice's grand total); satisfies **AC-12**, **AC-20**
-3. **Delivery or pickup**: `available_quantities(items, location=None)`; the choice fieldset, the automatic single choice, the stale choice reset, `books_store_fulfil_v1`, per point stock lines; tests for the per location sums and the choices; satisfies **AC-6**, **AC-7**
-4. **Line rules**: drop unlisted lines with messages, lower quantities, keep and grey lines that can't be ordered with their marks and the note, `can_checkout`, the Checkout link or disabled button with its reason, the empty state and Continue shopping; satisfies **AC-5**, **AC-8**, **AC-9**, **AC-13**, **AC-14**
-5. **Price changes**: amend spec 0042's buy box (`data-price`) and Add to cart to write `books_store_seen_v1`; compare and return `seen`; keep the page load `seen` for every quote in the view, and validate it; satisfies **AC-10**
-6. **Editing and fallbacks**: quantity box, minus, plus, Remove, the 400 ms delay, newest answer wins, `pageshow` and `storage` events; the noscript block, blocked storage, timeout, 5xx, 429 and closed handling with the WhatsApp fallback text; satisfies **AC-11**, **AC-15**, **AC-16**, **AC-22**
-7. **Look and phone**: style to spec 0041's look, the layout from 768 px, 44 px targets; Playwright at desktop and 375 px covering the scenarios above, including the request count and escaping checks; satisfies **AC-19**, **AC-20**, **AC-21**
+1. [x] **Thin thread**: the renderer claims `/cart` (states, the `/cart/<x>` not found, `text/html`, noindex, title, `REDIRECT_PATHS`); `{% autoescape true %}` in every store partial; the shell with `data-msg-*`; `quote` and `build_cart` with the AC-18 contract, rate limit, `read_only`, live listed check with the exact name compare, prices and a bare fragment of lines and subtotal; the cart script part that reads the key, POSTs JSON without cookies, reads `message`, inserts `html`, removes `dropped` and sets the count; the header cart link; Python tests for the contract and states and one Playwright test from Add to cart to a priced cart; satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-5**, **AC-17**, **AC-18**, **AC-19**, **AC-20**
+2. [x] **Totals**: `store/totals.py` `store_totals` with line tax (item, else group), fee and fee tax, using `frappe.get_all` reads only; the totals partial with Subtotal, Delivery, Tax and Total; unit tests against `accounting/invoice.py` for the same inputs (the cart total equals a draft invoice's grand total); satisfies **AC-12**, **AC-20**
+3. [x] **Delivery or pickup**: `available_quantities(items, location=None)`; the choice fieldset, the automatic single choice, the stale choice reset, `books_store_fulfil_v1`, per point stock lines; tests for the per location sums and the choices; satisfies **AC-6**, **AC-7**
+4. [x] **Line rules**: drop unlisted lines with messages, lower quantities, keep and grey lines that can't be ordered with their marks and the note, `can_checkout`, the Checkout link or disabled button with its reason, the empty state and Continue shopping; satisfies **AC-5**, **AC-8**, **AC-9**, **AC-13**, **AC-14**
+5. [x] **Price changes**: amend spec 0042's buy box (`data-price`) and Add to cart to write `books_store_seen_v1`; compare and return `seen`; keep the page load `seen` for every quote in the view, and validate it; satisfies **AC-10**
+6. [x] **Editing and fallbacks**: quantity box, minus, plus, Remove, the 400 ms delay, newest answer wins, `pageshow` and `storage` events; the noscript block, blocked storage, timeout, 5xx, 429 and closed handling with the WhatsApp fallback text; satisfies **AC-11**, **AC-15**, **AC-16**, **AC-22**
+7. [x] **Look and phone**: style to spec 0041's look, the layout from 768 px, 44 px targets; Playwright at desktop and 375 px covering the scenarios above, including the request count and escaping checks; satisfies **AC-19**, **AC-20**, **AC-21**
 
 ## Consequences
 

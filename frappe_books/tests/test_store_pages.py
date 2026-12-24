@@ -331,6 +331,8 @@ class IntegrationTestStorePages(StoreSiteTestCase):
 				"/item/a%2Fb%3Fc",
 				"/search?q=a%26b",
 				"/policies/privacy",
+				"/cart",
+				"/cart/",
 				"/",
 			):
 				with self.subTest(path):

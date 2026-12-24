@@ -61,7 +61,8 @@ h1, h2 { line-height: 1.2; text-wrap: balance; }
 	cursor: pointer;
 }
 .button-quiet { border-color: var(--control); background: var(--canvas); color: var(--ink); }
-.cart { position: relative; display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 44px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cart { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; font-weight: 700; font-variant-numeric: tabular-nums; text-decoration: none; }
+.button:disabled { border-color: var(--border); background: var(--border); color: var(--muted); cursor: default; }
 .head .button { flex: none; padding-inline: 12px; border-color: var(--on-brand); }
 
 .banner { display: block; width: 100%; height: auto; max-height: 420px; margin-bottom: 20px; border-radius: var(--radius); object-fit: cover; }
@@ -120,6 +121,42 @@ h1, h2 { line-height: 1.2; text-wrap: balance; }
 .note { min-height: 24px; margin-block: 8px; font-weight: 600; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
 
+.notices p { margin-bottom: 8px; padding: 10px 14px; border: 1px solid var(--control); border-radius: var(--radius); }
+.cart-grid { display: grid; gap: 28px; }
+.cart-lines { padding: 0; list-style: none; }
+.cart-line { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; padding-block: 16px; border-top: 1px solid var(--border); }
+.cart-line:first-child { border-top: 0; padding-top: 0; }
+.cart-line .picture { align-self: start; }
+/* A full size target around the name, which may take several lines. */
+.cart-name { display: inline-block; min-width: 44px; min-height: 44px; padding-block: 11px; margin-block: -11px; font-weight: 600; line-height: 1.35; text-underline-offset: 3px; }
+.cart-mark { font-size: 14px; font-weight: 600; }
+.cart-line .ask { margin-block: 0; }
+.cart-edit { display: flex; grid-column: 1 / -1; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cart-edit .price { margin-left: auto; }
+.cart-remove { min-width: 44px; min-height: 44px; padding-inline: 4px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.is-left-out .picture { opacity: 0.45; }
+.is-left-out .cart-about > :not(.cart-mark) { color: var(--muted); }
+.choices { min-width: 0; margin-top: 20px; padding: 0; border: 0; }
+.choices legend { margin-bottom: 12px; padding: 0; font-size: 18px; font-weight: 700; line-height: 1.2; }
+/* The radio itself is the whole card, so its target is as big as it looks. */
+.choice { position: relative; display: flex; gap: 12px; min-height: 48px; margin-bottom: 8px; padding: 12px 14px 12px 46px; cursor: pointer; }
+.choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 1px solid var(--control); border-radius: var(--radius); background: none; appearance: none; -webkit-appearance: none; cursor: pointer; }
+.choice input:checked { border: 2px solid var(--brand); }
+.choice::before { content: ""; position: absolute; top: 14px; left: 14px; width: 20px; height: 20px; box-sizing: border-box; border: 2px solid var(--control); border-radius: 50%; }
+.choice:has(input:checked)::before { border: 6px solid var(--brand); }
+.choice-text { flex: 1; min-width: 0; }
+.choice-text .prose { display: block; color: var(--muted); font-size: 14px; }
+.choice-fee { font-weight: 600; font-variant-numeric: tabular-nums; }
+.totals { align-self: start; padding: 16px; border-radius: var(--radius); background: var(--surface); }
+.totals dl div { display: flex; justify-content: space-between; gap: 16px; padding-block: 4px; }
+.totals dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.totals .total { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--control); font-size: 18px; font-weight: 700; }
+.totals .total dd { white-space: nowrap; }
+.totals .button { width: 100%; margin-top: 16px; }
+.hint { margin-top: 8px; color: var(--muted); font-size: 14px; }
+.stored { margin-bottom: 16px; padding: 0; list-style: none; }
+.order { margin-top: 12px; }
+
 .message { padding-block: 24px; color: var(--muted); font-size: 18px; }
 .pager { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 40px; }
 
@@ -151,6 +188,7 @@ h1, h2 { line-height: 1.2; text-wrap: balance; }
 	.product { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; }
 	.product h1 { font-size: 30px; }
 	.buy { max-width: 420px; }
+	.cart-grid { grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; }
 }
 @media (hover: hover) {
 	.card:hover .item, .foot a:hover { text-decoration: underline; text-underline-offset: 3px; }

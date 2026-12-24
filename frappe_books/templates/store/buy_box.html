@@ -2,7 +2,7 @@
 (spec 0042 AC-6 to AC-8). -#}
 {% from "templates/store/icons.html" import whatsapp %}
 {% autoescape true %}
-<div class="buy" hidden data-buy-box data-item="{{ item.name }}" data-max="{{ limit }}" data-msg-added="{{ _('Added to cart.') }}" data-msg-most="{{ _('You have the most you can add.') }}" data-msg-full="{{ _('Your cart is full.') }}" data-msg-blocked="{{ _('Your browser blocked the cart.') }}">
+<div class="buy" hidden data-buy-box data-item="{{ item.name }}" data-max="{{ limit }}" data-price="{{ seen_price }}" data-msg-added="{{ _('Added to cart.') }}" data-msg-most="{{ _('You have the most you can add.') }}" data-msg-full="{{ _('Your cart is full.') }}" data-msg-blocked="{{ _('Your browser blocked the cart.') }}">
 <div class="stepper">
 <button type="button" aria-label="{{ _('One less') }}" data-step="-1">−</button>
 <input type="number" inputmode="numeric" min="1" max="{{ limit }}" step="1" value="1" autocomplete="off" aria-label="{{ _('Quantity') }}">

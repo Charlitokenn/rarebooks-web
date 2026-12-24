@@ -1,0 +1,27 @@
+{% from "templates/store/icons.html" import box %}
+{% autoescape true %}
+<li class="cart-line{% if not line.orderable %} is-left-out{% endif %}" data-item="{{ line.name }}" data-qty="{{ line.qty }}">
+<div class="picture">
+{% if line.image %}<img src="{{ line.image }}" alt="" width="400" height="400"{% if lazy %} loading="lazy"{% endif %}>{% else %}{{ box()|safe }}{% endif %}
+</div>
+<div class="cart-about">
+<a class="cart-name" href="{{ line.url }}" data-control="name">{{ line.name }}</a>
+{% if line.price %}<p>{{ line.price }}</p>
+{% elif line.ask_url %}<p><a class="ask" href="{{ line.ask_url }}" rel="noopener" data-control="ask">{{ _("Ask for price") }}</a></p>
+{% else %}<p>{{ _("Ask for price") }}</p>{% endif %}
+{% if line.change %}<p class="cart-mark">{{ line.change }}</p>{% endif %}
+{% if line.mark %}<p class="cart-mark">{{ line.mark }}</p>{% endif %}
+</div>
+<div class="cart-edit" role="group" aria-label="{{ line.name }}">
+{% if line.limit %}
+<div class="stepper">
+<button type="button" aria-label="{{ _('One less') }}" data-step="-1" data-control="less">−</button>
+<input type="number" inputmode="numeric" min="1" max="{{ line.limit }}" step="1" value="{{ line.qty }}" autocomplete="off" aria-label="{{ _('Quantity') }}" data-control="qty">
+<button type="button" aria-label="{{ _('One more') }}" data-step="1" data-control="more">+</button>
+</div>
+{% endif %}
+<button class="cart-remove" type="button" data-remove data-control="remove">{{ _("Remove") }}</button>
+{% if line.amount %}<p class="price">{{ line.amount }}</p>{% endif %}
+</div>
+</li>
+{% endautoescape %}

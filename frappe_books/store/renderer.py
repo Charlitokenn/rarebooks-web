@@ -1,4 +1,4 @@
-"""Serves the online store at the site's root address (specs 0041 and 0042).
+"""Serves the online store at the site's root address (specs 0041 to 0043).
 
 Frappe asks each `page_renderer` before it looks for a page of its own. While the shop never opened a store this
 one claims nothing, so every address answers exactly as it did before the store existed (AC-2).
@@ -12,8 +12,9 @@ from frappe_books.request_path import decoded, raw_segments
 from frappe_books.store import pages
 
 METHODS = ("GET", "HEAD")
-# The first path segment of every store page besides the home at `/`.
-SECTIONS = ("group", "item", "search", "policies")
+# The first path segment of every store page besides the home at `/`. Nothing is at `/checkout` until spec 0044,
+# but the cart links it, and Frappe would remember its own 404 for that address (spec 0043 AC-14).
+SECTIONS = ("group", "item", "search", "policies", "cart", "checkout")
 MESSAGE_PAGE = "message"
 # The staff bar depends on who is signed in, so no shared cache may keep a page (AC-19).
 HEADERS = {"Cache-Control": "private, no-cache", "Vary": "Cookie"}
@@ -62,6 +63,8 @@ def open_page() -> tuple[str, dict | None]:
 			return "home", pages.home_page()
 		case [section] if decoded(section) == "search":
 			return "listing", pages.search_page(args.get("q"), args.get("page"))
+		case [section] if decoded(section) == "cart":
+			return "cart", pages.cart_page()
 		case [section, segment] if decoded(section) == "group":
 			return "listing", pages.group_page(segment, decoded(segment), args.get("page"))
 		case [section, segment] if decoded(section) == "item":

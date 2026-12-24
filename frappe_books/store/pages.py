@@ -1,4 +1,4 @@
-"""What each online store page shows, as plain values for the templates (specs 0041 and 0042).
+"""What each online store page shows, as plain values for the templates (specs 0041 to 0043).
 
 Pages are drawn for guests, so nothing here checks permissions: settings come only from `public_settings()` and
 items only from the catalogue (AC-20), plus one item's stock and store description on its own page. A page
@@ -26,6 +26,8 @@ PAGE_SIZE = 24
 QUERY_LENGTH = (2, 60)
 # At this many left or fewer, the item page says how many; a larger count never leaves the server (0042 AC-5).
 LOW_STOCK_LINE = 5
+# Stock is a sum of floats, so 4.9999999 is 5 (0043 AC-7).
+STOCK_PLACES = Decimal("0.000001")
 # The most of one item a buyer can order. `MAX_QTY` in `cart_script.html` is the same number.
 MAX_LINE_QTY = 20
 MORE_FROM_COUNT = 4
@@ -138,6 +140,8 @@ def item_page(name: str) -> dict | None:
 		"stock_line": stock_line,
 		"limit": limit,
 		"can_add": limit > 0 and row["price"] > 0,
+		# What the buyer saw, kept in their browser so the cart can say when it changed (0043 AC-10).
+		"seen_price": str(row["price"]),
 		"description": (description or "").strip(),
 		"back_url": group_path(group),
 		"back_label": group or _("More items"),
@@ -149,6 +153,16 @@ def item_page(name: str) -> dict | None:
 		"order_url": _whatsapp_link(
 			store["whatsapp_url"], _("Hello, I would like to order {0}: {1}").format(row["name"], page_url)
 		),
+	}
+
+
+def cart_page() -> dict:
+	"""The cart before its lines, which only the buyer's browser knows (0043 AC-2)."""
+	page = shell()
+	return {
+		**page,
+		"title": _title(_("Cart"), page),
+		"order_url": _whatsapp_link(page["store"]["whatsapp_url"], _("Hello, I would like to order.")),
 	}
 
 
@@ -232,9 +246,18 @@ def price_text(price: Decimal, unit: str | None, currency: str) -> str | None:
 	"""`TSh 12,000 / Kg`; None when the shop set no price (AC-8)."""
 	if price <= 0:
 		return None
-	# A whole price has no decimals, whatever the site's number format adds.
-	text = fmt_money(price, precision=0 if price == price.to_integral_value() else None, currency=currency)
+	text = money_text(price, currency)
 	return f"{text} / {unit}" if unit and unit != PLAIN_UNIT else text
+
+
+def money_text(amount: Decimal, currency: str) -> str:
+	# A whole amount has no decimals, whatever the site's number format adds.
+	return fmt_money(amount, precision=0 if amount == amount.to_integral_value() else None, currency=currency)
+
+
+def whole_units(quantity: Decimal) -> int:
+	"""How many whole units a stock quantity holds; part of a unit counts as none."""
+	return int(quantity.quantize(STOCK_PLACES).to_integral_value(ROUND_FLOOR))
 
 
 def ask_price_url(item: str, whatsapp_url: str | None) -> str | None:
@@ -252,8 +275,7 @@ def group_path(group: str | None) -> str:
 
 
 def _whole_stock(item: str) -> int:
-	"""How many whole units can be sold now; part of a unit counts as none."""
-	return int(available_quantities([item]).get(item, Decimal(0)).to_integral_value(ROUND_FLOOR))
+	return whole_units(available_quantities([item]).get(item, Decimal(0)))
 
 
 def _whatsapp_link(whatsapp_url: str | None, text: str) -> str | None:

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: RareBooks VERSION\n"
 "Report-Msgid-Bugs-To: hello@frappe.io\n"
-"POT-Creation-Date: 2026-12-24 16:01+0000\n"
+"POT-Creation-Date: 2026-12-24 16:56+0000\n"
 "PO-Revision-Date: 2026-12-07 08:26+0000\n"
 "Last-Translator: RareBooks\n"
 "Language: sw\n"
@@ -811,6 +811,8 @@ msgstr "Mpangilio wa Kupanda"
 msgid "Ask about this item"
 msgstr "Uliza kuhusu bidhaa hii"
 
+#: frappe_books/templates/store/cart_line.html:10
+#: frappe_books/templates/store/cart_line.html:11
 #: frappe_books/templates/store/item.html:12
 #: frappe_books/templates/store/item.html:13
 #: frappe_books/templates/store/item_card.html:10
@@ -936,6 +938,8 @@ msgstr "Rudi"
 msgid "Back Reference"
 msgstr "Kumbukumbu ya Nyuma"
 
+#: frappe_books/templates/store/cart.html:14
+#: frappe_books/templates/store/cart.html:25
 #: frappe_books/templates/store/listing.html:4
 #: frappe_books/templates/store/not_found.html:6
 #: frappe_books/templates/store/policy.html:3
@@ -1890,6 +1894,7 @@ msgstr "Vifaa vya Mtaji"
 msgid "Capital Stock"
 msgstr "Hisa za Mtaji"
 
+#: frappe_books/store/pages.py:164 frappe_books/templates/store/header.html:12
 #: frontend/src/components/POS/SelectedItemTable.vue:7
 #: frontend/src/pages/POS/MobilePOSCart.vue:4 frontend/src/pages/POS/POS.vue:90
 msgid "Cart"
@@ -2003,6 +2008,11 @@ msgstr "Ongea na msaada"
 msgid "Check"
 msgstr "Check"
 
+#: frappe_books/templates/store/cart_totals.html:11
+#: frappe_books/templates/store/cart_totals.html:12
+msgid "Checkout"
+msgstr "Kamilisha oda"
+
 #. Label of the checkout_started_on (Datetime) field in DocType 'Books
 #. Subscription'
 #: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:82
@@ -2040,6 +2050,14 @@ msgstr "Chagua bidhaa zisizozidi {0} kwa wakati mmoja."
 #: frontend/src/components/Controls/ColorPalette.vue:33
 msgid "Choose color"
 msgstr "Chagua rangi"
+
+#: frappe_books/store/cart.py:315
+msgid "Choose delivery or pickup"
+msgstr "Chagua kufikishiwa au kuchukua"
+
+#: frappe_books/store/cart.py:329
+msgid "Choose delivery or pickup."
+msgstr "Chagua kufikishiwa au kuchukua."
 
 #. Label of the city (Data) field in DocType 'Books Address'
 #. Placeholder of the city field in DocType 'Books Address'
@@ -2336,6 +2354,10 @@ msgstr "Mawasiliano"
 #: frontend/src/utils/filterQuery.ts:12
 msgid "Contains"
 msgstr "Ina"
+
+#: frappe_books/templates/store/cart_totals.html:14
+msgid "Continue shopping"
+msgstr "Endelea kununua"
 
 #: frontend/models/invoices/SalesInvoice.ts:111
 msgid "Continue submitting Sales Invoice?"
@@ -3141,7 +3163,8 @@ msgstr "Fikisha Kutoka"
 msgid "Delivered"
 msgstr "Imefikishwa"
 
-#: frappe_books/store/pages.py:310
+#: frappe_books/store/cart.py:187 frappe_books/store/pages.py:332
+#: frappe_books/templates/store/cart_totals.html:5
 msgid "Delivery"
 msgstr "Ufikishaji"
 
@@ -4239,10 +4262,18 @@ msgstr "Mipangilio ya Mfumo ya Frappe ndiyo huweka muundo wake wa namba. System 
 msgid "Frappe's System Settings take the closest numeric date format. Only a System Manager can change it."
 msgstr "Mipangilio ya Mfumo ya Frappe huchukua muundo wa tarehe wa namba ulio karibu zaidi. System Manager pekee anaweza kuubadilisha."
 
+#: frappe_books/store/cart.py:321
+msgid "Free"
+msgstr "Bure"
+
 #. Label of the free_item (Link) field in DocType 'Books Pricing Rule'
 #: frappe_books/frappe_books/doctype/books_pricing_rule/books_pricing_rule.json:149
 msgid "Free Item"
 msgstr "Bidhaa ya Bure"
+
+#: frappe_books/store/cart.py:187
+msgid "Free delivery"
+msgstr "Ufikishaji bure"
 
 #: frontend/src/utils/subscription.ts:173
 msgid "Free trial"
@@ -4572,17 +4603,25 @@ msgstr "Imesimamishwa"
 msgid "Held Button Colour"
 msgstr "Rangi ya Kitufe cha Kusimamisha"
 
-#: frappe_books/store/pages.py:147
+#: frappe_books/store/pages.py:151
 #, python-brace-format
 msgid "Hello, I have a question about {0}: {1}"
 msgstr "Habari, nina swali kuhusu {0}: {1}"
 
-#: frappe_books/store/pages.py:150
+#: frappe_books/store/pages.py:154
 #, python-brace-format
 msgid "Hello, I would like to order {0}: {1}"
 msgstr "Habari, ningependa kuagiza {0}: {1}"
 
-#: frappe_books/store/pages.py:241
+#: frappe_books/store/pages.py:165 frappe_books/templates/store/cart.html:11
+msgid "Hello, I would like to order."
+msgstr "Habari, ningependa kuagiza."
+
+#: frappe_books/templates/store/cart.html:11
+msgid "Hello, I would like to order:"
+msgstr "Habari, ningependa kuagiza:"
+
+#: frappe_books/store/pages.py:264
 #, python-brace-format
 msgid "Hello, what is the price of {0}?"
 msgstr "Habari, bei ya {0} ni kiasi gani?"
@@ -4645,6 +4684,10 @@ msgstr "Simamisha au futa mauzo haya kabla ya kubadilisha wasifu."
 #: frontend/src/components/ShortcutsHelper.vue:192
 msgid "Hold the sale when no dialog is open."
 msgstr "Simamisha mauzo wakati hakuna kidirisha kilicho wazi."
+
+#: frappe_books/templates/store/cart_fragment.html:14
+msgid "How do you want to get your order?"
+msgstr "Ungependa kupokea oda yako vipi?"
 
 #. Description of the 'Hold Unpaid Orders For (Hours)' (Int) field in DocType
 #. 'Books Store Settings'
@@ -4740,7 +4783,7 @@ msgstr "Idadi Iliyoingia"
 msgid "In Value"
 msgstr "Thamani Iliyoingia"
 
-#: frappe_books/store/pages.py:163
+#: frappe_books/store/pages.py:177
 #: frontend/reports/inventory/StockBalance.ts:103
 msgid "In stock"
 msgstr "Ipo stoku"
@@ -5329,9 +5372,9 @@ msgstr "ItemCode"
 msgid "Items"
 msgstr "Bidhaa"
 
-#: frappe_books/templates/store/header.html:13
-msgid "Items in your cart"
-msgstr "Bidhaa kwenye kikapu chako"
+#: frappe_books/templates/store/cart_totals.html:9
+msgid "Items that can't be ordered are left out of your total."
+msgstr "Bidhaa zisizoweza kuagizwa hazijajumuishwa kwenye jumla yako."
 
 #: frappe_books/frappe_books/doctype/books_item/books_item.py:213
 msgid "Items with batches or serial numbers can't be shown on the online store yet."
@@ -5642,6 +5685,10 @@ msgstr "Inapakia Ripoti..."
 #: frontend/src/pages/CommonForm/LinkedEntries.vue:6
 msgid "Loading linked entries..."
 msgstr "Inapakia maingizo yaliyounganishwa..."
+
+#: frappe_books/templates/store/cart.html:10
+msgid "Loading your cart…"
+msgstr "Inapakia kikapu chako…"
 
 #: frontend/src/mobile/MobilePicker.vue:96
 #: frontend/src/mobile/search/MobileSearch.vue:51
@@ -6165,17 +6212,17 @@ msgstr "Vitendo zaidi"
 msgid "More filters"
 msgstr "Vichujio zaidi"
 
-#: frappe_books/store/pages.py:144
+#: frappe_books/store/pages.py:148
 #, python-brace-format
 msgid "More from {0}"
 msgstr "Zaidi kutoka {0}"
 
-#: frappe_books/store/pages.py:79 frappe_books/store/pages.py:89
-#: frappe_books/store/pages.py:143 frappe_books/store/pages.py:144
+#: frappe_books/store/pages.py:81 frappe_books/store/pages.py:91
+#: frappe_books/store/pages.py:147 frappe_books/store/pages.py:148
 msgid "More items"
 msgstr "Bidhaa zaidi"
 
-#: frappe_books/tests/test_store_pages.py:706
+#: frappe_books/tests/test_store_pages.py:708
 msgctxt "sw"
 msgid "More items"
 msgstr "Bidhaa zaidi"
@@ -6341,7 +6388,7 @@ msgstr "Hakuna ankara zilizopatikana"
 msgid "No items found"
 msgstr "Hakuna bidhaa zilizopatikana"
 
-#: frappe_books/store/pages.py:100
+#: frappe_books/store/pages.py:102
 #, python-brace-format
 msgid "No items match {0}."
 msgstr "Hakuna bidhaa zinazolingana na {0}."
@@ -6439,9 +6486,14 @@ msgstr "Hakuna"
 msgid "Not Saved"
 msgstr "Haijahifadhiwa"
 
-#: frappe_books/store/pages.py:171
+#: frappe_books/store/pages.py:185
 msgid "Not available"
 msgstr "Haipatikani"
+
+#: frappe_books/store/cart.py:290
+#, python-brace-format
+msgid "Not available at {0}"
+msgstr "Haipatikani {0}"
 
 #: frappe_books/store/items.py:34
 #: frontend/models/baseModels/SystemSettings/SystemSettings.ts:102
@@ -6489,6 +6541,10 @@ msgstr "Thamani ya Hati"
 #: frappe_books/frappe_books/print_format/business___shipment/business___shipment.json:142
 msgid "Notes"
 msgstr "Maelezo"
+
+#: frappe_books/store/cart.py:330
+msgid "Nothing in your cart can be ordered right now."
+msgstr "Hakuna bidhaa kwenye kikapu chako inayoweza kuagizwa kwa sasa."
 
 #: frontend/models/baseModels/NotificationSettings/NotificationSettings.ts:10
 #: frontend/src/pages/Settings/useSettings.ts:173
@@ -6627,14 +6683,16 @@ msgid "One flat fee added to every delivery order."
 msgstr "Ada moja isiyobadilika inayoongezwa kwenye kila oda ya kufikishwa."
 
 #: frappe_books/templates/store/buy_box.html:7
+#: frappe_books/templates/store/cart_line.html:18
 msgid "One less"
 msgstr "Punguza moja"
 
 #: frappe_books/templates/store/buy_box.html:9
+#: frappe_books/templates/store/cart_line.html:20
 msgid "One more"
 msgstr "Ongeza moja"
 
-#: frappe_books/store/pages.py:188
+#: frappe_books/store/pages.py:202
 #: frontend/models/baseModels/StoreSettings/StoreSettings.ts:134
 #: frontend/src/utils/sidebarConfig.ts:370
 msgid "Online Store"
@@ -6698,10 +6756,20 @@ msgstr "Ni watumiaji wanaoweza kuona maeneo yote pekee wanaoweza kuona maingizo 
 msgid "Only users who can see every location can view this report."
 msgstr "Ni watumiaji wanaoweza kuona maeneo yote pekee wanaoweza kuona ripoti hii."
 
-#: frappe_books/store/pages.py:162
+#: frappe_books/store/cart.py:297 frappe_books/store/pages.py:176
 #, python-brace-format
 msgid "Only {0} left"
 msgstr "Zimebaki {0} tu"
+
+#: frappe_books/store/cart.py:295
+#, python-brace-format
+msgid "Only {0} left at {1}"
+msgstr "Zimebaki {0} tu {1}"
+
+#: frappe_books/store/cart.py:254
+#, python-brace-format
+msgid "Only {0} left, so we lowered your quantity of {1} to {0}."
+msgstr "Zimebaki {0} tu, kwa hiyo tumepunguza idadi yako ya {1} hadi {0}."
 
 #. Option for the 'Status' (Select) field in DocType 'Books Lead'
 #: frappe_books/frappe_books/doctype/books_lead/books_lead.json:30
@@ -6928,6 +6996,7 @@ msgstr "Machungwa"
 
 #: frappe_books/templates/store/buy_box.html:14
 #: frappe_books/templates/store/buy_box.html:15
+#: frappe_books/templates/store/cart.html:20
 msgid "Order on WhatsApp"
 msgstr "Agiza kwa WhatsApp"
 
@@ -7127,7 +7196,7 @@ msgstr "Ukurasa"
 msgid "Page Setup"
 msgstr "Mpangilio wa Ukurasa"
 
-#: frappe_books/store/pages.py:176 frappe_books/store/pages.py:177
+#: frappe_books/store/pages.py:190 frappe_books/store/pages.py:191
 msgid "Page not found"
 msgstr "Ukurasa haujapatikana"
 
@@ -7512,6 +7581,11 @@ msgstr "Kituo cha Kuchukulia"
 msgid "Pickup Points"
 msgstr "Vituo vya Kuchukulia"
 
+#: frappe_books/store/cart.py:196
+#, python-brace-format
+msgid "Pickup at {0}"
+msgstr "Kuchukua {0}"
+
 #: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:264
 #, python-brace-format
 msgid "Pickup point {0} is listed more than once."
@@ -7521,6 +7595,10 @@ msgstr "Kituo cha kuchukulia {0} kimeorodheshwa zaidi ya mara moja."
 #, python-brace-format
 msgid "Pickup point {0} needs a location, so its orders know where their stock is."
 msgstr "Kituo cha kuchukulia {0} kinahitaji mahali, ili oda zake zijue stoku yao iko wapi."
+
+#: frappe_books/store/cart.py:317
+msgid "Pickup, free"
+msgstr "Kuchukua, bure"
 
 #: frontend/models/baseModels/POSProfile/PosProfile.ts:14
 #: frontend/models/baseModels/PrintSettings/PrintSettings.ts:28
@@ -7725,6 +7803,11 @@ msgstr "Orodha ya Bei {0} si ya {1}."
 msgid "Price Lists"
 msgstr "Orodha za Bei"
 
+#: frappe_books/store/cart.py:239
+#, python-brace-format
+msgid "Price changed from {0} to {1}."
+msgstr "Bei imebadilika kutoka {0} hadi {1}."
+
 #: frontend/src/components/POS/POSPriceActions.vue:22
 #: frontend/src/pages/POS/PriceListModal.vue:4
 msgid "Price list"
@@ -7872,7 +7955,7 @@ msgstr "Chapisha {0}"
 msgid "Priority"
 msgstr "Kipaumbele"
 
-#: frappe_books/store/pages.py:310
+#: frappe_books/store/pages.py:332
 msgid "Privacy"
 msgstr "Faragha"
 
@@ -8181,6 +8264,7 @@ msgstr "Idadi {0}"
 #: frappe_books/frappe_books/doctype/books_stock_movement_item/books_stock_movement_item.json:85
 #: frappe_books/frappe_books/print_format/business___shipment/business___shipment.json:98
 #: frappe_books/reports/stock.py:50 frappe_books/templates/store/buy_box.html:8
+#: frappe_books/templates/store/cart_line.html:19
 #: frontend/src/components/POS/SelectedItemRow.vue:118
 msgid "Quantity"
 msgstr "Idadi"
@@ -8556,6 +8640,7 @@ msgstr "Kuondolewa Kumesimamishwa Hadi"
 msgid "Removal on"
 msgstr "Kuondolewa tarehe"
 
+#: frappe_books/templates/store/cart_line.html:23
 #: frontend/src/components/POS/NumberStepper.vue:11
 #: frontend/src/pages/CommonForm/RowEditForm.vue:22
 #: frontend/src/pages/POS/MobilePOSLineSheet.vue:70
@@ -8622,6 +8707,11 @@ msgstr "Ondoa safu {0}"
 #, python-brace-format
 msgid "Removed from the online store: {0}"
 msgstr "Zimeondolewa kwenye duka la mtandaoni: {0}"
+
+#: frappe_books/templates/store/cart.html:11
+#, python-brace-format
+msgid "Removed {0}."
+msgstr "{0} imeondolewa."
 
 #: frontend/src/utils/subscription.ts:248
 msgid "Renew by"
@@ -8764,7 +8854,7 @@ msgstr "Rejesha Ankara ya Mauzo"
 msgid "Return an invoice"
 msgstr "Rejesha ankara"
 
-#: frappe_books/store/pages.py:310
+#: frappe_books/store/pages.py:332
 msgid "Returns"
 msgstr "Marejesho"
 
@@ -9179,7 +9269,7 @@ msgstr "Soma msimbopau au chagua bidhaa ili kuanza."
 msgid "Scan barcode"
 msgstr "Soma msimbopau"
 
-#: frappe_books/store/pages.py:101
+#: frappe_books/store/pages.py:103
 #: frappe_books/templates/store/search_box.html:4
 #: frontend/src/components/Controls/AutoComplete.vue:63
 #: frontend/src/components/SearchBar.vue:5
@@ -9714,7 +9804,7 @@ msgstr "Kijivu cha mawe"
 msgid "Softwares"
 msgstr "Programu za Kompyuta"
 
-#: frappe_books/store/pages.py:160
+#: frappe_books/store/cart.py:290 frappe_books/store/pages.py:174
 #: frappe_books/templates/store/item_card.html:6
 msgid "Sold out"
 msgstr "Zimeisha"
@@ -10087,6 +10177,7 @@ msgstr "Usajili umeisha"
 #: frappe_books/frappe_books/print_format/business___quote/business___quote.json:121
 #: frappe_books/frappe_books/print_format/business___sales_invoice/business___sales_invoice.json:121
 #: frappe_books/frappe_books/print_format/business_pos___sales_invoice/business_pos___sales_invoice.json:98
+#: frappe_books/templates/store/cart_totals.html:4
 msgid "Subtotal"
 msgstr "Jumla ndogo"
 
@@ -10264,6 +10355,7 @@ msgstr "Kazi Zimekamilika"
 #: frappe_books/frappe_books/doctype/books_purchase_invoice_item/books_purchase_invoice_item.json:136
 #: frappe_books/frappe_books/doctype/books_sales_invoice_item/books_sales_invoice_item.json:138
 #: frappe_books/frappe_books/doctype/books_sales_quote_item/books_sales_quote_item.json:129
+#: frappe_books/templates/store/cart_totals.html:6
 msgid "Tax"
 msgstr "Kodi"
 
@@ -10624,6 +10716,10 @@ msgstr "Hakuna safu za kuingiza."
 msgid "There is no open POS shift to close."
 msgstr "Hakuna zamu ya POS iliyo wazi ya kufunga."
 
+#: frappe_books/store/cart.py:292
+msgid "There isn't enough stock for this quantity. Try fewer."
+msgstr "Hakuna bidhaa za kutosha kwa idadi hii. Jaribu chache zaidi."
+
 #: frontend/src/pages/ListView/ListView.vue:417
 msgid "These items were skipped"
 msgstr "Bidhaa hizi zilirukwa"
@@ -10671,7 +10767,7 @@ msgstr "Ankara hii tayari imerejeshwa kikamilifu."
 msgid "This invoice is already submitted. Its payment can be taken later."
 msgstr "Ankara hii tayari imewasilishwa. Malipo yake yanaweza kupokelewa baadaye."
 
-#: frappe_books/store/pages.py:172
+#: frappe_books/store/pages.py:186
 msgid "This item is not available."
 msgstr "Bidhaa hii haipatikani."
 
@@ -10680,7 +10776,7 @@ msgstr "Bidhaa hii haipatikani."
 msgid "This month"
 msgstr "Mwezi huu"
 
-#: frappe_books/store/pages.py:178
+#: frappe_books/store/pages.py:192
 msgid "This page is not in the store."
 msgstr "Ukurasa huu haupo dukani."
 
@@ -10698,7 +10794,7 @@ msgstr "Mauzo haya ni ya wasifu wa POS {0}."
 msgid "This site doesn't allow changing the trial day."
 msgstr "Tovuti hii hairuhusu kubadilisha siku ya majaribio."
 
-#: frappe_books/subscription/address.py:109
+#: frappe_books/subscription/address.py:110
 msgid "This site has no permanent address yet."
 msgstr "Tovuti hii bado haina anwani ya kudumu."
 
@@ -10727,6 +10823,10 @@ msgstr "Usanidi wa tovuti hii lazima upitie mchawi uliojengwa ndani."
 #: frappe_books/templates/store/closed.html:8
 msgid "This store is closed right now."
 msgstr "Duka hili limefungwa kwa sasa."
+
+#: frappe_books/store/cart.py:327
+msgid "This store isn't taking orders right now."
+msgstr "Duka hili halipokei oda kwa sasa."
 
 #: frontend/src/pages/Dashboard/PeriodSelector.vue:61
 msgid "This year"
@@ -10843,6 +10943,10 @@ msgstr "Tokeni"
 msgid "Token Hash"
 msgstr "Hash ya Tokeni"
 
+#: frappe_books/templates/store/cart.html:11
+msgid "Too many tries. Wait a minute and try again."
+msgstr "Umejaribu mara nyingi. Subiri dakika moja kisha ujaribu tena."
+
 #. Placeholder of the store_tagline field in DocType 'Books Store Settings'
 #: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.json
 msgid "Tools and building supplies in Arusha"
@@ -10862,7 +10966,8 @@ msgstr "{0} Bora"
 #: frappe_books/frappe_books/print_format/business___expense/business___expense.json:108
 #: frappe_books/reports/financial_statements.py:46
 #: frappe_books/reports/financial_statements.py:135
-#: frappe_books/reports/general_ledger.py:173
+#: frappe_books/reports/general_ledger.py:173 frappe_books/store/cart.py:278
+#: frappe_books/templates/store/cart_totals.html:2
 #: frontend/src/components/POS/CashCountTable.vue:46
 #: frontend/src/components/Report/Mobile/MobileTree.ts:143
 #: frontend/src/pages/Dashboard/AccountBalances.vue:82
@@ -10911,6 +11016,10 @@ msgstr "Jumla ya Madeni (Krediti)"
 #: frappe_books/reports/financial_statements.py:82
 msgid "Total Profit"
 msgstr "Jumla ya Faida"
+
+#: frappe_books/store/cart.py:278
+msgid "Total before delivery"
+msgstr "Jumla kabla ya ufikishaji"
 
 #: frappe_books/accounting/ledger.py:114
 #: frappe_books/frappe_books/doctype/books_journal_entry/books_journal_entry.py:98
@@ -11018,6 +11127,7 @@ msgstr "Majaribio yanaisha tarehe"
 msgid "Try a different name, code or barcode."
 msgstr "Jaribu jina, msimbo au msimbopau tofauti."
 
+#: frappe_books/templates/store/cart.html:18
 #: frontend/src/mobile/OfflineScreen.vue:22
 #: frontend/src/pages/CommonForm/LinkedEntries.vue:13
 #: frontend/src/pages/Dashboard/ChartLoadError.vue:4
@@ -11032,6 +11142,10 @@ msgstr "Inajaribu tena"
 #: frontend/src/utils/appMenu.ts:91
 msgid "Turn off notifications"
 msgstr "Zima arifa"
+
+#: frappe_books/templates/store/cart.html:22
+msgid "Turn on JavaScript to see your cart."
+msgstr "Washa JavaScript ili uone kikapu chako."
 
 #: frontend/src/utils/appMenu.ts:100
 msgid "Turn on notifications"
@@ -11064,7 +11178,7 @@ msgstr "Washa {0} au {1} kabla ya kuwasha duka."
 msgid "Type"
 msgstr "Aina"
 
-#: frappe_books/store/pages.py:96
+#: frappe_books/store/pages.py:98
 msgid "Type at least 2 letters to search."
 msgstr "Andika angalau herufi 2 ili kutafuta."
 
@@ -11460,12 +11574,17 @@ msgstr "Jtn"
 msgid "We collect your name, phone number and delivery address to handle your order, and we contact you about it by WhatsApp or phone."
 msgstr "Tunakusanya jina lako, namba ya simu na anwani ya kufikishia ili kushughulikia oda yako, na tunawasiliana nawe kuihusu kwa WhatsApp au simu."
 
+#: frappe_books/templates/store/cart.html:11
+msgid "We couldn't load prices. Check your connection."
+msgstr "Hatukuweza kupakia bei. Angalia mtandao wako."
+
 #. Label of the weight_enabled_barcode (Check) field in DocType 'Books Pos
 #. Settings'
 #: frappe_books/frappe_books/doctype/books_pos_settings/books_pos_settings.json:87
 msgid "Weight Enabled Barcode"
 msgstr "Msimbopau Wenye Uzito"
 
+#: frappe_books/templates/store/cart.html:24
 #: frappe_books/templates/store/closed.html:9
 #: frappe_books/templates/store/footer.html:10
 #: frappe_books/templates/store/header.html:11
@@ -11648,12 +11767,29 @@ msgid "Your books turn read only soon"
 msgstr "Vitabu vyako vitakuwa vya kusoma tu hivi karibuni"
 
 #: frappe_books/templates/store/buy_box.html:5
+#: frappe_books/templates/store/cart.html:11
 msgid "Your browser blocked the cart."
 msgstr "Kivinjari chako kimezuia kikapu."
+
+#: frappe_books/templates/store/cart.html:7
+msgid "Your cart"
+msgstr "Kikapu chako"
+
+#: frappe_books/store/cart.py:54
+msgid "Your cart has too many lines."
+msgstr "Kikapu chako kina bidhaa nyingi mno."
+
+#: frappe_books/templates/store/cart.html:13
+msgid "Your cart is empty."
+msgstr "Kikapu chako ni kitupu."
 
 #: frappe_books/templates/store/buy_box.html:5
 msgid "Your cart is full."
 msgstr "Kikapu chako kimejaa."
+
+#: frappe_books/store/cart.py:252
+msgid "Your earlier choice is no longer offered. Choose delivery or pickup again."
+msgstr "Chaguo lako la awali halipatikani tena. Chagua tena kufikishiwa au kuchukua."
 
 #: frappe_books/subscription/api.py:128 frontend/src/utils/subscription.ts:312
 msgid "Your first PayPal payment hasn't arrived. Check the payment method in your PayPal account."
@@ -12017,6 +12153,11 @@ msgstr "{0} inahitajika ili kuwasha duka."
 #, python-brace-format
 msgid "{0} is needed while {1} is on."
 msgstr "{0} inahitajika wakati {1} imewashwa."
+
+#: frappe_books/store/cart.py:248
+#, python-brace-format
+msgid "{0} is no longer available and was removed from your cart."
+msgstr "{0} haipatikani tena na imeondolewa kwenye kikapu chako."
 
 #: frappe_books/reports/gstr_json.py:20
 #, python-brace-format

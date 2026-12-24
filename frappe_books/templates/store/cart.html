@@ -1,0 +1,28 @@
+{#- The cart before its lines: only the buyer's browser knows them, so `cart_script.html` asks the server for
+the rest (spec 0043 AC-2). It holds no English, so its messages are in `data-msg-` attributes here. -#}
+{% extends "templates/store/base.html" %}
+{% from "templates/store/icons.html" import whatsapp %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}{% autoescape true %}
+<div class="section-head"><h1 tabindex="-1" data-cart-title>{{ _("Your cart") }}</h1></div>
+<div class="notices" data-notices></div>
+<p class="note" role="status" data-message></p>
+<p class="message" data-cart-loading hidden>{{ _("Loading your cart…") }}</p>
+<div data-cart data-msg-removed="{{ _('Removed {0}.') }}" data-msg-failed="{{ _("We couldn't load prices. Check your connection.") }}" data-msg-busy="{{ _('Too many tries. Wait a minute and try again.') }}" data-msg-blocked="{{ _('Your browser blocked the cart.') }}" data-msg-order="{{ _('Hello, I would like to order.') }}" data-msg-order-lines="{{ _('Hello, I would like to order:') }}"></div>
+<div data-cart-empty hidden>
+<p class="message">{{ _("Your cart is empty.") }}</p>
+<a class="button" href="/">{{ _("Back to the store") }}</a>
+</div>
+<div data-cart-failed hidden>
+<ul class="stored" data-cart-stored></ul>
+<button class="button button-quiet" type="button" data-cart-retry>{{ _("Try again") }}</button>
+</div>
+{% if order_url %}<p class="order" data-order-link hidden><a class="button" href="{{ order_url }}" rel="noopener">{{ whatsapp()|safe }}{{ _("Order on WhatsApp") }}</a></p>{% endif %}
+<noscript>
+<p class="message">{{ _("Turn on JavaScript to see your cart.") }}</p>
+<div class="actions">
+{% if store.whatsapp_url %}<a class="button" href="{{ store.whatsapp_url }}" rel="noopener">{{ whatsapp()|safe }}{{ _("WhatsApp") }}</a>{% endif %}
+<a class="button button-quiet" href="/">{{ _("Back to the store") }}</a>
+</div>
+</noscript>
+{% endautoescape %}{% endblock %}
