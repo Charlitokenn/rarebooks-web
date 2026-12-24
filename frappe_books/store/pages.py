@@ -1,19 +1,20 @@
-"""What each online store page shows, as plain values for the templates (spec 0041).
+"""What each online store page shows, as plain values for the templates (specs 0041 and 0042).
 
 Pages are drawn for guests, so nothing here checks permissions: settings come only from `public_settings()` and
-items only from the catalogue (AC-20). A page function returns None when the address has no page.
+items only from the catalogue (AC-20), plus one item's stock and store description on its own page. A page
+function returns None when the address has no page.
 """
 
 import re
-from decimal import Decimal
+from decimal import ROUND_FLOOR, Decimal
 from urllib.parse import quote, urlencode
 
 import frappe
 from frappe import _
-from frappe.utils import cint, fmt_money
+from frappe.utils import cint, fmt_money, get_url
 
 from frappe_books.permissions import has_app_permission
-from frappe_books.store.catalogue import get_catalogue
+from frappe_books.store.catalogue import available_quantities, get_catalogue, inventory_on
 from frappe_books.store.settings import DEFAULT_BRAND_COLOR, DOCTYPE, public_settings, store_is_open
 
 DEFAULT = "default"
@@ -23,6 +24,11 @@ CLOSED = "closed"
 GROUP_PREVIEW = 8
 PAGE_SIZE = 24
 QUERY_LENGTH = (2, 60)
+# At this many left or fewer, the item page says how many; a larger count never leaves the server (0042 AC-5).
+LOW_STOCK_LINE = 5
+# The most of one item a buyer can order. `MAX_QTY` in `cart_script.html` is the same number.
+MAX_LINE_QTY = 20
+MORE_FROM_COUNT = 4
 # The path of the items with no group. A real group with this name is linked, and read, with it encoded (AC-11).
 MORE_SEGMENT = "_more"
 ENCODED_MORE = "%5Fmore"
@@ -111,9 +117,66 @@ def policy_page(kind: str) -> dict | None:
 	}
 
 
-def not_found_page() -> dict:
+def item_page(name: str) -> dict | None:
+	"""One listed item, with its stock read now rather than from the kept list (spec 0042)."""
+	rows = get_catalogue()
+	row = next((row for row in rows if row["name"] == name), None)
+	if not row:
+		return None
+	counts_stock = row["track_item"] and inventory_on()
+	stock_line, limit = item_limit(row, _whole_stock(row["name"]) if counts_stock else None, counts_stock)
+
 	page = shell()
-	return {**page, "title": _title(_("Page not found"), page)}
+	store, group = page["store"], row["item_group"]
+	page_url = f"{store['url']}{item_path(row['name'])}"
+	description = frappe.db.get_value("Books Item", row["name"], "store_description")
+	more = [other for other in rows if other["item_group"] == group and other["name"] != row["name"]]
+	return {
+		**page,
+		"title": _title(row["name"], page),
+		"item": item_card(row, store),
+		"stock_line": stock_line,
+		"limit": limit,
+		"can_add": limit > 0 and row["price"] > 0,
+		"description": (description or "").strip(),
+		"back_url": group_path(group),
+		"back_label": group or _("More items"),
+		"more_heading": _("More from {0}").format(group) if group else _("More items"),
+		"more": [item_card(other, store) for other in more[:MORE_FROM_COUNT]],
+		"ask_url": _whatsapp_link(
+			store["whatsapp_url"], _("Hello, I have a question about {0}: {1}").format(row["name"], page_url)
+		),
+		"order_url": _whatsapp_link(
+			store["whatsapp_url"], _("Hello, I would like to order {0}: {1}").format(row["name"], page_url)
+		),
+	}
+
+
+def item_limit(row: dict, n: int | None, inventory_on: bool) -> tuple[str | None, int]:
+	"""The stock line and the most a buyer can add, 0 when sold out; `n` is the whole stock (0042 AC-5)."""
+	if not (row["track_item"] and inventory_on):
+		return None, MAX_LINE_QTY
+	if not n or n < 0:
+		return _("Sold out"), 0
+	if n <= LOW_STOCK_LINE:
+		return _("Only {0} left").format(n), n
+	return _("In stock"), MAX_LINE_QTY
+
+
+def not_found_page(is_item: bool = False) -> dict:
+	page = shell()
+	if is_item:
+		return {
+			**page,
+			"title": _title(_("Not available"), page),
+			"heading": _("This item is not available."),
+		}
+	return {
+		**page,
+		"title": _title(_("Page not found"), page),
+		"heading": _("Page not found"),
+		"message": _("This page is not in the store."),
+	}
 
 
 def store_identity(settings: dict) -> dict:
@@ -132,6 +195,7 @@ def store_identity(settings: dict) -> dict:
 	email = (settings["email"] or "").strip()
 	return {
 		"name": name,
+		"url": (settings["store_url"] or get_url()).rstrip("/"),
 		"tagline": (settings["store_tagline"] or "").strip(),
 		"logo": _image_url(settings["logo"]),
 		"banner": _image_url(settings["banner"]),
@@ -156,7 +220,7 @@ def item_card(row: dict, store: dict) -> dict:
 	"""The only facts about an item a buyer sees (AC-7)."""
 	return {
 		"name": row["name"],
-		"url": f"/item/{quote(row['name'], safe='')}",
+		"url": item_path(row["name"]),
 		"image": _image_url(row["store_image"]),
 		"price": price_text(row["price"], row["unit"], store["currency"]),
 		"ask_url": ask_price_url(row["name"], store["whatsapp_url"]),
@@ -174,15 +238,26 @@ def price_text(price: Decimal, unit: str | None, currency: str) -> str | None:
 
 
 def ask_price_url(item: str, whatsapp_url: str | None) -> str | None:
-	if not whatsapp_url:
-		return None
-	return f"{whatsapp_url}?text={quote(_('Hello, what is the price of {0}?').format(item), safe='')}"
+	return _whatsapp_link(whatsapp_url, _("Hello, what is the price of {0}?").format(item))
+
+
+def item_path(item: str) -> str:
+	return f"/item/{quote(item, safe='')}"
 
 
 def group_path(group: str | None) -> str:
 	if group is None:
 		return f"/group/{MORE_SEGMENT}"
 	return f"/group/{ENCODED_MORE if group == MORE_SEGMENT else quote(group, safe='')}"
+
+
+def _whole_stock(item: str) -> int:
+	"""How many whole units can be sold now; part of a unit counts as none."""
+	return int(available_quantities([item]).get(item, Decimal(0)).to_integral_value(ROUND_FLOOR))
+
+
+def _whatsapp_link(whatsapp_url: str | None, text: str) -> str | None:
+	return f"{whatsapp_url}?text={quote(text, safe='')}" if whatsapp_url else None
 
 
 def _section(heading: str, url: str, rows: list[dict], page: dict) -> dict:

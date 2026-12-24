@@ -1,61 +1,26 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import {
-  bench,
-  benchExecute,
-  expectNoSidewaysScroll,
-  site,
-} from './helpers/subscription';
+  GROUP,
+  HELPERS,
+  PHONE,
+  SIZES,
+  closeStore,
+  expectStorePage,
+  openStore,
+} from './helpers/store';
+import { bench, benchExecute, site } from './helpers/subscription';
 
 // The pages a buyer sees at the root address, drawn by the server for guests (spec 0041).
 test.skip(!bench || !site, 'Requires an explicit Frappe test bench and site');
 
-const HELPERS = 'frappe_books.tests.online_store';
-const GROUP = 'Browser Store Tools';
 const GROUP_PATH = `/group/${encodeURIComponent(GROUP)}`;
-const PHONE = { width: 375, height: 740 };
-const SIZES = [
-  { name: 'phone', viewport: PHONE },
-  { name: 'desktop', viewport: { width: 1280, height: 900 } },
-];
 
 test.beforeAll(async ({ request }) => {
   test.setTimeout(150_000);
-  await benchExecute(`${HELPERS}.open_store`);
-  // Web workers cache site_config.json, and the store's flag in it, for 60 seconds.
-  await expect
-    .poll(async () => (await request.get('/')).text(), {
-      timeout: 90_000,
-      intervals: [1_000, 2_000],
-    })
-    .toContain(GROUP);
+  await openStore(request);
 });
 
-test.afterAll(async () => {
-  await benchExecute(`${HELPERS}.put_store_away`);
-});
-
-/** The whole card is the target of an item's name link, so the card is measured instead. */
-async function expectTouchTargets(page: Page) {
-  const small = await page
-    .locator('a:not(.item), button, input:not([type="hidden"]), .card')
-    .evaluateAll((elements) =>
-      elements
-        .map((element) => ({
-          text: element.textContent?.trim().slice(0, 40),
-          width: element.getBoundingClientRect().width,
-          height: element.getBoundingClientRect().height,
-        }))
-        .filter(({ width, height }) => width < 44 || height < 44)
-    );
-  expect(small).toEqual([]);
-}
-
-/** No script and none of Frappe's own files, so the page stays light on a slow phone. */
-async function expectPlainPage(page: Page) {
-  const html = await page.content();
-  expect(html).not.toMatch(/<script/i);
-  expect(html).not.toContain('/assets/');
-}
+test.afterAll(closeStore);
 
 for (const { name, viewport } of SIZES) {
   test.describe(name, () => {
@@ -73,9 +38,7 @@ for (const { name, viewport } of SIZES) {
       for (const path of ['/', GROUP_PATH, '/search?q=browser']) {
         await page.goto(path);
         await expect(page.locator('.card').first()).toBeVisible();
-        await expectNoSidewaysScroll(page);
-        await expectTouchTargets(page);
-        await expectPlainPage(page);
+        await expectStorePage(page);
       }
     });
   });
@@ -172,7 +135,6 @@ test('a buyer reaches everything on the home by keyboard and searches with Enter
     page.getByRole('img', { name: 'Browser claw hammer' })
   ).toHaveJSProperty('naturalWidth', 600);
 
-  // The item page itself is spec 0042's; only the address is checked.
   await page
     .getByRole('link', { name: 'Browser claw hammer', exact: true })
     .focus();
@@ -196,9 +158,7 @@ test('policy and not found pages fit a phone and lead back to the store', async 
     ['/group/No%20such%20group', 404],
   ] as const) {
     expect((await page.goto(path))?.status()).toBe(status);
-    await expectNoSidewaysScroll(page);
-    await expectTouchTargets(page);
-    await expectPlainPage(page);
+    await expectStorePage(page);
     await page.getByRole('link', { name: 'Back to the store' }).click();
     await expect(page.getByRole('heading', { name: GROUP })).toBeVisible();
   }
@@ -237,9 +197,7 @@ test('a store switched off shows its closed page', async ({ page }) => {
         page.getByText('This store is closed right now.')
       ).toBeVisible();
       await expect(page.locator('.card')).toHaveCount(0);
-      await expectNoSidewaysScroll(page);
-      await expectTouchTargets(page);
-      await expectPlainPage(page);
+      await expectStorePage(page, { scripts: 0 });
     }
   } finally {
     await benchExecute(`${HELPERS}.open_store`);

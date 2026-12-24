@@ -12,7 +12,7 @@ from frappe.tests.test_api import make_request
 
 from frappe_books.store import catalogue, pages
 from frappe_books.store.settings import store_price, store_prices
-from frappe_books.tests.store_site import CLIENT, SETTINGS, StoreSiteTestCase, fetch
+from frappe_books.tests.store_site import CLIENT, SETTINGS, StoreSiteTestCase, fetch, without_cart_script
 from frappe_books.tests.subscription import login_sid, make_user, managed_site
 
 ATTACK = "<script>alert(1)</script>"
@@ -37,15 +37,6 @@ def headings(html):
 
 
 class IntegrationTestStorePages(StoreSiteTestCase):
-	def html(self, path="/", sid=None, status=200):
-		response = fetch(path, sid)
-		self.assertEqual(response.status_code, status, path)
-		self.assertEqual(response.mimetype, "text/html")
-		text = response.get_data(as_text=True)
-		# Frappe's Jinja prints an undefined value as its own tag instead of failing.
-		self.assertNotIn("{{", text)
-		return text
-
 	def card(self, name, path="/"):
 		return next(
 			part.split("</li>")[0]
@@ -121,7 +112,7 @@ class IntegrationTestStorePages(StoreSiteTestCase):
 			self.assertNotIn(hidden, html)
 		self.assertEqual(
 			set(catalogue.build_catalogue()[0]),
-			{"name", "item_group", "unit", "store_image", "price", "sold_out"},
+			{"name", "item_group", "unit", "store_image", "track_item", "price", "sold_out"},
 		)
 
 	# covers: AC-7
@@ -337,6 +328,7 @@ class IntegrationTestStorePages(StoreSiteTestCase):
 			for path in (
 				"/group/a%2Fb%3Fc?page=2",
 				"/group/%5Fmore",
+				"/item/a%2Fb%3Fc",
 				"/search?q=a%26b",
 				"/policies/privacy",
 				"/",
@@ -353,7 +345,7 @@ class IntegrationTestStorePages(StoreSiteTestCase):
 		response = fetch("/", headers={"Accept-Language": "sw"})
 		self.assertEqual(response.headers["Cache-Control"], "private, no-cache")
 		self.assertEqual(response.headers["Vary"], "Cookie")
-		html = response.get_data(as_text=True)
+		html = without_cart_script(response.get_data(as_text=True))
 		self.assertIn('<html lang="en">', html)
 		self.assertIn("More items", html)
 		for part in ("<script", "/assets/", "csrf", "posthog", "frappe."):
@@ -396,7 +388,7 @@ class IntegrationTestStorePages(StoreSiteTestCase):
 				self.assertNotIn("<script", html)
 				self.assertNotIn("javascript:", html)
 				self.assertNotIn("evil.example.com", html)
-				self.assertNotIn("display:none", html)
+				self.assertNotIn("body{display:none", html)
 				self.assertIn("--brand: #1f2937;", html)
 				self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
 		self.assertIn("/ &lt;b&gt;kg&lt;/b&gt;", self.html())
@@ -859,6 +851,8 @@ class IntegrationTestStorePages(StoreSiteTestCase):
 			("/search?q=hammer", 200),
 			("/policies/privacy", 200),
 			("/group/None", 404),
+			("/item/Hammer", 200),
+			("/item/None", 404),
 		):
 			self.drop_catalogue()
 			with (

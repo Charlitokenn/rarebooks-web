@@ -70,20 +70,38 @@ test('Books Users and Cashiers see no Published column, filter or actions', asyn
 
 // Real shops see no part of the store before buyers can check out (spec 0041).
 test('without the store preview an item shows nothing about the store', () => {
-  const hidden = () => {
-    const item = new (getModel('Item'))(getSchema('Item'), {}, fyo);
-    return item.getFieldState(item.fieldMap.show_in_store).hidden;
+  const hidden = (fieldname = 'show_in_store') => {
+    const values = { show_in_store: 1 };
+    const item = new (getModel('Item'))(getSchema('Item'), values, fyo);
+    return item.getFieldState(item.fieldMap[fieldname]).hidden;
   };
   assert.equal(hidden(), false);
+  assert.equal(hidden('store_description'), false);
   window.frappe.boot.books.store_preview = false;
   try {
     const { Item, fieldnames } = itemList();
     assert.ok(!fieldnames.includes('show_in_store'));
     assert.equal(Item.canPublish(), false);
     assert.equal(hidden(), true);
+    assert.equal(hidden('store_description'), true);
   } finally {
     window.frappe.boot.books.store_preview = true;
   }
+});
+
+// covers: spec 0042 AC-4
+test('the store description shows on published items, to Managers only', async () => {
+  const state = (show_in_store) => {
+    const item = new (getModel('Item'))(
+      getSchema('Item'),
+      { show_in_store },
+      fyo
+    );
+    return item.getFieldState(item.fieldMap.store_description);
+  };
+  assert.equal(state(1).hidden, false);
+  assert.equal(state(0).hidden, true);
+  await asRoles(['Books User'], () => assert.equal(state(1).hidden, true));
 });
 
 // covers: AC-8

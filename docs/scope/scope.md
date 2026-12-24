@@ -746,11 +746,11 @@ One page per published item: images, description, price, stock state and units, 
 **Done when:** a visitor opens an item from the listing or a shared link, sees its price and whether it is in stock, and can add a quantity up to what is available; an unpublished or deleted item shows a not found page.
 spec [0042](../specs/0042-store-item-page/index.md) · code in `frappe_books/store/` (the item page, raw path parsing and live stock), `frappe_books/templates/store/` (the item page, buy box and cart script) and the Books Item `store_description` field
 - [x] Design it (spec): `/architect store item page`
-- [ ] Build it: `/develop store item page`
-  - [ ] The thin thread: the `/item` route with raw path decoding, the not found page, live stock line and limit, the buy box and the cart script writing `books_store_cart_v1` with the header count (AC-1, AC-2, AC-5 to AC-7, AC-9, AC-17)
-  - [ ] Store description on Books Item and on the page (AC-4, AC-16)
-  - [ ] Image, back link, no price case, WhatsApp, Share, noscript order link, More from this group and the temporary address move (AC-3, AC-8, AC-10 to AC-16, AC-18)
-  - [ ] The 0041 look, clamping, the phone checks and the 0041 script rule amendment (AC-6, AC-7, AC-16, AC-17, AC-19)
+- [x] Build it: `/develop store item page`
+  - [x] The thin thread: the `/item` route with raw path decoding, the not found page, live stock line and limit, the buy box and the cart script writing `books_store_cart_v1` with the header count (AC-1, AC-2, AC-5 to AC-7, AC-9, AC-17)
+  - [x] Store description on Books Item and on the page (AC-4, AC-16)
+  - [x] Image, back link, no price case, WhatsApp, Share, noscript order link, More from this group and the temporary address move (AC-3, AC-8, AC-10 to AC-16, AC-18)
+  - [x] The 0041 look, clamping, the phone checks and the 0041 script rule amendment (AC-6, AC-7, AC-16, AC-17, AC-19)
 - [ ] Verify it: `/check verify store item page`
 - [ ] Test it: `/test store item page`
 - [ ] Review it (fresh model): `/check review store item page`

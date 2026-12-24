@@ -16,7 +16,16 @@ from frappe_books.tests.subscription import (
 )
 
 MANAGER = "books-store-root@example.com"
-STORE_PATHS = ("/group/x", "/group/_more", "/search", "/search?q=ab", "/policies/privacy")
+STORE_PATHS = (
+	"/group/x",
+	"/group/_more",
+	"/item",
+	"/item/x",
+	"/item/x/y",
+	"/search",
+	"/search?q=ab",
+	"/policies/privacy",
+)
 CLOSED_LINE = "This store is closed right now."
 
 
@@ -114,6 +123,7 @@ class IntegrationTestStoreRoot(SubscriptionTestMixin, StoreSiteTestCase):
 		self.assertIn('<meta name="robots" content="noindex">', html)
 		self.assertIn('href="https://wa.me/255712345678"', html)
 		self.assertNotIn("Hidden Hammer", html)
+		self.assertNotIn("<script", html)
 
 	# covers: AC-4
 	def test_a_closed_store_with_no_name_or_number_shows_the_company(self):
@@ -128,7 +138,15 @@ class IntegrationTestStoreRoot(SubscriptionTestMixin, StoreSiteTestCase):
 
 	# covers: AC-2
 	def test_only_reads_of_store_paths_are_claimed(self):
-		for path in ("/login", "/books", "/api/method/ping", "/groups/x", "/searching", "/policy"):
+		for path in (
+			"/login",
+			"/books",
+			"/api/method/ping",
+			"/groups/x",
+			"/items/x",
+			"/searching",
+			"/policy",
+		):
 			with self.subTest(path):
 				self.assertNotIn("Kilima Hardware", fetch(path).get_data(as_text=True))
 		self.assertNotIn("Kilima Hardware", fetch("/", method="post").get_data(as_text=True))

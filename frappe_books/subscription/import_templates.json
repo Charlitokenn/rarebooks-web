@@ -922,6 +922,14 @@
     "csv_key": "show_in_store"
    },
    {
+    "key": "store_description",
+    "label": "Store description",
+    "required": false,
+    "table": null,
+    "table_label": null,
+    "csv_key": "store_description"
+   },
+   {
     "key": "unit",
     "label": "Unit Type",
     "required": false,

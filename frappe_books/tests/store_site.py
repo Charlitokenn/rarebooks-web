@@ -1,8 +1,9 @@
-"""A store that real requests can open, for the online store page tests (spec 0041).
+"""A store that real requests can open, for the online store page tests (specs 0041 and 0042).
 
 A request runs in its own thread on its own connection, so what a test makes is committed here and put back after.
 """
 
+import re
 from contextlib import ExitStack
 from unittest.mock import patch
 
@@ -30,6 +31,11 @@ def fetch(path, sid=None, method="get", headers=None, host=None):
 	return make_request(target=getattr(CLIENT, method), args=(path,), kwargs={"headers": all_headers})
 
 
+def without_cart_script(html):
+	"""The page without the store's one script, so any other `<script` in it is a fault (spec 0042 AC-17)."""
+	return re.sub(r"<script>\n\(\(\) => \{\n\tconst KEY = .*?</script>", "", html, count=1, flags=re.S)
+
+
 class StoreSiteTestCase(IntegrationTestCase):
 	"""The flag on and an empty store, open unless a test closes it. Every change a test commits is undone."""
 
@@ -52,6 +58,16 @@ class StoreSiteTestCase(IntegrationTestCase):
 		self.expense = self.keep(make_account("Store Page Expense", root_type="Expense"))
 		self.stock_account = self.keep(make_account("Store Page Stock", root_type="Liability"))
 		self.save_store()
+
+	def html(self, path="/", sid=None, status=200):
+		"""The page at `path`, checked and without the cart script."""
+		response = fetch(path, sid)
+		self.assertEqual(response.status_code, status, path)
+		self.assertEqual(response.mimetype, "text/html")
+		text = response.get_data(as_text=True)
+		# Frappe's Jinja prints an undefined value as its own tag instead of failing.
+		self.assertNotIn("{{", text)
+		return without_cart_script(text)
 
 	def keep(self, doc):
 		"""Remember a record to delete after the test."""

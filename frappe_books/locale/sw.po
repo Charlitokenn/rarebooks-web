@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: RareBooks VERSION\n"
 "Report-Msgid-Bugs-To: hello@frappe.io\n"
-"POT-Creation-Date: 2026-12-24 13:10+0000\n"
+"POT-Creation-Date: 2026-12-24 15:09+0000\n"
 "PO-Revision-Date: 2026-12-07 08:26+0000\n"
 "Last-Translator: RareBooks\n"
 "Language: sw\n"
@@ -140,12 +140,12 @@ msgid "A product discount requires a free item and a positive quantity."
 msgstr "Punguzo la bidhaa linahitaji bidhaa ya bure na idadi chanya."
 
 #. Description of the 'Store Image' (Data) field in DocType 'Books Item'
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:95
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:96
 msgid "A public copy of the image, for the online store."
 msgstr "Nakala ya picha inayoonekana na wote, kwa ajili ya duka la mtandaoni."
 
 #. Description of the 'Reorder level' (Float) field in DocType 'Books Item'
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:191
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:200
 msgid "A push goes to managers when stock across all locations drops to this. 0 means no alert."
 msgstr "Arifa ya push huenda kwa mameneja stoku ya maeneo yote inaposhuka hadi kiasi hiki. 0 inamaanisha hakuna arifa."
 
@@ -285,7 +285,7 @@ msgstr "Maingizo ya uhasibu"
 #. Label of a Link in the Books Workspace
 #: frappe_books/frappe_books/doctype/books_accounting_settings/books_accounting_settings.json:92
 #: frappe_books/frappe_books/doctype/books_inventory_settings/books_inventory_settings.json:40
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:132
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:141
 #: frappe_books/frappe_books/doctype/books_journal_entry/books_journal_entry.json:126
 #: frappe_books/frappe_books/workspace/books/books.json
 #: frontend/src/utils/getStartedConfig.ts:38
@@ -472,6 +472,10 @@ msgstr "Ongeza kodi"
 msgid "Add the receipt"
 msgstr "Ongeza risiti"
 
+#: frappe_books/templates/store/buy_box.html:11
+msgid "Add to cart"
+msgstr "Weka kwenye kikapu"
+
 #. Placeholder of the terms field in DocType 'Books Purchase Receipt'
 #. Placeholder of the terms field in DocType 'Books Shipment'
 #: frappe_books/frappe_books/doctype/books_purchase_receipt/books_purchase_receipt.json
@@ -485,6 +489,10 @@ msgstr "Ongeza masharti ya uhamisho"
 #, python-brace-format
 msgid "Add {0}"
 msgstr "Ongeza {0}"
+
+#: frappe_books/templates/store/buy_box.html:5
+msgid "Added to cart."
+msgstr "Imewekwa kwenye kikapu."
 
 #. Label of the address (Link) field in DocType 'Books Lead'
 #. Label of the address (Link) field in DocType 'Books Location'
@@ -799,6 +807,12 @@ msgstr "Hadi {0}"
 msgid "Ascending Order"
 msgstr "Mpangilio wa Kupanda"
 
+#: frappe_books/templates/store/item.html:19
+msgid "Ask about this item"
+msgstr "Uliza kuhusu bidhaa hii"
+
+#: frappe_books/templates/store/item.html:12
+#: frappe_books/templates/store/item.html:13
 #: frappe_books/templates/store/item_card.html:10
 #: frappe_books/templates/store/item_card.html:11
 msgid "Ask for price"
@@ -946,7 +960,7 @@ msgid "Balance Quantity"
 msgstr "Idadi ya Salio"
 
 #: frontend/reports/BalanceSheet/BalanceSheet.ts:8
-#: frontend/src/utils/sidebarConfig.ts:177
+#: frontend/src/utils/sidebarConfig.ts:178
 msgid "Balance Sheet"
 msgstr "Mizania"
 
@@ -1001,7 +1015,7 @@ msgstr "Bango"
 #. Label of the barcode_section_break_9 (Section Break) field in DocType 'Books
 #. Pos Settings'
 #: frappe_books/frappe_books/doctype/books_item/books_item.json
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:177
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:186
 #: frappe_books/frappe_books/doctype/books_pos_settings/books_pos_settings.json:81
 #: frontend/src/components/Controls/Barcode.vue:7
 msgid "Barcode"
@@ -1012,11 +1026,11 @@ msgstr "Msimbopau"
 msgid "Barcode Prefix"
 msgstr "Kiambishi cha Msimbopau"
 
-#: frontend/models/baseModels/Item/Item.ts:57
+#: frontend/models/baseModels/Item/Item.ts:58
 msgid "Barcode must be exactly 12 digits."
 msgstr "Msimbopau lazima uwe na tarakimu 12 kamili."
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:92
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:95
 msgid "Barcode must contain exactly 12 digits."
 msgstr "Msimbopau lazima uwe na tarakimu 12 kamili."
 
@@ -1071,7 +1085,7 @@ msgid "Batch"
 msgstr "Bechi"
 
 #. Label of the batch_series (Data) field in DocType 'Books Item'
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:219
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:228
 msgid "Batch Series"
 msgstr "Mfululizo wa Bechi"
 
@@ -1178,7 +1192,7 @@ msgstr "Bechi"
 #: frappe_books/frappe_books/doctype/books_defaults/books_defaults.json:341
 #: frappe_books/frappe_books/doctype/books_get_started/books_get_started.json:157
 #: frappe_books/frappe_books/doctype/books_inventory_settings/books_inventory_settings.json:152
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:299
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:308
 #: frappe_books/frappe_books/doctype/books_item_enquiry/books_item_enquiry.json:102
 #: frappe_books/frappe_books/doctype/books_item_group/books_item_group.json:91
 #: frappe_books/frappe_books/doctype/books_location/books_location.json:87
@@ -1294,7 +1308,7 @@ msgid "Books Inventory Settings"
 msgstr "Mipangilio ya Stoku"
 
 #. Name of a DocType
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:253
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:262
 msgid "Books Item"
 msgstr "Bidhaa"
 
@@ -1359,7 +1373,7 @@ msgstr "Mpango wa Uaminifu"
 #: frappe_books/frappe_books/doctype/books_expense/books_expense.json:185
 #: frappe_books/frappe_books/doctype/books_get_started/books_get_started.json:143
 #: frappe_books/frappe_books/doctype/books_inventory_settings/books_inventory_settings.json:138
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:278
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:287
 #: frappe_books/frappe_books/doctype/books_item_enquiry/books_item_enquiry.json:80
 #: frappe_books/frappe_books/doctype/books_item_group/books_item_group.json:70
 #: frappe_books/frappe_books/doctype/books_journal_entry/books_journal_entry.json:179
@@ -1664,7 +1678,7 @@ msgstr "Bidhaa ya Ubadilishaji wa Kipimo"
 #: frappe_books/frappe_books/doctype/books_expense/books_expense.json:199
 #: frappe_books/frappe_books/doctype/books_get_started/books_get_started.json:151
 #: frappe_books/frappe_books/doctype/books_inventory_settings/books_inventory_settings.json:146
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:290
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:299
 #: frappe_books/frappe_books/doctype/books_item_enquiry/books_item_enquiry.json:92
 #: frappe_books/frappe_books/doctype/books_item_group/books_item_group.json:82
 #: frappe_books/frappe_books/doctype/books_lead/books_lead.json:100
@@ -1710,7 +1724,7 @@ msgstr "Books inahitaji muunganisho wa intaneti. Kagua mtandao wako, kisha ujari
 
 #. Option for the 'Purpose' (Select) field in DocType 'Books Item'
 #. Option for the 'Role' (Select) field in DocType 'Books Party'
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:71
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:72
 #: frappe_books/frappe_books/doctype/books_party/books_party.json:50
 msgid "Both"
 msgstr "Zote mbili"
@@ -1964,7 +1978,7 @@ msgstr "Chati ya Akaunti Imekaguliwa"
 #: frappe_books/frappe_books/doctype/books_setup_wizard/books_setup_wizard.json:103
 #: frontend/src/pages/ChartOfAccounts.vue:3
 #: frontend/src/pages/ChartOfAccounts.vue:26 frontend/src/utils/search.ts:286
-#: frontend/src/utils/sidebarConfig.ts:390
+#: frontend/src/utils/sidebarConfig.ts:391
 msgid "Chart of Accounts"
 msgstr "Chati ya Akaunti"
 
@@ -2247,7 +2261,7 @@ msgstr "Biashara"
 msgid "Commission on Sales"
 msgstr "Kamisheni ya Mauzo"
 
-#: frontend/src/utils/sidebarConfig.ts:331
+#: frontend/src/utils/sidebarConfig.ts:332
 msgid "Common"
 msgstr "Kawaida"
 
@@ -2360,7 +2374,7 @@ msgstr "Kigezo cha Ubadilishaji"
 msgid "Conversion error"
 msgstr "Hitilafu ya ubadilishaji"
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:125
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:132
 msgid "Conversion factors must be greater than zero."
 msgstr "Vigezo vya ubadilishaji lazima viwe zaidi ya sifuri."
 
@@ -2482,7 +2496,7 @@ msgstr "Kuponi"
 
 #: frontend/models/baseModels/CouponCode/CouponCode.ts:8
 #: frontend/models/baseModels/CouponCode/CouponCode.ts:9
-#: frontend/src/utils/sidebarConfig.ts:280
+#: frontend/src/utils/sidebarConfig.ts:281
 msgid "Coupon Code"
 msgstr "Msimbo wa Kuponi"
 
@@ -2595,8 +2609,8 @@ msgstr "Kr. {0}"
 #: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.js:12
 #: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.js:18
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.js:10
-#: frontend/models/baseModels/Item/Item.ts:110
-#: frontend/models/baseModels/Item/Item.ts:116 frontend/models/helpers.ts:111
+#: frontend/models/baseModels/Item/Item.ts:113
+#: frontend/models/baseModels/Item/Item.ts:119 frontend/models/helpers.ts:111
 #: frontend/models/helpers.ts:133 frontend/models/helpers.ts:154
 #: frontend/models/helpers.ts:163 frontend/models/helpers.ts:173
 #: frontend/models/helpers.ts:265 frontend/src/components/Controls/Link.vue:113
@@ -2819,8 +2833,8 @@ msgid "Customer {0} has only {1} available loyalty points."
 msgstr "Mteja {0} ana pointi {1} tu za uaminifu zinazopatikana."
 
 #: frontend/src/utils/getStartedConfig.ts:99 frontend/src/utils/search.ts:232
-#: frontend/src/utils/search.ts:233 frontend/src/utils/sidebarConfig.ts:245
-#: frontend/src/utils/sidebarConfig.ts:247
+#: frontend/src/utils/search.ts:233 frontend/src/utils/sidebarConfig.ts:246
+#: frontend/src/utils/sidebarConfig.ts:248
 msgid "Customers"
 msgstr "Wateja"
 
@@ -2830,8 +2844,8 @@ msgstr "Wateja"
 msgid "Customizations"
 msgstr "Marekebisho"
 
-#: frontend/src/router.ts:139 frontend/src/utils/sidebarConfig.ts:418
-#: frontend/src/utils/sidebarConfig.ts:420
+#: frontend/src/router.ts:140 frontend/src/utils/sidebarConfig.ts:419
+#: frontend/src/utils/sidebarConfig.ts:421
 msgid "Customize Form"
 msgstr "Badilisha Fomu"
 
@@ -2853,7 +2867,7 @@ msgstr "Giza"
 #. Accounting Settings'
 #: frappe_books/frappe_books/doctype/books_accounting_settings/books_accounting_settings.json:238
 #: frontend/src/pages/Dashboard/Dashboard.vue:3
-#: frontend/src/utils/search.ts:281 frontend/src/utils/sidebarConfig.ts:214
+#: frontend/src/utils/search.ts:281 frontend/src/utils/sidebarConfig.ts:215
 msgid "Dashboard"
 msgstr "Dashibodi"
 
@@ -3026,7 +3040,7 @@ msgstr "Punguza idadi"
 #: frappe_books/frappe_books/doctype/books_custom_field/books_custom_field.json:58
 #: frappe_books/frappe_books/doctype/books_expense/books_expense.json:30
 #: frappe_books/frappe_books/doctype/books_inventory_settings/books_inventory_settings.json:28
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:45
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:46
 #: frappe_books/frappe_books/doctype/books_item_enquiry/books_item_enquiry.json:21
 #: frappe_books/frappe_books/doctype/books_item_group/books_item_group.json:20
 #: frappe_books/frappe_books/doctype/books_journal_entry/books_journal_entry.json:112
@@ -3127,7 +3141,7 @@ msgstr "Fikisha Kutoka"
 msgid "Delivered"
 msgstr "Imefikishwa"
 
-#: frappe_books/store/pages.py:235
+#: frappe_books/store/pages.py:309
 msgid "Delivery"
 msgstr "Ufikishaji"
 
@@ -3191,7 +3205,7 @@ msgstr "Ingizo la Uchakavu"
 #. Label of the description (Text) field in DocType 'Books Shipment Item'
 #: frappe_books/frappe_books/doctype/books_expense_account/books_expense_account.json
 #: frappe_books/frappe_books/doctype/books_expense_account/books_expense_account.json:28
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:126
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:135
 #: frappe_books/frappe_books/doctype/books_item_enquiry/books_item_enquiry.json:43
 #: frappe_books/frappe_books/doctype/books_purchase_invoice_item/books_purchase_invoice_item.json:52
 #: frappe_books/frappe_books/doctype/books_purchase_receipt_item/books_purchase_receipt_item.json:117
@@ -3216,7 +3230,7 @@ msgstr "Maelezo"
 #. Label of the details_section_break_3 (Section Break) field in DocType 'Books
 #. Stock Ledger Entry'
 #. Label of the details (Table) field in DocType 'Books Tax'
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:106
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:115
 #: frappe_books/frappe_books/doctype/books_ledger_entry/books_ledger_entry.json:107
 #: frappe_books/frappe_books/doctype/books_payment/books_payment.json:119
 #: frappe_books/frappe_books/doctype/books_stock_ledger_entry/books_stock_ledger_entry.json:44
@@ -3541,7 +3555,7 @@ msgstr "Kila daraja la uaminifu lazima liwe na kiwango cha chini cha matumizi ki
 msgid "Each morning, one reminder listing the items still at or below their reorder level."
 msgstr "Kila asubuhi, kikumbusho kimoja kinachoorodhesha bidhaa ambazo bado ziko kwenye au chini ya kiwango chao cha kuagiza upya."
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:123
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:130
 msgid "Each unit can have only one conversion factor."
 msgstr "Kila kipimo kinaweza kuwa na kigezo kimoja tu cha ubadilishaji."
 
@@ -3929,7 +3943,7 @@ msgstr "Mfululizo wa Namba za Matumizi"
 #: frappe_books/data/charts/standardCOA.json
 #: frappe_books/frappe_books/doctype/books_expense/books_expense.json:99
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:97
-#: frontend/src/utils/sidebarConfig.ts:309
+#: frontend/src/utils/sidebarConfig.ts:310
 msgid "Expenses"
 msgstr "Matumizi"
 
@@ -4297,7 +4311,7 @@ msgstr "Upana kamili"
 msgid "Furnitures and Fixtures"
 msgstr "Samani na Vifaa"
 
-#: frontend/src/utils/sidebarConfig.ts:88
+#: frontend/src/utils/sidebarConfig.ts:89
 msgid "GST"
 msgstr "GST"
 
@@ -4342,11 +4356,11 @@ msgstr "Namba ya GSTIN"
 msgid "GSTIN is required for a registered party."
 msgstr "GSTIN inahitajika kwa mhusika aliyesajiliwa."
 
-#: frontend/src/utils/sidebarConfig.ts:94
+#: frontend/src/utils/sidebarConfig.ts:95
 msgid "GSTR1"
 msgstr "GSTR1"
 
-#: frontend/src/utils/sidebarConfig.ts:99
+#: frontend/src/utils/sidebarConfig.ts:100
 msgid "GSTR2"
 msgstr "GSTR2"
 
@@ -4365,12 +4379,12 @@ msgstr "Jumla"
 
 #: frontend/models/baseModels/Party/Party.ts:158
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:13
-#: frontend/src/utils/sidebarConfig.ts:167
+#: frontend/src/utils/sidebarConfig.ts:168
 msgid "General Ledger"
 msgstr "Leja Kuu"
 
 #: frontend/models/baseModels/GetStarted/GetStarted.ts:6
-#: frontend/src/utils/sidebarConfig.ts:205
+#: frontend/src/utils/sidebarConfig.ts:206
 msgid "Get Started"
 msgstr "Anza"
 
@@ -4485,7 +4499,7 @@ msgstr "Guatemala - Cuentas"
 #. Label of the hsn_code (Data) field in DocType 'Books Sales Invoice Item'
 #. Label of the hsn_code (Data) field in DocType 'Books Sales Quote Item'
 #. Label of the hsn_code (Data) field in DocType 'Books Shipment Item'
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:171
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:180
 #: frappe_books/frappe_books/doctype/books_item_group/books_item_group.json:37
 #: frappe_books/frappe_books/doctype/books_purchase_invoice_item/books_purchase_invoice_item.json:180
 #: frappe_books/frappe_books/doctype/books_purchase_receipt_item/books_purchase_receipt_item.json:123
@@ -4529,12 +4543,12 @@ msgid "Half Years"
 msgstr "Nusu Miaka"
 
 #. Label of the has_batch (Check) field in DocType 'Books Item'
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:212
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:221
 msgid "Has Batch"
 msgstr "Ina Bechi"
 
 #. Label of the has_serial_number (Check) field in DocType 'Books Item'
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:226
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:235
 msgid "Has Serial Number"
 msgstr "Ina Namba ya Mfululizo"
 
@@ -4558,7 +4572,17 @@ msgstr "Imesimamishwa"
 msgid "Held Button Colour"
 msgstr "Rangi ya Kitufe cha Kusimamisha"
 
-#: frappe_books/store/pages.py:179
+#: frappe_books/store/pages.py:146
+#, python-brace-format
+msgid "Hello, I have a question about {0}: {1}"
+msgstr "Habari, nina swali kuhusu {0}: {1}"
+
+#: frappe_books/store/pages.py:149
+#, python-brace-format
+msgid "Hello, I would like to order {0}: {1}"
+msgstr "Habari, ningependa kuagiza {0}: {1}"
+
+#: frappe_books/store/pages.py:240
 #, python-brace-format
 msgid "Hello, what is the price of {0}?"
 msgstr "Habari, bei ya {0} ni kiasi gani?"
@@ -4673,7 +4697,7 @@ msgstr "Puuza Kanuni ya Bei"
 #. Label of the image (Attach Image) field in DocType 'Books Item'
 #. Label of the image (Attach Image) field in DocType 'Books Item Group'
 #. Label of the image (Attach Image) field in DocType 'Books Party'
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:50
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:51
 #: frappe_books/frappe_books/doctype/books_item_group/books_item_group.json:25
 #: frappe_books/frappe_books/doctype/books_party/books_party.json:42
 msgid "Image"
@@ -4688,7 +4712,7 @@ msgid "Import Type"
 msgstr "Aina ya Kuingiza"
 
 #: frontend/src/pages/ImportWizard.vue:4 frontend/src/utils/search.ts:291
-#: frontend/src/utils/sidebarConfig.ts:407
+#: frontend/src/utils/sidebarConfig.ts:408
 msgid "Import Wizard"
 msgstr "Mchawi wa Kuingiza"
 
@@ -4716,6 +4740,7 @@ msgstr "Idadi Iliyoingia"
 msgid "In Value"
 msgstr "Thamani Iliyoingia"
 
+#: frappe_books/store/pages.py:162
 #: frontend/reports/inventory/StockBalance.ts:103
 msgid "In stock"
 msgstr "Ipo stoku"
@@ -4847,7 +4872,7 @@ msgstr "Ana nia"
 msgid "Internal Precision"
 msgstr "Usahihi wa Ndani"
 
-#: frontend/models/baseModels/Item/Item.ts:72
+#: frontend/models/baseModels/Item/Item.ts:73
 msgid "Invalid HSN Code."
 msgstr "Msimbo wa HSN si halali."
 
@@ -4886,12 +4911,12 @@ msgstr "Thamani {0} si halali kwa {1}"
 #. Label of the inventory (Link) field in DocType 'Books Pos Profile'
 #. Label of the inventory (Link) field in DocType 'Books Pos Settings'
 #. Label of a Card Break in the Books Workspace
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:164
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:173
 #: frappe_books/frappe_books/doctype/books_pos_profile/books_pos_profile.json:47
 #: frappe_books/frappe_books/doctype/books_pos_settings/books_pos_settings.json:38
 #: frappe_books/frappe_books/workspace/books/books.json
 #: frontend/src/pages/Settings/useSettings.ts:168
-#: frontend/src/utils/sidebarConfig.ts:116
+#: frontend/src/utils/sidebarConfig.ts:117
 msgid "Inventory"
 msgstr "Stoku"
 
@@ -5136,7 +5161,7 @@ msgstr "Ni Namba Kamili"
 #: frappe_books/frappe_books/print_format/business___shipment/business___shipment.json:95
 #: frappe_books/frappe_books/print_format/business_pos___sales_invoice/business_pos___sales_invoice.json:79
 #: frappe_books/reports/stock.py:47 frappe_books/reports/stock.py:65
-#: frontend/models/baseModels/Item/Item.ts:30
+#: frontend/models/baseModels/Item/Item.ts:31
 #: frontend/reports/inventory/StockBalance.ts:53
 #: frontend/reports/inventory/StockBalance.ts:54
 #: frontend/reports/inventory/StockLedger.ts:104
@@ -5152,7 +5177,7 @@ msgstr "Bidhaa"
 #. Label of the item_code (Data) field in DocType 'Books Item'
 #. Placeholder of the item_code field in DocType 'Books Item'
 #: frappe_books/frappe_books/doctype/books_item/books_item.json
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:55
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:56
 msgid "Item Code"
 msgstr "Msimbo wa Bidhaa"
 
@@ -5178,12 +5203,12 @@ msgstr "Uulizaji wa Bidhaa"
 #. Label of the item_group (Link) field in DocType 'Books Item'
 #. Placeholder of the item_group field in DocType 'Books Item'
 #: frappe_books/frappe_books/doctype/books_item/books_item.json
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:61
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:62
 #: frontend/models/baseModels/ItemGroup/ItemGroup.ts:10
 msgid "Item Group"
 msgstr "Kundi la Bidhaa"
 
-#: frontend/models/baseModels/Item/Item.ts:31
+#: frontend/models/baseModels/Item/Item.ts:32
 #: frontend/models/baseModels/UOM/UOM.ts:8
 msgid "Item Name"
 msgstr "Jina la Bidhaa"
@@ -5299,12 +5324,16 @@ msgstr "ItemCode"
 #: frappe_books/frappe_books/doctype/books_stock_movement/books_stock_movement.json:80
 #: frappe_books/frappe_books/workspace/books/books.json
 #: frontend/src/utils/search.ts:257 frontend/src/utils/search.ts:258
-#: frontend/src/utils/sidebarConfig.ts:349
-#: frontend/src/utils/sidebarConfig.ts:351
+#: frontend/src/utils/sidebarConfig.ts:350
+#: frontend/src/utils/sidebarConfig.ts:352
 msgid "Items"
 msgstr "Bidhaa"
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:191
+#: frappe_books/templates/store/header.html:13
+msgid "Items in your cart"
+msgstr "Bidhaa kwenye kikapu chako"
+
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:208
 msgid "Items with batches or serial numbers can't be shown on the online store yet."
 msgstr "Bidhaa zenye bechi au namba za mfululizo bado haziwezi kuonyeshwa kwenye duka la mtandaoni."
 
@@ -5332,7 +5361,7 @@ msgstr "Maingizo ya Jarida"
 #: frontend/models/baseModels/JournalEntry/JournalEntry.ts:22
 #: frontend/models/baseModels/NumberSeries/NumberSeries.ts:16
 #: frontend/models/baseModels/PrintFormat.ts:17
-#: frontend/src/utils/sidebarConfig.ts:337
+#: frontend/src/utils/sidebarConfig.ts:338
 msgid "Journal Entry"
 msgstr "Ingizo la Jarida"
 
@@ -5444,7 +5473,7 @@ msgstr "Mwezi uliopita"
 
 #: frontend/models/baseModels/Lead/Lead.ts:14
 #: frontend/models/invoices/SalesQuote.ts:21
-#: frontend/src/utils/sidebarConfig.ts:266
+#: frontend/src/utils/sidebarConfig.ts:267
 msgid "Lead"
 msgstr "Mteja Mtarajiwa"
 
@@ -5504,6 +5533,10 @@ msgstr "Mstari {0}: {1}"
 #: frappe_books/frappe_books/doctype/books_custom_field/books_custom_field.json:43
 msgid "Link"
 msgstr "Kiungo"
+
+#: frappe_books/templates/store/item.html:20
+msgid "Link copied."
+msgstr "Kiungo kimenakiliwa."
 
 #: frontend/src/errorHandling.ts:108
 msgid "Link validation error"
@@ -5723,7 +5756,7 @@ msgid "Loss"
 msgstr "Hasara"
 
 #. Label of the low_stock_notified (Check) field in DocType 'Books Item'
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:203
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:212
 msgid "Low Stock Notified"
 msgstr "Imearifiwa Stoku Ndogo"
 
@@ -5788,7 +5821,7 @@ msgstr "Kutumia Pointi za Uaminifu"
 #: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:309
 #: frontend/models/baseModels/LoyaltyProgram/LoyaltyProgram.ts:13
 #: frontend/src/pages/POS/MobilePOSMenu.vue:92
-#: frontend/src/utils/sidebarConfig.ts:259
+#: frontend/src/utils/sidebarConfig.ts:260
 msgid "Loyalty Program"
 msgstr "Mpango wa Uaminifu"
 
@@ -6132,7 +6165,18 @@ msgstr "Vitendo zaidi"
 msgid "More filters"
 msgstr "Vichujio zaidi"
 
-#: frappe_books/store/pages.py:73 frappe_books/store/pages.py:83
+#: frappe_books/store/pages.py:143
+#, python-brace-format
+msgid "More from {0}"
+msgstr "Zaidi kutoka {0}"
+
+#: frappe_books/store/pages.py:78 frappe_books/store/pages.py:88
+#: frappe_books/store/pages.py:142 frappe_books/store/pages.py:143
+msgid "More items"
+msgstr "Bidhaa zaidi"
+
+#: frappe_books/tests/test_store_pages.py:706
+msgctxt "sw"
 msgid "More items"
 msgstr "Bidhaa zaidi"
 
@@ -6297,7 +6341,7 @@ msgstr "Hakuna ankara zilizopatikana"
 msgid "No items found"
 msgstr "Hakuna bidhaa zilizopatikana"
 
-#: frappe_books/store/pages.py:94
+#: frappe_books/store/pages.py:99
 #, python-brace-format
 msgid "No items match {0}."
 msgstr "Hakuna bidhaa zinazolingana na {0}."
@@ -6395,6 +6439,10 @@ msgstr "Hakuna"
 msgid "Not Saved"
 msgstr "Haijahifadhiwa"
 
+#: frappe_books/store/pages.py:170
+msgid "Not available"
+msgstr "Haipatikani"
+
 #: frappe_books/store/items.py:34
 #: frontend/models/baseModels/SystemSettings/SystemSettings.ts:102
 #: frontend/src/errorHandling.ts:96
@@ -6409,7 +6457,7 @@ msgstr "Si sasa"
 msgid "Not permitted"
 msgstr "Hairuhusiwi"
 
-#: frontend/models/baseModels/Item/Item.ts:209
+#: frontend/models/baseModels/Item/Item.ts:212
 msgid "Not published"
 msgstr "Haijachapishwa"
 
@@ -6497,7 +6545,7 @@ msgstr "Uonyeshaji wa Namba"
 #: frappe_books/frappe_books/doctype/books_shipment/books_shipment.json:48
 #: frappe_books/frappe_books/doctype/books_stock_movement/books_stock_movement.json:42
 #: frontend/models/baseModels/NumberSeries/NumberSeries.ts:7
-#: frontend/src/utils/sidebarConfig.ts:401
+#: frontend/src/utils/sidebarConfig.ts:402
 msgid "Number Series"
 msgstr "Mfululizo wa Namba"
 
@@ -6578,9 +6626,17 @@ msgstr "Uanzishaji Umekamilika"
 msgid "One flat fee added to every delivery order."
 msgstr "Ada moja isiyobadilika inayoongezwa kwenye kila oda ya kufikishwa."
 
-#: frappe_books/store/pages.py:125
+#: frappe_books/templates/store/buy_box.html:7
+msgid "One less"
+msgstr "Punguza moja"
+
+#: frappe_books/templates/store/buy_box.html:9
+msgid "One more"
+msgstr "Ongeza moja"
+
+#: frappe_books/store/pages.py:187
 #: frontend/models/baseModels/StoreSettings/StoreSettings.ts:134
-#: frontend/src/utils/sidebarConfig.ts:369
+#: frontend/src/utils/sidebarConfig.ts:370
 msgid "Online Store"
 msgstr "Duka la Mtandaoni"
 
@@ -6614,19 +6670,19 @@ msgstr "Ni akaunti za kundi pekee zinazoweza kuwa akaunti za msingi. Chagua kund
 msgid "Only invoices move stock from a default location."
 msgstr "Ni ankara pekee zinazohamisha stoku kutoka mahali chaguo-msingi."
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:189
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:206
 msgid "Only items that are sold can be shown on the online store."
 msgstr "Ni bidhaa zinazouzwa pekee zinazoweza kuonyeshwa kwenye duka la mtandaoni."
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:118
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:125
 msgid "Only items that track inventory can have batches."
 msgstr "Ni bidhaa zinazofuatilia stoku pekee zinazoweza kuwa na bechi."
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:116
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:123
 msgid "Only items that track inventory can have serial numbers."
 msgstr "Ni bidhaa zinazofuatilia stoku pekee zinazoweza kuwa na namba za mfululizo."
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:114
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:121
 msgid "Only products can track inventory."
 msgstr "Ni bidhaa halisi pekee zinazoweza kufuatilia stoku."
 
@@ -6641,6 +6697,11 @@ msgstr "Ni watumiaji wanaoweza kuona maeneo yote pekee wanaoweza kuona maingizo 
 #: frappe_books/accounting/locations.py:194
 msgid "Only users who can see every location can view this report."
 msgstr "Ni watumiaji wanaoweza kuona maeneo yote pekee wanaoweza kuona ripoti hii."
+
+#: frappe_books/store/pages.py:161
+#, python-brace-format
+msgid "Only {0} left"
+msgstr "Zimebaki {0} tu"
 
 #. Option for the 'Status' (Select) field in DocType 'Books Lead'
 #: frappe_books/frappe_books/doctype/books_lead/books_lead.json:30
@@ -6865,6 +6926,11 @@ msgstr "Machaguo"
 msgid "Orange"
 msgstr "Machungwa"
 
+#: frappe_books/templates/store/buy_box.html:14
+#: frappe_books/templates/store/buy_box.html:15
+msgid "Order on WhatsApp"
+msgstr "Agiza kwa WhatsApp"
+
 #: frontend/src/components/POS/POSOrderSummary.vue:2
 msgid "Order totals"
 msgstr "Jumla za oda"
@@ -6929,7 +6995,7 @@ msgstr "PDF iko tayari. Gusa Chapisha tena."
 msgid "PDF ready. Tap Share again."
 msgstr "PDF iko tayari. Gusa Shiriki tena."
 
-#: frontend/src/pages/POS/POS.vue:447 frontend/src/utils/sidebarConfig.ts:146
+#: frontend/src/pages/POS/POS.vue:447 frontend/src/utils/sidebarConfig.ts:147
 msgid "POS"
 msgstr "POS"
 
@@ -7061,8 +7127,7 @@ msgstr "Ukurasa"
 msgid "Page Setup"
 msgstr "Mpangilio wa Ukurasa"
 
-#: frappe_books/store/pages.py:116
-#: frappe_books/templates/store/not_found.html:4
+#: frappe_books/store/pages.py:175 frappe_books/store/pages.py:176
 msgid "Page not found"
 msgstr "Ukurasa haujapatikana"
 
@@ -7165,7 +7230,7 @@ msgstr "Imelipwa Sehemu {0}"
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:135
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:136
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:157
-#: frontend/src/utils/search.ts:113 frontend/src/utils/sidebarConfig.ts:343
+#: frontend/src/utils/search.ts:113 frontend/src/utils/sidebarConfig.ts:344
 msgid "Party"
 msgstr "Mhusika"
 
@@ -7635,7 +7700,7 @@ msgstr "Aina ya Punguzo la Bei"
 #: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.json:87
 #: frontend/models/baseModels/PriceList/PriceList.ts:13
 #: frontend/src/pages/POS/MobilePOSMenu.vue:105
-#: frontend/src/utils/sidebarConfig.ts:356
+#: frontend/src/utils/sidebarConfig.ts:357
 msgid "Price List"
 msgstr "Orodha ya Bei"
 
@@ -7685,7 +7750,7 @@ msgstr "Bei zinazoonyeshwa na duka. Bidhaa zisizo kwenye orodha, au kila bidhaa 
 #: frappe_books/frappe_books/doctype/books_sales_invoice_item/books_sales_invoice_item.json:203
 #: frontend/models/baseModels/NumberSeries/NumberSeries.ts:19
 #: frontend/models/baseModels/PricingRule/PricingRule.ts:18
-#: frontend/src/utils/sidebarConfig.ts:273
+#: frontend/src/utils/sidebarConfig.ts:274
 msgid "Pricing Rule"
 msgstr "Kanuni ya Bei"
 
@@ -7772,8 +7837,8 @@ msgstr "Kiolezo cha Kuchapisha ni tupu"
 #. Label of the print_templates_section_break_21 (Section Break) field in
 #. DocType 'Books Defaults'
 #: frappe_books/frappe_books/doctype/books_defaults/books_defaults.json:175
-#: frontend/src/utils/sidebarConfig.ts:413
-#: frontend/src/utils/sidebarConfig.ts:415
+#: frontend/src/utils/sidebarConfig.ts:414
+#: frontend/src/utils/sidebarConfig.ts:416
 msgid "Print Templates"
 msgstr "Violezo vya Kuchapisha"
 
@@ -7807,7 +7872,7 @@ msgstr "Chapisha {0}"
 msgid "Priority"
 msgstr "Kipaumbele"
 
-#: frappe_books/store/pages.py:235
+#: frappe_books/store/pages.py:309
 msgid "Privacy"
 msgstr "Faragha"
 
@@ -7818,7 +7883,7 @@ msgid "Privacy Policy"
 msgstr "Sera ya Faragha"
 
 #. Option for the 'Type' (Select) field in DocType 'Books Item'
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:79
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:80
 msgid "Product"
 msgstr "Bidhaa halisi"
 
@@ -7844,7 +7909,7 @@ msgstr "Faida"
 
 #: frontend/reports/ProfitAndLoss/ProfitAndLoss.ts:11
 #: frontend/src/pages/Dashboard/ProfitAndLoss.vue:4
-#: frontend/src/utils/sidebarConfig.ts:172
+#: frontend/src/utils/sidebarConfig.ts:173
 msgid "Profit and Loss"
 msgstr "Faida na Hasara"
 
@@ -7866,14 +7931,14 @@ msgstr "Faida / Hasara ya Muda (Krediti)"
 msgid "Publish on store"
 msgstr "Chapisha kwenye duka"
 
-#: frontend/models/baseModels/Item/Item.ts:203
-#: frontend/models/baseModels/Item/Item.ts:208
+#: frontend/models/baseModels/Item/Item.ts:206
+#: frontend/models/baseModels/Item/Item.ts:211
 msgid "Published"
 msgstr "Imechapishwa"
 
 #. Description of the 'Show on online store' (Check) field in DocType 'Books
 #. Item'
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:85
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:86
 msgid "Published items are listed on your online store."
 msgstr "Bidhaa zilizochapishwa zinaorodheshwa kwenye duka lako la mtandaoni."
 
@@ -7889,7 +7954,7 @@ msgid "Purchase"
 msgstr "Ununuzi"
 
 #. Label of the expense_account (Link) field in DocType 'Books Item'
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:148
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:157
 msgid "Purchase Acc."
 msgstr "Akaunti ya Ununuzi"
 
@@ -7900,7 +7965,7 @@ msgid "Purchase Amount"
 msgstr "Kiasi cha Ununuzi"
 
 #: frappe_books/frappe_books/print_format/business___purchase_invoice/business___purchase_invoice.json:58
-#: frontend/models/baseModels/Item/Item.ts:117
+#: frontend/models/baseModels/Item/Item.ts:120
 #: frontend/models/baseModels/NumberSeries/NumberSeries.ts:15
 #: frontend/models/baseModels/PrintFormat.ts:16 frontend/models/helpers.ts:132
 #: frontend/models/invoices/PurchaseInvoice.ts:19
@@ -7933,7 +7998,7 @@ msgstr "Masharti ya Ankara ya Ununuzi"
 #. Label of a Link in the Books Workspace
 #: frappe_books/frappe_books/workspace/books/books.json
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:94
-#: frontend/src/utils/sidebarConfig.ts:295
+#: frontend/src/utils/sidebarConfig.ts:296
 msgid "Purchase Invoices"
 msgstr "Ankara za Ununuzi"
 
@@ -7948,8 +8013,8 @@ msgid "Purchase Item Created"
 msgstr "Bidhaa ya Ununuzi Imeundwa"
 
 #: frontend/src/utils/getStartedConfig.ts:131 frontend/src/utils/search.ts:252
-#: frontend/src/utils/search.ts:253 frontend/src/utils/sidebarConfig.ts:322
-#: frontend/src/utils/sidebarConfig.ts:324
+#: frontend/src/utils/search.ts:253 frontend/src/utils/sidebarConfig.ts:323
+#: frontend/src/utils/sidebarConfig.ts:325
 msgid "Purchase Items"
 msgstr "Bidhaa za Ununuzi"
 
@@ -7964,8 +8029,8 @@ msgid "Purchase Payment Account"
 msgstr "Akaunti ya Malipo ya Ununuzi"
 
 #: frontend/src/utils/search.ts:262 frontend/src/utils/search.ts:263
-#: frontend/src/utils/sidebarConfig.ts:301
-#: frontend/src/utils/sidebarConfig.ts:303
+#: frontend/src/utils/sidebarConfig.ts:302
+#: frontend/src/utils/sidebarConfig.ts:304
 msgid "Purchase Payments"
 msgstr "Malipo ya Ununuzi"
 
@@ -7974,7 +8039,7 @@ msgstr "Malipo ya Ununuzi"
 #: frontend/models/inventory/PurchaseReceipt.ts:18
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:103
 #: frontend/reports/inventory/StockLedger.ts:87
-#: frontend/src/utils/sidebarConfig.ts:134
+#: frontend/src/utils/sidebarConfig.ts:135
 msgid "Purchase Receipt"
 msgstr "Stakabadhi ya Ununuzi"
 
@@ -8029,8 +8094,8 @@ msgid "PurchaseReceipt"
 msgstr "PurchaseReceipt"
 
 #. Option for the 'Purpose' (Select) field in DocType 'Books Item'
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:71
-#: frontend/src/utils/sidebarConfig.ts:289
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:72
+#: frontend/src/utils/sidebarConfig.ts:290
 msgid "Purchases"
 msgstr "Manunuzi"
 
@@ -8045,7 +8110,7 @@ msgid "Purple"
 msgstr "Zambarau"
 
 #. Label of the item_usage (Select) field in DocType 'Books Item'
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:70
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:71
 msgid "Purpose"
 msgstr "Madhumuni"
 
@@ -8115,7 +8180,7 @@ msgstr "Idadi {0}"
 #: frappe_books/frappe_books/doctype/books_stock_ledger_entry/books_stock_ledger_entry.json:87
 #: frappe_books/frappe_books/doctype/books_stock_movement_item/books_stock_movement_item.json:85
 #: frappe_books/frappe_books/print_format/business___shipment/business___shipment.json:98
-#: frappe_books/reports/stock.py:50
+#: frappe_books/reports/stock.py:50 frappe_books/templates/store/buy_box.html:8
 #: frontend/src/components/POS/SelectedItemRow.vue:118
 msgid "Quantity"
 msgstr "Idadi"
@@ -8206,7 +8271,7 @@ msgstr "Usanidi wa RareBooks umekamilika."
 #. Label of the rate (Currency) field in DocType 'Books Stock Ledger Entry'
 #. Label of the rate (Currency) field in DocType 'Books Stock Movement Item'
 #. Label of the rate (Float) field in DocType 'Books Tax Detail'
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:120
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:129
 #: frappe_books/frappe_books/doctype/books_price_list_item/books_price_list_item.json:35
 #: frappe_books/frappe_books/doctype/books_pricing_rule/books_pricing_rule.json:126
 #: frappe_books/frappe_books/doctype/books_purchase_invoice_item/books_purchase_invoice_item.json:58
@@ -8229,7 +8294,7 @@ msgstr "Usanidi wa RareBooks umekamilika."
 msgid "Rate"
 msgstr "Bei"
 
-#: frontend/models/baseModels/Item/Item.ts:63
+#: frontend/models/baseModels/Item/Item.ts:64
 msgid "Rate can't be negative."
 msgstr "Bei haiwezi kuwa hasi."
 
@@ -8573,7 +8638,7 @@ msgstr "Inajisasisha tarehe"
 #. Label of the reorder_level (Float) field in DocType 'Books Item'
 #. Placeholder of the reorder_level field in DocType 'Books Item'
 #: frappe_books/frappe_books/doctype/books_item/books_item.json
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:194
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:203
 msgid "Reorder level"
 msgstr "Kiwango cha kuagiza upya"
 
@@ -8592,7 +8657,7 @@ msgid "Report will use more than one page if required."
 msgstr "Ripoti itatumia zaidi ya ukurasa mmoja ikihitajika."
 
 #: frontend/src/components/Report/Mobile/MobileReportSwitcher.vue:18
-#: frontend/src/utils/sidebarConfig.ts:161
+#: frontend/src/utils/sidebarConfig.ts:162
 msgid "Reports"
 msgstr "Ripoti"
 
@@ -8699,7 +8764,7 @@ msgstr "Rejesha Ankara ya Mauzo"
 msgid "Return an invoice"
 msgstr "Rejesha ankara"
 
-#: frappe_books/store/pages.py:235
+#: frappe_books/store/pages.py:309
 msgid "Returns"
 msgstr "Marejesho"
 
@@ -8854,17 +8919,17 @@ msgstr "Mauzo 100→ 100 (1), 50 (0.5)"
 #. Name of a standard account
 #. Option for the 'Purpose' (Select) field in DocType 'Books Item'
 #: frappe_books/data/charts/standardCOA.json frappe_books/demo/shop.py:172
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:71
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:72
 #: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:202
 #: frontend/models/baseModels/Payment/Payment.ts:30
 #: frontend/models/baseModels/PaymentFor/PaymentFor.ts:12
 #: frontend/models/helpers.ts:394 frontend/src/utils/getStartedConfig.ts:72
-#: frontend/src/utils/sidebarConfig.ts:220
+#: frontend/src/utils/sidebarConfig.ts:221
 msgid "Sales"
 msgstr "Mauzo"
 
 #. Label of the income_account (Link) field in DocType 'Books Item'
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:138
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:147
 msgid "Sales Acc."
 msgstr "Akaunti ya Mauzo"
 
@@ -8875,7 +8940,7 @@ msgstr "Matumizi ya Mauzo"
 
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.js:7
 #: frappe_books/frappe_books/print_format/business___sales_invoice/business___sales_invoice.json:58
-#: frontend/models/baseModels/Item/Item.ts:111
+#: frontend/models/baseModels/Item/Item.ts:114
 #: frontend/models/baseModels/NumberSeries/NumberSeries.ts:13
 #: frontend/models/baseModels/PrintFormat.ts:14 frontend/models/helpers.ts:132
 #: frontend/models/invoices/SalesInvoice.ts:24
@@ -8927,7 +8992,7 @@ msgstr "Ankara ya Mauzo {0} imewasilishwa pamoja na Malipo {1}"
 #. Label of a Link in the Books Workspace
 #: frappe_books/frappe_books/workspace/books/books.json
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:93
-#: frontend/src/utils/sidebarConfig.ts:232
+#: frontend/src/utils/sidebarConfig.ts:233
 msgid "Sales Invoices"
 msgstr "Ankara za Mauzo"
 
@@ -8941,8 +9006,8 @@ msgid "Sales Item Created"
 msgstr "Bidhaa ya Mauzo Imeundwa"
 
 #: frontend/src/utils/getStartedConfig.ts:81 frontend/src/utils/search.ts:242
-#: frontend/src/utils/search.ts:243 frontend/src/utils/sidebarConfig.ts:252
-#: frontend/src/utils/sidebarConfig.ts:254
+#: frontend/src/utils/search.ts:243 frontend/src/utils/sidebarConfig.ts:253
+#: frontend/src/utils/sidebarConfig.ts:255
 msgid "Sales Items"
 msgstr "Bidhaa za Mauzo"
 
@@ -8956,8 +9021,8 @@ msgid "Sales Payment Account"
 msgstr "Akaunti ya Malipo ya Mauzo"
 
 #: frontend/src/utils/search.ts:247 frontend/src/utils/search.ts:248
-#: frontend/src/utils/sidebarConfig.ts:238
-#: frontend/src/utils/sidebarConfig.ts:240
+#: frontend/src/utils/sidebarConfig.ts:239
+#: frontend/src/utils/sidebarConfig.ts:241
 msgid "Sales Payments"
 msgstr "Malipo ya Mauzo"
 
@@ -8984,7 +9049,7 @@ msgstr "Kiolezo cha Kuchapisha Nukuu ya Bei"
 
 #. Label of a Link in the Books Workspace
 #: frappe_books/frappe_books/workspace/books/books.json
-#: frontend/src/utils/sidebarConfig.ts:226
+#: frontend/src/utils/sidebarConfig.ts:227
 msgid "Sales Quotes"
 msgstr "Nukuu za Bei za Mauzo"
 
@@ -9114,7 +9179,7 @@ msgstr "Soma msimbopau au chagua bidhaa ili kuanza."
 msgid "Scan barcode"
 msgstr "Soma msimbopau"
 
-#: frappe_books/store/pages.py:95
+#: frappe_books/store/pages.py:100
 #: frappe_books/templates/store/search_box.html:4
 #: frontend/src/components/Controls/AutoComplete.vue:63
 #: frontend/src/components/SearchBar.vue:5
@@ -9305,7 +9370,7 @@ msgid "Serial Number Description"
 msgstr "Maelezo ya Namba ya Mfululizo"
 
 #. Label of the serial_number_series (Data) field in DocType 'Books Item'
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:233
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:242
 msgid "Serial Number Series"
 msgstr "Mfululizo wa Namba za Mfululizo"
 
@@ -9352,7 +9417,7 @@ msgstr "Namba ya mfululizo {0} haipo katika {1}."
 #. Name of a standard account
 #. Option for the 'Type' (Select) field in DocType 'Books Item'
 #: frappe_books/data/charts/standardCOA.json
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:79
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:80
 msgid "Service"
 msgstr "Huduma"
 
@@ -9494,7 +9559,7 @@ msgstr "Weka {0} kwenye Books Defaults ili kuhamisha stoku kiotomatiki."
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:217
 #: frontend/src/pages/Settings/Settings.vue:3
 #: frontend/src/pages/Settings/SettingsDialog.vue:11
-#: frontend/src/utils/search.ts:296 frontend/src/utils/sidebarConfig.ts:426
+#: frontend/src/utils/search.ts:296 frontend/src/utils/sidebarConfig.ts:427
 msgid "Settings"
 msgstr "Mipangilio"
 
@@ -9503,7 +9568,7 @@ msgstr "Mipangilio"
 msgid "Settings and Data"
 msgstr "Mipangilio na Data"
 
-#: frontend/src/utils/sidebarConfig.ts:383
+#: frontend/src/utils/sidebarConfig.ts:384
 msgid "Setup"
 msgstr "Usanidi"
 
@@ -9523,6 +9588,7 @@ msgstr "Mchawi wa Usanidi"
 msgid "Setup system defaults like date format and display precision"
 msgstr "Sanidi chaguo-msingi za mfumo kama muundo wa tarehe na usahihi wa kuonyesha"
 
+#: frappe_books/templates/store/item.html:20
 #: frontend/src/pages/PrintView/PrintView.vue:91
 msgid "Share"
 msgstr "Shiriki"
@@ -9550,7 +9616,7 @@ msgstr "Zamu ilifunguliwa {0}"
 #: frontend/models/inventory/Shipment.ts:18
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:102
 #: frontend/reports/inventory/StockLedger.ts:86
-#: frontend/src/utils/sidebarConfig.ts:128
+#: frontend/src/utils/sidebarConfig.ts:129
 msgid "Shipment"
 msgstr "Usafirishaji"
 
@@ -9601,7 +9667,7 @@ msgid "Show me"
 msgstr "Nionyeshe"
 
 #. Label of the show_in_store (Check) field in DocType 'Books Item'
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:90
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:91
 msgid "Show on online store"
 msgstr "Onyesha kwenye duka la mtandaoni"
 
@@ -9613,6 +9679,12 @@ msgstr "Onyesha upau wa pembeni"
 #: frontend/src/components/Controls/Link.vue:91
 msgid "Show unfiltered results"
 msgstr "Onyesha matokeo bila vichujio"
+
+#. Description of the 'Store description' (Small Text) field in DocType 'Books
+#. Item'
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:106
+msgid "Shown to buyers on your online store."
+msgstr "Huonyeshwa kwa wanunuzi kwenye duka lako la mtandaoni."
 
 #. Label of the similar_product (Data) field in DocType 'Books Item Enquiry'
 #: frappe_books/frappe_books/doctype/books_item_enquiry/books_item_enquiry.json:48
@@ -9642,6 +9714,7 @@ msgstr "Kijivu cha mawe"
 msgid "Softwares"
 msgstr "Programu za Kompyuta"
 
+#: frappe_books/store/pages.py:159
 #: frappe_books/templates/store/item_card.html:6
 msgid "Sold out"
 msgstr "Zimeisha"
@@ -9740,7 +9813,7 @@ msgid "Stock Assets"
 msgstr "Mali za Stoku"
 
 #: frontend/reports/inventory/StockBalance.ts:12
-#: frontend/src/utils/sidebarConfig.ts:193
+#: frontend/src/utils/sidebarConfig.ts:194
 msgid "Stock Balance"
 msgstr "Salio la Stoku"
 
@@ -9761,7 +9834,7 @@ msgid "Stock In Hand Acc."
 msgstr "Akaunti ya Stoku Iliyopo"
 
 #: frontend/reports/inventory/StockLedger.ts:11
-#: frontend/src/utils/sidebarConfig.ts:187
+#: frontend/src/utils/sidebarConfig.ts:188
 msgid "Stock Ledger"
 msgstr "Leja ya Stoku"
 
@@ -9777,7 +9850,7 @@ msgstr "Madeni ya Stoku"
 #: frontend/models/baseModels/NumberSeries/NumberSeries.ts:17
 #: frontend/models/baseModels/PrintFormat.ts:21
 #: frontend/models/inventory/StockMovement.ts:20
-#: frontend/src/utils/sidebarConfig.ts:122
+#: frontend/src/utils/sidebarConfig.ts:123
 msgid "Stock Movement"
 msgstr "Uhamisho wa Stoku"
 
@@ -9890,7 +9963,7 @@ msgid "Store Ever Opened"
 msgstr "Duka Limewahi Kufunguliwa"
 
 #. Label of the store_image (Data) field in DocType 'Books Item'
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:99
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:100
 msgid "Store Image"
 msgstr "Picha ya Duka"
 
@@ -9898,6 +9971,16 @@ msgstr "Picha ya Duka"
 #: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.json:71
 msgid "Store Name"
 msgstr "Jina la Duka"
+
+#. Label of the store_description (Small Text) field in DocType 'Books Item'
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:109
+msgid "Store description"
+msgstr "Maelezo ya dukani"
+
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:155
+#, python-brace-format
+msgid "Store description can't be longer than {0} characters."
+msgstr "Maelezo ya dukani hayawezi kuzidi herufi {0}."
 
 #. Label of the store_enabled (Check) field in DocType 'Books Store Settings'
 #: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.json:56
@@ -9988,7 +10071,7 @@ msgstr "Umesajiliwa"
 #. Settings'
 #: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:60
 #: frontend/src/pages/Subscription/Subscription.vue:3
-#: frontend/src/utils/sidebarConfig.ts:375
+#: frontend/src/utils/sidebarConfig.ts:376
 msgid "Subscription"
 msgstr "Usajili"
 
@@ -10028,8 +10111,8 @@ msgid "Supplier Created"
 msgstr "Msambazaji Ameundwa"
 
 #: frontend/src/utils/getStartedConfig.ts:145 frontend/src/utils/search.ts:237
-#: frontend/src/utils/search.ts:238 frontend/src/utils/sidebarConfig.ts:315
-#: frontend/src/utils/sidebarConfig.ts:317
+#: frontend/src/utils/search.ts:238 frontend/src/utils/sidebarConfig.ts:316
+#: frontend/src/utils/sidebarConfig.ts:318
 msgid "Suppliers"
 msgstr "Wasambazaji"
 
@@ -10068,7 +10151,7 @@ msgstr "Mfumo"
 #: frappe_books/frappe_books/doctype/books_expense/books_expense.json:169
 #: frappe_books/frappe_books/doctype/books_get_started/books_get_started.json:133
 #: frappe_books/frappe_books/doctype/books_inventory_settings/books_inventory_settings.json:128
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:265
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:274
 #: frappe_books/frappe_books/doctype/books_item_enquiry/books_item_enquiry.json:68
 #: frappe_books/frappe_books/doctype/books_item_group/books_item_group.json:58
 #: frappe_books/frappe_books/doctype/books_journal_entry/books_journal_entry.json:163
@@ -10171,7 +10254,7 @@ msgstr "Kazi Zimekamilika"
 #. Label of the tax (Link) field in DocType 'Books Sales Quote Item'
 #: frappe_books/frappe_books/doctype/books_account/books_account.json:54
 #: frappe_books/frappe_books/doctype/books_item/books_item.json
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:157
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:166
 #: frappe_books/frappe_books/doctype/books_item_group/books_item_group.json
 #: frappe_books/frappe_books/doctype/books_item_group/books_item_group.json:30
 #: frappe_books/frappe_books/doctype/books_purchase_invoice_item/books_purchase_invoice_item.json:136
@@ -10232,7 +10315,7 @@ msgstr "Muhtasari wa Kodi"
 msgid "Tax Template"
 msgstr "Kiolezo cha Kodi"
 
-#: frontend/src/utils/sidebarConfig.ts:395
+#: frontend/src/utils/sidebarConfig.ts:396
 msgid "Tax Templates"
 msgstr "Violezo vya Kodi"
 
@@ -10584,12 +10667,16 @@ msgstr "Ankara hii tayari imerejeshwa kikamilifu."
 msgid "This invoice is already submitted. Its payment can be taken later."
 msgstr "Ankara hii tayari imewasilishwa. Malipo yake yanaweza kupokelewa baadaye."
 
+#: frappe_books/store/pages.py:171
+msgid "This item is not available."
+msgstr "Bidhaa hii haipatikani."
+
 #: frontend/src/components/Report/filterToolbar.ts:57
 #: frontend/src/pages/Dashboard/PeriodSelector.vue:64
 msgid "This month"
 msgstr "Mwezi huu"
 
-#: frappe_books/templates/store/not_found.html:5
+#: frappe_books/store/pages.py:177
 msgid "This page is not in the store."
 msgstr "Ukurasa huu haupo dukani."
 
@@ -10847,7 +10934,7 @@ msgid "Town shop"
 msgstr "Duka la mjini"
 
 #. Label of the track_item (Check) field in DocType 'Books Item'
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:185
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:194
 msgid "Track Inventory"
 msgstr "Fuatilia Stoku"
 
@@ -10909,7 +10996,7 @@ msgid "Travel Expenses"
 msgstr "Matumizi ya Safari"
 
 #: frontend/reports/TrialBalance/TrialBalance.ts:9
-#: frontend/src/utils/sidebarConfig.ts:182
+#: frontend/src/utils/sidebarConfig.ts:183
 msgid "Trial Balance"
 msgstr "Mizani ya Majaribio"
 
@@ -10961,7 +11048,7 @@ msgstr "Washa {0} au {1} kabla ya kuwasha duka."
 #. Label of the reference_type (Link) field in DocType 'Books Sales Quote'
 #. Placeholder of the reference_type field in DocType 'Books Sales Quote'
 #: frappe_books/frappe_books/doctype/books_item/books_item.json
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:78
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:79
 #: frappe_books/frappe_books/doctype/books_payment/books_payment.json:215
 #: frappe_books/frappe_books/doctype/books_payment/books_payment.json:219
 #: frappe_books/frappe_books/doctype/books_payment_for/books_payment_for.json
@@ -10973,7 +11060,7 @@ msgstr "Washa {0} au {1} kabla ya kuwasha duka."
 msgid "Type"
 msgstr "Aina"
 
-#: frappe_books/store/pages.py:90
+#: frappe_books/store/pages.py:95
 msgid "Type at least 2 letters to search."
 msgstr "Andika angalau herufi 2 ili kutafuta."
 
@@ -11001,7 +11088,7 @@ msgid "UOM Conversion Item"
 msgstr "Bidhaa ya Ubadilishaji wa Kipimo"
 
 #. Label of the uom_conversions (Table) field in DocType 'Books Item'
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:238
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:247
 msgid "UOM Conversions"
 msgstr "Ubadilishaji wa Vipimo"
 
@@ -11078,7 +11165,7 @@ msgstr "Kipimo"
 #. Label of the unit (Link) field in DocType 'Books Pricing Rule Item'
 #. Placeholder of the unit field in DocType 'Books Pricing Rule Item'
 #: frappe_books/frappe_books/doctype/books_item/books_item.json
-#: frappe_books/frappe_books/doctype/books_item/books_item.json:112
+#: frappe_books/frappe_books/doctype/books_item/books_item.json:121
 #: frappe_books/frappe_books/doctype/books_price_list_item/books_price_list_item.json:28
 #: frappe_books/frappe_books/doctype/books_pricing_rule_item/books_pricing_rule_item.json
 #: frappe_books/frappe_books/doctype/books_pricing_rule_item/books_pricing_rule_item.json:28
@@ -11512,6 +11599,10 @@ msgstr "Huruhusiwi kuchagua akaunti za matumizi."
 msgid "You are viewing your online store"
 msgstr "Unaangalia duka lako la mtandaoni"
 
+#: frappe_books/templates/store/buy_box.html:5
+msgid "You have the most you can add."
+msgstr "Una idadi ya juu unayoweza kuongeza."
+
 #: frontend/src/utils/language.ts:179
 msgid "You have unsaved changes. Switch language and lose them?"
 msgstr "Una mabadiliko ambayo hayajahifadhiwa. Ubadilishe lugha na uyapoteze?"
@@ -11551,6 +11642,14 @@ msgstr "Vitabu vyako vinaweza kusomwa tu. Jisajili kabla ya {0} ili kubaki na to
 #: frappe_books/notifications/events.py:315
 msgid "Your books turn read only soon"
 msgstr "Vitabu vyako vitakuwa vya kusoma tu hivi karibuni"
+
+#: frappe_books/templates/store/buy_box.html:5
+msgid "Your browser blocked the cart."
+msgstr "Kivinjari chako kimezuia kikapu."
+
+#: frappe_books/templates/store/buy_box.html:5
+msgid "Your cart is full."
+msgstr "Kikapu chako kimejaa."
 
 #: frappe_books/subscription/api.py:128 frontend/src/utils/subscription.ts:312
 msgid "Your first PayPal payment hasn't arrived. Check the payment method in your PayPal account."
@@ -11816,7 +11915,7 @@ msgstr "{0} haiwezi kuzimwa baada ya kuwashwa."
 msgid "{0} cannot be the group account {1}."
 msgstr "{0} haiwezi kuwa akaunti ya kundi {1}."
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:130
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:137
 #, python-brace-format
 msgid "{0} cannot contain the following characters: {1}"
 msgstr "{0} haiwezi kuwa na herufi zifuatazo: {1}"
@@ -12132,7 +12231,7 @@ msgstr "{0} imehifadhiwa, lakini mwonekano haukuweza kusasishwa kikamilifu. Paki
 msgid "{0} was submitted, but the view could not be fully updated. Reload the page before continuing."
 msgstr "{0} imewasilishwa, lakini mwonekano haukuweza kusasishwa kikamilifu. Pakia upya ukurasa kabla ya kuendelea."
 
-#: frappe_books/frappe_books/doctype/books_item/books_item.py:158
+#: frappe_books/frappe_books/doctype/books_item/books_item.py:175
 #, python-brace-format
 msgid "{0} was taken off the online store because it is no longer sold."
 msgstr "{0} imeondolewa kwenye duka la mtandaoni kwa sababu haiuzwi tena."

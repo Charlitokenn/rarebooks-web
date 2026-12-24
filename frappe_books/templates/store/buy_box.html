@@ -1,0 +1,17 @@
+{#- Hidden until `cart_script.html` shows it, so a buyer without JavaScript gets the WhatsApp link instead
+(spec 0042 AC-6 to AC-8). -#}
+{% from "templates/store/icons.html" import whatsapp %}
+{% autoescape true %}
+<div class="buy" hidden data-buy-box data-item="{{ item.name }}" data-max="{{ limit }}" data-msg-added="{{ _('Added to cart.') }}" data-msg-most="{{ _('You have the most you can add.') }}" data-msg-full="{{ _('Your cart is full.') }}" data-msg-blocked="{{ _('Your browser blocked the cart.') }}">
+<div class="stepper">
+<button type="button" aria-label="{{ _('One less') }}" data-step="-1">−</button>
+<input type="number" inputmode="numeric" min="1" max="{{ limit }}" step="1" value="1" autocomplete="off" aria-label="{{ _('Quantity') }}">
+<button type="button" aria-label="{{ _('One more') }}" data-step="1">+</button>
+</div>
+<button class="button" type="button" data-add>{{ _("Add to cart") }}</button>
+</div>
+{% if order_url %}
+<p data-order-link hidden><a class="button" href="{{ order_url }}" rel="noopener">{{ whatsapp()|safe }}{{ _("Order on WhatsApp") }}</a></p>
+<noscript><p><a class="button" href="{{ order_url }}" rel="noopener">{{ whatsapp()|safe }}{{ _("Order on WhatsApp") }}</a></p></noscript>
+{% endif %}
+{% endautoescape %}

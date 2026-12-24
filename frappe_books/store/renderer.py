@@ -1,4 +1,4 @@
-"""Serves the online store at the site's root address (spec 0041).
+"""Serves the online store at the site's root address (specs 0041 and 0042).
 
 Frappe asks each `page_renderer` before it looks for a page of its own. While the shop never opened a store this
 one claims nothing, so every address answers exactly as it did before the store existed (AC-2).
@@ -13,7 +13,7 @@ from frappe_books.store import pages
 
 METHODS = ("GET", "HEAD")
 # The first path segment of every store page besides the home at `/`.
-SECTIONS = ("group", "search", "policies")
+SECTIONS = ("group", "item", "search", "policies")
 MESSAGE_PAGE = "message"
 # The staff bar depends on who is signed in, so no shared cache may keep a page (AC-19).
 HEADERS = {"Cache-Control": "private, no-cache", "Vary": "Cookie"}
@@ -39,7 +39,7 @@ class StorePage(BaseRenderer):
 		if context is None:
 			# Never Frappe's own 404, which it remembers by address: the page would stay missing once the group
 			# has items again.
-			return respond("not_found", pages.not_found_page(), 404)
+			return respond("not_found", pages.not_found_page(is_item_path()), 404)
 		return respond(template, context)
 
 
@@ -48,6 +48,10 @@ def is_store_path() -> bool:
 	if not segments:
 		return True
 	return decoded(segments[0]) in SECTIONS
+
+
+def is_item_path() -> bool:
+	return [decoded(segment) for segment in raw_segments()[:1]] == ["item"]
 
 
 def open_page() -> tuple[str, dict | None]:
@@ -60,6 +64,8 @@ def open_page() -> tuple[str, dict | None]:
 			return "listing", pages.search_page(args.get("q"), args.get("page"))
 		case [section, segment] if decoded(section) == "group":
 			return "listing", pages.group_page(segment, decoded(segment), args.get("page"))
+		case [section, segment] if decoded(section) == "item":
+			return "item", pages.item_page(decoded(segment))
 		case [section, segment] if decoded(section) == "policies":
 			return "policy", pages.policy_page(decoded(segment))
 	return "not_found", None

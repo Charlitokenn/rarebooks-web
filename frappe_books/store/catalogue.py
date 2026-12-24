@@ -88,7 +88,7 @@ def build_catalogue() -> list[dict]:
 		fields=["name", "item_group", "unit", "store_image", "track_item"],
 	)
 	prices = store_prices([item.name for item in items])
-	tracked = [item.name for item in items if item.track_item] if _inventory_on() else []
+	tracked = [item.name for item in items if item.track_item] if inventory_on() else []
 	available = available_quantities(tracked)
 	sold_out = {name for name in tracked if available.get(name, Decimal(0)) <= 0}
 	rows = [
@@ -97,6 +97,7 @@ def build_catalogue() -> list[dict]:
 			"item_group": item.item_group or None,
 			"unit": item.unit or None,
 			"store_image": item.store_image or None,
+			"track_item": bool(item.track_item),
 			"price": prices.get(item.name, Decimal(0)),
 			"sold_out": item.name in sold_out,
 		}
@@ -123,7 +124,7 @@ def available_quantities(items: list[str]) -> dict[str, Decimal]:
 	return {row.item: as_decimal(row.quantity) for row in rows}
 
 
-def _inventory_on() -> bool:
+def inventory_on() -> bool:
 	return bool(frappe.db.get_single_value("Books Accounting Settings", "enable_inventory"))
 
 

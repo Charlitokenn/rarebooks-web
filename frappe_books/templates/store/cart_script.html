@@ -1,0 +1,110 @@
+{#- The store's only script, on every page but the closed one (spec 0042 AC-7, AC-9, AC-13, AC-17). It holds no
+English and no database value: both reach it through `data-` attributes. The key and its shape are a contract
+with the cart page (spec 0043). -#}
+<script>
+(() => {
+	const KEY = 'books_store_cart_v1';
+	const MAX_QTY = 20;
+	const MAX_CART_LINES = 50;
+	const find = (selector) => document.querySelector(selector);
+	const buyBox = find('[data-buy-box]');
+	const share = find('[data-share]');
+
+	const isLine = (line) =>
+		!!line && typeof line.item === 'string' && line.item !== '' &&
+		Number.isInteger(line.qty) && line.qty >= 1 && line.qty <= MAX_QTY;
+
+	/* Throws when the browser refuses storage; anything else unreadable is an empty cart. */
+	function readLines() {
+		const stored = localStorage.getItem(KEY);
+		let cart = null;
+		try {
+			cart = JSON.parse(stored);
+		} catch (error) {}
+		return cart && cart.v === 1 && Array.isArray(cart.lines) ? cart.lines.filter(isLine) : [];
+	}
+
+	function say(message) {
+		const note = find('[data-message]');
+		/* Emptied first, so the same message is read out again. */
+		note.textContent = '';
+		setTimeout(() => (note.textContent = message), 50);
+	}
+
+	function sayBlocked() {
+		const order = find('[data-order-link]');
+		if (order) order.hidden = false;
+		say(buyBox.dataset.msgBlocked);
+	}
+
+	function showCount() {
+		let total = 0;
+		try {
+			total = readLines().reduce((sum, line) => sum + line.qty, 0);
+		} catch (error) {
+			if (buyBox) sayBlocked();
+		}
+		const count = find('[data-cart-count]');
+		count.textContent = total > 99 ? '99+' : total || '';
+		count.hidden = count.parentElement.hidden = !total;
+	}
+
+	function setUpBuyBox() {
+		const { item, max, msgAdded, msgMost, msgFull } = buyBox.dataset;
+		const limit = Number(max);
+		const input = buyBox.querySelector('input');
+		const clamp = (value) => (Number.isInteger(value) ? Math.min(Math.max(value, 1), limit) : 1);
+		const setQty = (value) => (input.value = clamp(value));
+		const qty = () => clamp(Number(input.value));
+
+		function add() {
+			const added = qty();
+			setQty(added);
+			const lines = readLines();
+			let line = lines.find((each) => each.item === item);
+			if (!line) {
+				if (lines.length >= MAX_CART_LINES) return msgFull;
+				line = { item, qty: 0 };
+				lines.push(line);
+			}
+			const wanted = line.qty + added;
+			/* Stock may have dropped since: a line already past the limit stays as it is. */
+			line.qty = Math.max(line.qty, Math.min(wanted, limit));
+			localStorage.setItem(KEY, JSON.stringify({ v: 1, lines }));
+			return wanted > limit ? msgMost : msgAdded;
+		}
+
+		input.addEventListener('change', () => setQty(qty()));
+		buyBox.querySelectorAll('[data-step]').forEach((button) =>
+			button.addEventListener('click', () => setQty(qty() + Number(button.dataset.step)))
+		);
+		find('[data-add]').addEventListener('click', () => {
+			try {
+				say(add());
+				showCount();
+			} catch (error) {
+				sayBlocked();
+			}
+		});
+		buyBox.hidden = false;
+	}
+
+	function setUpShare() {
+		const url = location.href;
+		if (navigator.share) {
+			/* A buyer who closes the share sheet is told nothing. */
+			share.onclick = () => navigator.share({ title: share.dataset.name, url }).catch(() => {});
+		} else if (navigator.clipboard && navigator.clipboard.writeText) {
+			share.onclick = () =>
+				navigator.clipboard.writeText(url).then(() => say(share.dataset.msgCopied), () => {});
+		}
+		share.hidden = !share.onclick;
+	}
+
+	if (buyBox) setUpBuyBox();
+	if (share) setUpShare();
+	showCount();
+	/* A page the Back button brings back keeps its old count. */
+	addEventListener('pageshow', (event) => event.persisted && showCount());
+})();
+</script>

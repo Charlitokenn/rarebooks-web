@@ -27,6 +27,9 @@ ITEM_FEATURES = {
 }
 
 
+STORE_DESCRIPTION_LENGTH = 2000
+
+
 class BooksItem(Document):
 	# begin: auto-generated types
 	# This code is auto-generated. Do not modify anything in this block.
@@ -93,6 +96,7 @@ class BooksItem(Document):
 		self.validate_unit_conversions()
 		self.validate_series()
 		self.validate_image()
+		self.validate_store_description()
 		self.validate_store()
 		# Last, so a check above that refuses the save never leaves a public copy behind (AC-9).
 		self.set_store_image()
@@ -140,6 +144,16 @@ class BooksItem(Document):
 		before = self.get_doc_before_save()
 		if self.image and (not before or before.image != self.image):
 			frappe.new_doc("File", file_url=self.image).validate_private_file_access()
+
+	def validate_store_description(self):
+		"""Checked only when it changed, so a Books User, who can't see the field, is never stopped by an older
+		text that is too long (spec 0042 AC-4)."""
+		if not self.has_value_changed("store_description"):
+			return
+		if len(self.store_description or "") > STORE_DESCRIPTION_LENGTH:
+			frappe.throw(
+				_("Store description can't be longer than {0} characters.").format(STORE_DESCRIPTION_LENGTH)
+			)
 
 	def validate_store(self):
 		"""Only items the store can sell are published (spec 0040 AC-7).

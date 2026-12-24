@@ -35,9 +35,9 @@ NO_STORE = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
 
 # The browser pages that move (AC-9). Everything else, `/api/`, `/assets/`, `/files/`, `/private/` and
 # `/socket.io/` included, is served on the temporary address as today.
-# `/search`, `/group/` and `/policies/` are the online store's pages (spec 0041 AC-16).
+# `/search`, `/group/`, `/item/` and `/policies/` are the online store's pages (specs 0041 AC-16, 0042 AC-18).
 REDIRECT_PATHS = frozenset({"/", "/login", "/update-password", "/books", "/app", "/search"})
-REDIRECT_PREFIXES = ("/books/", "/app/", "/group/", "/policies/")
+REDIRECT_PREFIXES = ("/books/", "/app/", "/group/", "/item/", "/policies/")
 # The service worker and manifest routes of `pwa/__init__.py` (`website_route_rules` in hooks.py): a worker or
 # installed app on the temporary address must keep reading its own files.
 NEVER_REDIRECTED = frozenset({"/books/sw.js", "/books/manifest.webmanifest"})

@@ -1,0 +1,32 @@
+{% extends "templates/store/base.html" %}
+{% from "templates/store/icons.html" import box, whatsapp %}
+{% block content %}{% autoescape true %}
+<a class="back" href="{{ back_url }}">← {{ back_label }}</a>
+<article class="product">
+<div class="picture">
+{% if item.image %}<img src="{{ item.image }}" alt="{{ item.name }}" width="400" height="400">{% else %}{{ box()|safe }}{% endif %}
+</div>
+<div>
+<h1>{{ item.name }}</h1>
+{% if item.price %}<p class="price">{{ item.price }}</p>
+{% elif item.ask_url %}<p><a class="ask" href="{{ item.ask_url }}" rel="noopener">{{ _("Ask for price") }}</a></p>
+{% else %}<p class="price">{{ _("Ask for price") }}</p>{% endif %}
+{% if stock_line %}<p class="stock">{{ stock_line }}</p>{% endif %}
+{% if can_add %}{% include "templates/store/buy_box.html" %}{% endif %}
+{# Always here, since Share speaks through it too on an item that can't be added (AC-7, AC-13). #}
+<p class="note" role="status" data-message></p>
+<div class="actions">
+{% if ask_url %}<a class="button button-quiet" href="{{ ask_url }}" rel="noopener">{{ whatsapp()|safe }}{{ _("Ask about this item") }}</a>{% endif %}
+<button class="button button-quiet" type="button" data-share data-name="{{ item.name }}" data-msg-copied="{{ _('Link copied.') }}" hidden>{{ _("Share") }}</button>
+</div>
+{% if description %}<p class="prose">{{ description }}</p>{% endif %}
+</div>
+</article>
+{% if more %}
+<section class="section">
+<div class="section-head"><h2>{{ more_heading }}</h2></div>
+{% set cards, eager = more, false %}
+{% include "templates/store/grid.html" %}
+</section>
+{% endif %}
+{% endautoescape %}{% endblock %}

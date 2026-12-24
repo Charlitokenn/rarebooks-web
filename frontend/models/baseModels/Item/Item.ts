@@ -87,6 +87,7 @@ export class Item extends FrappeDoc {
       !this.fyo.singles.InventorySettings?.enable_uom_conversions,
     item_group: () => !this.fyo.singles.AccountingSettings?.enableitem_group,
     show_in_store: () => !storePreviewOn(),
+    store_description: () => !storePreviewOn(),
   };
 
   static filters: FiltersMap = {

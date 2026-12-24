@@ -1,7 +1,7 @@
 # 0042. Store item page
 
 **Date**: 2026-12-14
-**Status**: Proposed
+**Status**: In Progress
 
 Decision history (context, options and reasoning) lives in [rationale.md](rationale.md).
 
@@ -164,10 +164,10 @@ Constants in `frappe_books/store/pages.py`: `LOW_STOCK_LINE = 5`, `MAX_LINE_QTY 
 
 Tracer Bullet: one item's page works end to end (route, data, Add to cart into storage) before the page is thickened. Spec 0041's build task 1 (the renderer and `root_state`) and task 2 (the catalogue) come first.
 
-1. **Thin thread**: the renderer claims `/item...` with raw URI segment decoding and its own `text/html` response; `item_page()` finds the catalogue row or returns the store not found page; a bare page with name, price line, live stock line and limit (`item_limit()`, pure and unit tested), the hidden buy box, and the shared inline cart script writing `books_store_cart_v1` and filling the header count; Python tests for routing, odd codes, states, not found and the AC-5 cases, and one Playwright test that adds to the cart; satisfies **AC-1**, **AC-2**, **AC-5**, **AC-6** (the add path; clamping is finished in task 4), **AC-7**, **AC-9**, **AC-17**
-2. **Store description**: add `store_description` (permlevel 1, `depends_on`, help text) to Books Item, the 2000 character check, the field in the /books Item form, and the escaped section on the page; tests including a Books User's dropped value; satisfies **AC-4**, **AC-16**
-3. **The rest of the page**: image, back link, no price case, Ask about this item, Share, noscript order link, More from this group, title and page link; add `/item/` to `REDIRECT_PREFIXES`; escaping tests; satisfies **AC-3**, **AC-8**, **AC-10**, **AC-11**, **AC-12**, **AC-13**, **AC-14**, **AC-15**, **AC-16**, **AC-18**
-4. **Look and phone**: style the page in spec 0041's look, the `[hidden]` rule, the two column layout from 768 px, the 44 px targets, the clamping and minus/plus behaviour; update spec 0041's no script phone check to "exactly the one inline cart script"; Playwright at desktop and 375 px including storage edges, JavaScript off and Back; satisfies **AC-6**, **AC-7**, **AC-16**, **AC-17**, **AC-19**
+1. [x] **Thin thread**: the renderer claims `/item...` with raw URI segment decoding and its own `text/html` response; `item_page()` finds the catalogue row or returns the store not found page; a bare page with name, price line, live stock line and limit (`item_limit()`, pure and unit tested), the hidden buy box, and the shared inline cart script writing `books_store_cart_v1` and filling the header count; Python tests for routing, odd codes, states, not found and the AC-5 cases, and one Playwright test that adds to the cart; satisfies **AC-1**, **AC-2**, **AC-5**, **AC-6** (the add path; clamping is finished in task 4), **AC-7**, **AC-9**, **AC-17**
+2. [x] **Store description**: add `store_description` (permlevel 1, `depends_on`, help text) to Books Item, the 2000 character check, the field in the /books Item form, and the escaped section on the page; tests including a Books User's dropped value; satisfies **AC-4**, **AC-16**
+3. [x] **The rest of the page**: image, back link, no price case, Ask about this item, Share, noscript order link, More from this group, title and page link; add `/item/` to `REDIRECT_PREFIXES`; escaping tests; satisfies **AC-3**, **AC-8**, **AC-10**, **AC-11**, **AC-12**, **AC-13**, **AC-14**, **AC-15**, **AC-16**, **AC-18**
+4. [x] **Look and phone**: style the page in spec 0041's look, the `[hidden]` rule, the two column layout from 768 px, the 44 px targets, the clamping and minus/plus behaviour; update spec 0041's no script phone check to "exactly the one inline cart script"; Playwright at desktop and 375 px including storage edges, JavaScript off and Back; satisfies **AC-6**, **AC-7**, **AC-16**, **AC-17**, **AC-19**
 
 ## Consequences
 

@@ -1,4 +1,4 @@
-{% from "templates/store/icons.html" import whatsapp %}
+{% from "templates/store/icons.html" import cart, whatsapp %}
 {% autoescape true %}
 <header class="head"><div class="wrap">
 <a class="brand" href="/">
@@ -9,6 +9,7 @@
 </span>
 </a>
 {% if store.whatsapp_url %}<a class="button" href="{{ store.whatsapp_url }}" rel="noopener">{{ whatsapp()|safe }}<span>{{ _("WhatsApp") }}</span></a>{% endif %}
-{# The cart icon goes here (spec 0043). #}
+{# Shown by `cart_script.html` once the cart holds something; spec 0043 makes it a link. #}
+<span class="cart" hidden>{{ cart()|safe }}<span class="unseen">{{ _("Items in your cart") }}</span><span data-cart-count hidden></span></span>
 </div></header>
 {% endautoescape %}

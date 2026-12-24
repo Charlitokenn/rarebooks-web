@@ -21,7 +21,8 @@ stubFrappe(({ path, body }) =>
 registerFrappeModels({ Item: frappeModels.Item });
 await loadFrappeDocTypes();
 
-const hidden = (doc, fieldname) => doc.getFieldState(doc.fieldMap[fieldname]).hidden;
+const hidden = (doc, fieldname) =>
+  doc.getFieldState(doc.fieldMap[fieldname]).hidden;
 
 test('the Item form shows the fields, labels, placeholders and sections it showed', () => {
   const layout = getSchema('Item')
@@ -37,6 +38,7 @@ test('the Item form shows the fields, labels, placeholders and sections it showe
     'item_usage | Purpose |  | Default',
     'item_type | Type | Type | Default',
     'show_in_store | Show on online store |  | Default',
+    'store_description | Store description |  | Default',
     'unit | Unit Type | Unit Type | Details',
     'rate | Rate |  | Details',
     'description | Description | Item Description | Details',
