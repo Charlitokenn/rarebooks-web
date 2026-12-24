@@ -156,7 +156,8 @@ def _priced_line(line: dict, row: dict, price: Decimal, n: int | None) -> dict:
 			problem = SOLD_OUT
 		elif limit < MAX_LINE_QTY:
 			left = n
-			qty = min(asked, n)
+			# A line that can't be ordered keeps the buyer's quantity (AC-9).
+			qty = min(asked, n) if price > 0 else asked
 		elif asked > n:
 			problem = TOO_MANY
 	if price <= 0 and not problem:

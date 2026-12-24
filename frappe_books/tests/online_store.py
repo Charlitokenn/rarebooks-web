@@ -16,6 +16,7 @@ GROUP = "Browser Store Tools"
 ITEM_GROUP = "Browser Store Workshop"
 LOW_ITEM = "Workshop clamp"
 FEE_ITEM = "Browser store delivery"
+TAXED_ITEM = "Workshop bench vice"
 # Where the two pickup points keep their stock; all of `LOW_ITEM` is at the first.
 SHELVES = ("Browser town shelf", "Browser harbour shelf")
 KEPT_INVENTORY = "books_store_test_inventory"
@@ -84,6 +85,9 @@ def _open_item_pages():
 		frappe.db.set_value("Books Item", {"item_group": ITEM_GROUP}, "show_in_store", 1)
 	else:
 		_make_workshop_items()
+	# Apart from the items, since a site may have those from before the cart's tests.
+	if not frappe.db.exists("Books Item", FEE_ITEM):
+		_make_fee_item()
 	for shelf in SHELVES:
 		if not frappe.db.exists("Books Location", shelf):
 			frappe.get_doc({"doctype": "Books Location", "name": shelf}).insert()
@@ -110,20 +114,25 @@ def _put_item_pages_away():
 		frappe.db.set_default(KEPT_INVENTORY, None)
 
 
+def _make_fee_item():
+	income = make_account("Browser Delivery Income", root_type="Income").name
+	expense = make_account("Browser Delivery Expense", root_type="Expense").name
+	vat = make_account("Browser Workshop VAT", root_type="Liability", account_type="Tax").name
+	tax = make_tax(vat, 18).name
+	make_item(income, expense, name=FEE_ITEM, rate=5000, item_type="Service", tax=tax)
+	frappe.db.set_value("Books Item", TAXED_ITEM, "tax", tax)
+
+
 def _make_workshop_items():
 	frappe.get_doc({"doctype": "Books Item Group", "name": ITEM_GROUP}).insert()
 	income = make_account("Browser Workshop Income", root_type="Income").name
 	expense = make_account("Browser Workshop Expense", root_type="Expense").name
 	stock_account = make_account("Browser Workshop Stock", root_type="Liability").name
-	vat = make_account("Browser Workshop VAT", root_type="Liability", account_type="Tax").name
-	tax = make_tax(vat, 18).name
-	make_item(income, expense, name=FEE_ITEM, rate=5000, item_type="Service", tax=tax)
 	shared = {"item_group": ITEM_GROUP, "show_in_store": 1}
 	make_item(
 		income,
 		expense,
-		tax=tax,
-		name="Workshop bench vice",
+		name=TAXED_ITEM,
 		rate=85000,
 		store_description="Cast iron jaws, 100 mm wide.\nBolts to any bench.",
 		**shared,

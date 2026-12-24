@@ -380,6 +380,16 @@ class IntegrationTestStoreCartQuote(StoreCartTestCase):
 		self.assertIn("Nothing in your cart can be ordered right now.", text)
 		self.assertRegex(text, r"Total \S+ 0 ")
 
+	# covers: AC-9
+	def test_a_line_with_no_price_is_never_lowered(self):
+		self.two_points()
+		self.item("Custom", stock=3, rate=0)
+		answer = self.quote(("Custom", 7))
+		self.assertIn('value="7"', answer["html"])
+		self.assertIn("is-left-out", answer["html"])
+		self.assertIn("Ask for price", answer["html"])
+		self.assertEqual(answer["notices"], [])
+
 	# covers: AC-10
 	def test_a_changed_price_is_said(self):
 		self.item("Hammer", rate=12000)
