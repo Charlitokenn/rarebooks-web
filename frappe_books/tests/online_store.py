@@ -4,14 +4,18 @@ import io
 
 import frappe
 from frappe.installer import update_site_config
+from frappe.utils import cint
 from PIL import Image
 
 from frappe_books.tests.accounting import make_account, make_item
 from frappe_books.tests.test_store_settings import make_location, ready_settings
 
 SETTINGS = "Books Store Settings"
+ACCOUNTING = "Books Accounting Settings"
 GROUP = "Browser Store Tools"
 ITEM_GROUP = "Browser Store Workshop"
+LOW_ITEM = "Workshop clamp"
+KEPT_INVENTORY = "books_store_test_inventory"
 LONG_NAME = "Spirit level 60 cm with magnetic base, three vials and a verylongunbrokenmodelnumberABC123456789"
 
 
@@ -49,15 +53,48 @@ def put_store_away():
 	close_store()
 	frappe.db.set_value("Books Item", {"item_group": ["in", [GROUP, ITEM_GROUP]]}, "show_in_store", 0)
 	frappe.db.set_single_value(SETTINGS, "store_ever_opened", 0)
+	_put_item_pages_away()
 	frappe.clear_cache()
 
 
 def _open_item_pages():
 	"""The items of the item page tests, whose names no search in the other tests finds."""
-	frappe.db.set_single_value("Books Accounting Settings", "enable_inventory", 1)
+	if frappe.db.get_default(KEPT_INVENTORY) is None:
+		frappe.db.set_default(
+			KEPT_INVENTORY, cint(frappe.db.get_single_value(ACCOUNTING, "enable_inventory"))
+		)
+	frappe.db.set_single_value(ACCOUNTING, "enable_inventory", 1)
 	if frappe.db.exists("Books Item Group", ITEM_GROUP):
 		frappe.db.set_value("Books Item", {"item_group": ITEM_GROUP}, "show_in_store", 1)
-		return
+	else:
+		_make_workshop_items()
+	if not frappe.db.exists("Books Stock Ledger Entry", {"item": LOW_ITEM}):
+		frappe.get_doc(
+			{
+				"doctype": "Books Stock Ledger Entry",
+				"name": f"{LOW_ITEM} stock",
+				"item": LOW_ITEM,
+				"location": make_location(),
+				"quantity": 3,
+				"rate": 1,
+				"date": frappe.utils.now_datetime(),
+			}
+		).db_insert()
+
+
+def _put_item_pages_away():
+	"""No stock and the inventory switch as it was, since the other browser tests share the site."""
+	location = frappe.db.get_value("Books Stock Ledger Entry", {"item": LOW_ITEM}, "location")
+	frappe.db.delete("Books Stock Ledger Entry", {"item": LOW_ITEM})
+	if location:
+		frappe.db.delete("Books Location", {"name": location})
+	kept = frappe.db.get_default(KEPT_INVENTORY)
+	if kept is not None:
+		frappe.db.set_single_value(ACCOUNTING, "enable_inventory", cint(kept))
+		frappe.db.set_default(KEPT_INVENTORY, None)
+
+
+def _make_workshop_items():
 	frappe.get_doc({"doctype": "Books Item Group", "name": ITEM_GROUP}).insert()
 	income = make_account("Browser Workshop Income", root_type="Income").name
 	expense = make_account("Browser Workshop Expense", root_type="Expense").name
@@ -72,20 +109,8 @@ def _open_item_pages():
 		**shared,
 	)
 	make_item(income, expense, name="Workshop custom order", rate=0, **shared)
-	for name, stock in (("Workshop clamp", 3), ("Workshop anvil", 0)):
+	for name in (LOW_ITEM, "Workshop anvil"):
 		make_item(income, stock_account, name=name, rate=22000, track_item=1, item_type="Product", **shared)
-		if stock:
-			frappe.get_doc(
-				{
-					"doctype": "Books Stock Ledger Entry",
-					"name": f"{name} stock",
-					"item": name,
-					"location": make_location(),
-					"quantity": stock,
-					"rate": 1,
-					"date": frappe.utils.now_datetime(),
-				}
-			).db_insert()
 
 
 def _make_items():

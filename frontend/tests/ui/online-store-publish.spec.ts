@@ -154,3 +154,28 @@ test.describe('on a phone', () => {
     ).toBeVisible();
   });
 });
+
+// covers: spec 0042 AC-4
+test('a manager writes the store description of a published item', async ({
+  page,
+}) => {
+  const item = await insertDocument(page, 'Books Item', {
+    name: `Described ${Date.now()}`,
+    show_in_store: 1,
+  });
+  const path = encodeURIComponent(item.name as string);
+  await page.goto(`/books/edit/Item/${path}`);
+  const box = page.getByRole('textbox', { name: 'Store description' });
+  await box.fill('For buyers\nin two lines');
+  await box.blur();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Yes', exact: true }).click();
+  await expect
+    .poll(async () => {
+      const response = await page.request.get(
+        `/api/resource/Books Item/${path}`
+      );
+      return (await response.json()).data.store_description;
+    })
+    .toBe('For buyers\nin two lines');
+});
