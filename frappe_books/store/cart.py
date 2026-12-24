@@ -62,7 +62,7 @@ def quote(lines: list, fulfil: dict | None = None, seen: dict | None = None) -> 
 		"notices": [str(notice) for notice in _notices(cart, changes)],
 		"dropped": cart["dropped"],
 		"fulfil": cart["fulfil"],
-		"seen": {line["item"]: str(line["price"]) for line in cart["lines"]},
+		"seen": _seen_prices(cart["lines"], seen or {}),
 		# The buyer's own quantities, so the header says the same here as on every other page.
 		"count": sum(line["asked"] for line in cart["lines"]),
 		"can_checkout": cart["can_checkout"],
@@ -158,6 +158,8 @@ def _priced_line(line: dict, row: dict, price: Decimal, n: int | None) -> dict:
 			left = n
 			# A line that can't be ordered keeps the buyer's quantity (AC-9).
 			qty = min(asked, n) if price > 0 else asked
+			# A box drawn above its own max would be cut down, and saved, by a buyer who only passes through it.
+			limit = max(limit, qty)
 		elif asked > n:
 			problem = TOO_MANY
 	if price <= 0 and not problem:
@@ -229,16 +231,33 @@ def _choice_key(choice: dict) -> tuple[str, str | None]:
 	return choice["mode"], choice["point"]
 
 
+def _last_seen(seen: dict, item: str) -> Decimal | None:
+	"""The price the buyer last saw for `item`; 0 is "Ask for price", which is no price (AC-10)."""
+	old = seen.get(item)
+	if not isinstance(old, str) or not SEEN_PRICE_PATTERN.fullmatch(old):
+		return None
+	return Decimal(old) or None
+
+
+def _seen_prices(lines: list[dict], seen: dict) -> dict[str, str]:
+	"""The prices for the browser to remember. A line that can't be ordered keeps its old one, since its change
+	is not said until it can be (AC-10)."""
+	prices = {}
+	for line in lines:
+		old = None if line["orderable"] else _last_seen(seen, line["item"])
+		if price := old or max(line["price"], Decimal(0)):
+			prices[line["item"]] = str(price)
+	return prices
+
+
 def _price_changes(lines: list[dict], seen: dict, currency: str) -> dict[str, str]:
 	"""Map each item whose price is not the one the buyer last saw to the sentence that says so (AC-10)."""
 	changes = {}
 	for line in lines:
-		old = seen.get(line["item"])
-		if not line["orderable"] or not isinstance(old, str) or not SEEN_PRICE_PATTERN.fullmatch(old):
-			continue
-		if Decimal(old) != line["price"]:
+		old = _last_seen(seen, line["item"])
+		if line["orderable"] and old and old != line["price"]:
 			changes[line["item"]] = _("Price changed from {0} to {1}.").format(
-				pages.money_text(Decimal(old), currency), pages.money_text(line["price"], currency)
+				pages.money_text(old, currency), pages.money_text(line["price"], currency)
 			)
 	return changes
 

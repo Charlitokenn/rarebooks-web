@@ -482,6 +482,27 @@ test('a browser that blocks storage offers WhatsApp instead', async ({
   expect(errors).toEqual([]);
 });
 
+// covers: AC-16
+test('a browser with no storage at all offers WhatsApp instead', async ({
+  page,
+}) => {
+  const errors: Error[] = [];
+  page.on('pageerror', (error) => errors.push(error));
+  // Some browsers inside other apps answer null and refuse nothing.
+  await page.addInitScript(() =>
+    Object.defineProperty(window, 'localStorage', { value: null })
+  );
+  await page.goto('/cart');
+  await expect(status(page)).toHaveText('Your browser blocked the cart.');
+  await expect(
+    page.getByRole('link', { name: 'Order on WhatsApp' })
+  ).toBeVisible();
+
+  await page.goto(`/item/${encodeURIComponent(VICE)}`);
+  await expect(status(page)).toHaveText('Your browser blocked the cart.');
+  expect(errors).toEqual([]);
+});
+
 // covers: AC-3
 test('signed in staff get a cart too, asked for without their session', async ({
   page,

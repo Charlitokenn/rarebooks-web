@@ -17,8 +17,10 @@ contract with checkout (spec 0044). On the cart page, and only there, it calls t
 		!!line && typeof line.item === 'string' && line.item !== '' &&
 		Number.isInteger(line.qty) && line.qty >= 1 && line.qty <= MAX_QTY;
 
-	/* What a key holds, or an empty object. Throws only when the browser refuses storage. */
+	/* What a key holds, or an empty object. Throws only when the browser refuses storage. Every use of storage
+	starts here, so a browser that has none (null, in some apps) is refused here too. */
 	function read(key) {
+		if (!window.localStorage) throw new DOMException('No storage', 'SecurityError');
 		const stored = localStorage.getItem(key);
 		let value = null;
 		try {

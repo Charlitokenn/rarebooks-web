@@ -186,6 +186,20 @@ class IntegrationTestStoreCartQuote(StoreCartTestCase):
 		self.assertEqual(self.post({"lines": bad}).json["message"]["html"], "")
 
 	# covers: AC-18
+	def test_an_argument_of_another_type_is_refused(self):
+		self.item("Hammer")
+		line = {"item": "Hammer", "qty": 1}
+		for body in (
+			{"lines": [line], "fulfil": "delivery"},
+			{"lines": [line], "fulfil": [1]},
+			{"lines": [line], "seen": [1]},
+			{"lines": line},
+			{"lines": None},
+		):
+			with self.subTest(body):
+				self.assertEqual(self.post(body).status_code, 417)
+
+	# covers: AC-18
 	def test_lines_for_one_item_are_added_up_to_twenty(self):
 		self.item("Hammer")
 		answer = self.quote(("Hammer", 2), ("Hammer", 3))
@@ -457,7 +471,8 @@ class IntegrationTestStoreCartQuote(StoreCartTestCase):
 		self.two_points()
 		self.item("Custom", stock=3, rate=0)
 		answer = self.quote(("Custom", 7))
-		self.assertIn('value="7"', answer["html"])
+		# A box holding more than its own max would be cut to it, and saved, as soon as the buyer leaves it.
+		self.assertRegex(answer["html"], r'max="7"[^>]* value="7"')
 		self.assertIn("is-left-out", answer["html"])
 		self.assertIn("Ask for price", answer["html"])
 		self.assertEqual(answer["notices"], [])
@@ -470,16 +485,15 @@ class IntegrationTestStoreCartQuote(StoreCartTestCase):
 		(said,) = answer["notices"]
 		self.assertRegex(said, r"^Price changed from \S+ 10,000 to \S+ 12,000\.$")
 		self.assertIn(said, answer["html"])
-		self.assertEqual({k: Decimal(v) for k, v in answer["seen"].items()}, {"Hammer": 12000, "Gone": 500})
-		self.assertRegex(
-			self.quote(("Hammer", 1), seen={"Hammer": "0"})["notices"][0], r"from \S+ 0 to \S+ 12,000"
-		)
+		self.assertEqual(Decimal(answer["seen"]["Hammer"]), 12000)
 		for same in (
 			"12000",
 			"12000.00",
 			"NaN",
 			"Infinity",
 			"-1",
+			"0",
+			"0.00",
 			"1e4",
 			"",
 			"10000\n",
@@ -489,6 +503,34 @@ class IntegrationTestStoreCartQuote(StoreCartTestCase):
 		):
 			with self.subTest(same):
 				self.assertEqual(self.quote(("Hammer", 1), seen={"Hammer": same})["notices"], [])
+
+	# covers: AC-10
+	def test_a_price_that_changed_while_a_line_could_not_be_ordered_is_said_later(self):
+		self.two_points()
+		self.item("Gone", stock=0, rate=500)
+		self.item("Custom", rate=0)
+		self.item("New", stock=0, rate=700)
+		self.item("Many", stock=8, rate=900)
+		cart = (("Gone", 1), ("Custom", 1), ("New", 1), ("Many", 10))
+		seen = {"Gone": "400", "Custom": "300", "New": "bad", "Many": "800"}
+		answer = self.quote(*cart, seen=seen)
+		self.assertEqual(answer["notices"], [])
+		# What the buyer was told last stays, and a price they were never told of is the one shown now.
+		kept = {name: Decimal(price) for name, price in answer["seen"].items()}
+		self.assertEqual(kept, {"Gone": 400, "Custom": 300, "New": 700, "Many": 800})
+		# A line with no price has none to remember.
+		self.assertEqual(self.quote(("Custom", 1), seen={"Custom": "0"})["seen"], {})
+
+		self.move_stock("Gone", 9)
+		frappe.db.set_value("Books Item", "Custom", "rate", 350)
+		self.commit()
+		later = self.quote(("Gone", 1), ("Custom", 1), ("Many", 2), seen=answer["seen"])
+		self.assertEqual(len(later["notices"]), 3)
+		self.assertRegex(later["notices"][0], r"^Price changed from \S+ 400 to \S+ 500\.$")
+		self.assertRegex(later["notices"][1], r"^Price changed from \S+ 300 to \S+ 350\.$")
+		self.assertEqual(
+			{k: Decimal(v) for k, v in later["seen"].items()}, {"Gone": 500, "Custom": 350, "Many": 900}
+		)
 
 	# covers: AC-11
 	def test_lines_keep_their_order_and_link_their_item(self):
