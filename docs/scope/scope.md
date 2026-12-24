@@ -769,7 +769,7 @@ spec [0043](../specs/0043-store-cart/index.md) · code in `frappe_books/store/` 
   - [x] The 0041 look and the phone checks (AC-19 to AC-21)
 - [x] Verify it: `/check verify store cart`
 - [x] Test it: `/test store cart`
-- [ ] Review it (fresh model): `/check review store cart`
+- [x] Review it (fresh model): `/check review store cart`
 - [ ] Document it: `/document store cart`
 
 ### 44. Store checkout · needs a decision
