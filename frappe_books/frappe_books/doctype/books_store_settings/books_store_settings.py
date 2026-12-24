@@ -88,11 +88,9 @@ class BooksStoreSettings(Document):
 		self.validate_pickup_points()
 		self.validate_brand_color()
 		self.validate_delivery_fee()
-		# A record changed since the last save must never keep the store open (AC-3); the next save checks it.
-		if not self.is_turning_off():
-			self.validate_pickup_locations()
-			self.validate_delivery_fee_item()
-			self.validate_price_list()
+		self.validate_pickup_locations()
+		self.validate_delivery_fee_item()
+		self.validate_price_list()
 		self.validate_contact()
 		for fieldname, limit in TEXT_LENGTHS.items():
 			check_length(self, fieldname, limit)
@@ -111,9 +109,22 @@ class BooksStoreSettings(Document):
 				if value is not None and not isinstance(value, str):
 					doc.set(df.fieldname, cstr(value))
 
-	def is_turning_off(self) -> bool:
+	def kept_while_turning_off(self, *fieldnames, row=None) -> bool:
+		"""Whether this save turns the store off and leaves `fieldnames` as they were, on `row` when given.
+
+		A record changed since the last save must never keep the store open, so these values are checked
+		again on the next save; one picked in this save is still checked (AC-3).
+		"""
 		before = self.get_doc_before_save()
-		return bool(before and before.store_enabled and not self.store_enabled)
+		if not (before and before.store_enabled and not self.store_enabled):
+			return False
+		doc = self
+		if row:
+			doc = row
+			before = next((old for old in before.get(row.parentfield) if old.name == row.name), None)
+		return bool(before) and all(
+			(before.get(fieldname) or None) == (doc.get(fieldname) or None) for fieldname in fieldnames
+		)
 
 	def validate_brand_color(self):
 		"""Stored as lowercase `#rrggbb`, dark enough for white text on it (AC-10). Empty means the default."""
@@ -141,6 +152,8 @@ class BooksStoreSettings(Document):
 		"""The fee is billed as a sold service item with no stock (AC-12)."""
 		if not (self.offer_delivery and flt(self.delivery_fee) > 0):
 			return
+		if self.kept_while_turning_off("offer_delivery", "delivery_fee_item"):
+			return
 		item = frappe.db.get_value(
 			"Books Item", self.delivery_fee_item, ["item_type", "item_usage", "track_item"], as_dict=True
 		)
@@ -160,6 +173,8 @@ class BooksStoreSettings(Document):
 	def validate_price_list(self):
 		"""A newly picked list must be enabled and for sales; one disabled since only warns (AC-16)."""
 		if not (self.price_list and store_settings.price_lists_on()):
+			return
+		if self.kept_while_turning_off("price_list"):
 			return
 		price_list = frappe.db.get_value(
 			"Books Price List", self.price_list, ["is_enabled", "is_sales"], as_dict=True
@@ -246,6 +261,10 @@ class BooksStoreSettings(Document):
 		for row in self.pickup_points:
 			# With no label to name the row by, Frappe's required field check refuses it instead.
 			if row.enabled and row.label and not row.location:
+				if self.kept_while_turning_off("offer_pickup") and self.kept_while_turning_off(
+					"enabled", "location", row=row
+				):
+					continue
 				frappe.throw(
 					_("Pickup point {0} needs a location, so its orders know where their stock is.").format(
 						row.label

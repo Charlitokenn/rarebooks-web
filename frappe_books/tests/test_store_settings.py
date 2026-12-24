@@ -244,9 +244,41 @@ class IntegrationTestStoreSettings(IntegrationTestCase):
 			self.assertFalse(store_is_open())
 			self.assertEqual(settings.delivery_fee_item, fee_item)
 			self.assertEqual(settings.price_list, price_list.name)
-			# The next save, and turning it on again, still ask for the fix.
-			with self.assertRaises(frappe.ValidationError):
-				frappe.get_single(DOCTYPE).save()
+			# The next save still asks for each fix.
+			for expected, fix in (
+				("needs a location", {"offer_pickup": 0}),
+				("must be a service item that is sold", {"offer_delivery": 0}),
+				("is not for Sales", {"price_list": None}),
+			):
+				settings = frappe.get_single(DOCTYPE)
+				with self.assertRaisesRegex(frappe.ValidationError, expected):
+					settings.save()
+				frappe.db.set_single_value(DOCTYPE, fix)
+			frappe.get_single(DOCTYPE).save()
+
+	# covers: AC-3, AC-12, AC-16, AC-23
+	def test_turning_off_still_refuses_a_value_picked_in_the_same_save(self):
+		income = make_account("Store Income", root_type="Income").name
+		expense = make_account("Store Expense", root_type="Expense").name
+		bought = make_item(income, expense, item_type="Service", item_usage="Purchases").name
+		disabled = frappe.get_doc(
+			{"doctype": "Books Price List", "name": unique_name("Old List"), "is_enabled": 0, "is_sales": 1}
+		).insert()
+		point = {"label": "New shop", "address": "Sokoine Road"}
+		with self.change_settings(INVENTORY, {"enable_inventory": 1, "enable_price_list": 1}):
+			for expected, values in (
+				("is disabled", {"price_list": disabled.name}),
+				(
+					"must be a service item that is sold",
+					{"offer_delivery": 1, "delivery_fee": 2000, "delivery_fee_item": bought},
+				),
+				("New shop needs a location", {"pickup_points": [point]}),
+			):
+				ready_settings().save()
+				settings = frappe.get_single(DOCTYPE)
+				settings.update({"store_enabled": 0, **values})
+				with self.subTest(expected), self.assertRaisesRegex(frappe.ValidationError, expected):
+					settings.save()
 
 	# covers: AC-3, AC-12, AC-13, AC-15
 	def test_values_sent_as_text_are_read_as_numbers_and_checks(self):

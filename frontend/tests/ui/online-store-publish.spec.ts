@@ -102,6 +102,21 @@ test('a refused call shows the message and keeps the selection to try again', as
   await expect(row(page, sold)).toContainText('Not published');
 });
 
+// covers: AC-8
+test('a lost connection still shows its message when the list cannot reload either', async ({
+  page,
+}) => {
+  const { sold } = await twoItems(page);
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  await row(page, sold).getByRole('checkbox').check();
+  await page.route('**/api/**', (route) => route.abort());
+  await page.getByRole('button', { name: 'Online store', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Publish on store' }).click();
+
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.unroute('**/api/**');
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 375, height: 740 }, hasTouch: true });
 

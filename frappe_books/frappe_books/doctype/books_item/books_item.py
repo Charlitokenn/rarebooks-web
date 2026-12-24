@@ -157,13 +157,16 @@ class BooksItem(Document):
 		"""Keep `store_image` a public copy of `image` while the item is published (spec 0040 AC-9).
 
 		It is set only here: a value the client sends is replaced by the stored one. A new image clears the
-		old copy even on an unpublished item, so a later publish never shows the old picture.
+		old copy even on an unpublished item, so a later publish never shows the old picture. A copy the shop
+		deleted comes back only with a new image or a new publish, never on an unrelated save.
 		"""
 		before = self.get_doc_before_save()
 		self.store_image = before.store_image if before else None
-		if not before or before.image != self.image:
+		new_image = not before or before.image != self.image
+		if new_image:
 			self.store_image = None
-		if self.show_in_store and self.image and not self.store_image:
+		wanted = new_image or not before.show_in_store
+		if self.show_in_store and self.image and not self.store_image and wanted:
 			self.store_image = images.public_url(self, self.image)
 
 	def validate_accounts(self):

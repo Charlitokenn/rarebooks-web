@@ -362,14 +362,23 @@ export default defineComponent({
       this.isPublishing = true;
       try {
         const result = await Item.setPublished(this.selectedItems, publish);
+        const { error, changed, skipped } = result;
+        if (error) {
+          // Batches before the failed one are saved; the selection stays, so
+          // trying again only changes the rest. The same lost connection may
+          // fail the reload too, which must not hide the message.
+          void this.list?.updateData().catch(() => undefined);
+          await handleErrorWithDialog(error, undefined, true);
+          if (changed || skipped.length) {
+            await showPublishResult(result, publish);
+          }
+          return;
+        }
         this.selectedItems = [];
         this.isSelectionMode = false;
         await this.list?.updateData();
         await showPublishResult(result, publish);
       } catch (error) {
-        // Batches before the failed one are saved; the selection stays, so
-        // trying again only changes the rest.
-        await this.list?.updateData();
         await handleErrorWithDialog(error, undefined, true);
       } finally {
         this.isPublishing = false;

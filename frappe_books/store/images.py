@@ -155,15 +155,37 @@ def discard_orphans() -> None:
 
 
 def on_file_trash(file, method=None) -> None:
-	"""Take a deleted public copy offline: Frappe keeps bytes the private original shares (AC-9)."""
-	if file.is_private or file.attached_to_doctype not in STORE_DOCTYPES:
+	"""Take a deleted public copy off its record and offline (AC-9).
+
+	Frappe keeps bytes the private original shares, and adds a second File row for a logo or banner. The
+	bytes stay while another record still shows the same picture.
+	"""
+	if file.is_private or not file.file_url or file.attached_to_doctype not in STORE_DOCTYPES:
 		return
+	attached = {"attached_to_doctype": file.attached_to_doctype, "attached_to_name": file.attached_to_name}
+	frappe.db.delete("File", {"file_url": file.file_url, "name": ("!=", file.name), **attached})
+	_clear_fields(file)
 
 	def delete_unused():
 		if not frappe.db.exists("File", {"file_url": file.file_url}):
 			_delete_public(file.file_url)
 
 	frappe.db.after_commit.add(delete_unused)
+
+
+def _clear_fields(file) -> None:
+	"""Empty the fields that show the deleted copy, so the store has its placeholder, not a dead link."""
+	if file.attached_to_doctype == "Books Item":
+		shown = {"name": file.attached_to_name, "store_image": file.file_url}
+		if frappe.db.exists("Books Item", shown):
+			# Not a user's edit, so a form open on the item can still be saved.
+			frappe.db.set_value(
+				"Books Item", file.attached_to_name, "store_image", None, update_modified=False
+			)
+		return
+	for fieldname in ("logo", "banner"):
+		if frappe.db.get_single_value("Books Store Settings", fieldname) == file.file_url:
+			frappe.db.set_single_value("Books Store Settings", fieldname, None)
 
 
 def _delete_public(url: str) -> None:

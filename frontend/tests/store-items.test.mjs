@@ -125,25 +125,27 @@ test('a large selection is sent in batches and the answers are added up', async 
 });
 
 // covers: AC-8
-test('a batch that fails reloads the list and keeps the selection for another try', async () => {
-  stubFrappe(({ body }) => {
-    if (body.items?.includes('Item 50')) {
+test('a batch that fails keeps what the earlier batches did', async () => {
+  const requests = stubFrappe(({ body }) => {
+    if (body.items.includes('Item 50')) {
       throw new Error('Offline');
     }
-    return { message: { changed: 50, skipped: [] } };
+    return {
+      message: {
+        changed: 49,
+        skipped: [{ item: 'Item 0', reason: 'Not found' }],
+      },
+    };
   });
-  let reloads = 0;
-  const view = {
-    isPublishing: false,
-    isSelectionMode: true,
-    selectedItems: Array.from({ length: 60 }, (_, index) => `Item ${index}`),
-    list: { updateData: () => reloads++ },
-  };
-  // The error dialog has no page to open on here.
-  await ListView.methods.setPublished.call(view, true).catch(() => undefined);
-  assert.equal(reloads, 1);
-  assert.equal(view.selectedItems.length, 60);
-  assert.equal(view.isPublishing, false);
+  const names = Array.from({ length: 120 }, (_, index) => `Item ${index}`);
+  const { changed, skipped, error } = await getModel('Item').setPublished(
+    names,
+    true
+  );
+  assert.equal(changed, 49);
+  assert.deepEqual(skipped, [{ item: 'Item 0', reason: 'Not found' }]);
+  assert.ok(error instanceof Error);
+  assert.equal(requests.length, 2, 'nothing is sent after the failed batch');
 });
 
 // covers: AC-8

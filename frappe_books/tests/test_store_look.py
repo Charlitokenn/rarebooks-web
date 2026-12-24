@@ -46,6 +46,13 @@ def public_file(url):
 	return row, on_disk
 
 
+def delete_file(url, attached_to_name):
+	"""Delete the public File at `url` on one record, and run what waits for the commit."""
+	name = frappe.db.get_value("File", {"file_url": url, "attached_to_name": attached_to_name})
+	frappe.delete_doc("File", name, force=True)
+	frappe.db.after_commit.run()
+
+
 def public_files_for(name):
 	return frappe.get_all("File", filters={"attached_to_name": name, "is_private": 0}, pluck="file_url")
 
@@ -267,6 +274,74 @@ class IntegrationTestStoreImages(IntegrationTestCase):
 		self.assertTrue(public_file(url)[1], "kept until the delete is committed")
 		frappe.db.after_commit.run()
 		self.assertFalse(public_file(url)[1])
+
+	# covers: AC-9
+	def test_deleting_one_copy_keeps_a_picture_another_record_shows(self):
+		"""Frappe gives equal content one URL, so two items may share the bytes."""
+		content = picture("PNG")
+		first, second = (
+			make_item(self.income, self.expense, image=private_file(content).file_url, show_in_store=1)
+			for _ in range(2)
+		)
+		url = first.store_image
+		self.assertEqual(second.store_image, url)
+
+		delete_file(url, first.name)
+		self.assertTrue(public_file(url)[1])
+		self.assertIsNone(first.reload().store_image)
+		self.assertEqual(second.reload().store_image, url)
+
+		delete_file(url, second.name)
+		self.assertFalse(public_file(url)[1])
+
+	# covers: AC-9
+	def test_deleting_other_files_is_left_to_frappe(self):
+		content = picture("PNG")
+		elsewhere = {"attached_to_doctype": "Books Party", "attached_to_name": "Someone"}
+		private_file(content)
+		other = private_file(content, is_private=0, **elsewhere)
+		item = make_item(self.income, self.expense)
+		private = private_file(picture("PNG"), attached_to_doctype="Books Item", attached_to_name=item.name)
+		with patch("frappe_books.store.images._delete_public") as delete_public:
+			frappe.delete_doc("File", other.name, force=True)
+			frappe.delete_doc("File", private.name, force=True)
+			frappe.db.after_commit.run()
+		delete_public.assert_not_called()
+
+	# covers: AC-9
+	def test_deleting_a_logo_or_banner_copy_takes_it_offline_and_clears_the_field(self):
+		"""Frappe adds a second File for an image field, and deleting either one is enough."""
+		for fieldname in ("logo", "banner"):
+			for row in (0, 1):
+				with self.subTest(fieldname, row=row):
+					settings = store_settings(**{fieldname: private_file(picture("PNG")).file_url})
+					settings.save()
+					url = settings.get(fieldname)
+					rows = frappe.get_all("File", {"file_url": url}, pluck="name", order_by="creation, name")
+					self.assertEqual(len(rows), 2)
+					frappe.delete_doc("File", rows[row], force=True)
+					frappe.db.after_commit.run()
+					self.assertFalse(public_file(url)[1])
+					self.assertFalse(frappe.db.exists("File", {"file_url": url}))
+					self.assertFalse(public_settings()[fieldname])
+
+	# covers: AC-9
+	def test_a_deleted_copy_comes_back_only_when_the_item_is_published_again(self):
+		item = make_item(self.income, self.expense, image=private_file().file_url, show_in_store=1)
+		delete_file(item.store_image, item.name)
+		item.reload()
+		self.assertIsNone(item.store_image)
+
+		# An unrelated save must not put a picture the shop took down back online.
+		item.rate = 75
+		item.save()
+		self.assertIsNone(item.store_image)
+
+		item.show_in_store = 0
+		item.save()
+		item.show_in_store = 1
+		item.save()
+		self.assertTrue(public_file(item.store_image)[1])
 
 	# covers: AC-9
 	def test_a_failed_file_insert_leaves_no_public_bytes_behind(self):
