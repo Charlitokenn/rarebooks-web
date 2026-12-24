@@ -754,7 +754,7 @@ spec [0042](../specs/0042-store-item-page/index.md) · code in `frappe_books/sto
 - [x] Verify it: `/check verify store item page`
 - [x] Test it: `/test store item page`
 - [x] Review it (fresh model): `/check review store item page`
-- [ ] Document it: `/document store item page`
+- [x] Document it: `/document store item page`
 
 ### 43. Store cart · in-progress
 The buyer's cart, kept in their browser across visits: change quantities, remove items, see the subtotal, the delivery fee or pickup, and the total.
