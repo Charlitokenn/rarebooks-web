@@ -54,7 +54,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 39 | Ad conversions for TikTok and Meta | Slice 24 | in-progress |
 | 40 | Online store settings | Slice 25 | done |
 | 41 | Store home and item listing | Slice 25 | done |
-| 42 | Store item page | Slice 25 | in-progress |
+| 42 | Store item page | Slice 25 | done |
 | 43 | Store cart | Slice 25 | in-progress |
 | 44 | Store checkout | Slice 25 | planned |
 | 45 | Online orders in Books | Slice 25 | planned |
@@ -741,7 +741,7 @@ spec [0041](../specs/0041-store-home-item-listing/index.md) · code in `frappe_b
 - [x] Review it (fresh model): `/check review store home and item listing`
 - [x] Document it: `/document store home and item listing`
 
-### 42. Store item page · in-progress
+### 42. Store item page · done
 One page per published item: images, description, price, stock state and units, with Add to cart.
 **Done when:** a visitor opens an item from the listing or a shared link, sees its price and whether it is in stock, and can add a quantity up to what is available; an unpublished or deleted item shows a not found page.
 spec [0042](../specs/0042-store-item-page/index.md) · code in `frappe_books/store/` (the item page, raw path parsing and live stock), `frappe_books/templates/store/` (the item page, buy box and cart script) and the Books Item `store_description` field
