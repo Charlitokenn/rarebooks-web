@@ -7,7 +7,7 @@ from urllib.parse import urlsplit, urlunsplit
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import flt, validate_email_address
+from frappe.utils import cstr, flt, validate_email_address
 
 from frappe_books.permissions import check_preview_permission
 from frappe_books.store import images
@@ -16,16 +16,22 @@ from frappe_books.store import settings as store_settings
 HOLD_HOURS = (1, 336)
 INSTRUCTIONS_LENGTH = 500
 ADDRESS_LENGTH = 500
+URL_LENGTH = 500
 POLICY_LENGTH = 5000
 # Frappe checks a Data field's length only for tables, not for a single, so these are checked here.
 TEXT_LENGTHS = {
 	"store_name": 140,
 	"store_tagline": 140,
+	"contact_address": ADDRESS_LENGTH,
+	"instagram_url": URL_LENGTH,
+	"tiktok_url": URL_LENGTH,
+	"facebook_url": URL_LENGTH,
 	"delivery_policy": POLICY_LENGTH,
 	"return_policy": POLICY_LENGTH,
 	"privacy_policy": POLICY_LENGTH,
 }
 IMAGE_FIELDS = ("logo", "banner")
+TEXT_FIELDTYPES = ("Data", "Small Text", "Color", "Attach Image")
 # White text on the brand colour must stay readable: WCAG AA for normal text (AC-10).
 MIN_CONTRAST = 4.5
 # The links a buyer follows from the store footer, and the sites each may point at (AC-14).
@@ -66,7 +72,9 @@ class BooksStoreSettings(Document):
 			self.store_name = print_settings.get("company_name")
 		if not self.logo:
 			# The private upload; the save makes its public copy (AC-9).
-			self.logo = print_settings.get("logo")
+			logo = print_settings.get("logo")
+			# One the store can't show would refuse a save over an image the Manager never picked.
+			self.logo = logo if images.is_usable(logo) else None
 		if not (self.privacy_policy or "").strip():
 			self.privacy_policy = store_settings.default_privacy_policy()
 
@@ -74,12 +82,17 @@ class BooksStoreSettings(Document):
 		# A sent address is ignored: left in place, Frappe's URL check would judge it (AC-19).
 		self.__dict__.pop("store_url", None)
 		self.prefilled = 1
+		self.cast_values()
 		self.validate_hold_hours()
 		self.validate_payment_options()
 		self.validate_pickup_points()
 		self.validate_brand_color()
 		self.validate_delivery_fee()
-		self.validate_price_list()
+		# A record changed since the last save must never keep the store open (AC-3); the next save checks it.
+		if not self.is_turning_off():
+			self.validate_pickup_locations()
+			self.validate_delivery_fee_item()
+			self.validate_price_list()
 		self.validate_contact()
 		for fieldname, limit in TEXT_LENGTHS.items():
 			check_length(self, fieldname, limit)
@@ -87,6 +100,20 @@ class BooksStoreSettings(Document):
 			self.validate_turn_on()
 		# Last, so a check above that refuses the save never leaves a public copy behind (AC-9).
 		self.set_public_images()
+
+	def cast_values(self):
+		"""An API caller may send numbers and checks as text, or text as a number; Frappe casts neither
+		before `validate`, and "0" would read as on."""
+		for doc in (self, *self.get_all_children()):
+			doc._fix_numeric_types()
+			for df in doc.meta.get("fields", {"fieldtype": ("in", TEXT_FIELDTYPES)}):
+				value = doc.get(df.fieldname)
+				if value is not None and not isinstance(value, str):
+					doc.set(df.fieldname, cstr(value))
+
+	def is_turning_off(self) -> bool:
+		before = self.get_doc_before_save()
+		return bool(before and before.store_enabled and not self.store_enabled)
 
 	def validate_brand_color(self):
 		"""Stored as lowercase `#rrggbb`, dark enough for white text on it (AC-10). Empty means the default."""
@@ -102,13 +129,18 @@ class BooksStoreSettings(Document):
 		self.brand_color = color
 
 	def validate_delivery_fee(self):
-		"""The fee is billed as a sold service item with no stock, checked on every save (AC-12)."""
+		"""A fee is 0 or more, and names the item it is billed as (AC-12)."""
 		if flt(self.delivery_fee) < 0:
 			frappe.throw(_("{0} can't be below 0.").format(self.label("delivery_fee")))
 		if not (self.offer_delivery and flt(self.delivery_fee) > 0):
 			return
 		if not self.delivery_fee_item:
 			frappe.throw(_("Pick the item the {0} is billed as.").format(self.label("delivery_fee")))
+
+	def validate_delivery_fee_item(self):
+		"""The fee is billed as a sold service item with no stock (AC-12)."""
+		if not (self.offer_delivery and flt(self.delivery_fee) > 0):
+			return
 		item = frappe.db.get_value(
 			"Books Item", self.delivery_fee_item, ["item_type", "item_usage", "track_item"], as_dict=True
 		)
@@ -176,7 +208,7 @@ class BooksStoreSettings(Document):
 		for fieldname in IMAGE_FIELDS:
 			if before and before.get(fieldname) == self.get(fieldname):
 				continue
-			self.set(fieldname, images.public_url(self, self.get(fieldname)))
+			self.set(fieldname, images.public_url(self, self.get(fieldname), self.label(fieldname)))
 
 	def validate_hold_hours(self):
 		low, high = HOLD_HOURS
@@ -191,25 +223,34 @@ class BooksStoreSettings(Document):
 		for row in self.payment_options:
 			check_length(row, "instructions", INSTRUCTIONS_LENGTH)
 		if self.pay_on_delivery and not self.pay_on_delivery_method:
-			frappe.throw(self.needed("pay_on_delivery_method"))
+			frappe.throw(
+				_("{0} is needed while {1} is on.").format(
+					self.label("pay_on_delivery_method"), self.label("pay_on_delivery")
+				)
+			)
 
 	def validate_pickup_points(self):
 		"""Buyer facing names once each, and each location at most once (AC-23)."""
 		check_unique_labels(self.pickup_points, _("Pickup point {0} is listed more than once."))
-		inventory = inventory_on()
 		locations = set()
 		for row in self.pickup_points:
 			check_length(row, "address", ADDRESS_LENGTH)
+			if row.location and row.location in locations:
+				frappe.throw(_("Location {0} is used by more than one pickup point.").format(row.location))
+			locations.add(row.location)
+
+	def validate_pickup_locations(self):
+		"""With inventory on, each point a buyer can pick says where its stock is (AC-23)."""
+		if not (self.offer_pickup and inventory_on()):
+			return
+		for row in self.pickup_points:
 			# With no label to name the row by, Frappe's required field check refuses it instead.
-			if inventory and row.label and not row.location:
+			if row.enabled and row.label and not row.location:
 				frappe.throw(
 					_("Pickup point {0} needs a location, so its orders know where their stock is.").format(
 						row.label
 					)
 				)
-			if row.location and row.location in locations:
-				frappe.throw(_("Location {0} is used by more than one pickup point.").format(row.location))
-			locations.add(row.location)
 
 	def validate_turn_on(self):
 		"""The store can't open without what a buyer needs to order (AC-3). Turning it off is always allowed."""

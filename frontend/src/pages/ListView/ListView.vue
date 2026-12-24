@@ -367,6 +367,9 @@ export default defineComponent({
         await this.list?.updateData();
         await showPublishResult(result, publish);
       } catch (error) {
+        // Batches before the failed one are saved; the selection stays, so
+        // trying again only changes the rest.
+        await this.list?.updateData();
         await handleErrorWithDialog(error, undefined, true);
       } finally {
         this.isPublishing = false;

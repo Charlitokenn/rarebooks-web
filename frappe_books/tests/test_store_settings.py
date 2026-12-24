@@ -50,7 +50,9 @@ def make_location(label="Store Shelf"):
 
 
 def store_settings(**values):
-	"""The single cleared of rows, then given `values`, unsaved."""
+	"""The single cleared of rows, then given `values`, unsaved. The stored store is off first, so saving
+	this never counts as turning it off, which skips some checks."""
+	frappe.db.set_single_value(DOCTYPE, "store_enabled", 0, update_modified=False)
 	settings = frappe.get_single(DOCTYPE)
 	settings.store_enabled = 0
 	settings.payment_options = []
@@ -212,6 +214,69 @@ class IntegrationTestStoreSettings(IntegrationTestCase):
 		self.assertFalse(store_is_open())
 		self.assertEqual(frappe.db.get_single_value(DOCTYPE, "store_name"), "Kilima Hardware")
 
+	# covers: AC-3
+	def test_turning_off_is_allowed_after_a_linked_record_changed(self):
+		"""Inventory, the fee item or the price list may change long after the store was set up."""
+		with patch(f"{CONTROLLER}.inventory_on", return_value=False):
+			ready_settings(pickup_points=[{"label": "Town shop", "address": "Mkwepu Street"}]).save()
+		income = make_account("Store Income", root_type="Income").name
+		expense = make_account("Store Expense", root_type="Expense").name
+		fee_item = make_item(income, expense, item_type="Service", item_usage="Sales").name
+		price_list = frappe.get_doc(
+			{"doctype": "Books Price List", "name": unique_name("Store List"), "is_enabled": 1, "is_sales": 1}
+		).insert()
+		frappe.db.set_single_value(
+			DOCTYPE,
+			{
+				"offer_delivery": 1,
+				"delivery_fee": 2000,
+				"delivery_fee_item": fee_item,
+				"price_list": price_list.name,
+			},
+		)
+		frappe.db.set_value("Books Item", fee_item, "item_usage", "Purchases")
+		frappe.db.set_value("Books Price List", price_list.name, "is_sales", 0)
+
+		with self.change_settings(INVENTORY, {"enable_inventory": 1, "enable_price_list": 1}):
+			settings = frappe.get_single(DOCTYPE)
+			settings.store_enabled = 0
+			settings.save()
+			self.assertFalse(store_is_open())
+			self.assertEqual(settings.delivery_fee_item, fee_item)
+			self.assertEqual(settings.price_list, price_list.name)
+			# The next save, and turning it on again, still ask for the fix.
+			with self.assertRaises(frappe.ValidationError):
+				frappe.get_single(DOCTYPE).save()
+
+	# covers: AC-3, AC-12, AC-13, AC-15
+	def test_values_sent_as_text_are_read_as_numbers_and_checks(self):
+		settings = store_settings(
+			hold_hours="24",
+			offer_delivery="0",
+			pay_on_delivery="0",
+			store_enabled="0",
+			delivery_fee="1500",
+			whatsapp_number=255712345678,
+			store_name=1234,
+			payment_options=[
+				{"label": 1, "instructions": 2, "payment_method": "Cash", "enabled": "0"},
+			],
+		)
+		settings.save()
+		self.assertEqual(settings.whatsapp_number, "255712345678")
+		self.assertEqual(frappe.db.get_single_value(DOCTYPE, "hold_hours"), 24)
+		self.assertFalse(public_settings()["offer_delivery"])
+		self.assertFalse(public_settings()["pay_on_delivery"])
+		self.assertEqual(public_settings()["payment_options"], [])
+
+		# An option switched off as text is no way to pay.
+		with self.assertRaisesRegex(frappe.ValidationError, "Add a payment option"):
+			ready_settings(
+				payment_options=[
+					{"label": "Bank", "instructions": "1", "payment_method": "Bank", "enabled": "0"}
+				]
+			).save()
+
 	# covers: AC-13
 	def test_payment_options_are_named_once_and_pay_on_delivery_needs_a_method(self):
 		twice = [
@@ -220,8 +285,9 @@ class IntegrationTestStoreSettings(IntegrationTestCase):
 		]
 		with self.assertRaisesRegex(frappe.ValidationError, "listed more than once"):
 			store_settings(payment_options=twice).save()
-		with self.assertRaises(frappe.ValidationError):
+		with self.assertRaisesRegex(frappe.ValidationError, "is needed while Pay on delivery") as refused:
 			store_settings(pay_on_delivery=1).save()
+		self.assertNotIn("turn the store on", str(refused.exception))
 		long_text = [{"label": "Bank", "instructions": "x" * 501, "payment_method": "Bank"}]
 		with self.assertRaisesRegex(frappe.ValidationError, "at most 500"):
 			store_settings(payment_options=long_text).save()
@@ -308,7 +374,19 @@ class IntegrationTestStoreSettings(IntegrationTestCase):
 			self.change_settings(INVENTORY, {"enable_inventory": 1}),
 			self.assertRaisesRegex(frappe.ValidationError, "needs a location"),
 		):
-			store_settings(pickup_points=[{"label": "Front", "address": "A"}]).save()
+			store_settings(offer_pickup=1, pickup_points=[{"label": "Front", "address": "A"}]).save()
+
+	# covers: AC-23
+	def test_a_pickup_point_buyers_cannot_pick_needs_no_location(self):
+		"""One switched off, or hidden because pickup is off, never holds an order's stock."""
+		row = {"label": "Front", "address": "A"}
+		with self.change_settings(INVENTORY, {"enable_inventory": 1}):
+			store_settings(offer_pickup=0, pickup_points=[row]).save()
+			store_settings(offer_pickup=1, pickup_points=[{**row, "enabled": 0}]).save()
+			settings = frappe.get_single(DOCTYPE)
+			settings.pickup_points[0].enabled = 1
+			with self.assertRaisesRegex(frappe.ValidationError, "needs a location"):
+				settings.save()
 
 	# covers: AC-23
 	def test_pickup_points_are_named_once_ignoring_case_and_outer_spaces(self):

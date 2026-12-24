@@ -23,6 +23,8 @@ MAX_BYTES = 5 * 1024 * 1024
 ABORT_ERRORS = (SiteLockedError, frappe.InReadOnlyMode, frappe.QueryDeadlockError, frappe.QueryTimeoutError)
 
 PUBLIC_PREFIX = "/files/"
+# The records public copies are attached to.
+STORE_DOCTYPES = ("Books Item", "Books Store Settings")
 
 
 class StoreImageError(frappe.ValidationError):
@@ -44,15 +46,16 @@ def image_kind(content: bytes) -> str | None:
 	return None
 
 
-def public_url(doc, url: str | None) -> str | None:
+def public_url(doc, url: str | None, label: str | None = None) -> str | None:
 	"""A URL guests can load for the image at `url`, attached to `doc`; None when there is no image.
 
 	A file that is already public is kept as it is. A private one is copied into a new public File. Any
-	failure refuses the save with one message, and the save's own rollback takes the copy with it.
+	failure refuses the save with one message, led by the field's `label` when given, and the save's own
+	rollback takes the copy with it.
 	"""
 	if not url:
 		return None
-	messages = len(frappe.message_log)
+	messages = list(frappe.message_log)
 	try:
 		source = _readable_file(url)
 		if not source.is_private:
@@ -62,9 +65,27 @@ def public_url(doc, url: str | None) -> str | None:
 		raise
 	except Exception:
 		frappe.log_error(title="Books store image")
-	# Whatever File added to the message log would otherwise show beside the one refusal (AC-8).
-	del frappe.message_log[messages:]
-	frappe.throw(failure_message(), StoreImageError)
+	finally:
+		# What File adds would show beside the one refusal (AC-8), and on a new record it clears the log.
+		frappe.local.message_log = messages
+	message = failure_message()
+	frappe.throw(f"{label}: {message}" if label else message, StoreImageError)
+
+
+def is_usable(url: str | None) -> bool:
+	"""Whether a save could make the image at `url` public, for a value the user didn't pick (AC-11)."""
+	if not url:
+		return False
+	messages = list(frappe.message_log)
+	try:
+		source = _readable_file(url)
+		if source.is_private:
+			_image_content(source)
+	except Exception:
+		return False
+	finally:
+		frappe.local.message_log = messages
+	return True
 
 
 def _readable_file(url: str):
@@ -75,7 +96,8 @@ def _readable_file(url: str):
 	raise StoreImageError(f"No readable File for {url}")
 
 
-def _copy(doc, source) -> str:
+def _image_content(source) -> tuple[bytes, str]:
+	"""The bytes and extension of a File the store can show; raises for anything else."""
 	content = source.get_content()
 	# Text such as an SVG comes back as str, and is never a store image.
 	if not isinstance(content, bytes):
@@ -85,7 +107,11 @@ def _copy(doc, source) -> str:
 		raise StoreImageError("Not a JPEG, PNG or WebP")
 	if len(content) > MAX_BYTES:
 		raise StoreImageError("Larger than the store limit")
+	return content, kind
 
+
+def _copy(doc, source) -> str:
+	content, kind = _image_content(source)
 	stem = os.path.splitext(source.file_name or "")[0] or "store-image"
 	copy = frappe.get_doc(
 		{
@@ -98,8 +124,12 @@ def _copy(doc, source) -> str:
 			"attached_to_name": doc.name,
 		}
 	)
-	copy.insert(ignore_permissions=True)
-	_remember(copy.file_url)
+	try:
+		copy.insert(ignore_permissions=True)
+	finally:
+		# The bytes are written before the row, so an insert that fails may leave them too.
+		if copy.file_url:
+			_remember(copy.file_url)
 	return copy.file_url
 
 
@@ -114,14 +144,32 @@ def _remember(url: str) -> None:
 
 def discard_orphans() -> None:
 	"""Delete the public copies written in this request that no File row points to, after a rollback."""
-	written = frappe.local.flags.get("books_store_image_copies") or []
-	for url in list(written):
-		if frappe.db.exists("File", {"file_url": url}):
-			continue
-		written.remove(url)
-		path = _public_path(url)
-		if path and os.path.isfile(path):
-			os.remove(path)
+	written = frappe.local.flags.get("books_store_image_copies")
+	if not written:
+		return
+	kept = set(frappe.get_all("File", filters={"file_url": ("in", written)}, pluck="file_url"))
+	for url in written:
+		if url not in kept:
+			_delete_public(url)
+	written[:] = [url for url in written if url in kept]
+
+
+def on_file_trash(file, method=None) -> None:
+	"""Take a deleted public copy offline: Frappe keeps bytes the private original shares (AC-9)."""
+	if file.is_private or file.attached_to_doctype not in STORE_DOCTYPES:
+		return
+
+	def delete_unused():
+		if not frappe.db.exists("File", {"file_url": file.file_url}):
+			_delete_public(file.file_url)
+
+	frappe.db.after_commit.add(delete_unused)
+
+
+def _delete_public(url: str) -> None:
+	path = _public_path(url or "")
+	if path and os.path.isfile(path):
+		os.remove(path)
 
 
 def _public_path(url: str) -> str | None:

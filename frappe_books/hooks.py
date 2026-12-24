@@ -77,6 +77,8 @@ doc_events = {
 	},
 	# Bulk import (spec 0025 AC-16): a control site import's private CSV goes once its Data Import finishes.
 	"Data Import": {"on_change": "frappe_books.subscription.delete_finished_import_file"},
+	# Deleting a store image's public copy takes it offline (spec 0040 AC-9).
+	"File": {"on_trash": "frappe_books.store.images.on_file_trash"},
 	# Enabling or disabling a language clears every user's cached boot, so each picker is current (spec 0033 AC-3).
 	"Language": {"on_update": "frappe_books.language.on_language_update"},
 }

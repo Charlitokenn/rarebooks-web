@@ -146,15 +146,25 @@ export class Item extends FrappeDoc {
     return !!field && !field.hidden && !field.readOnly;
   }
 
-  /** Publishes or removes `names` on the online store, skipping the ones the server refuses (AC-8). */
+  /**
+   * Publishes or removes `names` on the online store, skipping the ones the
+   * server refuses (AC-8). Sent in batches, each saved on its own, so a large
+   * selection with big pictures never runs past the web request's time limit.
+   */
   static async setPublished(
     names: string[],
     publish: boolean
   ): Promise<PublishResult> {
-    return await call<PublishResult>('frappe_books.store.items.set_published', {
-      items: names,
-      publish,
-    });
+    const total: PublishResult = { changed: 0, skipped: [] };
+    for (let start = 0; start < names.length; start += PUBLISH_BATCH) {
+      const { changed, skipped } = await call<PublishResult>(
+        'frappe_books.store.items.set_published',
+        { items: names.slice(start, start + PUBLISH_BATCH), publish }
+      );
+      total.changed += changed;
+      total.skipped.push(...skipped);
+    }
+    return total;
   }
 
   /** The documents that take all the items; the server refuses one kept for the other side. */
@@ -173,6 +183,8 @@ export class Item extends FrappeDoc {
     ];
   }
 }
+
+const PUBLISH_BATCH = 50;
 
 /** What `set_published` answers: the count changed and why each other item was skipped. */
 export interface PublishResult {

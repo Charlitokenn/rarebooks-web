@@ -11792,6 +11792,11 @@ msgstr "{0} imeorodheshwa zaidi ya mara moja."
 msgid "{0} is needed to turn the store on."
 msgstr "{0} inahitajika ili kuwasha duka."
 
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:240
+#, python-brace-format
+msgid "{0} is needed while {1} is on."
+msgstr "{0} inahitajika wakati {1} imewashwa."
+
 #: frappe_books/reports/gstr_json.py:20
 #, python-brace-format
 msgid "{0} is not a GSTR report."

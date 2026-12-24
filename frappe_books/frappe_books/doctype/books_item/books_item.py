@@ -7,7 +7,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
-from frappe.utils import flt
+from frappe.utils import cint, flt
 
 from frappe_books import notifications
 from frappe_books.accounting.accounts import latest_ledger_account, validate_account
@@ -92,6 +92,7 @@ class BooksItem(Document):
 			frappe.throw(_("Barcode must contain exactly 12 digits."))
 		self.validate_unit_conversions()
 		self.validate_series()
+		self.validate_image()
 		self.validate_store()
 		# Last, so a check above that refuses the save never leaves a public copy behind (AC-9).
 		self.set_store_image()
@@ -122,12 +123,21 @@ class BooksItem(Document):
 				label = _(self.meta.get_label(fieldname))
 				validate_prefix(self.get(fieldname), message.format(label, INVALID_PREFIX_CHARACTERS))
 
+	def validate_image(self):
+		"""A private image must be one this user may read, or a Manager publishing the item later would make
+		someone else's picture public (spec 0040 AC-9)."""
+		before = self.get_doc_before_save()
+		if self.image and (not before or before.image != self.image):
+			frappe.new_doc("File", file_url=self.image).validate_private_file_access()
+
 	def validate_store(self):
 		"""Only items the store can sell are published (spec 0040 AC-7).
 
 		This runs after Frappe resets a permission level 1 value the user may not write, so an item that
 		stops selling is taken off the store even when a Books User saves it (AC-6).
 		"""
+		# Sent as text by an API caller, "0" would read as published.
+		self.show_in_store = cint(self.show_in_store)
 		if not self.show_in_store:
 			return
 		refusal = store_refusal(self)

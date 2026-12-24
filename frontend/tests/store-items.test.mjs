@@ -100,6 +100,53 @@ test('the actions send the selected items to set_published', async () => {
 });
 
 // covers: AC-8
+test('a large selection is sent in batches and the answers are added up', async () => {
+  const requests = stubFrappe(({ body }) => ({
+    message: {
+      changed: body.items.length - 1,
+      skipped: [{ item: body.items[0], reason: 'Not found' }],
+    },
+  }));
+  const names = Array.from({ length: 120 }, (_, index) => `Item ${index}`);
+  const result = await getModel('Item').setPublished(names, true);
+  assert.deepEqual(
+    requests.map(({ body }) => body.items.length),
+    [50, 50, 20]
+  );
+  assert.deepEqual(
+    requests.flatMap(({ body }) => body.items),
+    names
+  );
+  assert.equal(result.changed, 117);
+  assert.deepEqual(
+    result.skipped.map(({ item }) => item),
+    ['Item 0', 'Item 50', 'Item 100']
+  );
+});
+
+// covers: AC-8
+test('a batch that fails reloads the list and keeps the selection for another try', async () => {
+  stubFrappe(({ body }) => {
+    if (body.items?.includes('Item 50')) {
+      throw new Error('Offline');
+    }
+    return { message: { changed: 50, skipped: [] } };
+  });
+  let reloads = 0;
+  const view = {
+    isPublishing: false,
+    isSelectionMode: true,
+    selectedItems: Array.from({ length: 60 }, (_, index) => `Item ${index}`),
+    list: { updateData: () => reloads++ },
+  };
+  // The error dialog has no page to open on here.
+  await ListView.methods.setPublished.call(view, true).catch(() => undefined);
+  assert.equal(reloads, 1);
+  assert.equal(view.selectedItems.length, 60);
+  assert.equal(view.isPublishing, false);
+});
+
+// covers: AC-8
 test('nothing is sent with no item selected, or while a publish is still running', async () => {
   const requests = stubFrappe(() => ({ message: { changed: 0, skipped: [] } }));
   const { setPublished } = ListView.methods;

@@ -254,6 +254,19 @@ class IntegrationTestStoreContact(IntegrationTestCase):
 				store_settings(**{fieldname: link}).save()
 		self.assertIsNone(store_settings(tiktok_url="  ").save().tiktok_url)
 
+	# covers: AC-14
+	def test_contact_text_has_a_limit(self):
+		for fieldname, start in (
+			("contact_address", ""),
+			("instagram_url", "https://instagram.com/"),
+			("tiktok_url", "https://tiktok.com/"),
+			("facebook_url", "https://facebook.com/"),
+		):
+			with self.subTest(fieldname):
+				store_settings(**{fieldname: start.ljust(500, "a")}).save()
+				with self.assertRaisesRegex(frappe.ValidationError, "at most 500 characters"):
+					store_settings(**{fieldname: start.ljust(501, "a")}).save()
+
 	# covers: AC-18
 	def test_policies_hold_at_most_5000_characters_of_plain_text(self):
 		store_settings(delivery_policy="a" * 5000, return_policy="Returns within 7 days.\n<b>no</b>").save()

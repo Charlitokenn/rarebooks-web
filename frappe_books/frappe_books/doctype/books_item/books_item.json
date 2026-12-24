@@ -88,6 +88,7 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Show on online store",
+   "no_copy": 1,
    "permlevel": 1
   },
   {

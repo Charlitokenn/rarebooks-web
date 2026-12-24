@@ -97,6 +97,13 @@ class IntegrationTestStoreImages(IntegrationTestCase):
 			self.assertEqual(public_files_for(DOCTYPE), before)
 
 	# covers: AC-9
+	def test_a_refused_image_names_its_field(self):
+		for fieldname, label in (("logo", "Logo"), ("banner", "Banner")):
+			url = private_file(SVG, "bad.svg").file_url
+			with self.subTest(fieldname), self.assertRaisesRegex(frappe.ValidationError, f"^{label}: "):
+				store_settings(**{fieldname: url}).save()
+
+	# covers: AC-9
 	def test_jpeg_png_and_webp_are_accepted_by_their_content_and_nothing_else_is(self):
 		for kind, extension in (("JPEG", "jpg"), ("PNG", "png"), ("WEBP", "webp")):
 			with self.subTest(kind):
@@ -215,6 +222,73 @@ class IntegrationTestStoreImages(IntegrationTestCase):
 		self.assertNotIn(doc.store_image, (None, first))
 		self.assertEqual(public_file(doc.store_image)[0].is_private, 0)
 
+	# covers: AC-6
+	def test_a_copy_of_a_published_item_starts_unpublished(self):
+		item = make_item(self.income, self.expense, image=private_file().file_url, show_in_store=1)
+		copy = frappe.copy_doc(item, ignore_no_copy=False)
+		self.assertEqual((copy.show_in_store or 0, copy.store_image), (0, None))
+
+	# covers: AC-6, AC-9
+	def test_a_published_check_sent_as_text_publishes_nothing(self):
+		item = make_item(self.income, self.expense, image=private_file().file_url, show_in_store="0")
+		self.assertEqual(item.show_in_store, 0)
+		self.assertIsNone(item.store_image)
+
+	# covers: AC-9
+	def test_an_item_never_takes_a_private_image_its_user_cannot_read(self):
+		"""Else a Manager publishing it later would make another user's picture public."""
+		secret = private_file()
+		item = make_item(self.income, self.expense)
+		with self.set_user(BOOKS_USER):
+			doc = frappe.get_doc("Books Item", item.name)
+			doc.image = secret.file_url
+			with self.assertRaises(frappe.PermissionError):
+				doc.save()
+		self.assertFalse(frappe.db.get_value("Books Item", item.name, "image"))
+
+		# One already on the item, or on an item they can read, is theirs to keep.
+		shown = make_item(self.income, self.expense)
+		upload = private_file(attached_to_doctype="Books Item", attached_to_name=shown.name)
+		shown.image = upload.file_url
+		shown.save()
+		with self.set_user(BOOKS_USER):
+			kept = frappe.get_doc("Books Item", shown.name)
+			kept.rate = 75
+			kept.save()
+			make_item(self.income, self.expense, image=upload.file_url)
+
+	# covers: AC-9
+	def test_deleting_a_public_copy_takes_its_picture_offline(self):
+		"""Frappe keeps the bytes, since the private original shares them."""
+		item = make_item(self.income, self.expense, image=private_file().file_url, show_in_store=1)
+		url = item.store_image
+		self.assertTrue(public_file(url)[1])
+		frappe.delete_doc("File", frappe.db.get_value("File", {"file_url": url}), force=True)
+		self.assertTrue(public_file(url)[1], "kept until the delete is committed")
+		frappe.db.after_commit.run()
+		self.assertFalse(public_file(url)[1])
+
+	# covers: AC-9
+	def test_a_failed_file_insert_leaves_no_public_bytes_behind(self):
+		item = make_item(self.income, self.expense, image=private_file().file_url)
+		folder = frappe.get_site_path("public", "files")
+		before = set(os.listdir(folder))
+		with patch("frappe.core.doctype.file.file.File.after_insert", side_effect=RuntimeError("No")):
+			result = set_published([item.name], True)
+		self.assertEqual(len(result["skipped"]), 1)
+		self.assertEqual(set(os.listdir(folder)), before)
+
+	# covers: AC-7, AC-9
+	def test_messages_of_the_same_save_survive_the_image_copy(self):
+		original = private_file()
+		doc = frappe.new_doc("Books Item", name="Not Saved Yet", image=original.file_url)
+		frappe.clear_messages()
+		frappe.msgprint("Earlier message")
+		images.public_url(doc, original.file_url)
+		self.assertEqual(
+			[frappe.parse_json(message).get("message") for message in frappe.message_log], ["Earlier message"]
+		)
+
 	# covers: AC-8, AC-9
 	def test_a_bulk_skipped_item_leaves_no_public_bytes_behind(self):
 		item = make_item(self.income, self.expense, image=private_file().file_url)
@@ -319,6 +393,20 @@ class IntegrationTestStoreLook(IntegrationTestCase):
 			again = store_settings(store_name="", privacy_policy="")
 			again.preview()
 			self.assertEqual((again.store_name, again.privacy_policy), ("", ""))
+
+	# covers: AC-11
+	def test_a_print_logo_the_store_cannot_show_is_not_filled_in(self):
+		frappe.db.set_single_value(DOCTYPE, "prefilled", 0)
+		for content, name in ((SVG, "logo.svg"), (PNG + b"2" * images.MAX_BYTES, "huge.png")):
+			with (
+				self.subTest(name),
+				self.change_settings("Books Print Settings", {"logo": private_file(content, name).file_url}),
+			):
+				settings = store_settings(store_name="Kilima", logo=None)
+				settings.preview()
+				self.assertFalse(settings.logo)
+				settings.save()
+				frappe.db.set_single_value(DOCTYPE, "prefilled", 0)
 
 	# covers: AC-11, AC-18
 	def test_the_privacy_text_is_at_most_5000_characters(self):
