@@ -768,7 +768,7 @@ spec [0043](../specs/0043-store-cart/index.md) · code in `frappe_books/store/` 
   - [x] Price change marks with the 0042 seen price amendment, editing, and the fallbacks (AC-10, AC-11, AC-15, AC-16, AC-22)
   - [x] The 0041 look and the phone checks (AC-19 to AC-21)
 - [x] Verify it: `/check verify store cart`
-- [ ] Test it: `/test store cart`
+- [x] Test it: `/test store cart`
 - [ ] Review it (fresh model): `/check review store cart`
 - [ ] Document it: `/document store cart`
 

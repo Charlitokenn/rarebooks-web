@@ -6,7 +6,7 @@ import {
   expectStorePage,
   openStore,
 } from './helpers/store';
-import { bench, site } from './helpers/subscription';
+import { bench, signInAsBooksUser, site } from './helpers/subscription';
 
 // The buyer's cart, from Add to cart to its total (spec 0043).
 test.skip(!bench || !site, 'Requires an explicit Frappe test bench and site');
@@ -20,6 +20,9 @@ const VICE = 'Workshop bench vice';
 // 22,000 with no tax, and 3 in stock, all at the Town shop.
 const CLAMP = 'Workshop clamp';
 const SOLD_OUT = 'Workshop anvil';
+const NO_PRICE = 'Workshop custom order';
+const LONG_NAME =
+  'Spirit level 60 cm with magnetic base, three vials and a verylongunbrokenmodelnumberABC123456789';
 
 test.beforeAll(async ({ request }) => {
   test.setTimeout(150_000);
@@ -477,6 +480,142 @@ test('a browser that blocks storage offers WhatsApp instead', async ({
   const href = new URL((await order.getAttribute('href'))!);
   expect(href.searchParams.get('text')).toBe('Hello, I would like to order.');
   expect(errors).toEqual([]);
+});
+
+// covers: AC-3
+test('signed in staff get a cart too, asked for without their session', async ({
+  page,
+}) => {
+  await signInAsBooksUser(page);
+  const shell = page.waitForRequest(
+    (request) => new URL(request.url()).pathname === '/cart'
+  );
+  const quote = page.waitForRequest(QUOTE);
+  await openCart(page, cartOf([VICE, 1]));
+  await expect(box(page, VICE)).toHaveValue('1');
+  // `headers()` leaves cookies out, so only `allHeaders()` can tell.
+  expect((await (await shell).allHeaders()).cookie).toContain('sid=');
+  expect((await (await quote).allHeaders()).cookie).toBeUndefined();
+});
+
+// covers: AC-5, AC-13
+test('a cart whose every item is gone says so and is empty', async ({
+  page,
+}) => {
+  await openCart(page, {
+    ...cartOf(['Gone plane', 2], ['Gone chisel', 1]),
+    [SEEN]: { v: 1, prices: { 'Gone plane': '100' } },
+  });
+  const said = ['Gone plane', 'Gone chisel'].map(
+    (item) => `${item} is no longer available and was removed from your cart.`
+  );
+  await expect(notices(page)).toHaveText(said);
+  await expect(page.getByText('Your cart is empty.')).toBeVisible();
+  await expect(count(page)).toBeHidden();
+  await expect(totals(page)).toHaveCount(0);
+  await expect(page.getByText('Loading your cart…')).toBeHidden();
+  expect((await stored(page, CART)).lines).toEqual([]);
+  expect((await stored(page, SEEN)).prices).toEqual({});
+
+  await page.reload();
+  await expect(page.getByText('Your cart is empty.')).toBeVisible();
+  await expect(notices(page)).toHaveCount(0);
+});
+
+// covers: AC-3, AC-6, AC-11
+test('a buyer changes, chooses and removes with the keyboard alone', async ({
+  page,
+}) => {
+  await openCart(page, cartOf([VICE, 1]));
+  const edit = page.getByRole('group', { name: VICE });
+  await edit.getByRole('button', { name: 'One less' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(box(page, VICE)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Space');
+  await expect(totals(page)).toContainText(/Subtotal\s*\S+ 170,000/);
+  await expect(edit.getByRole('button', { name: 'One more' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(edit.getByRole('button', { name: 'Remove' })).toBeFocused();
+
+  await page.keyboard.press('Tab');
+  const delivery = page.getByRole('radio', { name: 'Delivery' });
+  await expect(delivery).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(checkoutLink(page)).toBeVisible();
+  await expect(delivery).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  const town = page.getByRole('radio', { name: 'Pickup at Town shop' });
+  await expect(totals(page)).toContainText('Pickup, free');
+  await expect(town).toBeChecked();
+  await expect(town).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(checkoutLink(page)).toBeFocused();
+
+  await edit.getByRole('button', { name: 'Remove' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(status(page)).toHaveText(`Removed ${VICE}.`);
+  await expect(page.getByRole('heading', { name: 'Your cart' })).toBeFocused();
+});
+
+// covers: AC-3, AC-6
+test('a pickup choice is kept for the next visit and for checkout', async ({
+  page,
+}) => {
+  await openCart(page, cartOf([VICE, 1]));
+  const harbour = page.getByRole('radio', { name: 'Pickup at Harbour shop' });
+  await harbour.check();
+  await expect(totals(page)).toContainText('Pickup, free');
+  expect(await stored(page, FULFIL)).toEqual({
+    v: 1,
+    mode: 'pickup',
+    point: await harbour.getAttribute('data-point'),
+  });
+  await page.reload();
+  await expect(harbour).toBeChecked();
+  await expect(checkoutLink(page)).toBeVisible();
+  await expect(notices(page)).toHaveCount(0);
+});
+
+// covers: AC-3
+test('the cart is marked busy until its prices come', async ({ page }) => {
+  await openCart(page, cartOf([VICE, 1]));
+  await expect(box(page, VICE)).toHaveValue('1');
+  const region = page.locator('[data-cart]');
+  await expect(region).not.toHaveAttribute('aria-busy');
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(QUOTE, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await line(page, VICE).getByRole('button', { name: 'One more' }).click();
+  await expect(region).toHaveAttribute('aria-busy', 'true');
+  release();
+  await expect(totals(page)).toContainText(/Subtotal\s*\S+ 170,000/);
+  await expect(region).not.toHaveAttribute('aria-busy');
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: PHONE });
+
+  // covers: AC-9, AC-21
+  test('long names and lines that can not be ordered fit', async ({ page }) => {
+    await openCart(
+      page,
+      cartOf([LONG_NAME, 2], [SOLD_OUT, 1], [NO_PRICE, 1], [CLAMP, 7])
+    );
+    await expect(box(page, LONG_NAME)).toHaveValue('2');
+    await expect(line(page, SOLD_OUT)).toContainText('Sold out');
+    await expect(
+      line(page, NO_PRICE).getByRole('link', { name: 'Ask for price' })
+    ).toHaveAttribute('href', /^https:\/\/wa\.me\/\d+\?text=/);
+    await expect(line(page, CLAMP)).toContainText('Only 3 left');
+    // 34,500 twice and 22,000 three times: the other two are left out.
+    await expect(totals(page)).toContainText(/Subtotal\s*\S+ 135,000/);
+    await expect(totals(page)).toContainText('left out of your total');
+    await expectStorePage(page);
+  });
 });
 
 test.describe('without JavaScript', () => {

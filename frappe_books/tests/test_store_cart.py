@@ -14,6 +14,7 @@ from frappe_books.store.catalogue import available_quantities
 from frappe_books.store.pages import whole_units
 from frappe_books.tests.accounting import make_account, make_invoice, make_party, make_tax
 from frappe_books.tests.store_site import CLIENT, SETTINGS, StoreSiteTestCase, fetch
+from frappe_books.tests.subscription import SubscriptionTestMixin, lock_site, managed_site, unlock_site
 from frappe_books.tests.test_store_settings import make_location
 
 ACCOUNTING = "Books Accounting Settings"
@@ -213,6 +214,41 @@ class IntegrationTestStoreCartQuote(StoreCartTestCase):
 		self.preview = False
 		self.quote(("Hammer", 1), status=404)
 
+	# covers: AC-4
+	def test_the_stores_price_list_sets_the_price_until_it_is_disabled(self):
+		self.item("Hammer", rate=1000)
+		self.item("Off the list", rate=50)
+		price_list = self.keep(
+			frappe.get_doc(
+				{
+					"doctype": "Books Price List",
+					"name": "Store Cart List",
+					"is_enabled": 1,
+					"is_sales": 1,
+					"price_list_item": [{"item": "Hammer", "rate": 700}],
+				}
+			).insert()
+		)
+		self.addCleanup(
+			self.forget_price_list, price_list, frappe.db.get_single_value(ACCOUNTING, "enable_price_list")
+		)
+		frappe.db.set_single_value(ACCOUNTING, "enable_price_list", 1)
+		frappe.db.set_single_value(SETTINGS, "price_list", price_list)
+		self.commit()
+		cart = (("Hammer", 2), ("Off the list", 1))
+		self.assertRegex(text_of(self.quote(*cart)["html"]), r"Subtotal \S+ 1,450")
+
+		frappe.db.set_value("Books Price List", price_list, "is_enabled", 0)
+		self.commit()
+		answer = self.quote(*cart, seen={"Hammer": "700"})
+		self.assertRegex(text_of(answer["html"]), r"Subtotal \S+ 2,050")
+		self.assertRegex(answer["notices"][0], r"^Price changed from \S+ 700 to \S+ 1,000\.$")
+
+	def forget_price_list(self, name, was_on):
+		frappe.db.delete("Books Price List Item", {"parent": name})
+		frappe.db.set_single_value(ACCOUNTING, "enable_price_list", was_on)
+		frappe.db.commit()
+
 	# covers: AC-18
 	def test_only_a_post_is_answered(self):
 		self.assertEqual(fetch(QUOTE).status_code, 403)
@@ -236,6 +272,18 @@ class IntegrationTestStoreCartQuote(StoreCartTestCase):
 		self.assertEqual(answer["dropped"], ["Unpublished", "hammer", "Hammer ", "Batched", "Never"])
 		self.assertEqual(len(answer["notices"]), 5)
 		self.assertEqual((answer["count"], list(answer["seen"])), (2, ["Hammer"]))
+
+	# covers: AC-5
+	def test_an_item_no_longer_for_sale_or_with_serial_numbers_is_dropped(self):
+		for name, field, value in (
+			("Bought only", "item_usage", "Purchases"),
+			("Numbered", "has_serial_number", 1),
+		):
+			self.item(name).db_set(field, value)
+		self.commit()
+		answer = self.quote(("Bought only", 1), ("Numbered", 1))
+		self.assertEqual(answer["dropped"], ["Bought only", "Numbered"])
+		self.assertEqual((answer["html"], answer["count"], answer["can_checkout"]), ("", 0, False))
 
 	# covers: AC-6
 	def test_the_buyer_picks_between_delivery_and_each_point(self):
@@ -334,6 +382,30 @@ class IntegrationTestStoreCartQuote(StoreCartTestCase):
 		sent = json.dumps({**answer, "html": drawings.sub("", answer["html"])})
 		self.assertNotRegex(sent, r"\b8\b")
 		self.assertEqual(text_of(self.quote(("Hammer", 8))["html"]).count("enough stock"), 0)
+
+	# covers: AC-7, AC-8
+	def test_the_count_is_said_up_to_five_and_never_above(self):
+		self.two_points(offer_pickup=0)
+		self.item("Five", stock=5)
+		self.item("Six", stock=6)
+		self.item("Owed", stock=-2)
+
+		answer = self.quote(("Five", 5))
+		self.assertEqual(answer["notices"], [])
+		self.assertIn("Only 5 left", answer["html"])
+		answer = self.quote(("Five", 6))
+		self.assertEqual(answer["notices"], ["Only 5 left, so we lowered your quantity of Five to 5."])
+		self.assertRegex(text_of(answer["html"]), r"Subtotal \S+ 5,000")
+
+		answer = self.quote(("Six", 6))
+		self.assertEqual((answer["notices"], answer["can_checkout"]), ([], True))
+		self.assertNotIn("left", text_of(answer["html"]))
+		answer = self.quote(("Six", 7))
+		self.assertIn("There isn't enough stock", text_of(answer["html"]))
+		self.assertIn('max="20" step="1" value="7"', answer["html"])
+		self.assertEqual((answer["notices"], answer["can_checkout"]), ([], False))
+
+		self.assertIn("Sold out", self.quote(("Owed", 1))["html"])
 
 	# covers: AC-7
 	def test_stock_that_is_not_counted_never_limits(self):
@@ -505,6 +577,24 @@ class IntegrationTestStoreCartQuote(StoreCartTestCase):
 		self.assertEqual(undecided["delivery_fee"], 0)
 		self.assertLess(undecided["tax"], totals["tax"])
 
+	# covers: AC-9, AC-12
+	def test_a_line_left_out_adds_no_tax(self):
+		self.two_points()
+		self.item("Hammer", rate=1000)
+		self.item("Saw", stock=0, rate=1000, tax=self.tax(18))
+		text = text_of(self.quote(("Hammer", 1), ("Saw", 1), fulfil=DELIVERY)["html"])
+		self.assertRegex(text, r"Subtotal \S+ 1,000 Delivery \S+ 5,000 Total \S+ 6,000")
+
+	# covers: AC-12
+	def test_the_fee_is_taxed_by_the_group_of_its_item(self):
+		self.two_points()
+		group = self.group("Taxed fees")
+		frappe.db.set_value("Books Item Group", group, "tax", self.tax(18))
+		frappe.db.set_value("Books Item", "Fee secret", "item_group", group)
+		self.item("Hammer", rate=1000)
+		totals = store_cart.build_cart([{"item": "Hammer", "qty": 1}], DELIVERY)["totals"]
+		self.assertEqual((totals["tax"], totals["total"]), (900, 6900))
+
 	# covers: AC-12
 	def test_no_fee_is_counted_when_nothing_can_be_ordered(self):
 		self.two_points()
@@ -512,6 +602,18 @@ class IntegrationTestStoreCartQuote(StoreCartTestCase):
 		cart = store_cart.build_cart([{"item": "Hammer", "qty": 1}], DELIVERY)
 		self.assertEqual((cart["totals"]["total"], cart["can_checkout"]), (0, False))
 		self.assertNotIn("<dt>Delivery</dt>", self.quote(("Hammer", 1), fulfil=DELIVERY)["html"])
+
+
+class IntegrationTestStoreCartOnALockedSite(SubscriptionTestMixin, StoreCartTestCase):
+	# covers: AC-1, AC-18
+	def test_a_locked_site_answers_that_the_store_is_closed(self):
+		self.item("Hammer")
+		self.addCleanup(unlock_site)
+		with managed_site():
+			lock_site()
+			self.assertEqual(self.quote(("Hammer", 1)), {"state": "closed"})
+			unlock_site()
+			self.assertEqual(self.quote(("Hammer", 1))["state"], "open")
 
 
 def text_of_notice(notice):
