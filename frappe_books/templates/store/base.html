@@ -1,0 +1,30 @@
+{#- The whole document of every store page. It extends nothing of Frappe's, so no website script, style or
+boot data reaches a buyer's phone (spec 0041 AC-19). Frappe's Jinja does not escape on its own and a wrapper
+does not reach a block or an include, so every store template turns escaping on around its own output. -#}
+{% autoescape true -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+{% block head %}{% endblock %}
+<meta name="theme-color" content="{{ store.brand_color }}">
+<link rel="icon" href="{{ store.logo or 'data:,' }}">
+<style>
+:root { --brand: {{ store.brand_color }}; }
+{% include "templates/store/style.css" %}
+</style>
+</head>
+<body>
+{% block body %}
+{% include "templates/store/staff_bar.html" %}
+{% include "templates/store/header.html" %}
+<main class="wrap">
+{% block content %}{% endblock %}
+</main>
+{% include "templates/store/footer.html" %}
+{% endblock %}
+</body>
+</html>
+{%- endautoescape %}

@@ -1,0 +1,13 @@
+{% from "templates/store/icons.html" import box %}
+{% autoescape true %}
+<li class="card{% if card.sold_out %} is-sold-out{% endif %}">
+<div class="picture">
+{% if card.image %}<img src="{{ card.image }}" alt="{{ card.name }}" width="400" height="400"{% if lazy %} loading="lazy"{% endif %}>{% else %}{{ box()|safe }}{% endif %}
+{% if card.sold_out %}<span class="sold-out">{{ _("Sold out") }}</span>{% endif %}
+</div>
+<a class="item" href="{{ card.url }}">{{ card.name }}</a>
+{% if card.price %}<p class="price">{{ card.price }}</p>
+{% elif card.ask_url %}<p><a class="ask" href="{{ card.ask_url }}" rel="noopener">{{ _("Ask for price") }}</a></p>
+{% else %}<p class="price">{{ _("Ask for price") }}</p>{% endif %}
+</li>
+{% endautoescape %}

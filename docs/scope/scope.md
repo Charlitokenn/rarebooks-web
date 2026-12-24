@@ -730,12 +730,12 @@ The public front page of the store at the shop's root address: banner, the shop'
 **Done when:** a visitor with no account sees only published items with the right price and stock state; a turned off store shows a plain "closed" page; `/books`, sign in and API calls are unchanged; draft prices, costs and unpublished items never leave the server; the page works on a phone.
 spec [0041](../specs/0041-store-home-item-listing/index.md) · code in `frappe_books/store/` (the page renderer, root state and catalogue) and `frappe_books/templates/store/`
 - [x] Design it (spec): `/architect store home and item listing`
-- [ ] Build it: `/develop store home and item listing`
-  - [ ] The thin thread: the pinned root test, `store_ever_opened`, `root_state`, the store page renderer, a bare home and the closed page (AC-1 to AC-4, AC-17, AC-21)
-  - [ ] The catalogue: listed items, prices, sold out, order, the 60 second cache and its clearing, home sections (AC-5 to AC-10, AC-19, AC-20)
-  - [ ] Group and search pages, paging, and the temporary address moves (AC-11, AC-16)
-  - [ ] Header, footer, staff bar and policy pages with escaping (AC-12 to AC-15, AC-18)
-  - [ ] The look from the screenshots and the phone checks (AC-19, AC-22)
+- [x] Build it: `/develop store home and item listing`
+  - [x] The thin thread: the pinned root test, `store_ever_opened`, `root_state`, the store page renderer, a bare home and the closed page (AC-1 to AC-4, AC-17, AC-21)
+  - [x] The catalogue: listed items, prices, sold out, order, the 60 second cache and its clearing, home sections (AC-5 to AC-10, AC-19, AC-20)
+  - [x] Group and search pages, paging, and the temporary address moves (AC-11, AC-16)
+  - [x] Header, footer, staff bar and policy pages with escaping (AC-12 to AC-15, AC-18)
+  - [x] The look and the phone checks (AC-19, AC-22)
 - [ ] Verify it: `/check verify store home and item listing`
 - [ ] Test it: `/test store home and item listing`
 - [ ] Review it (fresh model): `/check review store home and item listing`

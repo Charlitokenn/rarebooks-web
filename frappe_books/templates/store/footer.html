@@ -1,0 +1,36 @@
+{% autoescape true %}
+{% set has_contact = store.phone or store.email or store.address or store.whatsapp_url %}
+{% if has_contact or store.social or store.policies %}
+<footer class="foot"><div class="wrap">
+{% if has_contact %}
+<section>
+<h2>{{ _("Contact") }}</h2>
+<ul>
+{% if store.phone_url %}<li><a href="{{ store.phone_url }}">{{ store.phone }}</a></li>{% endif %}
+{% if store.whatsapp_url %}<li><a href="{{ store.whatsapp_url }}" rel="noopener">{{ _("WhatsApp") }}</a></li>{% endif %}
+{% if store.email_url %}<li><a href="{{ store.email_url }}">{{ store.email }}</a></li>{% endif %}
+</ul>
+{% if store.address %}<p class="prose">{{ store.address }}</p>{% endif %}
+</section>
+{% endif %}
+{% if store.social %}
+<section>
+<h2>{{ _("Follow us") }}</h2>
+<ul>
+{% for link in store.social %}<li><a href="{{ link.url }}" rel="noopener">{{ link.label }}</a></li>
+{% endfor %}
+</ul>
+</section>
+{% endif %}
+{% if store.policies %}
+<section>
+<h2>{{ _("Our policies") }}</h2>
+<ul>
+{% for policy in store.policies %}<li><a href="{{ policy.url }}">{{ policy.label }}</a></li>
+{% endfor %}
+</ul>
+</section>
+{% endif %}
+</div></footer>
+{% endif %}
+{% endautoescape %}

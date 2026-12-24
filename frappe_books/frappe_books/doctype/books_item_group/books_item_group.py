@@ -4,6 +4,7 @@
 from frappe.model.document import Document
 
 from frappe_books.regional import validate_hsn_codes
+from frappe_books.store import catalogue
 
 
 class BooksItemGroup(Document):
@@ -24,3 +25,9 @@ class BooksItemGroup(Document):
 
 	def validate(self):
 		validate_hsn_codes([self])
+
+	def after_rename(self, old, new, merge=False):
+		catalogue.clear_catalogue()
+
+	def after_delete(self):
+		catalogue.clear_catalogue()

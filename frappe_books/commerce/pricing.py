@@ -61,14 +61,17 @@ def item_rates(items, price_list=None):
 	A list row with no unit stands for the item in any unit, so it replaces the item rate. Read without a
 	permission check: the online store prices items for guests (spec 0040 AC-16).
 	"""
-	rates = {
-		(item.name, None): item.rate
-		for item in frappe.get_all("Books Item", filters={"name": ["in", items]}, fields=["name", "rate"])
-	}
+	rows = frappe.get_all("Books Item", filters={"name": ["in", items]}, fields=["name", "rate"])
+	return rates_of(rows, price_list)
+
+
+def rates_of(items, price_list=None):
+	"""`item_rates` for Books Item rows already read with their `name` and `rate`."""
+	rates = {(item.name, None): item.rate for item in items}
 	if price_list:
 		for row in frappe.get_all(
 			"Books Price List Item",
-			filters={"parent": price_list, "item": ["in", items]},
+			filters={"parent": price_list, "item": ["in", [item.name for item in items]]},
 			fields=["item", "unit", "rate"],
 		):
 			rates[row.item, row.unit] = row.rate

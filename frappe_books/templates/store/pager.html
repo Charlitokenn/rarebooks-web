@@ -1,0 +1,9 @@
+{% autoescape true %}
+{% if last_page > 1 %}
+<nav class="pager" aria-label="{{ _('Pages') }}">
+{% if previous_url %}<a class="button button-quiet" rel="prev" href="{{ previous_url }}">{{ _("Previous") }}</a>{% endif %}
+<span>{{ _("Page {0} of {1}").format(page_number, last_page) }}</span>
+{% if next_url %}<a class="button button-quiet" rel="next" href="{{ next_url }}">{{ _("Next") }}</a>{% endif %}
+</nav>
+{% endif %}
+{% endautoescape %}

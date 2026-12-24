@@ -1,13 +1,15 @@
 # 0041. Store home and item listing
 
 **Date**: 2026-12-14
-**Status**: Proposed
+**Status**: In Progress
 
 Decision history (context, options and reasoning) lives in [rationale.md](rationale.md).
 
 ## Summary
 
 This spec makes the shop's root address (`https://<subdomain>.rarebooks.cc/`, or the site URL on a self hosted site) show the shop's online store to anyone, with no account, while `/books`, sign in and the API work as today. The pages are plain HTML built on the server (no app download in the browser), so they open fast on cheap phones and can later be shared and found. Home shows the shop's header and banner, each item group with up to 8 items and a "See all" link, a search box and a footer; group and search pages page through 24 items at a time. Until checkout exists (feature 44) the whole store stays behind a bench flag, so real shops never see half a store.
+
+**Item name** (corrected 2026-12-24, agreed by the engineer while building): the item's identity and the text buyers see are the Books Item `name` (labelled Item Name, always set and unique). `item_code` is a separate optional field with no uniqueness check, and the store never reads it. Where this spec says "item code", read the Item Name.
 
 ## Requirements
 
@@ -26,11 +28,11 @@ This spec makes the shop's root address (`https://<subdomain>.rarebooks.cc/`, or
 - **AC-4**: In state `closed`, `/` and every other store route (`/group/...`, `/search`, `/policies/...`) answer HTTP 200 with the same plain closed page: the store name (or Books Print Settings `company_name` when `store_name` is empty), the logo when set, the line "This store is closed right now." and the WhatsApp contact when `whatsapp_number` is set. The page carries `<meta name="robots" content="noindex">`. A store turned off and a store on a locked site show identical pages; nothing tells a buyer the shop is locked or owes a payment.
 - **AC-5**: In state `open`, `/` shows the store home to everyone, guests and signed in users alike (a Books Manager at `/` sees the store, not /books): a header with the logo, `store_name` and `store_tagline` in `brand_color`; the `banner` under the header when set; a search box; one section per item group that has at least one listed item, ordered by group name with `casefold()`, each showing the first 8 items in AC-10 order and, when the group has more than 8, a "See all" link to its group page; then a final "More items" section for listed items with no `item_group`, with its own "See all" (`/group/_more`) past 8; then the footer (AC-12). With no listed item at all, home shows "No items yet." between header and footer.
 - **AC-6**: A **listed item** is a Books Item with `show_in_store` 1, `item_usage` Sales or Both, `has_batch` 0 and `has_serial_number` 0. The store checks all four again on read, so an item that slipped through (an old row, a direct database edit) never shows. Nothing else about an item reaches a guest except what AC-7 names.
-- **AC-7**: Each item card shows: the item's image (`store_image`, spec 0040 AC-9) or a built in placeholder drawing (an inline SVG of a simple box outline in a light grey) when empty, at a fixed square ratio with `width` and `height` attributes, `alt` set to the item name, and `loading="lazy"` on every card except the first row; the item name (`item_code`); the price line; and a "Sold out" mark when sold out. The card links to `/item/<item_code encoded with quote(safe="")>` (the page spec 0042 builds). No cost, account, location, stock quantity, description, barcode or unpublished item is in the HTML.
+- **AC-7**: Each item card shows: the item's image (`store_image`, spec 0040 AC-9) or a built in placeholder drawing (an inline SVG of a simple box outline in a light grey) when empty, at a fixed square ratio with `width` and `height` attributes, `alt` set to the item name, and `loading="lazy"` on every card except the first row; the item name (`name`); the price line; and a "Sold out" mark when sold out. The card links to `/item/<name encoded with quote(safe="")>` (the page spec 0042 builds). No cost, account, location, stock quantity, description, barcode or unpublished item is in the HTML.
 - **AC-8**: Price line. The price is `store_prices()` (the spec 0040 AC-16 rule, for one stock unit) formatted with Frappe's `fmt_money` using the site currency from `public_settings()` and the site's number format, in English (for example `TSh 12,000`), followed by ` / <unit>` when the item's `unit` is set and is not `Unit` (the default unit from `setup.py`). A price of 0 or less shows "Ask for price" instead, linked to `https://wa.me/<whatsapp_number>?text=` with the encoded text "Hello, what is the price of <item>?"; without a WhatsApp number it shows "Ask for price" as plain text.
 - **AC-9**: Sold out. An item with `track_item` 1 is sold out when `available_quantities()` gives 0 or less (stock summed over every location from Books Stock Ledger Entry `quantity`, compared as a Decimal); services and untracked items are never sold out. With inventory off (Books Accounting Settings `enable_inventory` 0) nothing is sold out. No quantity is ever shown. `available_quantities()` runs only when the catalogue is built (AC-19), never per request; feature 44 subtracts held quantities inside it, so availability is computed only there.
-- **AC-10**: Order. Inside a group, on group pages and in search results, items are sorted in Python by `item_code.casefold()`, with sold out items after all available ones (each part in that order).
-- **AC-11**: Group and search pages. `/group/<group name>` (the name encoded with `quote(safe="")`, decoded on read) lists that group's listed items, 24 per page. `/group/_more` lists the items with no group; a real group literally named `_more` is reached only by its encoded name and is never confused with it (the `_more` path is matched before group names, and such a group's links use `%5Fmore`). `/search?q=<text>` trims `q`; with 2 to 60 characters it lists listed items whose `item_code.casefold()` contains `q.casefold()`, 24 per page; a missing or shorter `q` shows "Type at least 2 letters to search." and no items; longer than 60 is cut to 60. `page` must be ASCII digits only (`1` to the last page; `?page=1` is accepted); anything else, `0`, or a page past the last answers 404, except page 1 of an empty result, which answers 200 ("No items match {0}." on search, with `q` escaped before it is put in). Previous and Next are plain links that keep `q` and work without JavaScript. A group that has no listed item, or does not exist, answers 404. A trailing slash (`/group/x/`) is treated as without one.
+- **AC-10**: Order. Inside a group, on group pages and in search results, items are sorted in Python by `name.casefold()`, with sold out items after all available ones (each part in that order).
+- **AC-11**: Group and search pages. `/group/<group name>` (the name encoded with `quote(safe="")`, decoded on read) lists that group's listed items, 24 per page. `/group/_more` lists the items with no group; a real group literally named `_more` is reached only by its encoded name and is never confused with it (the `_more` path is matched before group names, and such a group's links use `%5Fmore`). `/search?q=<text>` trims `q`; with 2 to 60 characters it lists listed items whose `name.casefold()` contains `q.casefold()`, 24 per page; a missing or shorter `q` shows "Type at least 2 letters to search." and no items; longer than 60 is cut to 60. `page` must be ASCII digits only (`1` to the last page; `?page=1` is accepted); anything else, `0`, or a page past the last answers 404, except page 1 of an empty result, which answers 200 ("No items match {0}." on search, with `q` escaped before it is put in). Previous and Next are plain links that keep `q` and work without JavaScript. A group that has no listed item, or does not exist, answers 404. A trailing slash (`/group/x/`) is treated as without one.
 - **AC-12**: Footer: the shop's `phone` (a `tel:` link with spaces removed), `email` (a `mailto:` link), `contact_address` (line breaks kept with CSS `white-space: pre-line`), WhatsApp (a `wa.me` link), and the Instagram, TikTok and Facebook links, each shown only when set; then links to the policy pages that have text. External links open with `rel="noopener"`.
 - **AC-13**: Policy pages. `/policies/delivery`, `/policies/returns` and `/policies/privacy` show `delivery_policy`, `return_policy` and `privacy_policy` as escaped text with line breaks kept (`white-space: pre-line`, spec 0040 AC-18), under the store header. A policy with no text answers 404, and the footer leaves its link out. Any other `/policies/...` path answers 404.
 - **AC-14**: Header extras. A WhatsApp button (in the header, opening `https://wa.me/<whatsapp_number>`) shows when `whatsapp_number` is set. The header keeps an empty spot at the right for the cart icon that spec 0043 adds; 41 renders nothing there.
@@ -41,7 +43,7 @@ This spec makes the shop's root address (`https://<subdomain>.rarebooks.cc/`, or
 - **AC-19**: Speed and caching. The pages are a standalone `templates/store/base.html` that does not extend `templates/web.html`, so no Frappe website script, style, boot data, CSRF token, or Website Settings head HTML or analytics appears; they carry no JavaScript of their own (a later spec may add some) and their CSS is inline. Every store answer sends `Cache-Control: private, no-cache` and `Vary: Cookie`. The catalogue (every listed item with group, price, unit, image and sold out state, already sorted) is built once and kept in Redis for 60 seconds under the site scoped key `books_store:catalogue` (JSON, Decimals as strings). A cache miss takes a short Redis lock so only one request rebuilds; others wait up to 2 seconds, then build without caching. `clear_catalogue()` runs after commit (`frappe.db.after_commit`) when Books Store Settings is saved, when a Books Item whose `show_in_store`, `item_group`, `rate`, `unit`, `store_image`, `track_item`, `item_usage`, `has_batch` or `has_serial_number` changed is saved, when a Books Item is deleted or renamed, and when a Books Item Group is renamed or deleted. Stock moves, price list rows and the inventory switch may lag up to 60 seconds.
 - **AC-20**: Reads as Guest never go through permission checks or the location permission hooks (spec 0029): the catalogue uses `frappe.get_all` with an explicit field list and `frappe.db` reads, and settings come only from `public_settings()` plus the single `store_ever_opened` value. A Guest request never calls `frappe.get_doc` or `frappe.get_list`.
 - **AC-21**: A locked site still serves state `closed` pages: a test locks the site for real (so `lock_request` puts the request in read only mode) and gets the closed page at `/` with no write error. The pages send no PostHog, pixel or other analytics script.
-- **AC-22**: Phone first. At 375 px wide no page scrolls sideways, cards show two per row, and every link and button is at least 44 by 44 px. The look follows the design screenshots the engineer shares (see *Design source*), with `brand_color` as the accent; text on the brand colour is white (spec 0040 AC-10 guarantees the contrast).
+- **AC-22**: Phone first. At 375 px wide no page scrolls sideways, cards show two per row, and every link and button is at least 44 by 44 px. The look is designed by /develop (see *Design source*), with `brand_color` as the accent; text on the brand colour is white (spec 0040 AC-10 guarantees the contrast).
 
 ## Decision
 
@@ -57,7 +59,7 @@ Reasoning and options: see [rationale.md](rationale.md).
 
 ## Feature design
 
-**Design source**: screenshots the engineer shares (home, a group page, the closed page). /develop saves them under `docs/specs/0041-store-home-item-listing/design/` and builds the look to them; build tasks 1 to 4 need no styling and may start before they arrive, task 5 waits for them. Where a screenshot is silent, follow AC-22 and keep the page plain.
+**Design source**: no screenshots. On 2026-12-24 the engineer chose to have /develop design the look, within AC-22: plain, phone first, with `brand_color` as the accent. Pictures of the built pages are in [design/](design/).
 
 **Page composition** (top to bottom):
 1. Staff bar (AC-15, signed in Books users only)
@@ -76,7 +78,7 @@ Group and search pages reuse 1, 2, 4 and 6 with a heading, a 24 card grid and Pr
 | Entity | Change | Fields read | Relationships |
 |---|---|---|---|
 | Books Store Settings (single, spec 0040) | **+ `store_ever_opened`**: Check, hidden, read only, default 0 (AC-3) | `store_enabled`, `store_ever_opened`, and everything `public_settings()` returns | none |
-| Books Item | none | `item_code` (name), `item_group`, `unit`, `rate`, `track_item`, `item_usage`, `has_batch`, `has_serial_number`, `show_in_store`, `store_image` | N:1 Books Item Group (optional), N:1 Books Uom |
+| Books Item | none | `name`, `item_group`, `unit`, `rate`, `track_item`, `item_usage`, `has_batch`, `has_serial_number`, `show_in_store`, `store_image` | N:1 Books Item Group (optional), N:1 Books Uom |
 | Books Item Group (flat, not a tree) | none | `name` | 1:N Books Item |
 | Books Stock Ledger Entry | none, read only | `item`, `SUM(quantity)` | N:1 Books Item |
 | Books Price List rows | none, read by `store_prices` | rate for (store `price_list`, item) | per spec 0040 AC-16 |
@@ -116,11 +118,11 @@ Routing: `StorePage` is added to the existing `page_renderer` list in `hooks.py`
 | Any route | State | `root_state()`: `cint(frappe.conf.get("books_store_preview"))`, `store_ever_opened` via `frappe.db.get_single_value`, `store_is_open()` |
 | Header, footer, policies | Name, tagline, logo, banner, colour, contacts, social, policies, currency | `public_settings()` (spec 0040 AC-5), with the AC-18 checks when drawn; colour default `#1f2937` |
 | Closed page | Name when `store_name` is empty | Books Print Settings `company_name` |
-| Card | Name, group, unit, image | Books Item `item_code`, `item_group`, `unit`, `store_image` |
+| Card | Name, group, unit, image | Books Item `name`, `item_group`, `unit`, `store_image` |
 | Card | Price | `store_prices()`: price list row, else `rate`; `accounting/money.py` rounding |
 | Card | Price text | `fmt_money` with the `currency` from `public_settings()`, the site number format, `lang` `en` |
 | Card | Sold out | `track_item` and `available_quantities()` at catalogue build; inventory switch from Books Accounting Settings `enable_inventory` |
-| Card | Link | `/item/` plus `urllib.parse.quote(item_code, safe="")` |
+| Card | Link | `/item/` plus `urllib.parse.quote(name, safe="")` |
 | Ask for price | WhatsApp link | `whatsapp_number` (digits, spec 0040 AC-14) and the item name, encoded |
 | Group page | Group heading | the decoded path segment, matched against the catalogue's groups |
 | Search | Matches | the cached catalogue filtered in Python by `casefold()` |
@@ -155,11 +157,11 @@ Routing: `StorePage` is added to the existing `page_renderer` list in `hooks.py`
 
 Tracer Bullet: one listed item travels from Books to the root address first, then each page thickens.
 
-1. **Thin thread, routing and state**: write the AC-2 test that records today's `/` answers for Guest and a Books Manager, run it green before any change; add `store_ever_opened` to Books Store Settings and set it in `validate`; add `frappe_books/store/pages.py` `root_state()`; add `StorePage` to `page_renderer` claiming `/` only outside `default`, with the AC-19 headers, `en` language and the standalone base template; render a bare home listing every listed item's name and price, and the bare closed page; the real lock test; Python tests, satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-17**, **AC-21**
-2. **Catalogue**: `frappe_books/store/catalogue.py` with `get_catalogue()` (listed item filter, explicit fields, `get_all`, sorted), `available_quantities()` (one grouped ledger query), `store_prices()` in `store/settings.py`, the 60 second Redis cache with its rebuild lock, and `clear_catalogue()` after commit from the three controllers; home groups, 8 per section, See all, More items, empty state; tests, satisfies **AC-5**, **AC-6**, **AC-7**, **AC-8**, **AC-9**, **AC-10**, **AC-19** (cache), **AC-20**
-3. **Group and search pages**: the renderer claims `/group/...` and `/search`; the shared grid and pager, `_more`, page parsing and 404 rules, search filtering and hints; add `/search`, `/group/`, `/policies/` to `redirect_to_primary`'s paths; tests, satisfies **AC-11**, **AC-16**
-4. **Header, footer and policies**: logo, name, tagline, banner, WhatsApp button, cart spot, staff bar, footer contacts and social links, the three policy pages, the draw time checks; escaping tests, satisfies **AC-12**, **AC-13**, **AC-14**, **AC-15**, **AC-18**
-5. **Look and phone**: style the partials to the shared screenshots with inline CSS and the brand colour variable, the placeholder SVG, image sizes and lazy loading; Playwright specs at desktop and 375 px including the no script and no Frappe assets checks; satisfies **AC-19**, **AC-22**
+1. [x] **Thin thread, routing and state**: write the AC-2 test that records today's `/` answers for Guest and a Books Manager, run it green before any change; add `store_ever_opened` to Books Store Settings and set it in `validate`; add `frappe_books/store/pages.py` `root_state()`; add `StorePage` to `page_renderer` claiming `/` only outside `default`, with the AC-19 headers, `en` language and the standalone base template; render a bare home listing every listed item's name and price, and the bare closed page; the real lock test; Python tests, satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-17**, **AC-21**
+2. [x] **Catalogue**: `frappe_books/store/catalogue.py` with `get_catalogue()` (listed item filter, explicit fields, `get_all`, sorted), `available_quantities()` (one grouped ledger query), `store_prices()` in `store/settings.py`, the 60 second Redis cache with its rebuild lock, and `clear_catalogue()` after commit from the three controllers; home groups, 8 per section, See all, More items, empty state; tests, satisfies **AC-5**, **AC-6**, **AC-7**, **AC-8**, **AC-9**, **AC-10**, **AC-19** (cache), **AC-20**
+3. [x] **Group and search pages**: the renderer claims `/group/...` and `/search`; the shared grid and pager, `_more`, page parsing and 404 rules, search filtering and hints; add `/search`, `/group/`, `/policies/` to `redirect_to_primary`'s paths; tests, satisfies **AC-11**, **AC-16**
+4. [x] **Header, footer and policies**: logo, name, tagline, banner, WhatsApp button, cart spot, staff bar, footer contacts and social links, the three policy pages, the draw time checks; escaping tests, satisfies **AC-12**, **AC-13**, **AC-14**, **AC-15**, **AC-18**
+5. [x] **Look and phone**: style the partials with inline CSS and the brand colour variable, the placeholder SVG, image sizes and lazy loading; Playwright specs at desktop and 375 px including the no script and no Frappe assets checks; satisfies **AC-19**, **AC-22**
 
 ## Consequences
 
@@ -172,7 +174,7 @@ Tracer Bullet: one listed item travels from Books to the root address first, the
 **Negative / tradeoffs**:
 - The store's look is hand written HTML and CSS, separate from the Vue and frappe-ui code in /books; components are not shared and the cart (43) will add some plain JavaScript.
 - Sold out, price list changes and the inventory switch can lag up to 60 seconds; checkout (44) must check again.
-- Item names are `item_code`, so shops with code like names (for example `HT-0042`) show codes to buyers until a display name exists.
+- Cards show the Item Name (`name`) staff type, so a shop that names items with codes (for example `HT-0042`) shows codes to buyers until a display name exists.
 - Renaming an item group breaks old `/group/...` links (they answer 404).
 - Store pages are English only for now, even on Swahili sites.
 - The bench flag means shops can't use the store until feature 44 ships.
@@ -186,10 +188,9 @@ Tracer Bullet: one listed item travels from Books to the root address first, the
 
 - [ ] Amend spec 0040: the Online Store sidebar entry and screen show only when `books_store_preview` is on, until spec 0044 removes the flag (both specs are Proposed and unbuilt, so build them together).
 - [ ] Spec 0044 removes `books_store_preview`, subtracts holds in `available_quantities()`, and clears the catalogue when a hold changes.
-- [ ] Spec 0042 builds `/item/<item_code>`, which the cards already link to, adds `/item/` to the renderer and to `redirect_to_primary`, and keeps the closed page rule.
+- [ ] Spec 0042 builds `/item/<name>`, which the cards already link to, adds `/item/` to the renderer and to `redirect_to_primary`, and keeps the closed page rule.
 - [ ] Spec 0043 fills the header's cart spot.
 - [ ] Spec 0047 adds the description, Open Graph tags, structured data, robots rules and a sitemap; until then pages carry only `<title>` and the closed page's noindex.
 - [ ] Spec 0048 decides image sizes for phones (today a card shows the full public copy, up to 5 MB).
-- [ ] Consider a buyer facing display name on Books Item if shops use code like `item_code`s (a scope candidate, not part of 41).
-- [ ] Save the engineer's screenshots under `design/` before build task 5.
+- [ ] Consider a buyer facing display name on Books Item if shops use code like Item Names (a scope candidate, not part of 41).
 - [ ] /sync: add `store/` and the store templates to `frappe_books/AGENTS.md` once built.

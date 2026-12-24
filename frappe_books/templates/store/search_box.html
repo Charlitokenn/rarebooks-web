@@ -1,0 +1,6 @@
+{% autoescape true %}
+<form class="search" action="/search" method="get" role="search">
+<input type="search" name="q" value="{{ query or '' }}" maxlength="60" aria-label="{{ _('Search items') }}" placeholder="{{ _('Search items') }}">
+<button class="button" type="submit">{{ _("Search") }}</button>
+</form>
+{% endautoescape %}

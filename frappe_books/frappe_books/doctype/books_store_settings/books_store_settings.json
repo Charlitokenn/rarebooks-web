@@ -12,6 +12,7 @@
   "store_tagline",
   "price_list",
   "prefilled",
+  "store_ever_opened",
   "look_section",
   "logo",
   "banner",
@@ -93,6 +94,14 @@
    "fieldtype": "Check",
    "hidden": 1,
    "label": "Prefilled"
+  },
+  {
+   "default": "0",
+   "fieldname": "store_ever_opened",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Store Ever Opened",
+   "read_only": 1
   },
   {
    "fieldname": "look_section",
@@ -275,7 +284,7 @@
  "grid_page_length": 50,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-23 19:00:00.000000",
+ "modified": "2026-12-24 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe Books",
  "name": "Books Store Settings",

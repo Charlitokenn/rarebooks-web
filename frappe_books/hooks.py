@@ -30,7 +30,12 @@ website_route_rules = [
 	{"from_route": "/books/<path:app_path>", "to_route": "books"},
 ]
 
-page_renderer = ["frappe_books.pwa.ServiceWorkerPage", "frappe_books.pwa.ManifestPage"]
+page_renderer = [
+	"frappe_books.pwa.ServiceWorkerPage",
+	"frappe_books.pwa.ManifestPage",
+	# The online store at `/`, `/group/...`, `/search` and `/policies/...`, once a shop has opened one (spec 0041).
+	"frappe_books.store.renderer.StorePage",
+]
 extend_bootinfo = "frappe_books.boot.extend_bootinfo"
 
 jinja = {

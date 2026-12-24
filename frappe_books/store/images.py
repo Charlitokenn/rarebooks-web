@@ -13,6 +13,7 @@ import os
 import frappe
 from frappe import _
 
+from frappe_books.store.catalogue import clear_catalogue
 from frappe_books.subscription.lock import SiteLockedError
 
 # A store limit below the site's own upload limit (AC-9).
@@ -182,6 +183,7 @@ def _clear_fields(file) -> None:
 			frappe.db.set_value(
 				"Books Item", file.attached_to_name, "store_image", None, update_modified=False
 			)
+			clear_catalogue()
 		return
 	for fieldname in ("logo", "banner"):
 		if frappe.db.get_single_value("Books Store Settings", fieldname) == file.file_url:

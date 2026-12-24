@@ -1,0 +1,12 @@
+{% extends "templates/store/base.html" %}
+{% block content %}{% autoescape true %}
+{% include "templates/store/search_box.html" %}
+<a class="back" href="/">{{ _("Back to the store") }}</a>
+<div class="section-head"><h1>{{ heading }}</h1></div>
+{% if message %}<p class="message">{{ message }}</p>
+{% else %}
+{% set eager = true %}
+{% include "templates/store/grid.html" %}
+{% include "templates/store/pager.html" %}
+{% endif %}
+{% endautoescape %}{% endblock %}

@@ -10,7 +10,7 @@ control site's calls and the checkout returns on the old name keep working.
 import json
 import re
 import secrets
-from urllib.parse import quote, urlsplit
+from urllib.parse import urlsplit
 
 import frappe
 from frappe import _
@@ -19,6 +19,7 @@ from werkzeug.exceptions import HTTPException
 from werkzeug.utils import redirect
 from werkzeug.wrappers import Response
 
+from frappe_books.request_path import raw_path
 from frappe_books.subscription import clock
 
 # Set once by `claim_site` from the control site's `planned_host` (AC-6), shown by the banner (AC-13).
@@ -34,8 +35,9 @@ NO_STORE = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
 
 # The browser pages that move (AC-9). Everything else, `/api/`, `/assets/`, `/files/`, `/private/` and
 # `/socket.io/` included, is served on the temporary address as today.
-REDIRECT_PATHS = frozenset({"/", "/login", "/update-password", "/books", "/app"})
-REDIRECT_PREFIXES = ("/books/", "/app/")
+# `/search`, `/group/` and `/policies/` are the online store's pages (spec 0041 AC-16).
+REDIRECT_PATHS = frozenset({"/", "/login", "/update-password", "/books", "/app", "/search"})
+REDIRECT_PREFIXES = ("/books/", "/app/", "/group/", "/policies/")
 # The service worker and manifest routes of `pwa/__init__.py` (`website_route_rules` in hooks.py): a worker or
 # installed app on the temporary address must keep reading its own files.
 NEVER_REDIRECTED = frozenset({"/books/sw.js", "/books/manifest.webmanifest"})
@@ -214,10 +216,9 @@ def _request_host() -> str | None:
 
 
 def _request_path() -> str:
-	"""The request's path and query (`frappe.request.full_path`), with the path quoted again for a `Location`."""
-	request = frappe.request
-	path = quote(request.path, safe="/:@!$&'()*+,;=-._~")
-	query = request.query_string.decode("latin-1")
+	"""The request's path and query, as sent: a store group named `a/b` must stay `a%2Fb` (spec 0041 AC-16)."""
+	path = raw_path()
+	query = frappe.request.query_string.decode("latin-1")
 	return f"{path}?{query}" if query else path
 
 

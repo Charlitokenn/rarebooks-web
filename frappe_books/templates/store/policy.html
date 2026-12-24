@@ -1,0 +1,6 @@
+{% extends "templates/store/base.html" %}
+{% block content %}{% autoescape true %}
+<a class="back" href="/">{{ _("Back to the store") }}</a>
+<div class="section-head"><h1>{{ heading }}</h1></div>
+<p class="prose">{{ text }}</p>
+{% endautoescape %}{% endblock %}

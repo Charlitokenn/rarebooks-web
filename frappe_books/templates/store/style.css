@@ -1,0 +1,131 @@
+:root {
+	color-scheme: light;
+	--canvas: #ffffff;
+	--surface: #f3f4f6;
+	--border: #dfe2e7;
+	--control: #7d8492;
+	--muted: #5a6170;
+	--ink: #15181e;
+	--on-brand: #ffffff;
+	--radius: 10px;
+	--gutter: 16px;
+}
+* { box-sizing: border-box; margin: 0; }
+body {
+	display: flex;
+	flex-direction: column;
+	min-height: 100vh;
+	background: var(--canvas);
+	color: var(--ink);
+	font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+	overflow-wrap: anywhere;
+	-webkit-text-size-adjust: 100%;
+}
+a { color: inherit; }
+a, button { touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+.wrap { width: 100%; max-width: 1120px; margin-inline: auto; padding-inline: var(--gutter); }
+main { flex: 1; padding-block: 20px 56px; }
+h1, h2 { line-height: 1.2; text-wrap: balance; }
+.icon { flex: none; width: 20px; height: 20px; }
+.prose { max-width: 65ch; white-space: pre-line; }
+
+.staff { background: var(--ink); color: var(--on-brand); font-size: 14px; }
+.staff .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.staff a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; white-space: nowrap; }
+
+.head { background: var(--brand); color: var(--on-brand); }
+.head .wrap { display: flex; align-items: center; gap: 12px; padding-block: 14px; }
+.brand { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 44px; text-decoration: none; }
+.logo { flex: none; width: 52px; height: 52px; padding: 4px; border-radius: var(--radius); background: var(--canvas); object-fit: contain; }
+.brand-name { display: block; font-size: 20px; font-weight: 700; line-height: 1.2; }
+.tagline { display: block; margin-top: 2px; font-size: 14px; line-height: 1.35; }
+.head :focus-visible, .staff :focus-visible { outline-color: var(--on-brand); }
+
+.button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 44px;
+	padding: 8px 16px;
+	border: 1px solid var(--brand);
+	border-radius: var(--radius);
+	background: var(--brand);
+	color: var(--on-brand);
+	font: inherit;
+	font-weight: 600;
+	text-decoration: none;
+	cursor: pointer;
+}
+.button-quiet { border-color: var(--control); background: var(--canvas); color: var(--ink); }
+.head .button { flex: none; padding-inline: 12px; border-color: var(--on-brand); }
+
+.banner { display: block; width: 100%; height: auto; max-height: 420px; margin-bottom: 20px; border-radius: var(--radius); object-fit: cover; }
+
+.search { display: flex; gap: 8px; max-width: 560px; }
+.search input {
+	flex: 1;
+	min-width: 0;
+	min-height: 48px;
+	padding: 8px 14px;
+	border: 1px solid var(--control);
+	border-radius: var(--radius);
+	background: var(--canvas);
+	color: var(--ink);
+	font: inherit;
+}
+.search input::placeholder { color: var(--muted); opacity: 1; }
+
+.section { margin-top: 36px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; margin-bottom: 8px; }
+.section-head h1, .section-head h2 { font-size: 22px; }
+.see-all { display: inline-flex; flex: none; align-items: center; min-height: 44px; padding-inline: 8px; margin-right: -8px; font-weight: 600; text-underline-offset: 3px; }
+
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; padding: 0; list-style: none; }
+.card { position: relative; display: flex; flex-direction: column; }
+.picture { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: var(--radius); background: var(--surface); }
+.picture img, .picture svg { display: block; width: 100%; height: 100%; object-fit: cover; }
+.item { padding-block: 8px 2px; line-height: 1.35; text-decoration: none; text-wrap: pretty; }
+/* The whole card is the target that opens the item, while its name stays the one link a screen reader hears. */
+.item::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
+.item:focus-visible { outline: 0; }
+.item:focus-visible::after { outline: 3px solid var(--brand); outline-offset: 2px; }
+.price { font-size: 17px; font-weight: 700; line-height: 1.35; font-variant-numeric: tabular-nums; }
+/* A full size target, with its text on the same line as the other cards' prices. */
+.ask { position: relative; display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; font-weight: 600; text-underline-offset: 3px; }
+.sold-out { position: absolute; top: 8px; left: 8px; padding: 3px 10px; border-radius: 999px; background: var(--ink); color: var(--on-brand); font-size: 13px; font-weight: 600; }
+.is-sold-out .picture img, .is-sold-out .picture svg { opacity: 0.45; }
+.is-sold-out .item, .is-sold-out .price { color: var(--muted); }
+
+.back { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; font-weight: 600; text-underline-offset: 3px; }
+.message { padding-block: 24px; color: var(--muted); font-size: 18px; }
+.pager { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 40px; }
+
+.foot { border-top: 1px solid var(--border); background: var(--surface); }
+.foot .wrap { display: grid; gap: 24px; padding-block: 32px; }
+.foot h2 { font-size: 16px; }
+.foot ul { padding: 0; list-style: none; }
+.foot li a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 3px; }
+.foot .prose { margin-top: 8px; color: var(--muted); }
+
+.closed { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding-block: 48px; text-align: center; }
+.closed .logo { width: 88px; height: 88px; border: 1px solid var(--border); }
+.closed h1 { font-size: 28px; }
+.closed p { color: var(--muted); font-size: 18px; }
+
+/* The label stays for screen readers; the shop's name needs the room. */
+@media (max-width: 479px) {
+	.head .button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (min-width: 720px) {
+	:root { --gutter: 24px; }
+	.brand-name { font-size: 24px; }
+	.grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 20px; }
+	.section { margin-top: 48px; }
+	.section-head h1, .section-head h2 { font-size: 26px; }
+	.foot .wrap { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (hover: hover) {
+	.card:hover .item, .foot a:hover { text-decoration: underline; text-underline-offset: 3px; }
+}

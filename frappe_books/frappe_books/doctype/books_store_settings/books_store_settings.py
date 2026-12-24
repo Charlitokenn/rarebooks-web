@@ -7,10 +7,10 @@ from urllib.parse import urlsplit, urlunsplit
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cstr, flt, validate_email_address
+from frappe.utils import cint, cstr, flt, validate_email_address
 
 from frappe_books.permissions import check_preview_permission
-from frappe_books.store import images
+from frappe_books.store import catalogue, images
 from frappe_books.store import settings as store_settings
 
 HOLD_HOURS = (1, 336)
@@ -83,6 +83,7 @@ class BooksStoreSettings(Document):
 		self.__dict__.pop("store_url", None)
 		self.prefilled = 1
 		self.cast_values()
+		self.set_ever_opened()
 		self.validate_hold_hours()
 		self.validate_payment_options()
 		self.validate_pickup_points()
@@ -98,6 +99,20 @@ class BooksStoreSettings(Document):
 			self.validate_turn_on()
 		# Last, so a check above that refuses the save never leaves a public copy behind (AC-9).
 		self.set_public_images()
+
+	def on_update(self):
+		catalogue.clear_catalogue()
+		# Frappe remembers a 404 by its URL before it asks the store, so a store page visited before the store
+		# first opened would stay missing (spec 0041 AC-2).
+		frappe.db.after_commit.add(lambda: frappe.cache.delete_value("website_404"))
+
+	def set_ever_opened(self):
+		"""Once on, the root address belongs to the store for good, closed page included (spec 0041 AC-3).
+
+		Worked out from the stored value, so nothing a client sends can set or clear it.
+		"""
+		stored = frappe.db.get_singles_dict(self.doctype).get("store_ever_opened")
+		self.store_ever_opened = 1 if self.store_enabled or cint(stored) else 0
 
 	def cast_values(self):
 		"""An API caller may send numbers and checks as text, or text as a number; Frappe casts neither

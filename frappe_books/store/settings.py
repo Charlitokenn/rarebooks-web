@@ -2,7 +2,7 @@
 (spec 0040 AC-4, AC-5, AC-16).
 
 These functions read without a permission check, so the store pages can call them for Guest. They are
-plain functions, not whitelisted: spec 0041's guest methods decide what they expose.
+plain functions, not whitelisted: the store pages (spec 0041) decide what they expose.
 """
 
 from decimal import Decimal
@@ -70,19 +70,33 @@ def public_settings() -> dict:
 
 
 def store_price(item: str) -> Decimal:
-	"""The price of one stock unit of `item` in the store, as entered, tax included or not (AC-16).
+	"""The price of one stock unit of `item` in the store."""
+	return store_prices([item]).get(item, rounded(0))
+
+
+def store_prices(items: list[str]) -> dict[str, Decimal]:
+	"""Map each item to the price of one stock unit in the store, as entered, tax included or not (AC-16).
 
 	The store's price list row for the item when price lists are on and the list is still enabled and for
 	sales; else the item's own rate. Read at call time, so a list disabled later stops counting at once.
+	Whatever the number of items, they are read in one query and their list rows in another (spec 0041).
 	"""
-	stored = frappe.db.get_singles_dict(DOCTYPE)
-	price_list = stored.get("price_list")
+	if not items:
+		return {}
+	price_list = frappe.db.get_singles_dict(DOCTYPE).get("price_list")
 	if price_list and not (price_lists_on() and _selling_list(price_list)):
 		price_list = None
-	unit = frappe.db.get_value("Books Item", item, "unit")
-	rates = pricing.item_rates([item], price_list)
-	rate = pricing.stock_unit_rate(frappe._dict(item=item, unit=unit, transfer_unit=None), rates)
-	return rounded(rate or 0)
+	rows = frappe.get_all("Books Item", filters={"name": ["in", items]}, fields=["name", "unit", "rate"])
+	rates = pricing.rates_of(rows, price_list)
+	currency = company_currency()
+	return {
+		row.name: rounded(
+			pricing.stock_unit_rate(frappe._dict(item=row.name, unit=row.unit, transfer_unit=None), rates)
+			or 0,
+			currency,
+		)
+		for row in rows
+	}
 
 
 def price_lists_on() -> bool:

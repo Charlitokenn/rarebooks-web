@@ -1,0 +1,17 @@
+{% extends "templates/store/base.html" %}
+{% block content %}{% autoescape true %}
+{% if store.banner %}<img class="banner" src="{{ store.banner }}" alt="">{% endif %}
+{% include "templates/store/search_box.html" %}
+{% for section in sections %}
+<section class="section">
+<div class="section-head">
+<h2>{{ section.heading }}</h2>
+{% if section.url %}<a class="see-all" href="{{ section.url }}" aria-label="{{ _('See all in {0}').format(section.heading) }}">{{ _("See all") }}</a>{% endif %}
+</div>
+{% set cards, eager = section.cards, loop.first %}
+{% include "templates/store/grid.html" %}
+</section>
+{% else %}
+<p class="message">{{ _("No items yet.") }}</p>
+{% endfor %}
+{% endautoescape %}{% endblock %}

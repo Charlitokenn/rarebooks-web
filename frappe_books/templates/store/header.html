@@ -1,0 +1,14 @@
+{% from "templates/store/icons.html" import whatsapp %}
+{% autoescape true %}
+<header class="head"><div class="wrap">
+<a class="brand" href="/">
+{% if store.logo %}<img class="logo" src="{{ store.logo }}" alt="" width="52" height="52">{% endif %}
+<span>
+{% if is_home %}<h1 class="brand-name">{{ store.name }}</h1>{% else %}<span class="brand-name">{{ store.name }}</span>{% endif %}
+{% if store.tagline %}<span class="tagline">{{ store.tagline }}</span>{% endif %}
+</span>
+</a>
+{% if store.whatsapp_url %}<a class="button" href="{{ store.whatsapp_url }}" rel="noopener">{{ whatsapp()|safe }}<span>{{ _("WhatsApp") }}</span></a>{% endif %}
+{# The cart icon goes here (spec 0043). #}
+</div></header>
+{% endautoescape %}
