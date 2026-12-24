@@ -720,7 +720,7 @@ spec [0040](../specs/0040-online-store-settings/index.md) · code in `frappe_boo
   - [x] Change history, usage events and Swahili (AC-20, AC-21)
   - [x] The starting privacy text in the site's language, not the Manager's (AC-11)
   - [x] The pickup points table drops its Location column while inventory is off (AC-3, AC-17, AC-23)
-- [ ] Verify it: `/check verify online store settings`
+- [x] Verify it: `/check verify online store settings`
 - [ ] Test it: `/test online store settings`
 - [ ] Review it (fresh model): `/check review online store settings`
 - [ ] Document it: `/document online store settings`
