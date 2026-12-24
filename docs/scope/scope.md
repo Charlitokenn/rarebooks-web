@@ -751,7 +751,7 @@ spec [0042](../specs/0042-store-item-page/index.md) · code in `frappe_books/sto
   - [x] Store description on Books Item and on the page (AC-4, AC-16)
   - [x] Image, back link, no price case, WhatsApp, Share, noscript order link, More from this group and the temporary address move (AC-3, AC-8, AC-10 to AC-16, AC-18)
   - [x] The 0041 look, clamping, the phone checks and the 0041 script rule amendment (AC-6, AC-7, AC-16, AC-17, AC-19)
-- [ ] Verify it: `/check verify store item page`
+- [x] Verify it: `/check verify store item page`
 - [ ] Test it: `/test store item page`
 - [ ] Review it (fresh model): `/check review store item page`
 - [ ] Document it: `/document store item page`
