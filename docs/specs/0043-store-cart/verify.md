@@ -22,11 +22,14 @@ Before you start: set `books_store_preview` to 1 and clear the cache. Open a sto
 - [x] Ask for 10 with 8 in stock → "There isn't enough stock for this quantity. Try fewer.", and no 8 in the answer → AC-8, AC-20
 - [x] Keep a sold out item and an item priced 0 in the cart → greyed, quantity kept, left out of the total with the note; Ask for price opens WhatsApp → AC-9
 - [x] Add at 10,000, change the price to 12,000 → "Price changed from … to …" on the line and at the top; gone on the next visit → AC-10 (seen price source)
+- [x] Change the price while the item is sold out, then put it back in stock → no message while sold out, then "Price changed from … to …"; an item that had no price never says "from 0" → AC-9, AC-10 (seen price source)
+- [x] Keep 7 of an item with 3 in stock and no price, pass through its box and press plus → still 7, minus gives 6 → AC-9, AC-11
 - [x] Type 0, 2.5 and 99, press minus and plus at the ends, then Remove → 1, 1, the limit, never outside it, then "Removed <item>." → AC-11
 - [x] Give one item its own tax, one a tax from its group, and pick Delivery → Tax and Total match a draft sales invoice with the same rows and the fee item → AC-12 (tax and fee tax sources)
 - [x] Empty the cart → "Your cart is empty." and a link back, and no request to `quote` → AC-13
 - [x] Turn JavaScript off → "Turn on JavaScript to see your cart." with WhatsApp and Back to the store → AC-15
 - [x] Block storage → "Your browser blocked the cart." and Order on WhatsApp → AC-16
+- [x] Make `localStorage` null → the same message and link, and no script error → AC-16
 - [x] Go offline and change a quantity → the load message, the lines as text, no prices; Order on WhatsApp lists the lines; back online Try again works → AC-16
 - [x] Switch the store off while a cart is open, then change a quantity → the closed page → AC-16, AC-18
 - [x] Open the cart in two tabs and change one → the other follows, and neither keeps asking → AC-3
@@ -42,6 +45,7 @@ Before you start: set `books_store_preview` to 1 and clear the cache. Open a sto
 - [x] The same with `test_store_item_page`, `test_store_pages` and `test_store_root` → OK → AC-1, AC-10, AC-17, AC-19
 - [x] `cd frontend && yarn test:ui online-store-cart --trace off` with `BOOKS_TEST_URL`, `BOOKS_FILTER_TEST_BENCH` and `BOOKS_FILTER_TEST_SITE` set → passes → AC-3, AC-5 to AC-17, AC-19, AC-21, AC-22
 - [x] POST 51 lines to `/api/method/frappe_books.store.cart.quote` → 417; the 301st call in a minute from one address → 429 → AC-18
+- [x] POST `fulfil` or `seen` as a list or text, or `lines` as an object → 417 → AC-18
 
 ## Acceptance criteria coverage
 
