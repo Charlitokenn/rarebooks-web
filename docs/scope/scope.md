@@ -753,7 +753,7 @@ spec [0042](../specs/0042-store-item-page/index.md) · code in `frappe_books/sto
   - [x] The 0041 look, clamping, the phone checks and the 0041 script rule amendment (AC-6, AC-7, AC-16, AC-17, AC-19)
 - [x] Verify it: `/check verify store item page`
 - [x] Test it: `/test store item page`
-- [ ] Review it (fresh model): `/check review store item page`
+- [x] Review it (fresh model): `/check review store item page`
 - [ ] Document it: `/document store item page`
 
 ### 43. Store cart · in-progress
