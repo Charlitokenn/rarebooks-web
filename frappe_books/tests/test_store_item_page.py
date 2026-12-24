@@ -3,7 +3,7 @@
 import html as html_parser
 import re
 from unittest.mock import patch
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 
 import frappe
 from frappe.tests import IntegrationTestCase
@@ -18,6 +18,7 @@ NOT_AVAILABLE = "This item is not available."
 BUY_BOX = "data-buy-box"
 MANAGER = "store-manager@example.com"
 BOOKS_USER = "store-user@example.com"
+CASHIER = "store-cashier@example.com"
 
 
 def attribute(html, name):
@@ -90,6 +91,13 @@ class IntegrationTestStoreItemPage(StoreSiteTestCase):
 			],
 		)
 
+	# covers: AC-3
+	def test_an_item_with_no_picture_shows_the_drawing(self):
+		self.item("Hammer")
+		picture = main(self.page("Hammer")).split('<div class="picture">')[1].split("</div>")[0]
+		self.assertIn("<svg", picture)
+		self.assertNotIn("<img", picture)
+
 	# covers: AC-1
 	def test_any_item_name_survives_its_address(self):
 		for name in ("a/b", "100%", "x?y", "x.png", "Spec 2.pdf", "50%2F", "Msumari wa ñ"):
@@ -118,6 +126,21 @@ class IntegrationTestStoreItemPage(StoreSiteTestCase):
 				self.assertIn('<meta name="robots" content="noindex">', html)
 				self.assertEqual(link(html, "Back to the store"), "/")
 		self.assertNotIn(NOT_AVAILABLE, self.html("/group/None", status=404))
+
+	# covers: AC-1, AC-2
+	def test_an_empty_segment_or_bad_bytes_name_no_item(self):
+		self.item("Hammer")
+		for path in ("/item//Hammer", "/item/Hammer//", "/item/%FF"):
+			with self.subTest(path):
+				self.assertIn(NOT_AVAILABLE, self.html(path, status=404))
+
+	# covers: AC-1, AC-15
+	def test_what_an_app_adds_to_a_shared_link_changes_nothing(self):
+		self.item("Hammer")
+		html = self.html("/item/Hammer?fbclid=abc/1&page=9")
+		self.assertEqual(attribute(html, "data-item"), "Hammer")
+		for label in ("Ask about this item", "Order on WhatsApp"):
+			self.assertTrue(message(link(html, label)).endswith("/item/Hammer"))
 
 	# covers: AC-2
 	def test_an_item_shows_as_soon_as_it_is_published(self):
@@ -158,6 +181,24 @@ class IntegrationTestStoreItemPage(StoreSiteTestCase):
 		for part in (BUY_BOX, "Order on WhatsApp"):
 			self.assertNotIn(part, html)
 		self.assertIn("Ask about this item", html)
+
+	# covers: AC-5
+	def test_stock_that_arrives_can_be_bought_at_once(self):
+		self.item("Hammer", stock=0)
+		self.assertIn(">Sold out<", self.page("Hammer"))
+		# The kept list still says it is sold out.
+		self.move_stock("Hammer", 2)
+		html = self.page("Hammer")
+		self.assertIn(">Only 2 left<", html)
+		self.assertNotIn(">Sold out<", html)
+		self.assertEqual(attribute(html, "data-max"), "2")
+
+	# covers: AC-5
+	def test_an_item_whose_stock_is_not_counted_has_no_stock_line(self):
+		self.item("Delivery")
+		html = self.page("Delivery")
+		self.assertNotIn('class="stock"', html)
+		self.assertEqual(attribute(html, "data-max"), "20")
 
 	# covers: AC-5
 	def test_an_item_never_stocked_is_sold_out_until_inventory_is_off(self):
@@ -242,6 +283,32 @@ class IntegrationTestStoreItemPage(StoreSiteTestCase):
 		self.item("Loose too")
 		self.assertIn("<h2>More items</h2>", main(self.page("Loose")))
 
+	# covers: AC-14
+	def test_sold_out_neighbours_come_last(self):
+		tools = self.group("Tools")
+		self.item("Anvil", stock=0, item_group=tools)
+		for name in ("Hammer", "Pliers", "Saw"):
+			self.item(name, item_group=tools)
+		cards = re.findall(r'<a class="item" href="[^"]*">([^<]*)</a>', self.page("Hammer"))
+		self.assertEqual(cards, ["Pliers", "Saw", "Anvil"])
+
+	# covers: AC-11, AC-14, AC-16
+	def test_a_group_name_is_drawn_as_text(self):
+		# Straight to the database, since a save refuses or cleans it.
+		group = f'G "{ATTACK}'
+		self.made.append(("Books Item Group", group))
+		self.group("Attack Group")
+		for name in ("Hammer", "Saw"):
+			self.item(name, item_group="Attack Group")
+		frappe.db.sql("update `tabBooks Item Group` set name=%s where name='Attack Group'", group)
+		frappe.db.sql("update `tabBooks Item` set item_group=%s where item_group='Attack Group'", group)
+		self.commit()
+		self.drop_catalogue()
+		html = self.page("Hammer")
+		self.assertNotIn("<script", html)
+		self.assertEqual(attribute(main(html), "href"), f"/group/{quote(group, safe='')}")
+		self.assertEqual(html.count("&lt;script&gt;alert(1)&lt;/script&gt;"), 2)
+
 	# covers: AC-16
 	def test_every_value_is_drawn_as_text(self):
 		# Straight to the database, since a save refuses or cleans these.
@@ -287,6 +354,7 @@ class IntegrationTestStoreDescription(IntegrationTestCase):
 		super().setUpClass()
 		ensure_user(MANAGER, "Books Manager")
 		ensure_user(BOOKS_USER, "Books User")
+		ensure_user(CASHIER, "Books Cashier")
 		frappe.db.commit()
 
 	def setUp(self):
@@ -316,6 +384,14 @@ class IntegrationTestStoreDescription(IntegrationTestCase):
 		self.assertEqual(self.stored(item.name), "For buyers")
 		self.assertIsNone(read.get("store_description"))
 		self.assertEqual(read.description, "For staff")
+
+	# covers: AC-4
+	def test_a_cashier_never_reads_it(self):
+		item = make_item(self.income, self.expense, store_description="For buyers")
+		with self.set_user(CASHIER):
+			read = frappe.get_doc("Books Item", item.name)
+			read.apply_fieldlevel_read_permissions()
+		self.assertIsNone(read.get("store_description"))
 
 	# covers: AC-4
 	def test_it_is_at_most_2000_characters(self):

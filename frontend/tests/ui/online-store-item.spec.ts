@@ -32,6 +32,26 @@ const quantity = (page: Page) =>
 const message = (page: Page) => page.getByRole('status');
 const count = (page: Page) => page.locator('[data-cart-count]');
 
+/** Serves pages with `from` taken out, for a page or browser that lacks it. */
+async function serveWithout(page: Page, from: RegExp) {
+  await page.route('**/item/**', async (route) => {
+    const response = await route.fetch();
+    const html = await response.text();
+    expect(html).toMatch(from);
+    await route.fulfill({ response, body: html.replace(from, '') });
+  });
+}
+
+/** Makes the browser refuse to open its storage, as with blocked site data. */
+const blockStorage = (page: Page) =>
+  page.addInitScript(() =>
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('Blocked', 'SecurityError');
+      },
+    })
+  );
+
 const stored = (page: Page) =>
   page.evaluate((key) => localStorage.getItem(key), KEY);
 
@@ -141,6 +161,79 @@ test('the quantity stays a whole number within the limit', async ({ page }) => {
   }
 });
 
+// covers: AC-5, AC-6, AC-7
+test('with plenty in stock a buyer can have 20', async ({ page }) => {
+  await page.goto(itemPath(VICE));
+  await quantity(page).fill('99');
+  await addButton(page).click();
+  await expect(message(page)).toHaveText('Added to cart.');
+  await expect(quantity(page)).toHaveValue('20');
+
+  // The next page must read the most this one may write as a valid line.
+  await page.reload();
+  await expect(count(page)).toHaveText('20');
+  await addButton(page).click();
+  await expect(message(page)).toHaveText('You have the most you can add.');
+  expect(JSON.parse((await stored(page))!).lines).toEqual([
+    { item: VICE, qty: 20 },
+  ]);
+});
+
+// covers: AC-6, AC-7
+test('a buyer adds an item with the keyboard alone', async ({ page }) => {
+  await page.goto(itemPath(VICE));
+  await page.getByRole('button', { name: 'One less' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(quantity(page)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'One more' })).toBeFocused();
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Tab');
+  await expect(addButton(page)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(message(page)).toHaveText('Added to cart.');
+  await expect(count(page)).toHaveText('2');
+});
+
+// covers: AC-7, AC-9
+test('two open pages share one cart', async ({ page, context }) => {
+  await page.goto(itemPath(VICE));
+  const other = await context.newPage();
+  await other.goto(itemPath(CLAMP));
+  await addButton(other).click();
+  await expect(message(other)).toHaveText('Added to cart.');
+  await addButton(page).click();
+  await expect(count(page)).toHaveText('2');
+  expect(JSON.parse((await stored(page))!).lines).toEqual([
+    { item: CLAMP, qty: 1 },
+    { item: VICE, qty: 1 },
+  ]);
+});
+
+// covers: AC-9
+test('a page the Back button brings back counts again', async ({ page }) => {
+  await page.goto('/');
+  await expect(count(page)).toBeHidden();
+  // Playwright's browser keeps no page for Back, so the browser's event is sent by hand.
+  await page.evaluate((key) => {
+    const lines = [{ item: 'A', qty: 4 }];
+    localStorage.setItem(key, JSON.stringify({ v: 1, lines }));
+    dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  }, KEY);
+  await expect(count(page)).toHaveText('4');
+});
+
+// covers: AC-4
+test('buyers see the line breaks of the store description', async ({
+  page,
+}) => {
+  await page.goto(itemPath(VICE));
+  await expect(page.getByText('Cast iron jaws')).toHaveText(
+    /^Cast iron jaws, 100 mm wide\.\nBolts to any bench\.$/,
+    { useInnerText: true }
+  );
+});
+
 // covers: AC-5, AC-7
 test('adding stops at the most a buyer can have', async ({ page }) => {
   await page.goto(itemPath(CLAMP));
@@ -169,6 +262,7 @@ test('a damaged cart counts what is valid and is cleaned on the next add', async
     '{oops',
     'null',
     '[]',
+    { v: 1 },
     { v: 2, lines: [{ item: 'A', qty: 1 }] },
   ]) {
     await openWith(page, itemPath(VICE), damaged);
@@ -238,18 +332,32 @@ test('a browser that blocks storage offers WhatsApp instead', async ({
   await expect(message(page)).toHaveText('Your browser blocked the cart.');
   await expect(order).toBeVisible();
 
-  await page.addInitScript(() =>
-    Object.defineProperty(window, 'localStorage', {
-      get() {
-        throw new DOMException('Blocked', 'SecurityError');
-      },
-    })
-  );
+  await blockStorage(page);
   await page.goto(itemPath(VICE));
   await expect(message(page)).toHaveText('Your browser blocked the cart.');
   await expect(order).toHaveAttribute('href', /^https:\/\/wa\.me\/\d+\?text=/);
   await page.goto('/');
   await expect(count(page)).toBeHidden();
+});
+
+// covers: AC-7
+test('blocked storage with nothing to order leaves the page working', async ({
+  page,
+}) => {
+  const errors: Error[] = [];
+  page.on('pageerror', (error) => errors.push(error));
+  await blockStorage(page);
+
+  // An item that can't be added has no cart to speak of.
+  await page.goto(itemPath(SOLD_OUT));
+  await expect(page.getByText('Sold out', { exact: true })).toBeVisible();
+  await expect(message(page)).toBeEmpty();
+
+  // As a shop with no WhatsApp number: the sentence alone.
+  await serveWithout(page, /<p data-order-link hidden>.*?<\/p>/s);
+  await page.goto(itemPath(VICE));
+  await expect(message(page)).toHaveText('Your browser blocked the cart.');
+  expect(errors).toEqual([]);
 });
 
 // covers: AC-13
@@ -299,6 +407,31 @@ test('Share uses the browser, or copies the link', async ({ page }) => {
 
   await open(itemPath(VICE), []);
   await expect(share).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+// covers: AC-13
+test('Share says nothing when the browser refuses to copy', async ({
+  page,
+}) => {
+  const errors: Error[] = [];
+  page.on('pageerror', (error) => errors.push(error));
+  await page.addInitScript(() => {
+    const refuse = () => {
+      Object.assign(window, { asked: true });
+      return Promise.reject(new DOMException('No', 'NotAllowedError'));
+    };
+    Object.defineProperties(navigator, {
+      share: { value: undefined },
+      clipboard: { value: { writeText: refuse } },
+    });
+  });
+  await page.goto(itemPath(VICE));
+  await page.getByRole('button', { name: 'Share' }).click();
+  await page.waitForFunction(() => 'asked' in window);
+  // Longer than the script waits before it speaks.
+  await page.waitForTimeout(150);
+  await expect(message(page)).toBeEmpty();
   expect(errors).toEqual([]);
 });
 
