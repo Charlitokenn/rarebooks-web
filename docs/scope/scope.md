@@ -722,7 +722,7 @@ spec [0040](../specs/0040-online-store-settings/index.md) · code in `frappe_boo
   - [x] The pickup points table drops its Location column while inventory is off (AC-3, AC-17, AC-23)
 - [x] Verify it: `/check verify online store settings`
 - [x] Test it: `/test online store settings`
-- [ ] Review it (fresh model): `/check review online store settings`
+- [x] Review it (fresh model): `/check review online store settings`
 - [ ] Document it: `/document online store settings`
 
 ### 41. Store home and item listing · in-progress
