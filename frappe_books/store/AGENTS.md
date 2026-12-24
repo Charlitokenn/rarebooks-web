@@ -44,7 +44,6 @@ bench --site <site> run-tests --app frappe_books --module frappe_books.tests.tes
 ## Gotchas
 
 - Answer a missing store page with the store's own 404 page, never Frappe's: Frappe remembers a 404 by address, so the page would stay missing.
-
 - Frappe keeps a file's bytes while any File row has the same content hash, and the private original always does. So a rolled back or deleted public copy needs `discard_orphans` or `on_file_trash` to leave the disk. A rollback to a savepoint runs no callbacks: call `discard_orphans()` yourself, as `items.py` does.
 - Frappe adds a second File row for a logo or banner copy (an Attach Image field), but not for `store_image` (a Data field).
 - Clear the site's cache after changing `books_store_preview`: Frappe keeps each user's boot, and a remembered 404 has no expiry.
