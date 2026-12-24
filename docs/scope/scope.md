@@ -739,7 +739,7 @@ spec [0041](../specs/0041-store-home-item-listing/index.md) · code in `frappe_b
 - [x] Verify it: `/check verify store home and item listing`
 - [x] Test it: `/test store home and item listing`
 - [x] Review it (fresh model): `/check review store home and item listing`
-- [ ] Document it: `/document store home and item listing`
+- [x] Document it: `/document store home and item listing`
 
 ### 42. Store item page · in-progress
 One page per published item: images, description, price, stock state and units, with Add to cart.
