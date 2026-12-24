@@ -736,7 +736,7 @@ spec [0041](../specs/0041-store-home-item-listing/index.md) · code in `frappe_b
   - [x] Group and search pages, paging, and the temporary address moves (AC-11, AC-16)
   - [x] Header, footer, staff bar and policy pages with escaping (AC-12 to AC-15, AC-18)
   - [x] The look and the phone checks (AC-19, AC-22)
-- [ ] Verify it: `/check verify store home and item listing`
+- [x] Verify it: `/check verify store home and item listing`
 - [ ] Test it: `/test store home and item listing`
 - [ ] Review it (fresh model): `/check review store home and item listing`
 - [ ] Document it: `/document store home and item listing`
