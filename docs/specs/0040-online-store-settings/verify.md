@@ -62,7 +62,7 @@ _Milestone 1 (the thin thread): AC-1 to AC-7, AC-13, AC-15, AC-17, AC-23. Milest
 - [x] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_store_delivery_contact` → 12 tests OK → AC-12, AC-14, AC-16, AC-18, AC-19
 - [x] `cd frontend && node --test tests/store-settings.test.mjs` → 15 pass → AC-12 to AC-14, AC-16, AC-19, AC-20, AC-23
 - [x] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_translation_files` → 6 tests OK → AC-21
-- [ ] `cd frontend && yarn test:ui tests/ui/translation-walk.spec.ts` against a built site (about half an hour, not run for this build) → passes, and rewrites `translation-where.json` with the store's strings; commit it → AC-21
+- [ ] `cd frontend && yarn test:ui tests/ui/translation-walk.spec.ts` against a built site → passes (6 of 6 on 2026-12-24, about 6 minutes), and rewrites `translation-where.json` with the store's strings; commit it. Still owed: the new map was not committed, because the test site had too little accounting data and it dropped 47 report strings; regenerate it on a site with ledger and stock data → AC-21
 
 ## Value sources
 - [x] Inventory on or off (Books Accounting Settings `enable_inventory`): with it on, delivery needs **Deliver From** and pickup points need a location; with it off neither is asked for → AC-3, AC-17
