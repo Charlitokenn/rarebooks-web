@@ -1,7 +1,7 @@
 # 0043. Store cart
 
 **Date**: 2026-12-14
-**Status**: In Progress
+**Status**: Accepted
 
 Decision history (context, options and reasoning) lives in [rationale.md](rationale.md).
 

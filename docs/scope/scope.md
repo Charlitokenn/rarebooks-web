@@ -55,7 +55,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 40 | Online store settings | Slice 25 | done |
 | 41 | Store home and item listing | Slice 25 | done |
 | 42 | Store item page | Slice 25 | done |
-| 43 | Store cart | Slice 25 | in-progress |
+| 43 | Store cart | Slice 25 | done |
 | 44 | Store checkout | Slice 25 | planned |
 | 45 | Online orders in Books | Slice 25 | planned |
 | 46 | TikTok and Meta pixels on the store | Slice 26 | planned |
@@ -756,7 +756,7 @@ spec [0042](../specs/0042-store-item-page/index.md) · code in `frappe_books/sto
 - [x] Review it (fresh model): `/check review store item page`
 - [x] Document it: `/document store item page`
 
-### 43. Store cart · in-progress
+### 43. Store cart · done
 The buyer's cart, kept in their browser across visits: change quantities, remove items, see the subtotal, the delivery fee or pickup, and the total.
 **Done when:** the cart survives a reload; prices and stock are checked again on the server before checkout, and a changed price or a sold out item is shown to the buyer, never silently charged; an empty cart shows a way back to the store.
 spec [0043](../specs/0043-store-cart/index.md) · code in `frappe_books/store/` (`cart.py` with `quote` and `build_cart`, `totals.py`, `available_quantities` by location) and `frappe_books/templates/store/` (the cart page, fragment and the shared cart script)
