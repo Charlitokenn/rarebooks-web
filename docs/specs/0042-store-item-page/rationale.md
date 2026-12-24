@@ -64,3 +64,7 @@ Small calls made here: the item is matched by exact code in the catalogue, so th
 ### Cross check changes
 
 A read only cross check on a different model, checked against Frappe's source, found that `request.path` is already decoded, so item codes with `/`, `%` or `?` need the raw request URI split before decoding. It also found that Frappe guesses a response's type from a dot in the path (so the renderer sets `text/html` itself), and that an item with no ledger rows is missing from the stock result. The same pass added: the bare `/item` route, a pure `item_limit(row, n, inventory_on)`, the cart rules for lines already above the limit and for bad lines, when clamping runs, translated script messages through `data-msg-*` attributes, a visible fallback link when storage is blocked (the `<noscript>` one never shows with JavaScript on), the `[hidden]` CSS rule, a recount on `pageshow`, the store name fallback and not found title, a length check only on change, the advisory nature of the limit, and the full list of spec 0041 amendments. The engineer accepted all of them.
+
+### Change after the review (2026-12-24)
+
+The fresh model review found that Frappe cleans a Small Text value that holds an HTML tag, and does it after `validate`. Unknown tags vanish and `&` is stored as `&amp;`, so buyers would read garbled text with no warning to the shop. AC-4 now refuses a tag with a message. Runner up: turn the cleaner off for the field with `ignore_xss_filter`. It was turned down because Desk's report view shows Small Text unescaped, so a stored tag would run there.
