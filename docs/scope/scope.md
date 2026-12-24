@@ -767,7 +767,7 @@ spec [0043](../specs/0043-store-cart/index.md) · code in `frappe_books/store/` 
   - [x] Delivery or pickup, stock per point, and the line rules: lowering, lines that can't be ordered, empty cart, Checkout (AC-6 to AC-9, AC-13, AC-14)
   - [x] Price change marks with the 0042 seen price amendment, editing, and the fallbacks (AC-10, AC-11, AC-15, AC-16, AC-22)
   - [x] The 0041 look and the phone checks (AC-19 to AC-21)
-- [ ] Verify it: `/check verify store cart`
+- [x] Verify it: `/check verify store cart`
 - [ ] Test it: `/test store cart`
 - [ ] Review it (fresh model): `/check review store cart`
 - [ ] Document it: `/document store cart`
