@@ -7,19 +7,29 @@ from unittest.mock import patch
 from urllib.parse import quote
 
 import frappe
+import redis
+from frappe.tests.test_api import make_request
 
 from frappe_books.store import catalogue, pages
 from frappe_books.store.settings import store_price, store_prices
-from frappe_books.tests.store_site import SETTINGS, StoreSiteTestCase, fetch
+from frappe_books.tests.store_site import CLIENT, SETTINGS, StoreSiteTestCase, fetch
 from frappe_books.tests.subscription import login_sid, make_user, managed_site
 
 ATTACK = "<script>alert(1)</script>"
 STAFF_LINE = "You are viewing your online store"
+ACCOUNTING = "Books Accounting Settings"
 
 
 def cards(html):
 	"""Item names in the order the page shows them."""
 	return re.findall(r'<a class="item" href="[^"]*">([^<]*)</a>', html)
+
+
+def clear_translations():
+	"""A Translation deleted straight from the database stays in Frappe's cache."""
+	from frappe.translate import clear_cache
+
+	clear_cache()
 
 
 def headings(html):
@@ -477,3 +487,322 @@ class IntegrationTestStorePages(StoreSiteTestCase):
 		self.assertIsNone(catalogue._cached())
 		catalogue.get_catalogue()
 		self.assertEqual([row["price"] for row in catalogue._cached()], [Decimal(1000)])
+
+	# covers: AC-4, AC-5
+	def test_the_shops_look_is_drawn_and_the_banner_only_on_the_home(self):
+		self.item("Hammer")
+		frappe.db.set_single_value(
+			SETTINGS,
+			{
+				"logo": "/files/our logo.png",
+				"banner": "/files/shop front.png",
+				"brand_color": "#8a3a12",
+				"store_tagline": "Tools & paint",
+			},
+		)
+		self.commit()
+		home, search = self.html(), self.html("/search?q=hammer")
+		for html in (home, search):
+			self.assertIn('<img class="logo" src="/files/our%20logo.png"', html)
+			self.assertIn("--brand: #8a3a12;", html)
+			self.assertIn("Tools &amp; paint", html)
+		self.assertIn('src="/files/shop%20front.png"', home)
+		self.assertNotIn("shop%20front.png", search)
+		frappe.db.set_single_value(SETTINGS, "store_enabled", 0)
+		self.commit()
+		self.assertIn('<img class="logo" src="/files/our%20logo.png"', self.html())
+
+	# covers: AC-5
+	def test_each_page_has_its_own_title_and_one_main_heading(self):
+		self.item("Anvil", item_group=self.group("Tools"))
+		self.save_store(privacy_policy="We keep it.")
+		for path, heading, title, status in (
+			("/", "Kilima Hardware", "Kilima Hardware", 200),
+			("/group/Tools", "Tools", "Tools · Kilima Hardware", 200),
+			("/search", "Search", "Search · Kilima Hardware", 200),
+			("/policies/privacy", "Privacy", "Privacy · Kilima Hardware", 200),
+			("/group/None", "Page not found", "Page not found · Kilima Hardware", 404),
+		):
+			with self.subTest(path):
+				html = self.html(path, status=status)
+				self.assertEqual(re.findall(r"<h1[^>]*>([^<]*)</h1>", html), [heading])
+				self.assertIn(f"<title>{title}</title>", html)
+
+	# covers: AC-5, AC-11
+	def test_a_full_section_and_a_full_page_offer_no_more(self):
+		tools, nails = self.group("Tools"), self.group("Nails")
+		for n in range(8):
+			self.item(f"Tool {n}", item_group=tools)
+		for n in range(24):
+			self.item(f"Nail {n:02}", item_group=nails)
+		html = self.html()
+		self.assertNotIn('href="/group/Tools"', html)
+		self.assertIn('href="/group/Nails"', html)
+		page = self.html("/group/Nails")
+		self.assertEqual(len(cards(page)), 24)
+		self.assertNotIn("<nav", page)
+		self.html("/group/Nails?page=2", status=404)
+
+	# covers: AC-10, AC-11
+	def test_sold_out_items_come_last_across_pages(self):
+		tools = self.group("Tools")
+		self.item("A first by name", stock=0, item_group=tools)
+		for n in range(24):
+			self.item(f"Tool {n:02}", item_group=tools)
+		self.assertNotIn("A first by name", self.html("/group/Tools"))
+		self.assertEqual(cards(self.html("/group/Tools?page=2")), ["A first by name"])
+
+	# covers: AC-9
+	def test_sold_out_at_zero_or_below_and_never_for_part_of_a_unit(self):
+		for name, moves in {
+			"Oversold": [-1],
+			"Cancels out": [0.1, 0.2, -0.3],
+			"Half left": [1, -0.5],
+		}.items():
+			self.item(name, stock=0)
+			for quantity in moves:
+				self.move_stock(name, quantity)
+		self.assertEqual(
+			{row["name"]: row["sold_out"] for row in catalogue.build_catalogue()},
+			{"Oversold": True, "Cancels out": True, "Half left": False},
+		)
+
+	# covers: AC-8
+	def test_a_price_below_zero_is_asked_for(self):
+		self.assertIsNone(pages.price_text(Decimal("-1"), "Kg", "TZS"))
+		self.assertEqual(pages.price_text(Decimal("0.01"), None, "TZS"), self.money("0.01"))
+
+	# covers: AC-11
+	def test_search_at_its_length_limits_and_in_any_alphabet(self):
+		longest = "Z" * 60
+		for name in (longest, "ÉTAU", "Straße lamp", "Ox"):
+			self.item(name)
+		for query, found in {
+			"ox": "Ox",
+			"z" * 60: longest,
+			# Cut to 60, so it still finds the item.
+			"z" * 61: longest,
+			"étau": "ÉTAU",
+			"STRASSE": "Straße lamp",
+		}.items():
+			with self.subTest(query):
+				self.assertEqual(cards(self.html(f"/search?q={quote(query)}")), [found])
+
+	# covers: AC-11
+	def test_an_address_with_bad_bytes_is_not_found(self):
+		self.html("/group/%FF", status=404)
+		self.html("/policies/%FF", status=404)
+
+	# covers: AC-12, AC-14
+	def test_whatsapp_shows_only_with_a_number_and_outside_links_give_no_opener(self):
+		self.save_store(
+			instagram_url="https://instagram.com/kilima",
+			tiktok_url="https://tiktok.com/@kilima",
+			facebook_url="https://facebook.com/kilima",
+			privacy_policy="We keep it.",
+		)
+		paths = ("/", "/search", "/policies/privacy")
+		for path in paths:
+			with self.subTest(path):
+				html = self.html(path)
+				header, footer = html.split("</header>")[0], html.split("<footer")[1]
+				self.assertIn('href="https://wa.me/255712345678"', header)
+				self.assertIn('href="https://wa.me/255712345678"', footer)
+				outside = re.findall(r'<a [^>]*href="https://[^>]*>', html)
+				self.assertEqual(len(outside), 5)
+				self.assertTrue(all('rel="noopener"' in link for link in outside))
+		frappe.db.set_single_value(SETTINGS, "whatsapp_number", None)
+		self.commit()
+		for path in paths:
+			with self.subTest(path, number=None):
+				self.assertNotIn("WhatsApp", self.html(path))
+
+	# covers: AC-16
+	def test_a_request_naming_another_host_still_moves_to_the_primary_address(self):
+		primary = "https://acme.rarebooks.cc"
+		elsewhere = "https://evil.example.com/group/x"
+		with managed_site(), patch("frappe_books.subscription.address.primary_host", return_value=primary):
+			response = make_request(
+				target=CLIENT.get,
+				args=("/search",),
+				kwargs={
+					"headers": {"X-Frappe-Site-Name": frappe.local.site, "Host": frappe.local.site},
+					"environ_overrides": {"RAW_URI": elsewhere, "REQUEST_URI": elsewhere},
+				},
+			)
+		self.assertEqual((response.status_code, response.headers["Location"]), (302, f"{primary}/search"))
+
+	# covers: AC-17
+	def test_a_swahili_reader_still_gets_english(self):
+		# A translation of its own, since a bench may not have compiled the app's Swahili.
+		swahili = "Bidhaa nyingine za jaribio"
+		translation = frappe.get_doc(
+			{
+				"doctype": "Translation",
+				"language": "sw",
+				"source_text": "More items",
+				"translated_text": swahili,
+			}
+		).insert()
+		self.keep(translation)
+		self.addCleanup(clear_translations)
+		clear_translations()
+		reader = make_user("books-store-swahili@example.com", "Books User")
+		frappe.db.set_value("User", reader, "language", "sw")
+		self.item("Loose Nail")
+		self.assertEqual(frappe._("More items", lang="sw"), swahili)
+		for response in (
+			fetch("/", login_sid(reader)),
+			fetch("/", headers={"Accept-Language": "sw"}),
+			fetch("/?_lang=sw"),
+		):
+			html = response.get_data(as_text=True)
+			self.assertEqual(headings(html), ["More items"])
+			self.assertNotIn(swahili, html)
+
+	# covers: AC-18
+	def test_a_quote_in_a_value_cannot_leave_its_attribute(self):
+		attack = '" onfocus="alert(1)'
+		html = self.html(f"/search?q={quote(attack)}")
+		self.assertIn('value="&#34; onfocus=&#34;alert(1)"', html)
+		group = self.group(f"G{attack}")
+		for n in range(9):
+			self.item(f"I{n}{attack}", item_group=group)
+		frappe.db.set_value("Books Item", {"item_group": group}, "store_image", '/files/a" onerror="b.png')
+		self.commit()
+		self.drop_catalogue()
+		html = self.html()
+		self.assertEqual(len(cards(html)), 8)
+		for handler in ('onfocus="', 'onerror="'):
+			self.assertNotIn(handler, html)
+
+	# covers: AC-19
+	def test_no_store_answer_may_be_shared(self):
+		self.save_store(privacy_policy="We keep it.")
+
+		def assert_private(path, status=200):
+			with self.subTest(path, status=status):
+				response = fetch(path)
+				self.assertEqual(response.status_code, status)
+				self.assertEqual(response.headers["Cache-Control"], "private, no-cache")
+				self.assertEqual(response.headers["Vary"], "Cookie")
+
+		assert_private("/search")
+		assert_private("/policies/privacy")
+		assert_private("/group/None", 404)
+		frappe.db.set_single_value(SETTINGS, "store_enabled", 0)
+		self.commit()
+		assert_private("/")
+
+	# covers: AC-19
+	def test_the_list_is_kept_for_at_most_a_minute(self):
+		self.item("Hammer")
+		catalogue.get_catalogue()
+		self.assertIn(frappe.cache.ttl(frappe.cache.make_key(catalogue.CACHE_KEY)), range(1, 61))
+
+	# covers: AC-19
+	def test_a_store_price_list_shows_as_soon_as_the_settings_are_saved(self):
+		self.item("Hammer", rate=1000)
+		price_list = frappe.get_doc(
+			{
+				"doctype": "Books Price List",
+				"name": "Store Page List",
+				"is_enabled": 1,
+				"is_sales": 1,
+				"price_list_item": [{"item": "Hammer", "rate": 743}],
+			}
+		).insert()
+		self.keep(price_list)
+		self.made += [("Books Price List Item", row.name) for row in price_list.price_list_item]
+		self.addCleanup(self.switch_price_lists, frappe.db.get_single_value(ACCOUNTING, "enable_price_list"))
+		self.switch_price_lists(1)
+		self.assertIn("1,000", self.card("Hammer"))
+		self.save_store(price_list=price_list.name)
+		self.assertIn("743", self.card("Hammer"))
+
+	def switch_price_lists(self, value):
+		frappe.db.set_single_value(ACCOUNTING, "enable_price_list", value)
+		self.commit()
+
+	# covers: AC-19
+	def test_what_drops_the_kept_list_and_what_leaves_it(self):
+		name, tools = self.item("Hammer").name, self.group("Tools")
+		unused = self.group("Unused")
+
+		def kept_after(change):
+			catalogue.get_catalogue()
+			self.assertIsNotNone(catalogue._cached())
+			change()
+			return catalogue._cached() is not None
+
+		def save(**values):
+			item = frappe.get_doc("Books Item", name)
+			item.update(values)
+			item.save()
+
+		for values in ({"rate": 5}, {"item_group": tools}, {"show_in_store": 0}):
+			with self.subTest(values):
+				self.assertFalse(kept_after(lambda values=values: (save(**values), self.commit())))
+		self.assertFalse(kept_after(lambda: (frappe.delete_doc("Books Item Group", unused), self.commit())))
+		self.assertTrue(kept_after(lambda: (save(rate=9), frappe.db.rollback())))
+
+	# covers: AC-19
+	def test_the_store_works_and_items_save_while_redis_is_down(self):
+		item = self.item("Hammer")
+		run = frappe.cache.execute_command
+
+		def store_keys_fail(*args, **options):
+			if any(b"books_store:" in arg for arg in args if isinstance(arg, bytes)):
+				raise redis.exceptions.ConnectionError
+			return run(*args, **options)
+
+		with patch.object(frappe.cache, "execute_command", store_keys_fail):
+			with self.assertRaises(redis.exceptions.ConnectionError):
+				frappe.cache.get(frappe.cache.make_key(catalogue.CACHE_KEY))
+			self.assertEqual([row["name"] for row in catalogue.get_catalogue()], ["Hammer"])
+			item.rate = 5
+			item.save()
+			self.commit()
+			self.assertEqual([row["price"] for row in catalogue.get_catalogue()], [Decimal(5)])
+
+	# covers: AC-19
+	def test_a_request_that_waited_too_long_builds_its_own_list_and_keeps_nothing(self):
+		self.item("Hammer")
+		lock = frappe.cache.make_key(catalogue.LOCK_KEY)
+		self.addCleanup(frappe.cache.delete, lock)
+		frappe.cache.set(lock, 1, ex=catalogue.LOCK_SECONDS)
+		with patch("frappe_books.store.catalogue.WAIT_SECONDS", 0.1):
+			self.assertEqual([row["name"] for row in catalogue.get_catalogue()], ["Hammer"])
+		self.assertIsNone(catalogue._cached())
+		# The other request's lock is not this one's to release.
+		self.assertIsNotNone(frappe.cache.get(lock))
+
+	# covers: AC-19
+	def test_a_failed_rebuild_lets_the_next_request_build(self):
+		self.item("Hammer")
+		with patch("frappe_books.store.catalogue.build_catalogue", side_effect=ValueError):
+			self.assertRaises(ValueError, catalogue.get_catalogue)
+		catalogue.get_catalogue()
+		self.assertEqual([row["name"] for row in catalogue._cached()], ["Hammer"])
+
+	# covers: AC-20
+	def test_no_page_reads_books_records_with_permission_checks(self):
+		self.item("Hammer", item_group=self.group("Tools"))
+		self.save_store(privacy_policy="We keep it.")
+		for path, status in (
+			("/group/Tools", 200),
+			("/search?q=hammer", 200),
+			("/policies/privacy", 200),
+			("/group/None", 404),
+		):
+			self.drop_catalogue()
+			with (
+				self.subTest(path),
+				patch("frappe.get_list", wraps=frappe.get_list) as lists,
+				patch("frappe.get_doc", wraps=frappe.get_doc) as docs,
+			):
+				self.html(path, status=status)
+				self.assertTrue(all(call.kwargs.get("ignore_permissions") for call in lists.call_args_list))
+				self.assertFalse(
+					[call for call in docs.call_args_list if str(call.args[:1]).startswith("('Books")]
+				)

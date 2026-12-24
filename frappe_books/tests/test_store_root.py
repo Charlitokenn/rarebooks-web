@@ -134,3 +134,20 @@ class IntegrationTestStoreRoot(SubscriptionTestMixin, StoreSiteTestCase):
 		self.assertNotIn("Kilima Hardware", fetch("/", method="post").get_data(as_text=True))
 		head = fetch("/", method="head")
 		self.assertEqual((head.status_code, head.get_data()), (200, b""))
+
+	# covers: AC-4, AC-15
+	def test_a_closed_store_looks_the_same_to_staff(self):
+		frappe.db.set_single_value(SETTINGS, "store_enabled", 0)
+		self.commit()
+		guest = fetch("/").get_data(as_text=True)
+		self.assertIn(CLOSED_LINE, guest)
+		self.assertEqual(fetch("/", login_sid(MANAGER)).get_data(as_text=True), guest)
+
+	# covers: AC-4
+	def test_a_store_turned_on_again_opens(self):
+		self.item("Loose Nail")
+		self.save_store(store_enabled=0)
+		self.assertEqual(root_state(), "closed")
+		self.save_store()
+		self.assertEqual(root_state(), "open")
+		self.assertIn("Loose Nail", fetch("/").get_data(as_text=True))

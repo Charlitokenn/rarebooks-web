@@ -140,6 +140,92 @@ test('a buyer pages through a group and searches it', async ({ page }) => {
   ).toHaveAttribute('href', /^https:\/\/wa\.me\/\d+\?text=/);
 });
 
+// covers: AC-5, AC-7, AC-11
+test('a buyer reaches everything on the home by keyboard and searches with Enter', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const banner = page.getByRole('banner');
+  const search = page.getByRole('search');
+  const firstCard = page.getByRole('main').getByRole('listitem').first();
+  for (const target of [
+    banner.getByRole('link', { name: /^Kilima Hardware/ }),
+    banner.getByRole('link', { name: 'WhatsApp' }),
+    search.getByRole('searchbox', { name: 'Search items' }),
+    search.getByRole('button', { name: 'Search' }),
+    page.getByRole('link', { name: `See all in ${GROUP}` }),
+    firstCard.getByRole('link'),
+  ]) {
+    await page.keyboard.press('Tab');
+    await expect(target).toBeFocused();
+  }
+
+  const box = search.getByRole('searchbox');
+  await box.fill('claw hammer');
+  await box.press('Enter');
+  await expect(page).toHaveURL(/\/search\?q=claw\+hammer$/);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Search' })
+  ).toBeVisible();
+  await expect(box).toHaveValue('claw hammer');
+  await expect(
+    page.getByRole('img', { name: 'Browser claw hammer' })
+  ).toHaveJSProperty('naturalWidth', 600);
+
+  // The item page itself is spec 0042's; only the address is checked.
+  await page
+    .getByRole('link', { name: 'Browser claw hammer', exact: true })
+    .focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/item\/Browser%20claw%20hammer$/);
+});
+
+// covers: AC-13, AC-22
+test('policy and not found pages fit a phone and lead back to the store', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await page.goto('/');
+  await page
+    .getByRole('contentinfo')
+    .getByRole('link', { name: 'Returns' })
+    .click();
+  await expect(page.getByText('Bring it back within 7 days.')).toBeVisible();
+  for (const [path, status] of [
+    ['/policies/returns', 200],
+    ['/group/No%20such%20group', 404],
+  ] as const) {
+    expect((await page.goto(path))?.status()).toBe(status);
+    await expectNoSidewaysScroll(page);
+    await expectTouchTargets(page);
+    await expectPlainPage(page);
+    await page.getByRole('link', { name: 'Back to the store' }).click();
+    await expect(page.getByRole('heading', { name: GROUP })).toBeVisible();
+  }
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  // covers: AC-11
+  test('search keeps its words from page to page', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('searchbox', { name: 'Search items' }).fill('BROWSER');
+    await page.getByRole('button', { name: 'Search' }).click();
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(24);
+
+    const pager = page.getByRole('navigation', { name: 'Pages' });
+    await expect(pager).toContainText('Page 1 of 2');
+    await expect(pager.getByRole('link', { name: 'Previous' })).toHaveCount(0);
+    await pager.getByRole('link', { name: 'Next' }).click();
+    await expect(page).toHaveURL(/\/search\?q=BROWSER&page=2$/);
+    await expect(pager).toContainText('Page 2 of 2');
+    await expect(pager.getByRole('link', { name: 'Next' })).toHaveCount(0);
+    await pager.getByRole('link', { name: 'Previous' }).click();
+    await expect(page).toHaveURL(/\/search\?q=BROWSER$/);
+  });
+});
+
 // covers: AC-4, AC-22
 test('a store switched off shows its closed page', async ({ page }) => {
   await benchExecute(`${HELPERS}.close_store`);
