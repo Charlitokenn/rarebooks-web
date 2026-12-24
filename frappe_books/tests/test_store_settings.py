@@ -6,7 +6,7 @@ import frappe
 import frappe.client
 from frappe.tests import IntegrationTestCase
 
-from frappe_books.store.settings import public_settings, store_is_open
+from frappe_books.store.settings import DEFAULT_BRAND_COLOR, public_settings, store_is_open
 from frappe_books.tests.accounting import ensure_user, make_account, make_item, unique_name
 
 DOCTYPE = "Books Store Settings"
@@ -130,7 +130,12 @@ class IntegrationTestStoreSettings(IntegrationTestCase):
 		for table in ("Books Store Payment Option", "Books Store Pickup Point"):
 			frappe.db.delete(table, {"parent": DOCTYPE})
 		self.assertFalse(store_is_open())
-		self.assertEqual(public_settings()["payment_options"], [])
+		settings = public_settings()
+		self.assertEqual(set(settings), PUBLIC_KEYS)
+		self.assertEqual((settings["payment_options"], settings["pickup_points"]), ([], []))
+		self.assertEqual(settings["brand_color"], DEFAULT_BRAND_COLOR)
+		self.assertEqual(settings["delivery_fee"], 0)
+		self.assertIsNone(settings["store_name"])
 
 	# covers: AC-4, AC-5
 	def test_a_guest_reads_the_open_check_and_public_settings(self):
@@ -157,6 +162,8 @@ class IntegrationTestStoreSettings(IntegrationTestCase):
 		self.assertEqual([point["label"] for point in points], ["Town", "Port"])
 		self.assertEqual(set(points[0]), {"key", "label", "address", "opening_hours"})
 		self.assertEqual(points[0]["opening_hours"], "8 to 6")
+		rows = frappe.get_single(DOCTYPE).pickup_points
+		self.assertEqual([point["key"] for point in points], [row.name for row in rows if row.enabled])
 
 	# covers: AC-3
 	def test_turning_on_needs_what_a_buyer_needs(self):
@@ -172,6 +179,23 @@ class IntegrationTestStoreSettings(IntegrationTestCase):
 			for words, values in cases.items():
 				with self.subTest(words), self.assertRaisesRegex(frappe.ValidationError, words):
 					ready_settings(**values).save()
+
+	# covers: AC-3
+	def test_disabled_rows_do_not_count_as_a_way_to_pay_or_a_pickup_point(self):
+		off_option = {"label": "Bank", "instructions": "Closed", "payment_method": "Bank", "enabled": 0}
+		off_point = {"label": "Old shop", "address": "Old Rd", "location": make_location(), "enabled": 0}
+		with self.assertRaisesRegex(frappe.ValidationError, "Add a payment option"):
+			ready_settings(payment_options=[off_option]).save()
+		with self.assertRaisesRegex(frappe.ValidationError, "Add an enabled pickup point"):
+			ready_settings(pickup_points=[off_point]).save()
+
+	# covers: AC-3, AC-17
+	def test_a_delivery_only_store_opens_once_it_knows_where_it_delivers_from(self):
+		with self.change_settings(INVENTORY, {"enable_inventory": 1}):
+			ready_settings(
+				offer_pickup=0, pickup_points=[], offer_delivery=1, delivery_location=make_location()
+			).save()
+		self.assertTrue(store_is_open())
 
 	# covers: AC-3
 	def test_pay_on_delivery_alone_is_a_way_to_pay(self):
@@ -202,13 +226,60 @@ class IntegrationTestStoreSettings(IntegrationTestCase):
 		with self.assertRaisesRegex(frappe.ValidationError, "at most 500"):
 			store_settings(payment_options=long_text).save()
 
+	# covers: AC-13
+	def test_a_payment_option_needs_its_label_instructions_and_an_existing_method(self):
+		row = {"label": "Bank", "instructions": "Account 1", "payment_method": "Bank"}
+		for fieldname in row:
+			with self.subTest(fieldname), self.assertRaises(frappe.MandatoryError):
+				store_settings(payment_options=[{**row, fieldname: None}]).save()
+		with self.assertRaisesRegex(frappe.LinkValidationError, "No Such Method"):
+			store_settings(payment_options=[{**row, "payment_method": "No Such Method"}]).save()
+		with self.assertRaisesRegex(frappe.LinkValidationError, "No Such Method"):
+			store_settings(pay_on_delivery=1, pay_on_delivery_method="No Such Method").save()
+
+	# covers: AC-13, AC-23
+	def test_two_rows_with_no_label_are_refused_as_missing_a_label(self):
+		options = [{"instructions": text, "payment_method": "Cash"} for text in ("One", "Two")]
+		points = [{"address": text, "location": make_location()} for text in ("One", "Two")]
+		for rows in ({"payment_options": options}, {"pickup_points": points}):
+			with self.subTest(next(iter(rows))), self.assertRaises(frappe.MandatoryError):
+				store_settings(**rows).save()
+
+	# covers: AC-3, AC-13, AC-23
+	def test_text_longer_than_its_limit_is_refused_and_text_at_the_limit_is_kept(self):
+		def option(**values):
+			row = {"label": "Bank", "instructions": "Account 1", "payment_method": "Bank"}
+			return {"payment_options": [{**row, **values}]}
+
+		location = make_location()
+
+		def point(**values):
+			row = {"label": "Town shop", "address": "Mkwepu Street", "location": location}
+			return {"pickup_points": [{**row, **values}]}
+
+		cases = {
+			"option label": (60, lambda text: option(label=text)),
+			"option instructions": (500, lambda text: option(instructions=text)),
+			"pickup label": (60, lambda text: point(label=text)),
+			"pickup address": (500, lambda text: point(address=text)),
+			"pickup opening hours": (200, lambda text: point(opening_hours=text)),
+			"store name": (140, lambda text: {"store_name": text}),
+		}
+		for name, (limit, values) in cases.items():
+			with self.subTest(name):
+				store_settings(**values("x" * limit)).save()
+				with self.assertRaisesRegex(frappe.ValidationError, str(limit)):
+					store_settings(**values("x" * (limit + 1))).save()
+
 	# covers: AC-15
 	def test_hold_hours_run_from_1_to_336(self):
 		for hours in (0, 337):
-			with self.subTest(hours), self.assertRaises(frappe.ValidationError):
+			with self.subTest(hours), self.assertRaisesRegex(frappe.ValidationError, "from 1 to 336"):
 				store_settings(hold_hours=hours).save()
-		store_settings(hold_hours=336).save()
-		self.assertEqual(frappe.db.get_single_value(DOCTYPE, "hold_hours"), 336)
+		for hours in (1, 336):
+			with self.subTest(hours):
+				store_settings(hold_hours=hours).save()
+				self.assertEqual(frappe.db.get_single_value(DOCTYPE, "hold_hours"), hours)
 
 	# covers: AC-23
 	def test_each_location_serves_one_pickup_point(self):
@@ -224,6 +295,17 @@ class IntegrationTestStoreSettings(IntegrationTestCase):
 			self.assertRaisesRegex(frappe.ValidationError, "needs a location"),
 		):
 			store_settings(pickup_points=[{"label": "Front", "address": "A"}]).save()
+
+	# covers: AC-23
+	def test_pickup_points_are_named_once_ignoring_case_and_outer_spaces(self):
+		points = [
+			{"label": "Town shop", "address": "A", "location": make_location()},
+			{"label": " TOWN SHOP ", "address": "B", "location": make_location()},
+		]
+		with self.assertRaisesRegex(
+			frappe.ValidationError, "Pickup point TOWN SHOP is listed more than once"
+		):
+			store_settings(pickup_points=points).save()
 
 	# covers: AC-3, AC-17, AC-23
 	def test_with_inventory_off_no_location_is_needed(self):
@@ -241,6 +323,12 @@ class IntegrationTestStoreSettings(IntegrationTestCase):
 			with self.subTest(user), self.set_user(user):
 				self.assertRaises(frappe.PermissionError, frappe.client.get, DOCTYPE)
 				self.assertRaises(frappe.PermissionError, store_settings(store_name="Mine").save)
+
+	# covers: AC-1, AC-11
+	def test_only_managers_preview_the_store_settings(self):
+		for user in (BOOKS_USER, CASHIER):
+			with self.subTest(user), self.set_user(user):
+				self.assertRaises(frappe.PermissionError, store_settings().preview)
 
 
 class IntegrationTestPublishedItems(IntegrationTestCase):
@@ -280,6 +368,43 @@ class IntegrationTestPublishedItems(IntegrationTestCase):
 			with self.assertRaisesRegex(frappe.ValidationError, "batches or serial numbers"):
 				make_item(self.income, received, track_item=1, has_batch=1, show_in_store=1)
 
+	# covers: AC-7
+	def test_a_serial_number_item_is_not_published_yet(self):
+		received = make_account("Store Received", root_type="Liability").name
+		with (
+			self.change_settings(INVENTORY, {"enable_inventory": 1}),
+			self.change_settings("Books Inventory Settings", {"enable_serial_number": 1}),
+			self.assertRaisesRegex(frappe.ValidationError, "batches or serial numbers"),
+		):
+			make_item(self.income, received, track_item=1, has_serial_number=1, show_in_store=1)
+
+	# covers: AC-7
+	def test_a_published_item_that_can_no_longer_be_sold_online_saves_with_an_orange_message(self):
+		received = make_account("Store Received", root_type="Liability").name
+		with (
+			self.change_settings(INVENTORY, {"enable_inventory": 1}),
+			self.change_settings("Books Inventory Settings", {"enable_batches": 1}),
+		):
+			bought = make_item(self.income, self.expense, show_in_store=1)
+			bought.item_usage = "Purchases"
+			batched = make_item(self.income, received, track_item=1, show_in_store=1)
+			# The form sets batches only on a new item, so an import is what reaches this.
+			frappe.db.set_value("Books Item", batched.name, "has_batch", 1)
+			batched.reload()
+			for item in (bought, batched):
+				with self.subTest(item.name):
+					frappe.clear_messages()
+					item.save()
+					self.assertEqual(frappe.db.get_value("Books Item", item.name, "show_in_store"), 0)
+					messages = [frappe.parse_json(message) for message in frappe.message_log]
+					self.assertIn(
+						(
+							f"{item.name} was taken off the online store because it is no longer sold.",
+							"orange",
+						),
+						[(message.get("message"), message.get("indicator")) for message in messages],
+					)
+
 	# covers: AC-6, AC-7
 	def test_an_item_that_stops_selling_leaves_the_store_even_when_a_books_user_saves_it(self):
 		item = make_item(self.income, self.expense, show_in_store=1)
@@ -297,6 +422,15 @@ class IntegrationTestPublishedItems(IntegrationTestCase):
 			doc.show_in_store = 1
 			doc.save()
 		self.assertEqual(frappe.db.get_value("Books Item", item.name, "show_in_store"), 0)
+
+	# covers: AC-6
+	def test_a_books_user_neither_publishes_a_new_item_nor_reads_whether_one_is_published(self):
+		published = make_item(self.income, self.expense, show_in_store=1)
+		with self.set_user(BOOKS_USER):
+			created = make_item(self.income, self.expense, show_in_store=1)
+			# Frappe drops the value, and a check with none reads as 0.
+			self.assertEqual(frappe.client.get("Books Item", published.name)["show_in_store"], 0)
+		self.assertEqual(frappe.db.get_value("Books Item", created.name, "show_in_store"), 0)
 
 	# covers: AC-6
 	def test_publishing_works_while_the_store_is_off(self):

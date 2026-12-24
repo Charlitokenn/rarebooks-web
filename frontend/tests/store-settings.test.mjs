@@ -44,7 +44,7 @@ function withInventory(on, run) {
   }
 }
 
-function withRights(canRead, run) {
+async function withRights(canRead, run) {
   const previous = fyo.store.permissions;
   fyo.store.permissions = {
     doctypes: {
@@ -54,7 +54,7 @@ function withRights(canRead, run) {
     user: { can_read: canRead ? ['Books Store Settings'] : [] },
   };
   try {
-    run();
+    await run();
   } finally {
     fyo.store.permissions = previous;
   }
@@ -134,18 +134,27 @@ test('locations are asked for only while inventory is on', async () => {
 });
 
 // covers: AC-2
-test('the Online Store sidebar entry shows only to those who can read the store settings', () => {
+test('the Online Store sidebar entry shows only to those who can read the store settings', async () => {
   const hasEntry = () =>
     getSidebarConfig().some(({ route }) => route === '/online-store');
-  withRights(true, () => {
+  await withRights(true, () => {
     assert.equal(canOpen('/online-store'), true);
     assert.equal(hasEntry(), true);
   });
-  withRights(false, () => {
+  await withRights(false, () => {
     assert.equal(canOpen('/online-store'), false);
     assert.equal(hasEntry(), false);
   });
 });
+
+/** The WCAG contrast ratio of white text on `#rrggbb`. */
+function contrastWithWhite(color) {
+  const [red, green, blue] = [1, 3, 5].map((start) => {
+    const value = parseInt(color.slice(start, start + 2), 16) / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 1.05 / (0.2126 * red + 0.7152 * green + 0.0722 * blue + 0.05);
+}
 
 // covers: AC-10
 test('the brand colour offers only swatches dark enough for white text', () => {
@@ -153,8 +162,12 @@ test('the brand colour offers only swatches dark enough for white text', () => {
     (f) => f.fieldname === 'brand_color'
   );
   const values = field.options.map(({ value }) => value);
-  assert.ok(values.includes('#1f2937'));
-  assert.ok(!values.includes('#fde047'), 'no light defaults');
+  assert.ok(values.includes('#1f2937'), "the server's default is offered");
+  for (const value of values) {
+    assert.match(value, /^#[0-9a-f]{6}$/);
+    const ratio = contrastWithWhite(value);
+    assert.ok(ratio >= 4.5, `${value} is only ${ratio.toFixed(2)} to 1`);
+  }
 });
 
 // covers: AC-11
@@ -204,6 +217,33 @@ test('typing while the prefill is on its way keeps the typed value and still fil
   assert.equal(settings.store_tagline, 'Typed line');
   assert.equal(settings.logo, '/private/files/logo.png');
   assert.equal(settings.privacy_policy, 'We collect your name');
+});
+
+// covers: AC-1, AC-11
+test('someone who can only read the settings asks the server for no prefill', async () => {
+  const settings = newFrappeDoc('StoreSettings');
+  const calls = previewCalls.length;
+  // The rights name what the user may read, and nothing they may write.
+  await withRights(true, () => settings.afterOpen());
+  assert.equal(previewCalls.length, calls);
+  assert.equal(settings.store_name ?? null, null);
+});
+
+// covers: AC-14
+test('every contact field can be emptied again', async () => {
+  const settings = newFrappeDoc('StoreSettings');
+  const values = {
+    whatsapp_number: '255712345678',
+    email: 'shop@example.com',
+    instagram_url: 'https://instagram.com/kilima',
+    tiktok_url: 'https://tiktok.com/@kilima',
+    facebook_url: 'https://facebook.com/kilima',
+  };
+  for (const [fieldname, value] of Object.entries(values)) {
+    await settings.set(fieldname, value);
+    await settings.set(fieldname, '');
+    assert.ok(!settings[fieldname], fieldname);
+  }
 });
 
 // covers: AC-14

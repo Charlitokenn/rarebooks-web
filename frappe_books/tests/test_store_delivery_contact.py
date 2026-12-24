@@ -80,8 +80,13 @@ class IntegrationTestStoreDeliveryAndPrice(IntegrationTestCase):
 		self.assertEqual(public_settings()["delivery_fee"], Decimal(0))
 		self.assertFalse(public_settings()["delivery_fee"])
 
-		with self.assertRaises(frappe.ValidationError):
+		with self.assertRaisesRegex(frappe.ValidationError, "Delivery Fee"):
 			store_settings(offer_delivery=1, delivery_fee=-1).save()
+
+	# covers: AC-12
+	def test_a_fee_kept_while_delivery_is_off_needs_no_item(self):
+		store_settings(offer_delivery=0, delivery_fee=5000).save()
+		self.assertFalse(public_settings()["offer_delivery"])
 
 	# covers: AC-12
 	def test_a_fee_item_that_stops_selling_is_caught_at_the_next_save_store_off_or_on(self):
@@ -89,8 +94,17 @@ class IntegrationTestStoreDeliveryAndPrice(IntegrationTestCase):
 		store_settings(offer_delivery=1, delivery_fee=2000, delivery_fee_item=fee_item).save()
 		frappe.db.set_value("Books Item", fee_item, "item_usage", "Purchases")
 
-		with self.assertRaisesRegex(frappe.ValidationError, "must be a service item that is sold"):
-			frappe.get_single(DOCTYPE).save()
+		for enabled in (0, 1):
+			with (
+				self.subTest(enabled=enabled),
+				self.assertRaisesRegex(frappe.ValidationError, "must be a service item that is sold"),
+			):
+				settings = (
+					ready_settings(offer_delivery=1, delivery_fee=2000, delivery_fee_item=fee_item)
+					if enabled
+					else frappe.get_single(DOCTYPE)
+				)
+				settings.save()
 
 	# covers: AC-16
 	def test_the_store_price_comes_from_the_list_row_for_the_stock_unit(self):
@@ -112,6 +126,18 @@ class IntegrationTestStoreDeliveryAndPrice(IntegrationTestCase):
 
 		frappe.set_user("Guest")
 		self.assertEqual(store_price(listed.name), Decimal(80))
+
+	# covers: AC-16
+	def test_an_item_listed_only_in_another_unit_keeps_its_rate_and_a_row_with_no_unit_sets_it(self):
+		set_price_lists(True)
+		box = frappe.get_doc({"doctype": "Books Uom", "name": unique_name("Box")}).insert().name
+		boxed, any_unit = self.item(rate=100), self.item(rate=100)
+		price_list = self.price_list(
+			[{"item": boxed.name, "unit": box, "rate": 900}, {"item": any_unit.name, "rate": 70}]
+		)
+		store_settings(price_list=price_list).save()
+		self.assertEqual(store_price(boxed.name), Decimal(100))
+		self.assertEqual(store_price(any_unit.name), Decimal(70))
 
 	# covers: AC-16
 	def test_the_item_rate_counts_while_price_lists_are_off_or_the_list_is_no_longer_usable(self):
@@ -173,6 +199,12 @@ class IntegrationTestStoreContact(IntegrationTestCase):
 					ready_settings(whatsapp_number=refused).save()
 
 	# covers: AC-14
+	def test_a_whatsapp_number_has_8_to_15_digits(self):
+		for number in ("25571234", "255712345678901"):
+			with self.subTest(number):
+				self.assertEqual(store_settings(whatsapp_number=number).save().whatsapp_number, number)
+
+	# covers: AC-14
 	def test_the_email_is_one_valid_address(self):
 		store_settings(email=" shop@example.com ").save()
 		self.assertEqual(frappe.db.get_single_value(DOCTYPE, "email"), "shop@example.com")
@@ -208,6 +240,20 @@ class IntegrationTestStoreContact(IntegrationTestCase):
 				with self.assertRaisesRegex(frappe.ValidationError, "must be a link to your page on"):
 					store_settings(instagram_url=refused).save()
 
+	# covers: AC-14
+	def test_each_social_link_refuses_another_site_and_an_empty_one_is_stored_empty(self):
+		for fieldname, link in (
+			("tiktok_url", "https://facebook.com/kilima"),
+			("facebook_url", "https://tiktok.com/@kilima"),
+			("facebook_url", "https://facebook.com.evil.com/kilima"),
+		):
+			with (
+				self.subTest(link),
+				self.assertRaisesRegex(frappe.ValidationError, "must be a link to your page on"),
+			):
+				store_settings(**{fieldname: link}).save()
+		self.assertIsNone(store_settings(tiktok_url="  ").save().tiktok_url)
+
 	# covers: AC-18
 	def test_policies_hold_at_most_5000_characters_of_plain_text(self):
 		store_settings(delivery_policy="a" * 5000, return_policy="Returns within 7 days.\n<b>no</b>").save()
@@ -233,6 +279,14 @@ class IntegrationTestStoreAddress(IntegrationTestCase):
 				self.assertEqual(frappe.get_single(DOCTYPE).store_url, "")
 		with patch(f"{SETTINGS}.clock.is_managed", return_value=False):
 			self.assertEqual(frappe.get_single(DOCTYPE).store_url, frappe.utils.get_url())
+
+	# covers: AC-19
+	def test_a_hosted_store_uses_the_site_s_own_host_name(self):
+		with (
+			patch(f"{SETTINGS}.clock.is_managed", return_value=True),
+			patch.dict(frappe.local.conf, {"host_name": "https://kilima.rarebooks.cc"}),
+		):
+			self.assertEqual(public_settings()["store_url"], "https://kilima.rarebooks.cc")
 
 	# covers: AC-19
 	def test_the_store_address_is_never_stored_and_a_sent_value_is_ignored(self):

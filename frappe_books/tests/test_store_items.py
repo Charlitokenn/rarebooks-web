@@ -8,6 +8,7 @@ from frappe.tests import IntegrationTestCase
 from frappe_books.store.items import MAX_ITEMS, set_published
 from frappe_books.subscription.lock import SiteLockedError
 from frappe_books.tests.accounting import ensure_user, make_account, make_item
+from frappe_books.tests.test_store_look import private_file
 
 MANAGER = "store-manager@example.com"
 BOOKS_USER = "store-user@example.com"
@@ -70,6 +71,9 @@ class IntegrationTestBulkPublish(IntegrationTestCase):
 			result = set_published([first, second], False)
 		self.assertEqual(result, {"changed": 2, "skipped": []})
 		self.assertEqual([published(first), published(second)], [0, 0])
+		# Asking again changes nothing and skips nothing.
+		with self.set_user(MANAGER):
+			self.assertEqual(set_published([first, second], False), {"changed": 0, "skipped": []})
 
 	# covers: AC-8
 	def test_a_skip_reason_has_no_html_and_no_message_box_is_sent(self):
@@ -101,6 +105,49 @@ class IntegrationTestBulkPublish(IntegrationTestCase):
 	def test_more_than_500_items_are_refused(self):
 		with self.set_user(MANAGER), self.assertRaisesRegex(frappe.ValidationError, "at most 500"):
 			set_published([f"Item {index}" for index in range(MAX_ITEMS + 1)], True)
+
+	# covers: AC-8
+	def test_500_items_are_accepted(self):
+		with self.set_user(MANAGER):
+			result = set_published([f"No Such Item {index}" for index in range(MAX_ITEMS)], True)
+		self.assertEqual((result["changed"], len(result["skipped"])), (0, MAX_ITEMS))
+
+	# covers: AC-6, AC-8
+	def test_the_role_is_checked_before_anything_else(self):
+		too_many = [f"Item {index}" for index in range(MAX_ITEMS + 1)]
+		with self.set_user(BOOKS_USER), self.assertRaises(frappe.PermissionError):
+			set_published(too_many, True)
+
+	# covers: AC-8, AC-9
+	def test_a_manager_publishes_an_item_whose_photo_a_books_user_uploaded(self):
+		with self.set_user(BOOKS_USER):
+			name = self.item()
+			upload = private_file(attached_to_doctype="Books Item", attached_to_name=name)
+			doc = frappe.get_doc("Books Item", name)
+			doc.image = upload.file_url
+			doc.save()
+		with self.set_user(MANAGER):
+			result = set_published([name], True)
+		self.assertEqual(result, {"changed": 1, "skipped": []})
+		store_image = frappe.db.get_value("Books Item", name, "store_image")
+		self.assertTrue(store_image.startswith("/files/"))
+
+	# covers: AC-8, AC-9
+	def test_an_item_whose_image_cannot_be_shown_is_skipped_and_the_rest_are_published(self):
+		good = self.item()
+		bad = self.item(image=private_file(b"%PDF-1.4 not an image", "price-list.png").file_url)
+		with self.set_user("Administrator"):
+			frappe.clear_messages()
+			result = set_published([bad, good], True)
+		self.assertEqual(
+			result,
+			{
+				"changed": 1,
+				"skipped": [{"item": bad, "reason": "The image could not be prepared for the online store."}],
+			},
+		)
+		self.assertEqual([published(good), published(bad)], [1, 0])
+		self.assertEqual(frappe.message_log, [])
 
 	# covers: AC-6, AC-8
 	def test_only_managers_publish_in_bulk(self):

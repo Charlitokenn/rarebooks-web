@@ -26,6 +26,9 @@ async function readyStore(page: Page) {
     phone: null,
     email: null,
     instagram_url: null,
+    tiktok_url: null,
+    facebook_url: null,
+    contact_address: null,
     return_policy: null,
     offer_delivery: 0,
     delivery_fee: 0,
@@ -188,6 +191,61 @@ test('a manager sets the fee, contact links and policies, and copies the store a
   await expect(page.getByLabel('Instagram')).toHaveValue(
     'https://instagram.com/kilima'
   );
+});
+
+// covers: AC-19
+test('a hosted store with no address yet says so, with nothing to copy or open', async ({
+  page,
+}) => {
+  await page.route(
+    (url) =>
+      decodeURIComponent(url.pathname) ===
+      `/api/v2/document/${SETTINGS}/${SETTINGS}`,
+    async (route) => {
+      const response = await route.fetch();
+      const json = await response.json();
+      json.data.store_url = '';
+      await route.fulfill({ response, json });
+    }
+  );
+  await page.reload();
+  await waitForBooks(page);
+  await expect(page.getByTestId('url-value')).toHaveText(
+    'Your store address is not ready yet'
+  );
+  for (const name of ['Copy', 'Open']) {
+    await expect(page.getByRole('button', { name, exact: true })).toHaveCount(
+      0
+    );
+  }
+});
+
+// covers: AC-9
+test('a refused banner keeps the saved one and says why', async ({ page }) => {
+  await readyStore(page);
+  await updateSingle(page, SETTINGS, { banner: null });
+  await page.reload();
+  await waitForBooks(page);
+  const chosen = {
+    name: 'banner.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg">${run}</svg>`),
+  };
+  await page.locator('[title="Banner"] input[type=file]').setInputFiles(chosen);
+  await expect(page.locator('[title="Banner"] img')).toHaveAttribute(
+    'src',
+    /\/files\//
+  );
+  await save(page);
+  await expect(
+    page.getByText('The image could not be prepared for the online store.')
+  ).toBeVisible();
+  const banner = await page.evaluate(async (doctype) => {
+    const path = [doctype, doctype].map(encodeURIComponent).join('/');
+    const result = await fetch(`/api/v2/document/${path}`);
+    return (await result.json()).data.banner;
+  }, SETTINGS);
+  expect(banner ?? '').toBe('');
 });
 
 test.describe('on a phone', () => {

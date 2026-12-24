@@ -76,6 +76,32 @@ test('a manager publishes the selected items and sees the one that was skipped',
   await expect(row(page, bought)).toHaveCount(0);
 });
 
+// covers: AC-8
+test('a refused call shows the message and keeps the selection to try again', async ({
+  page,
+}) => {
+  const { sold } = await twoItems(page);
+  const message = 'Choose at most 500 items at a time.';
+  await page.route('**/frappe_books.store.items.set_published', (route) =>
+    route.fulfill({
+      status: 417,
+      json: {
+        exc_type: 'ValidationError',
+        _server_messages: JSON.stringify([JSON.stringify({ message })]),
+      },
+    })
+  );
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  await row(page, sold).getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Online store', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Publish on store' }).click();
+
+  await expect(page.getByText(message)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(row(page, sold).getByRole('checkbox')).toBeChecked();
+  await expect(row(page, sold)).toContainText('Not published');
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 375, height: 740 }, hasTouch: true });
 

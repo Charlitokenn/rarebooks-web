@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { getBooksMeta } from './helpers/doctypes.mjs';
 import {
+  ListView,
   fyo,
   getFilterFields,
   getModel,
@@ -96,4 +97,23 @@ test('the actions send the selected items to set_published', async () => {
     changed: 1,
     skipped: [{ item: 'Nails', reason: 'Not found' }],
   });
+});
+
+// covers: AC-8
+test('nothing is sent with no item selected, or while a publish is still running', async () => {
+  const requests = stubFrappe(() => ({ message: { changed: 0, skipped: [] } }));
+  const { setPublished } = ListView.methods;
+  await setPublished.call({ isPublishing: false, selectedItems: [] }, true);
+  await setPublished.call(
+    { isPublishing: true, selectedItems: ['Hammer'] },
+    true
+  );
+  assert.equal(requests.length, 0);
+});
+
+// covers: AC-9
+test("the item form never shows the server's public image copy", () => {
+  const fieldnames = getSchema('Item').fields.map((f) => f.fieldname);
+  assert.ok(fieldnames.includes('image'));
+  assert.ok(!fieldnames.includes('store_image'));
 });

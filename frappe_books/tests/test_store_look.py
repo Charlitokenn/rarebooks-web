@@ -1,10 +1,12 @@
 """Store images, brand colour, tagline and the first time prefill (spec 0040 AC-9 to AC-11, AC-22)."""
 
+import io
 import os
 from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
+from PIL import Image
 
 from frappe_books.store import images
 from frappe_books.store.items import set_published
@@ -21,11 +23,19 @@ PNG = b"\x89PNG\r\n\x1a\n"
 SVG = b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
 
 
-def private_file(content=None, file_name="logo.png"):
+def picture(kind):
+	"""A real image of `kind`, in a colour of its own so no other File shares its bytes."""
+	buffer = io.BytesIO()
+	color = tuple(os.urandom(3))
+	Image.new("RGB", (8, 8), color).save(buffer, kind)
+	return buffer.getvalue()
+
+
+def private_file(content=None, file_name="logo.png", **values):
 	"""A private upload, with content of its own so no other File shares its bytes."""
 	content = content if content is not None else PNG + frappe.generate_hash(length=24).encode()
 	return frappe.get_doc(
-		{"doctype": "File", "file_name": file_name, "content": content, "is_private": 1}
+		{"doctype": "File", "file_name": file_name, "content": content, "is_private": 1, **values}
 	).insert(ignore_permissions=True)
 
 
@@ -87,6 +97,29 @@ class IntegrationTestStoreImages(IntegrationTestCase):
 			self.assertEqual(public_files_for(DOCTYPE), before)
 
 	# covers: AC-9
+	def test_jpeg_png_and_webp_are_accepted_by_their_content_and_nothing_else_is(self):
+		for kind, extension in (("JPEG", "jpg"), ("PNG", "png"), ("WEBP", "webp")):
+			with self.subTest(kind):
+				# Named wrongly on purpose: the content decides.
+				settings = store_settings(banner=private_file(picture(kind), "banner.bin").file_url)
+				settings.save()
+				self.assertTrue(settings.banner.endswith(f".{extension}"), settings.banner)
+				self.assertTrue(public_file(settings.banner)[1])
+		for content, name in ((picture("GIF"), "banner.gif"), (picture("GIF"), "banner.png"), (SVG, "b.png")):
+			with (
+				self.subTest(name),
+				self.assertRaisesRegex(frappe.ValidationError, "could not be prepared for the online store"),
+			):
+				store_settings(banner=private_file(content, name).file_url).save()
+
+	# covers: AC-9
+	def test_an_image_of_exactly_5_mb_is_accepted(self):
+		content = PNG + b"1" * (images.MAX_BYTES - len(PNG))
+		settings = store_settings(banner=private_file(content, "large.png").file_url)
+		settings.save()
+		self.assertTrue(settings.banner.startswith("/files/"))
+
+	# covers: AC-9
 	def test_a_url_with_no_readable_file_is_refused(self):
 		with self.assertRaisesRegex(frappe.ValidationError, "could not be prepared"):
 			store_settings(logo="/private/files/someone-elses.png").save()
@@ -131,6 +164,16 @@ class IntegrationTestStoreImages(IntegrationTestCase):
 		unpublished = make_item(self.income, self.expense, image=private_file().file_url)
 		self.assertIsNone(unpublished.store_image)
 		self.assertIsNone(make_item(self.income, self.expense, show_in_store=1).store_image)
+
+	# covers: AC-9
+	def test_saving_a_published_item_with_the_same_image_makes_no_second_copy(self):
+		item = make_item(self.income, self.expense, image=private_file().file_url, show_in_store=1)
+		first, copies = item.store_image, public_files_for(item.name)
+		item.reload()
+		item.rate = 250
+		item.save()
+		self.assertEqual(item.store_image, first)
+		self.assertEqual(public_files_for(item.name), copies)
 
 	# covers: AC-9
 	def test_a_new_image_while_unpublished_is_copied_again_on_the_next_publish(self):
@@ -194,6 +237,18 @@ class IntegrationTestStoreImages(IntegrationTestCase):
 		self.assertFalse(frappe.db.exists("File", {"file_url": made[0]}))
 		self.assertFalse(public_file(made[0])[1])
 
+	# covers: AC-8, AC-9
+	def test_a_failed_item_never_deletes_the_picture_another_published_item_uses(self):
+		content = PNG + frappe.generate_hash(length=24).encode()
+		shown = make_item(self.income, self.expense, image=private_file(content).file_url, show_in_store=1)
+		failing = make_item(self.income, self.expense, image=private_file(content).file_url)
+		with patch(f"{ITEM_CONTROLLER}.notifications.item_saved", side_effect=frappe.ValidationError("No")):
+			result = set_published([failing.name], True)
+
+		self.assertEqual(result["changed"], 0)
+		row, on_disk = public_file(shown.store_image)
+		self.assertEqual((row.is_private, on_disk), (0, True))
+
 
 class IntegrationTestStoreLook(IntegrationTestCase):
 	@classmethod
@@ -218,6 +273,13 @@ class IntegrationTestStoreLook(IntegrationTestCase):
 				store_settings(brand_color=malformed).save()
 
 	# covers: AC-10
+	def test_the_contrast_limit_is_4_5_to_1(self):
+		# White on #767676 is 4.54 to 1, on #777777 it is 4.48 to 1.
+		self.assertEqual(store_settings(brand_color="#767676").save().brand_color, "#767676")
+		with self.assertRaisesRegex(frappe.ValidationError, "Pick a darker colour"):
+			store_settings(brand_color="#777777").save()
+
+	# covers: AC-10
 	def test_an_empty_colour_means_the_default(self):
 		self.assertIsNone(store_settings(brand_color="").save().brand_color)
 		self.assertEqual(public_settings()["brand_color"], DEFAULT_BRAND_COLOR)
@@ -228,6 +290,7 @@ class IntegrationTestStoreLook(IntegrationTestCase):
 		self.assertEqual(public_settings()["store_tagline"], "Tools and building supplies in Arusha")
 		with self.assertRaisesRegex(frappe.ValidationError, "at most 140 characters"):
 			store_settings(store_tagline="x" * 141).save()
+		self.assertEqual(len(store_settings(store_tagline="x" * 140).save().store_tagline), 140)
 
 	# covers: AC-11
 	def test_the_preview_fills_empty_fields_once_from_print_settings(self):
