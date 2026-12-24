@@ -14,13 +14,17 @@ from frappe_books.store import pages
 METHODS = ("GET", "HEAD")
 # The first path segment of every store page besides the home at `/`.
 SECTIONS = ("group", "search", "policies")
+MESSAGE_PAGE = "message"
 # The staff bar depends on who is signed in, so no shared cache may keep a page (AC-19).
 HEADERS = {"Cache-Control": "private, no-cache", "Vary": "Cookie"}
 
 
 class StorePage(BaseRenderer):
 	def can_render(self) -> bool:
-		# `self.path` is no help: for `/` Frappe gives its own home page's name, such as `login`.
+		# Frappe's own message page, such as "Updating" during maintenance, is drawn at whatever address was asked.
+		if self.path == MESSAGE_PAGE:
+			return False
+		# Otherwise `self.path` is no help: for `/` Frappe gives its own home page's name, such as `login`.
 		request = getattr(frappe.local, "request", None)
 		if not request or request.method not in METHODS or not is_store_path():
 			return False

@@ -35,7 +35,7 @@ Setup: a test site with the setup wizard done, some items published and a store 
 - [ ] Compare the look with the pictures in `design/` → you are happy with it → AC-22
 
 ## Commands
-- [x] `bench --site <site> set-config books_store_preview 1 --parse` → the store can show on this test site → AC-1
+- [x] `bench --site <site> set-config books_store_preview 1 --parse`, then `bench --site <site> clear-cache` → the store can show on this test site → AC-1
 - [x] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_store_root` → OK → AC-1 to AC-4, AC-17, AC-21
 - [x] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_store_pages` → OK → AC-5 to AC-15, AC-18 to AC-20
 - [x] `bench --site <site> run-tests --app frappe_books --module frappe_books.tests.test_subscription_address` → OK → AC-16

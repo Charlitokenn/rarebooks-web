@@ -128,7 +128,8 @@ globalThis.window = {
     boot: {
       time_zone: { system: 'Asia/Kolkata' },
       user: { name: 'Administrator', roles: ['Books Manager'] },
-      books: {},
+      // The online store is behind a bench flag until spec 0044.
+      books: { store_preview: true },
       // A Books Manager opens every Books report.
       allowed_reports: Object.fromEntries(
         [

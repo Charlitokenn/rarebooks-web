@@ -69,7 +69,10 @@ _Avoid_: webshop, e-commerce site, storefront
 
 **Published item**:
 An item a Books Manager has marked to show on the online store; only items that are sold, without batch or serial tracking, can be published.
-_Avoid_: listed item, live item
+_Avoid_: live item
+
+**Listed item**:
+A published item the online store shows right now: still sold and without batch or serial tracking, checked again each time the list is read.
 
 **Store open**:
 The online store is turned on and the site is not locked; a locked site counts as closed whatever the switch says.

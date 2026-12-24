@@ -53,14 +53,21 @@ def get_catalogue() -> list[dict]:
 	if rows is not None:
 		return rows
 	try:
-		if frappe.cache.set(_key(LOCK_KEY), 1, nx=True, ex=LOCK_SECONDS):
+		owner = frappe.generate_hash().encode()
+		if frappe.cache.set(_key(LOCK_KEY), owner, nx=True, ex=LOCK_SECONDS):
 			try:
 				return _build_and_store()
 			finally:
-				frappe.cache.delete(_key(LOCK_KEY))
+				# After a build longer than the lock lasts, the lock may be another request's by now.
+				if frappe.cache.get(_key(LOCK_KEY)) == owner:
+					frappe.cache.delete(_key(LOCK_KEY))
 		waited_until = time.monotonic() + WAIT_SECONDS
-		while time.monotonic() < waited_until:
+		building = True
+		while building and time.monotonic() < waited_until:
 			time.sleep(POLL_SECONDS)
+			# Read before the list, which is stored before the lock goes. A rebuild that ends with nothing
+			# stored leaves nothing to wait for.
+			building = frappe.cache.get(_key(LOCK_KEY)) is not None
 			rows = _cached()
 			if rows is not None:
 				return rows
@@ -122,6 +129,10 @@ def _inventory_on() -> bool:
 
 def _build_and_store() -> list[dict]:
 	version = frappe.cache.get(_key(VERSION_KEY))
+	# The request's first read fixed what it sees of the database, so a change saved between that and the
+	# version would be missed and the old list kept. Start again from now; a store page writes nothing to lose.
+	if not frappe.db.transaction_writes:
+		frappe.db.rollback()
 	rows = build_catalogue()
 	# A change saved while this was reading cleared the list already, so what was read may be old.
 	if frappe.cache.get(_key(VERSION_KEY)) == version:

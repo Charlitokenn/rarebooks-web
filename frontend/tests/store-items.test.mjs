@@ -68,6 +68,24 @@ test('Books Users and Cashiers see no Published column, filter or actions', asyn
   }
 });
 
+// Real shops see no part of the store before buyers can check out (spec 0041).
+test('without the store preview an item shows nothing about the store', () => {
+  const hidden = () => {
+    const item = new (getModel('Item'))(getSchema('Item'), {}, fyo);
+    return item.getFieldState(item.fieldMap.show_in_store).hidden;
+  };
+  assert.equal(hidden(), false);
+  window.frappe.boot.books.store_preview = false;
+  try {
+    const { Item, fieldnames } = itemList();
+    assert.ok(!fieldnames.includes('show_in_store'));
+    assert.equal(Item.canPublish(), false);
+    assert.equal(hidden(), true);
+  } finally {
+    window.frappe.boot.books.store_preview = true;
+  }
+});
+
 // covers: AC-8
 test('the actions send the selected items to set_published', async () => {
   const requests = stubFrappe(({ path, body }) =>

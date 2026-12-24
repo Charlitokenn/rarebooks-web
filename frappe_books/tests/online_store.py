@@ -40,10 +40,13 @@ def close_store():
 
 
 def put_store_away():
-	"""The store off, its items unpublished and the bench flag gone, so `/` is Frappe's again."""
+	"""The store off, its items unpublished and never opened, so `/` is Frappe's again.
+
+	The bench flag stays, since the Online Store screen's browser tests need it too.
+	"""
 	close_store()
 	frappe.db.set_value("Books Item", {"item_group": GROUP}, "show_in_store", 0)
-	update_site_config("books_store_preview", "None")
+	frappe.db.set_single_value(SETTINGS, "store_ever_opened", 0)
 	frappe.clear_cache()
 
 

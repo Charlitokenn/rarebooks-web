@@ -34,6 +34,13 @@ class IntegrationTestBooksPage(IntegrationTestCase):
 		extend_bootinfo(bootinfo)
 		self.assertEqual(bootinfo.books["indian_states"], INDIAN_STATES)
 
+	def test_boot_says_whether_the_store_preview_is_on(self):
+		for value, on in ((None, False), ("0", False), (1, True)):
+			with self.subTest(value), patch.dict(frappe.local.conf, {"books_store_preview": value}):
+				bootinfo = frappe._dict()
+				extend_bootinfo(bootinfo)
+				self.assertIs(bootinfo.books["store_preview"], on)
+
 	def test_books_meta_holds_each_doctype_and_its_tables_once(self):
 		with self.set_user(BOOKS_USER):
 			metas = get_books_meta(["Books Sales Invoice", "Books Purchase Invoice"])["metas"]

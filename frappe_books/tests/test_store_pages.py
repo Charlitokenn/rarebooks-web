@@ -488,6 +488,67 @@ class IntegrationTestStorePages(StoreSiteTestCase):
 		catalogue.get_catalogue()
 		self.assertEqual([row["price"] for row in catalogue._cached()], [Decimal(1000)])
 
+	# covers: AC-19
+	def test_a_change_saved_before_the_rebuild_began_is_in_the_kept_list(self):
+		item = self.item("Hammer")
+		site, seen = frappe.local.site, []
+
+		def read_after_a_change():
+			frappe.init(site)
+			frappe.connect()
+			try:
+				# The request's first read, as `root_state()` makes, fixes what it sees from here on.
+				frappe.db.get_value("Books Item", "Hammer", "rate")
+				looked.set()
+				changed.wait(10)
+				catalogue.get_catalogue()
+				seen.append([row["price"] for row in catalogue._cached()])
+			finally:
+				frappe.destroy()
+
+		looked, changed = threading.Event(), threading.Event()
+		reader = threading.Thread(target=read_after_a_change)
+		reader.start()
+		self.assertTrue(looked.wait(10))
+		item.rate = 777
+		item.save()
+		self.commit()
+		changed.set()
+		reader.join(20)
+		self.assertEqual(seen, [[Decimal(777)]])
+
+	# covers: AC-19
+	def test_a_request_stops_waiting_once_the_rebuild_ends_with_nothing_kept(self):
+		self.item("Hammer")
+		lock = frappe.cache.make_key(catalogue.LOCK_KEY)
+		self.addCleanup(frappe.cache.delete, lock)
+		frappe.cache.set(lock, "another request", ex=catalogue.LOCK_SECONDS)
+		polls = []
+
+		def give_up_on_the_second_poll(seconds):
+			polls.append(seconds)
+			if len(polls) == 2:
+				frappe.cache.delete(lock)
+
+		with patch("frappe_books.store.catalogue.time.sleep", give_up_on_the_second_poll):
+			self.assertEqual([row["name"] for row in catalogue.get_catalogue()], ["Hammer"])
+		self.assertEqual(len(polls), 2)
+
+	# covers: AC-19
+	def test_a_slow_rebuild_leaves_the_lock_another_request_took_since(self):
+		self.item("Hammer")
+		lock = frappe.cache.make_key(catalogue.LOCK_KEY)
+		self.addCleanup(frappe.cache.delete, lock)
+		build = catalogue.build_catalogue
+
+		def outlive_the_lock():
+			frappe.cache.set(lock, "another request")
+			return build()
+
+		with patch("frappe_books.store.catalogue.build_catalogue", outlive_the_lock):
+			catalogue.get_catalogue()
+		self.assertEqual(frappe.cache.get(lock), b"another request")
+
 	# covers: AC-4, AC-5
 	def test_the_shops_look_is_drawn_and_the_banner_only_on_the_home(self):
 		self.item("Hammer")
@@ -745,6 +806,10 @@ class IntegrationTestStorePages(StoreSiteTestCase):
 				self.assertFalse(kept_after(lambda values=values: (save(**values), self.commit())))
 		self.assertFalse(kept_after(lambda: (frappe.delete_doc("Books Item Group", unused), self.commit())))
 		self.assertTrue(kept_after(lambda: (save(rate=9), frappe.db.rollback())))
+		# The item was unpublished above, and one a buyer never sees changes nothing they do.
+		self.assertTrue(kept_after(lambda: (save(rate=11), self.commit())))
+		self.assertTrue(kept_after(lambda: self.item("Unseen", show_in_store=0)))
+		self.assertFalse(kept_after(lambda: (save(show_in_store=1), self.commit())))
 
 	# covers: AC-19
 	def test_the_store_works_and_items_save_while_redis_is_down(self):

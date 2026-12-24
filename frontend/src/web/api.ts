@@ -283,6 +283,8 @@ declare global {
           language?: LanguageBoot;
           /** The primary and planned addresses on a hosted site, else null (spec 0038 AC-11). */
           address?: AddressBoot | null;
+          /** Whether the online store is shown to staff yet (spec 0041). */
+          store_preview?: boolean;
         };
         app_data?: { app_name: string; app_logo_url?: string | null }[];
         docs?: { doctype: string; name: string; symbol?: string | null }[];

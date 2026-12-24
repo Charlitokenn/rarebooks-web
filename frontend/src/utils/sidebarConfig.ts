@@ -4,6 +4,7 @@ import { canOpenReport } from 'reports/serverReport';
 import { getImportableSchemaNames } from 'src/importer';
 import { routeFilters } from 'src/utils/filters';
 import { seesOnlySomeLocations } from 'src/utils/locations';
+import { storePreviewOn } from 'src/utils/onlineStore';
 import { subscriptionStatus } from 'src/utils/refs';
 import { SUBSCRIPTION_ROUTE, isManaged } from 'src/utils/subscription';
 import { fyo } from '../initFyo';
@@ -43,7 +44,7 @@ function isVisible(item: SidebarItem | SidebarRoot): boolean {
 const pageRights: Record<string, () => boolean> = {
   'chart-of-accounts': () => fyo.can('Account', 'read'),
   // Only Books Manager and System Manager read the store settings (spec 0040 AC-2).
-  'online-store': () => fyo.can('StoreSettings', 'read'),
+  'online-store': () => storePreviewOn() && fyo.can('StoreSettings', 'read'),
   settings: canEditSettings,
 };
 

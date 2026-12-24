@@ -25,13 +25,16 @@ export function useBooksSession(path = '/books') {
 }
 
 /**
- * Serves /books with rights on a DocType taken out of the boot, as for a user whose roles lack them.
- * Only the screens follow the boot; the server still answers with the signed-in user's rights.
+ * Serves /books with a changed boot. Only the screens follow it; the server
+ * still answers as the site is set up. The app's service worker hides loads
+ * under /books/ from here, so a test that opens one blocks service workers.
  */
-export async function withoutBootRights(
+export async function withBoot(
   page: Page,
-  doctype: string,
-  rights: ('read' | 'write')[]
+  change: (boot: {
+    user: Record<string, string[]>;
+    books: Record<string, unknown>;
+  }) => void
 ) {
   await page.route('**/books**', async (route) => {
     if (route.request().resourceType() !== 'document') {
@@ -43,14 +46,26 @@ export async function withoutBootRights(
     const start = html.indexOf('frappe.boot = ') + 'frappe.boot = '.length;
     const end = html.indexOf(';\n', start);
     const boot = JSON.parse(html.slice(start, end));
-    for (const right of rights) {
-      const key = `can_${right}`;
-      boot.user[key] = boot.user[key].filter(
-        (name: string) => name !== doctype
-      );
-    }
+    change(boot);
     const body = html.slice(0, start) + JSON.stringify(boot) + html.slice(end);
     await route.fulfill({ response, body });
+  });
+}
+
+/**
+ * Serves /books with rights on a DocType taken out of the boot, as for a user whose roles lack them.
+ * Only the screens follow the boot; the server still answers with the signed-in user's rights.
+ */
+export async function withoutBootRights(
+  page: Page,
+  doctype: string,
+  rights: ('read' | 'write')[]
+) {
+  await withBoot(page, (boot) => {
+    for (const right of rights) {
+      const key = `can_${right}`;
+      boot.user[key] = boot.user[key].filter((name) => name !== doctype);
+    }
   });
 }
 

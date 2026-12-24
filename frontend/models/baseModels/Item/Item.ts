@@ -15,6 +15,7 @@ import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
 import { FrappeDoc } from 'src/frappe/document';
 import { getField } from 'src/frappe/registry';
+import { storePreviewOn } from 'src/utils/onlineStore';
 import { call } from 'src/web/api';
 import { getFrappeRows } from 'src/frappe/list';
 import { AccountRootTypeEnum } from '../Account/types';
@@ -85,6 +86,7 @@ export class Item extends FrappeDoc {
     uom_conversions: () =>
       !this.fyo.singles.InventorySettings?.enable_uom_conversions,
     item_group: () => !this.fyo.singles.AccountingSettings?.enableitem_group,
+    show_in_store: () => !storePreviewOn(),
   };
 
   static filters: FiltersMap = {
@@ -137,13 +139,13 @@ export class Item extends FrappeDoc {
   /** Whether the user's roles read the level 1 `show_in_store` field. */
   static canReadPublished(): boolean {
     const field = getField(ModelNameEnum.Item, 'show_in_store');
-    return !!field && !field.hidden;
+    return storePreviewOn() && !!field && !field.hidden;
   }
 
   /** Whether the user's roles may publish items; the server checks again (spec 0040 AC-8). */
   static canPublish(): boolean {
     const field = getField(ModelNameEnum.Item, 'show_in_store');
-    return !!field && !field.hidden && !field.readOnly;
+    return storePreviewOn() && !!field && !field.hidden && !field.readOnly;
   }
 
   /**

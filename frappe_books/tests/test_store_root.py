@@ -135,6 +135,22 @@ class IntegrationTestStoreRoot(SubscriptionTestMixin, StoreSiteTestCase):
 		head = fetch("/", method="head")
 		self.assertEqual((head.status_code, head.get_data()), (200, b""))
 
+	# covers: AC-1
+	def test_frappes_own_message_page_is_never_replaced_by_the_store(self):
+		self.assertEqual(fetch("/").headers.get("X-Page-Name"), None)
+		conf = {"maintenance_mode": 1, "allow_reads_during_maintenance": 0}
+		get_conf = frappe.get_site_config
+
+		def in_maintenance(*args, **kwargs):
+			return frappe._dict(get_conf(*args, **kwargs), **conf)
+
+		with patch("frappe.get_site_config", in_maintenance):
+			for path in ("/", *STORE_PATHS):
+				with self.subTest(path):
+					response = fetch(path)
+					self.assertEqual(response.status_code, 503)
+					self.assertIn("The system is being updated", response.get_data(as_text=True))
+
 	# covers: AC-4, AC-15
 	def test_a_closed_store_looks_the_same_to_staff(self):
 		frappe.db.set_single_value(SETTINGS, "store_enabled", 0)

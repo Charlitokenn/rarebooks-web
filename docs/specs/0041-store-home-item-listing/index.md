@@ -141,7 +141,7 @@ Routing: `StorePage` is added to the existing `page_renderer` list in `hooks.py`
 **Security model**: All store routes are public (Guest). They only read. Reads bypass permissions on purpose, so the field list is the security boundary: the catalogue query names its fields, and settings come only through `public_settings()` (its key set pinned in a test by spec 0040) plus `store_ever_opened`. Escaping and the draw time checks (AC-18) cover values typed by staff or written to the database directly. No new whitelisted method, so no new way to write. Store pages have no rate limit of their own: a request reads one cached catalogue and filters it in Python, search runs no database query, and a cache miss rebuilds once under a lock. No personal data is collected or sent; no compliance scope.
 
 **Configuration required**:
-- `books_store_preview` (site config, set with `bench --site <site> set-config books_store_preview 1 --parse`): turns the store on for test sites until feature 44 ships. Not a secret. Read through `frappe.conf`, so a change can take up to a minute to reach every worker. Spec 0040's Online Store screen and sidebar entry follow the same flag (see Follow-up).
+- `books_store_preview` (site config, set with `bench --site <site> set-config books_store_preview 1 --parse`): turns the store on for test sites until feature 44 ships. Not a secret. Read through `frappe.conf`, so a change can take up to a minute to reach every worker. Run `bench --site <site> clear-cache` after changing it: Frappe keeps each user's boot, and remembers a 404 by its address with no expiry, so a store page opened before the flag was on would stay missing. Spec 0040's Online Store screen, its sidebar entry and publishing in /books follow the same flag, sent as `boot.books.store_preview`.
 
 **Critical test scenarios**:
 - Happy path: flag on, store saved on, two groups and an ungrouped item; `/` lists the groups by name with More items last, a priced tracked item with stock shows its price and unit, one at 0 stock shows Sold out at the end of its group; a Books Manager at `/` gets the store with the staff bar; verifies **AC-5**, **AC-7**, **AC-8**, **AC-9**, **AC-10**, **AC-15**
@@ -186,8 +186,8 @@ Tracer Bullet: one listed item travels from Books to the root address first, the
 
 ## Follow-up
 
-- [ ] Amend spec 0040: the Online Store sidebar entry and screen show only when `books_store_preview` is on, until spec 0044 removes the flag (both specs are Proposed and unbuilt, so build them together).
-- [ ] Spec 0044 removes `books_store_preview`, subtracts holds in `available_quantities()`, and clears the catalogue when a hold changes.
+- [x] The Online Store sidebar entry, its screen, and publishing on Items (form field, list column and bulk actions) show only when `books_store_preview` is on, until spec 0044 removes the flag. The server still accepts these saves; the flag hides unfinished work and is not a permission.
+- [ ] Spec 0044 removes `books_store_preview` (with `store_preview` in the boot and `storePreviewOn()` in the frontend), subtracts holds in `available_quantities()`, and clears the catalogue when a hold changes.
 - [ ] Spec 0042 builds `/item/<name>`, which the cards already link to, adds `/item/` to the renderer and to `redirect_to_primary`, and keeps the closed page rule.
 - [ ] Spec 0043 fills the header's cart spot.
 - [ ] Spec 0047 adds the description, Open Graph tags, structured data, robots rules and a sitemap; until then pages carry only `<title>` and the closed page's noindex.

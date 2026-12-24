@@ -100,7 +100,10 @@ class BooksItem(Document):
 	def on_update(self):
 		# A new level is checked at once, so one set above current stock alerts on this save (spec 0026 AC-6).
 		notifications.item_saved(self)
-		if any(self.has_value_changed(fieldname) for fieldname in catalogue.ITEM_FIELDS):
+		before = self.get_doc_before_save()
+		# An item that isn't published, before or now, is on no store page, so importing many leaves the list.
+		published = cint(self.show_in_store) or (before and cint(before.show_in_store))
+		if published and any(self.has_value_changed(fieldname) for fieldname in catalogue.ITEM_FIELDS):
 			catalogue.clear_catalogue()
 
 	def after_rename(self, old, new, merge=False):
