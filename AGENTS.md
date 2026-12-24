@@ -68,5 +68,6 @@ Area skills are listed in each nested doc. MCP servers: Frappe built in MCP (rec
 - [frontend/AGENTS.md](frontend/AGENTS.md): the Vue app at /books, its Frappe data layer, models and tests
 - [frappe_books/subscription/AGENTS.md](frappe_books/subscription/AGENTS.md): the trial clock, subscription state, control site contract and read only lock (spec 0005)
 - [frappe_books/notifications/AGENTS.md](frappe_books/notifications/AGENTS.md): push notifications through Firebase Cloud Messaging, the devices, events and the only module that talks to Google (spec 0026)
+- [frappe_books/store/AGENTS.md](frappe_books/store/AGENTS.md): the online store's server side, the open check, what a guest may read, store prices, public image copies and bulk publish (spec 0040)
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

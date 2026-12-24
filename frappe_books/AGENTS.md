@@ -2,7 +2,7 @@
 
 ## Overview
 
-The server side of Books: 68 `books_*` DocTypes with their controllers, plus plain Python modules for accounting, inventory, commerce (POS, pricing, loyalty) and reports. It owns every business rule; the Vue app in `frontend/` only renders and calls into it.
+The server side of Books: 76 `books_*` DocTypes with their controllers, plus plain Python modules for accounting, inventory, commerce (POS, pricing, loyalty) and reports. It owns every business rule; the Vue app in `frontend/` only renders and calls into it.
 
 ## Key files
 
@@ -12,6 +12,7 @@ The server side of Books: 68 `books_*` DocTypes with their controllers, plus pla
 | `subscription/` | Trial clock, subscription state and the read only lock ([subscription/AGENTS.md](subscription/AGENTS.md)) |
 | `support_chat.py` | The tawk.to chat block in the boot (`books.support_chat`): the Secure Mode visitor hash and the support attributes; never raises, off unless all three `books_tawk_*` keys are set (spec 0009) |
 | `notifications/` | Push notifications through Firebase Cloud Messaging: devices, the four event hooks, the hourly subscription push and daily low stock summary, and `fcm.py`, the only module that talks to Google; off unless all three `books_fcm_*` keys are set (spec 0026, [notifications/AGENTS.md](notifications/AGENTS.md)) |
+| `store/` | The online store's server side: the open check, the settings a guest may read, store prices, public image copies and bulk publish (spec 0040, [store/AGENTS.md](store/AGENTS.md)) |
 | `analytics.py` | The PostHog block in the boot (`books.analytics`): the public key and a keyed hash person id (HMAC of site and user with `books_posthog_salt`), never an email; never raises; off unless the site is hosted (`books_control_url`), both `books_posthog_*` keys are set and Books System Settings `share_usage_analytics` is on (spec 0027) |
 | `frappe_books/doctype/books_*/` | One DocType each: `.json`, `.py` controller, optional `.js`, `test_*.py` |
 | `frappe_books/report/`, `print_format/`, `workspace/` | "Books " script reports, print formats, the workspace |
@@ -59,7 +60,7 @@ bench --site <site> run-tests --app frappe_books --module frappe_books.tests.tes
 - `Sum` comes back as a Decimal on MariaDB: wrap it with `as_decimal` and `rounded` before comparing or returning.
 - To read child table fields through a parent's `frappe.get_list`, qualify them with the table name, for example `` `tabBooks Sales Invoice Item`.amount `` (see `SALES_ITEM` in `reports/dashboard.py`).
 - Rows a test writes stay visible to the later tests in its `IntegrationTestCase` class, so each dashboard test keeps its invoices in its own months of 2031.
-- The only `doc_events` are the wildcard (`"*"`) lock guard from `subscription/`; the search index updates through Frappe's `sqlite_search` hook.
+- The `doc_events` are the wildcard (`"*"`) lock guard from `subscription/` and one each on `Data Import`, `File` (store image takedown, `store/images.py`) and `Language`; the search index updates through Frappe's `sqlite_search` hook.
 - The test site must have the setup wizard completed (`books_setup_wizard.complete_setup`) before the Playwright tests run.
 - No ERPNext doctypes exist. Do not add links, checks or fallbacks for them.
 - MariaDB 11.8 turns on `innodb_snapshot_isolation`, so a locking read made after waiting on a lock fails with error 1020 (Frappe's `QueryDeadlockError`) when another request committed that row meanwhile. Nothing was written; the POS counter wraps these reads in `pos_profiles.fresh_counter_read`, which asks the cashier to try again (spec 0028).

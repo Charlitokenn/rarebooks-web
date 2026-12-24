@@ -52,7 +52,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 37 | Campaign attribution funnel | Slice 15 | done |
 | 38 | Temporary address until the domain is live | Slice 23 | in-progress |
 | 39 | Ad conversions for TikTok and Meta | Slice 24 | in-progress |
-| 40 | Online store settings | Slice 25 | in-progress |
+| 40 | Online store settings | Slice 25 | done |
 | 41 | Store home and item listing | Slice 25 | in-progress |
 | 42 | Store item page | Slice 25 | in-progress |
 | 43 | Store cart | Slice 25 | in-progress |
@@ -707,7 +707,7 @@ spec [0039](../specs/0039-tiktok-ads-conversions/index.md) · code in the `rareb
 
 Each shop gets its own public store on its own address (`<subdomain>.rarebooks.cc` or its custom domain), while staff keep using `/books`. Buyers browse published items, fill a cart and check out as guests, paying by the shop's manual payment details or on delivery or pickup. The order lands in Books. Included in every plan. Built as one thin thread first (one item listed, one guest order placed and seen in Books), then each page is completed.
 
-### 40. Online store settings · in-progress
+### 40. Online store settings · done
 One place in Books where a Manager turns the store on and sets it up: store name, logo, one brand colour, a banner, contact and social links, which items are published, delivery and pickup (with one flat delivery fee), the payment methods offered (manual details such as a Lipa Namba or bank account, and pay on delivery or pickup), and the shop's delivery, return and privacy text.
 **Done when:** a Books Manager can turn the store on and off and save every setting; nothing is public until the store is on; only published, sellable items can be listed; a user without the right gets a permission error from the server; the screen works on a phone.
 spec [0040](../specs/0040-online-store-settings/index.md) · code in `frappe_books/store/`, the Books Store Settings and Books Item doctypes, and the Online Store screen in `frontend/`
