@@ -53,7 +53,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 38 | Temporary address until the domain is live | Slice 23 | in-progress |
 | 39 | Ad conversions for TikTok and Meta | Slice 24 | in-progress |
 | 40 | Online store settings | Slice 25 | done |
-| 41 | Store home and item listing | Slice 25 | in-progress |
+| 41 | Store home and item listing | Slice 25 | done |
 | 42 | Store item page | Slice 25 | in-progress |
 | 43 | Store cart | Slice 25 | in-progress |
 | 44 | Store checkout | Slice 25 | planned |
@@ -725,7 +725,7 @@ spec [0040](../specs/0040-online-store-settings/index.md) · code in `frappe_boo
 - [x] Review it (fresh model): `/check review online store settings`
 - [x] Document it: `/document online store settings`
 
-### 41. Store home and item listing · in-progress
+### 41. Store home and item listing · done
 The public front page of the store at the shop's root address: banner, the shop's name and logo in its colour, published items by item group with price, image and a sold out mark, and a footer with contact, social and policy links. Decides how the root address serves the store while `/books` and the API keep working, and what a guest may read.
 **Done when:** a visitor with no account sees only published items with the right price and stock state; a turned off store shows a plain "closed" page; `/books`, sign in and API calls are unchanged; draft prices, costs and unpublished items never leave the server; the page works on a phone.
 spec [0041](../specs/0041-store-home-item-listing/index.md) · code in `frappe_books/store/` (the page renderer, root state and catalogue) and `frappe_books/templates/store/`
