@@ -94,6 +94,34 @@ test('a phone shows two cards in each row', async ({ page }) => {
   expect(tops[2]).toBeGreaterThan(tops[0]);
 });
 
+// covers: AC-7, AC-14, AC-22
+test('on a phone the whole card opens the item and WhatsApp keeps its name', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await page.goto(GROUP_PATH);
+  await expect(
+    page.getByRole('banner').getByRole('link', { name: 'WhatsApp' })
+  ).toBeVisible();
+
+  /** The link a tap at the middle of the element lands on. */
+  const tapped = (selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((element) => {
+        element.scrollIntoView({ block: 'center' });
+        const { left, top, width, height } = element.getBoundingClientRect();
+        const target = document.elementFromPoint(
+          left + width / 2,
+          top + height / 2
+        );
+        return target?.closest('a')?.className;
+      });
+  expect(await tapped('.picture')).toBe('item');
+  expect(await tapped('.ask')).toBe('ask');
+});
+
 // covers: AC-8, AC-11, AC-12
 test('a buyer pages through a group and searches it', async ({ page }) => {
   await page.goto('/');
