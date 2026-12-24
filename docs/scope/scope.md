@@ -770,7 +770,7 @@ spec [0043](../specs/0043-store-cart/index.md) · code in `frappe_books/store/` 
 - [x] Verify it: `/check verify store cart`
 - [x] Test it: `/test store cart`
 - [x] Review it (fresh model): `/check review store cart`
-- [ ] Document it: `/document store cart`
+- [x] Document it: `/document store cart`
 
 ### 44. Store checkout · needs a decision
 Guest checkout: name, phone, delivery address or pickup, and one of the shop's payment methods. The order is placed, its items are held, and the thank you page shows the order number, how to pay (the shop's details for manual pay) and a WhatsApp link to the shop about the order.
