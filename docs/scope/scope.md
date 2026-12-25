@@ -58,7 +58,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 43 | Store cart | Slice 25 | done |
 | 44 | Store checkout | Slice 25 | done |
 | 45 | Online orders in Books | Slice 25 | done |
-| 46 | TikTok and Meta pixels on the store | Slice 26 | planned |
+| 46 | TikTok and Meta pixels on the store | Slice 26 | in-progress |
 | 47 | Store search engines and link sharing | Slice 26 | planned |
 | 48 | Store load speed on cheap phones | Slice 26 | planned |
 | 49 | User docs for the online store | Slice 26 | planned |
@@ -806,10 +806,21 @@ spec [0045](../specs/0045-online-orders-in-books/index.md) · code in `frappe_bo
 
 ## Slice 26: Store reach
 
-### 46. TikTok and Meta pixels on the store · needs a decision
+### 46. TikTok and Meta pixels on the store · in-progress
 A shop pastes its TikTok and Meta pixel ids in the store settings, and the store fires the standard events itself: ViewContent on an item page, AddToCart, InitiateCheckout, and Purchase with value and currency when an order is placed. No hand written scripts from shops. The store tells buyers it uses ad pixels.
 **Done when:** with both ids set, all four events show in each network's test events tool with the right value and currency; with no id set no pixel loads; a bad id never breaks the store or checkout; Purchase fires once per order; the store's privacy notice names TikTok and Meta.
-- [ ] Design it (spec): `/architect tiktok and meta pixels on the store`
+spec [0046](../specs/0046-store-ad-pixels/index.md) · code in `frappe_books/store/` (`ads.py`), `frappe_books/templates/store/` (`ads_script.html`, `ads_notice.html`), Books Store Settings and `StoreSettings.ts`
+- [x] Design it (spec): `/architect tiktok and meta pixels on the store`
+- [ ] Build it: `/develop tiktok and meta pixels on the store`
+  - [ ] The thin thread: a pixel id in the settings, late loading, page view and ViewContent seen in each network's Test events tool, and whether Meta takes TZS (AC-1, AC-4, AC-6 to AC-8, AC-16)
+  - [ ] The buyer's notice and the way to turn tracking off (AC-5, AC-13 to AC-15)
+  - [ ] Settings in full and the shopping events: pasted code, the dollar rate, AddToCart and InitiateCheckout (AC-2 to AC-4, AC-7 to AC-9, AC-17)
+  - [ ] Purchase once per order, the 2 second limit and the late send (AC-10 to AC-12, AC-16)
+  - [ ] Script rules, Kiswahili settings and the staging proof (AC-18, AC-19)
+- [ ] Verify it: `/check verify tiktok and meta pixels on the store`
+- [ ] Test it: `/test tiktok and meta pixels on the store`
+- [ ] Review it (fresh model): `/check review tiktok and meta pixels on the store`
+- [ ] Document it: `/document tiktok and meta pixels on the store`
 
 ### 47. Store search engines and link sharing · needs a decision
 Make store and item pages findable and nice to share: page titles and descriptions, the item image and price in the preview when a link is shared on WhatsApp, Instagram or Facebook, product structured data, and a sitemap per store.
