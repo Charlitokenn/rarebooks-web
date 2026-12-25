@@ -785,7 +785,7 @@ spec [0044](../specs/0044-store-checkout/index.md) · code in `frappe_books/stor
   - [x] The thank you page in every state, the look and the phone checks (AC-2, AC-15, AC-16, AC-19, AC-23, AC-24)
 - [x] Verify it: `/check verify store checkout`
 - [x] Test it: `/test store checkout`
-- [ ] Review it (fresh model): `/check review store checkout`
+- [x] Review it (fresh model): `/check review store checkout`
 - [ ] Document it: `/document store checkout`
 
 ### 45. Online orders in Books · needs a decision
