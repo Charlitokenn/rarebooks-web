@@ -799,7 +799,7 @@ spec [0045](../specs/0045-online-orders-in-books/index.md) · code in `frappe_bo
   - [x] The other actions: not paid, keep longer, after the hold, customer, cancel one or many, contact, history, undone sales, delete, and expiry (AC-6 to AC-8, AC-13, AC-14, AC-16, AC-17, AC-22 to AC-25)
   - [x] Pushes for new and paid orders, with the new switch (AC-18, AC-19)
   - [x] Phone, Kiswahili, and going live without the preview flag (AC-20, AC-26)
-- [ ] Verify it: `/check verify online orders in books`
+- [x] Verify it: `/check verify online orders in books`
 - [ ] Test it: `/test online orders in books`
 - [ ] Review it (fresh model): `/check review online orders in books`
 - [ ] Document it: `/document online orders in books`
