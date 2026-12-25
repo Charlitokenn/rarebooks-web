@@ -819,7 +819,7 @@ spec [0046](../specs/0046-store-ad-pixels/index.md) · code in `frappe_books/sto
   - [ ] Script rules, Kiswahili settings and the staging proof (AC-18, AC-19)
 - [ ] Verify it: `/check verify tiktok and meta pixels on the store`
 - [ ] Test it: `/test tiktok and meta pixels on the store`
-- [ ] Review it (fresh model): `/check review tiktok and meta pixels on the store`
+- [x] Review it (fresh model): `/check review tiktok and meta pixels on the store`
 - [ ] Document it: `/document tiktok and meta pixels on the store`
 
 ### 47. Store search engines and link sharing · needs a decision
