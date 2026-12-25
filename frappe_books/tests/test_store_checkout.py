@@ -14,6 +14,7 @@ from threading import Thread
 from unittest.mock import patch
 
 import frappe
+from frappe.model.delete_doc import delete_dynamic_links
 from frappe.tests.test_api import make_request
 from frappe.utils import add_to_date, format_datetime, now_datetime
 
@@ -253,6 +254,8 @@ class IntegrationTestCheckoutPage(StoreCheckoutTestCase):
 		self.item("Hammer")
 		body = self.body(("Hammer", 1))
 		url = self.send(PLACE, body)["url"]
+		body["request_key"] = frappe.generate_hash(length=32)
+		before = self.orders()
 		self.save_store(store_enabled=0)
 		for path in ("/checkout", url):
 			self.assertIn("This store is closed right now.", self.html(path))
@@ -263,7 +266,7 @@ class IntegrationTestCheckoutPage(StoreCheckoutTestCase):
 			self.assertEqual(fetch(path).status_code, 404, path)
 		for method in (REVIEW, PLACE):
 			self.assertEqual(self.post_to(method, body).status_code, 404, method)
-		self.assertEqual(self.orders(), frappe.db.count(ORDER))
+		self.assertEqual(self.orders(), before)
 
 
 class IntegrationTestCheckoutReview(StoreCheckoutTestCase):
@@ -1113,7 +1116,15 @@ class IntegrationTestOrderAccess(StoreCheckoutTestCase):
 		with self.assertRaisesRegex(frappe.ValidationError, "A fulfilled online order can't be deleted."):
 			frappe.delete_doc(ORDER, self.placed.name)
 		self.placed.db_set("status", "Cancelled")
+		self.placed.reload()
+		self.placed.note = "Changed"
+		self.placed.save(ignore_permissions=True, ignore_version=False)
+		version = {"ref_doctype": ORDER, "docname": self.placed.name}
+		self.assertTrue(frappe.db.exists("Version", version))
 		frappe.delete_doc(ORDER, self.placed.name)
+		# Frappe does this in a background job after the commit.
+		delete_dynamic_links(ORDER, self.placed.name)
+		self.assertFalse(frappe.db.exists("Version", version))
 		kept = frappe.db.get_value("Deleted Document", {"deleted_name": self.placed.name}, "data")
 		self.assertEqual(json.loads(kept), {"doctype": ORDER, "name": self.placed.name})
 		self.assertFalse(frappe.db.exists(ORDER_ITEM, {"parent": self.placed.name}))

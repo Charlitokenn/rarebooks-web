@@ -331,6 +331,16 @@ test('changes made after a lost answer are told not to be in the order', async (
   await expect(placeButton(page)).toBeHidden();
   await expectStorePage(page);
   expect((await stored(page, CART)).lines).toHaveLength(1);
+  // Another look at the cart still says so.
+  const review = page.waitForResponse(REVIEW);
+  await page.evaluate(() =>
+    dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+  );
+  await review;
+  await page.waitForTimeout(200);
+  await expect(
+    page.getByText('Your last changes are not in it.')
+  ).toBeVisible();
   await page.getByRole('button', { name: 'See your order' }).click();
   await expect(thankYou(page)).toBeVisible();
   expect((await stored(page, CART)).lines).toEqual([]);

@@ -775,14 +775,14 @@ spec [0043](../specs/0043-store-cart/index.md) · code in `frappe_books/store/` 
 ### 44. Store checkout · in-progress
 Guest checkout: name, phone, delivery address or pickup, and one of the shop's payment methods. The order is placed, its items are held, and the thank you page shows the order number, how to pay (the shop's details for manual pay) and a WhatsApp link to the shop about the order.
 **Done when:** a guest places an order without an account; the server recomputes every price, fee and total and refuses a sold out item; two buyers can't both buy the last unit; the buyer becomes (or matches) a Customer in Books; a resubmitted form doesn't create a second order; abuse such as bot orders is limited.
-spec [0044](../specs/0044-store-checkout/index.md)
+spec [0044](../specs/0044-store-checkout/index.md) · code in `frappe_books/store/` (`checkout.py` with `review` and `place_order`, `buyer.py`, `orders.py`, holds in `catalogue.py`), the `Books Online Order` DocTypes and `frappe_books/templates/store/` (the checkout, its script and the thank you page)
 - [x] Design it (spec): `/architect store checkout`
-- [ ] Build it: `/develop store checkout`
-  - [ ] The thin thread: the order record and its numbers, `/checkout`, `review`, `place_order` with its lock and order key, and a bare thank you page, for one pickup order (AC-1, AC-3, AC-7, AC-8, AC-13, AC-14, AC-20 to AC-23, AC-25)
-  - [ ] Holds: online orders keep stock from other online buyers and never from the counter (AC-8 to AC-11)
-  - [ ] The buyer and the Customer: every field, delivery, phone numbers and matching (AC-2, AC-4, AC-5, AC-12)
-  - [ ] Changed orders, refusals, limits and private error logs (AC-6, AC-13, AC-17 to AC-20)
-  - [ ] The thank you page in every state, the look and the phone checks (AC-2, AC-15, AC-16, AC-19, AC-23, AC-24)
+- [x] Build it: `/develop store checkout`
+  - [x] The thin thread: the order record and its numbers, `/checkout`, `review`, `place_order` with its lock and order key, and a bare thank you page, for one pickup order (AC-1, AC-3, AC-7, AC-8, AC-13, AC-14, AC-20 to AC-23, AC-25)
+  - [x] Holds: online orders keep stock from other online buyers and never from the counter (AC-8 to AC-11)
+  - [x] The buyer and the Customer: every field, delivery, phone numbers and matching (AC-2, AC-4, AC-5, AC-12)
+  - [x] Changed orders, refusals, limits and private error logs (AC-6, AC-13, AC-17 to AC-20)
+  - [x] The thank you page in every state, the look and the phone checks (AC-2, AC-15, AC-16, AC-19, AC-23, AC-24)
 - [ ] Verify it: `/check verify store checkout`
 - [ ] Test it: `/test store checkout`
 - [ ] Review it (fresh model): `/check review store checkout`

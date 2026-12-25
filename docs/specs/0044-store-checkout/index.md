@@ -244,13 +244,13 @@ Failures in steps 2 to 6 follow AC-19.
 
 Tracer Bullet: one pickup order travels from the cart to a thank you page, with its hold, before anything is thickened.
 
-1. **Thin thread, record**: both DocTypes, permissions, the number series with its patch, `clear_catalogue()` and the `as_json` cut on delete in the controller; satisfies **AC-7**, **AC-21**, **AC-22**
-2. **Thin thread, order**: routes, redirects, the shell with name, phone and payment, `review`, `place_order` with the lock, the `agreed` check, `request_key`, a simple customer match, pickup only, and a bare thank you page; satisfies **AC-1**, **AC-3**, **AC-8**, **AC-13**, **AC-14**, **AC-20**, **AC-23**, **AC-25**
-3. **Holds**: `held_quantities`, the new `available_quantities` rule, the two connection tests and the counter tests; satisfies **AC-8**, **AC-9**, **AC-10**, **AC-11**
-4. **Buyer and customer**: every field with its checks, delivery, phone parsing, matching and names; satisfies **AC-2**, **AC-4**, **AC-5**, **AC-12**
-5. **Changes and refusals**: change notices, `assert_orderable`, the phone cap, the hidden field, rate limits, the lock wait, the retry, rollbacks and private error logging, the `exists` answer; satisfies **AC-6**, **AC-13**, **AC-17**, **AC-18**, **AC-19**, **AC-20**
-6. **Thank you page**: all states, payment details, WhatsApp text, headers; satisfies **AC-15**, **AC-16**
-7. **Look and phone**: styles, fallbacks and the Playwright specs; satisfies **AC-2**, **AC-19**, **AC-23**, **AC-24**
+1. [x] **Thin thread, record**: both DocTypes, permissions, the number series with its patch, `clear_catalogue()` and the `as_json` cut on delete in the controller; satisfies **AC-7**, **AC-21**, **AC-22**
+2. [x] **Thin thread, order**: routes, redirects, the shell with name, phone and payment, `review`, `place_order` with the lock, the `agreed` check, `request_key`, a simple customer match, pickup only, and a bare thank you page; satisfies **AC-1**, **AC-3**, **AC-8**, **AC-13**, **AC-14**, **AC-20**, **AC-23**, **AC-25**
+3. [x] **Holds**: `held_quantities`, the new `available_quantities` rule, the two connection tests and the counter tests; satisfies **AC-8**, **AC-9**, **AC-10**, **AC-11**
+4. [x] **Buyer and customer**: every field with its checks, delivery, phone parsing, matching and names; satisfies **AC-2**, **AC-4**, **AC-5**, **AC-12**
+5. [x] **Changes and refusals**: change notices, `assert_orderable`, the phone cap, the hidden field, rate limits, the lock wait, the retry, rollbacks and private error logging, the `exists` answer; satisfies **AC-6**, **AC-13**, **AC-17**, **AC-18**, **AC-19**, **AC-20**
+6. [x] **Thank you page**: all states, payment details, WhatsApp text, headers; satisfies **AC-15**, **AC-16**
+7. [x] **Look and phone**: styles, fallbacks and the Playwright specs; satisfies **AC-2**, **AC-19**, **AC-23**, **AC-24**
 
 ## Consequences
 

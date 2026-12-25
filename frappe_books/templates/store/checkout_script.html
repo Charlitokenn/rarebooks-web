@@ -81,7 +81,7 @@ Nothing the buyer types is ever saved in the browser. -#}
 			request = null;
 			loading.hidden = true;
 			if (answer && answer.state === 'closed') return location.reload();
-			if (answer && answer.state === 'exists') return showExisting(answer);
+			if (answer && answer.state === 'exists') return showExisting(answer, wasEdited(typedValues()));
 			if (!isReview(answer)) return showFailed(status === 429);
 			lines = asked;
 			exists.hidden = true;
@@ -135,6 +135,9 @@ Nothing the buyer types is ever saved in the browser. -#}
 			};
 		}
 
+		/* Whether a try whose answer was lost was sent with other details than these. */
+		const wasEdited = (typed) => lost.some((earlier) => earlier !== JSON.stringify(typed));
+
 		async function place() {
 			if (placing || request || !agreed) return;
 			clearErrors();
@@ -154,7 +157,7 @@ Nothing the buyer types is ever saved in the browser. -#}
 			placing = false;
 			fields.disabled = false;
 			setBusy(false);
-			showResult(status, answer, JSON.stringify(typed));
+			showResult(status, answer, typed);
 			if (stale && exists.hidden) review();
 		}
 
@@ -172,13 +175,13 @@ Nothing the buyer types is ever saved in the browser. -#}
 			if (status === 429) return tell(msgWait, true);
 			if (status >= 400 && status < 500) return tell(msgRefused, true);
 			/* No answer, or half of one: the order may be saved. */
-			lost.push(typed);
+			lost.push(JSON.stringify(typed));
 			tell(msgLost);
 		}
 
 		function showPlaced(answer, typed) {
 			stale = false;
-			if (answer.existing && lost.some((earlier) => earlier !== typed)) return showExisting(answer, true);
+			if (answer.existing && wasEdited(typed)) return showExisting(answer, true);
 			openOrder(answer);
 		}
 
@@ -196,13 +199,13 @@ Nothing the buyer types is ever saved in the browser. -#}
 			location.replace(url);
 		}
 
-		function showExisting(answer, wasEdited = false) {
+		function showExisting(answer, edited) {
 			notices.textContent = '';
 			checkout.hidden = true;
 			setBusy(false);
 			const title = find('[data-exists-title]');
 			title.textContent = msgExists.replace('{0}', () => answer.number);
-			find('[data-exists-edited]').hidden = !wasEdited;
+			find('[data-exists-edited]').hidden = !edited;
 			find('[data-see-order]').onclick = () => openOrder(answer);
 			exists.hidden = false;
 			title.focus();
