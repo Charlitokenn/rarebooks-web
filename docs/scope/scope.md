@@ -57,7 +57,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 42 | Store item page | Slice 25 | done |
 | 43 | Store cart | Slice 25 | done |
 | 44 | Store checkout | Slice 25 | done |
-| 45 | Online orders in Books | Slice 25 | planned |
+| 45 | Online orders in Books | Slice 25 | in-progress |
 | 46 | TikTok and Meta pixels on the store | Slice 26 | planned |
 | 47 | Store search engines and link sharing | Slice 26 | planned |
 | 48 | Store load speed on cheap phones | Slice 26 | planned |
@@ -788,10 +788,21 @@ spec [0044](../specs/0044-store-checkout/index.md) · code in `frappe_books/stor
 - [x] Review it (fresh model): `/check review store checkout`
 - [x] Document it: `/document store checkout`
 
-### 45. Online orders in Books · needs a decision
+### 45. Online orders in Books · in-progress
 Where staff see and work online orders in `/books`: a list of new orders, mark one paid, fulfil it (it becomes the sale in the ledger and stock), or cancel it. Staff get a push notification for each new order. An unpaid order that is never fulfilled releases its held items after a time the shop sets.
 **Done when:** a new online order shows in Books and pushes to shop staff within a minute; marking paid and fulfilling post the sale and move stock exactly once; cancelling or expiry releases the hold; each action checks the caller's role on the server; the order screens work on a phone.
-- [ ] Design it (spec): `/architect online orders in books`
+spec [0045](../specs/0045-online-orders-in-books/index.md)
+- [x] Design it (spec): `/architect online orders in books`
+- [ ] Build it: `/develop online orders in books`
+  - [ ] The thin thread: list, order screen, mark as paid and fulfil for one prepaid pickup order, posted once at the agreed total (AC-1 to AC-5, AC-9 to AC-11, AC-15, AC-21)
+  - [ ] Fulfil in full: unpaid and delivery orders, where to ship from, short stock, clashes and lost answers (AC-9, AC-12, AC-15)
+  - [ ] The other actions: not paid, keep longer, after the hold, customer, cancel one or many, contact, history, undone sales, delete, and expiry (AC-6 to AC-8, AC-13, AC-14, AC-16, AC-17, AC-22 to AC-25)
+  - [ ] Pushes for new and paid orders, with the new switch (AC-18, AC-19)
+  - [ ] Phone, Kiswahili, and going live without the preview flag (AC-20, AC-26)
+- [ ] Verify it: `/check verify online orders in books`
+- [ ] Test it: `/test online orders in books`
+- [ ] Review it (fresh model): `/check review online orders in books`
+- [ ] Document it: `/document online orders in books`
 
 ## Slice 26: Store reach
 
