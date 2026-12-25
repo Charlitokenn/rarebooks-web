@@ -1,7 +1,7 @@
 # 0045. Online orders in Books
 
 **Date**: 2026-12-25
-**Status**: Proposed
+**Status**: In Progress
 
 Decision history (context, options and reasoning) lives in [rationale.md](rationale.md).
 
@@ -238,7 +238,7 @@ Internal functions:
 
 Tracer Bullet: one prepaid pickup order goes from the list to a posted sale before anything is thickened. The flag goes last.
 
-1. [ ] **Thin thread, server**: the fields and migration, the shared shop lock, `order_details`, `mark_paid` and `fulfil` for a prepaid pickup order with its flag, invoice, shipment, payment, total check and rights; satisfies **AC-5**, **AC-9**, **AC-10**, **AC-11**, **AC-15**, **AC-21**
+1. [x] **Thin thread, server**: the fields and migration, the shared shop lock, `order_details`, `mark_paid` and `fulfil` for a prepaid pickup order with its flag, invoice, shipment, payment, total check and rights; satisfies **AC-5**, **AC-9**, **AC-10**, **AC-11**, **AC-15**, **AC-21**
 2. [ ] **Thin thread, screen**: the `OnlineOrder` model, list, sidebar entry, pills, read only form, and the two dialogs; satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**
 3. [ ] **Fulfil in full**: unpaid orders, delivery with its fee, the location pick, shortages, clashes and lost answers; satisfies **AC-9**, **AC-12**, **AC-15**
 4. [ ] **The other actions**: not paid, keep longer, coming back after the hold, change customer, cancel, contact buttons; satisfies **AC-6**, **AC-7**, **AC-8**, **AC-13**, **AC-14**, **AC-23**, **AC-25**

@@ -27,6 +27,8 @@ def _link_queries(doctype: str, name: str):
 			link_filters += [
 				[table_meta.name, field.fieldname, "=", name]
 				for field in table_meta.get("fields", {"fieldtype": "Link", "options": doctype})
+				# A virtual link has no column; the document it shows links back itself.
+				if not field.is_virtual
 			]
 			for field in table_meta.get("fields", {"fieldtype": "Dynamic Link"}):
 				type_filter = [table_meta.name, field.options, "=", doctype]

@@ -427,11 +427,12 @@ class IntegrationTestNotificationSettings(IntegrationTestCase):
 		frappe.db.set_single_value(SETTINGS, "low_stock_daily", 0)
 		self.assertFalse(sending.event_enabled("low_stock_daily"))
 
-	def test_four_switches_and_a_hidden_day(self):  # covers: AC-8, AC-15
+	def test_five_switches_and_a_hidden_day(self):  # covers: AC-8, AC-15, spec 0045 AC-18
 		meta = frappe.get_meta(SETTINGS)
 		checks = [field.label for field in meta.fields if field.fieldtype == "Check"]
 		self.assertEqual(
-			checks, ["Payment received", "Low stock", "Daily low stock reminder", "Subscription"]
+			checks,
+			["Payment received", "New online order", "Low stock", "Daily low stock reminder", "Subscription"],
 		)
 		day = meta.get_field("last_low_stock_nudge_on")
 		self.assertEqual((day.fieldtype, day.hidden, day.read_only), ("Date", 1, 1))
@@ -446,6 +447,7 @@ class IntegrationTestNotificationSettings(IntegrationTestCase):
 
 		stored = frappe.db.get_singles_dict(SETTINGS)
 		self.assertEqual((stored.payment_received, stored.low_stock, stored.subscription), ("1", "0", "1"))
+		self.assertEqual(stored.online_order, "1")
 
 
 class PushEventsBase(IntegrationTestCase):

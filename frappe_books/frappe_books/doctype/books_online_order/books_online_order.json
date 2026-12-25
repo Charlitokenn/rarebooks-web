@@ -12,6 +12,9 @@
   "column_break_status",
   "is_paid",
   "hold_until",
+  "sales_invoice",
+  "cancel_reason",
+  "cancel_note",
   "token",
   "request_key",
   "buyer_section",
@@ -36,6 +39,10 @@
   "column_break_payment",
   "payment_method",
   "payment_instructions",
+  "paid_on",
+  "paid_method",
+  "payment_reference",
+  "payment_clearance_date",
   "items_section",
   "items",
   "totals_section",
@@ -84,6 +91,7 @@
   },
   {
    "default": "0",
+   "depends_on": "is_paid",
    "fieldname": "is_paid",
    "fieldtype": "Check",
    "in_list_view": 1,
@@ -91,11 +99,38 @@
    "read_only": 1
   },
   {
+   "depends_on": "eval:!doc.is_paid",
    "fieldname": "hold_until",
    "fieldtype": "Datetime",
    "label": "Items Held Until",
    "read_only": 1,
    "reqd": 1
+  },
+  {
+   "depends_on": "sales_invoice",
+   "fieldname": "sales_invoice",
+   "fieldtype": "Link",
+   "is_virtual": 1,
+   "label": "Sales Invoice",
+   "options": "Books Sales Invoice",
+   "read_only": 1
+  },
+  {
+   "depends_on": "cancel_reason",
+   "fieldname": "cancel_reason",
+   "fieldtype": "Select",
+   "label": "Cancel Reason",
+   "no_copy": 1,
+   "options": "\nBuyer asked\nOut of stock\nNot paid\nFake order\nOther\nSale cancelled",
+   "read_only": 1
+  },
+  {
+   "depends_on": "cancel_note",
+   "fieldname": "cancel_note",
+   "fieldtype": "Small Text",
+   "label": "Cancel Note",
+   "no_copy": 1,
+   "read_only": 1
   },
   {
    "fieldname": "token",
@@ -155,6 +190,7 @@
    "search_index": 1
   },
   {
+   "depends_on": "second_phone",
    "fieldname": "second_phone",
    "fieldtype": "Data",
    "label": "Second Phone",
@@ -162,6 +198,7 @@
    "read_only": 1
   },
   {
+   "depends_on": "note",
    "fieldname": "note",
    "fieldtype": "Small Text",
    "label": "Order Note",
@@ -181,6 +218,7 @@
    "reqd": 1
   },
   {
+   "depends_on": "location",
    "fieldname": "location",
    "fieldtype": "Link",
    "label": "Location",
@@ -192,6 +230,7 @@
    "fieldtype": "Column Break"
   },
   {
+   "depends_on": "delivery_area",
    "fieldname": "delivery_area",
    "fieldtype": "Data",
    "label": "Area or Street",
@@ -199,24 +238,28 @@
    "read_only": 1
   },
   {
+   "depends_on": "delivery_directions",
    "fieldname": "delivery_directions",
    "fieldtype": "Small Text",
    "label": "Directions or Landmark",
    "read_only": 1
   },
   {
+   "depends_on": "pickup_label",
    "fieldname": "pickup_label",
    "fieldtype": "Data",
    "label": "Pickup Point",
    "read_only": 1
   },
   {
+   "depends_on": "pickup_address",
    "fieldname": "pickup_address",
    "fieldtype": "Small Text",
    "label": "Pickup Address",
    "read_only": 1
   },
   {
+   "depends_on": "pickup_hours",
    "fieldname": "pickup_hours",
    "fieldtype": "Data",
    "label": "Pickup Hours",
@@ -237,6 +280,7 @@
   },
   {
    "default": "0",
+   "depends_on": "pay_on_delivery",
    "fieldname": "pay_on_delivery",
    "fieldtype": "Check",
    "label": "Pays on Delivery or Pickup",
@@ -255,9 +299,44 @@
    "reqd": 1
   },
   {
+   "depends_on": "payment_instructions",
    "fieldname": "payment_instructions",
    "fieldtype": "Small Text",
    "label": "Payment Instructions",
+   "read_only": 1
+  },
+  {
+   "depends_on": "paid_on",
+   "fieldname": "paid_on",
+   "fieldtype": "Date",
+   "label": "Paid On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "paid_method",
+   "fieldname": "paid_method",
+   "fieldtype": "Link",
+   "label": "Paid By",
+   "no_copy": 1,
+   "options": "Books Payment Method",
+   "read_only": 1
+  },
+  {
+   "depends_on": "payment_reference",
+   "fieldname": "payment_reference",
+   "fieldtype": "Data",
+   "label": "Payment Reference",
+   "length": 140,
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "payment_clearance_date",
+   "fieldname": "payment_clearance_date",
+   "fieldtype": "Date",
+   "label": "Clearance Date",
+   "no_copy": 1,
    "read_only": 1
   },
   {
@@ -287,6 +366,7 @@
    "reqd": 1
   },
   {
+   "depends_on": "delivery_fee_item",
    "fieldname": "delivery_fee_item",
    "fieldtype": "Link",
    "label": "Delivery Fee Item",
@@ -294,6 +374,7 @@
    "read_only": 1
   },
   {
+   "depends_on": "delivery_tax",
    "fieldname": "delivery_tax",
    "fieldtype": "Link",
    "label": "Delivery Fee Tax",
@@ -313,6 +394,7 @@
    "reqd": 1
   },
   {
+   "depends_on": "delivery_fee",
    "fieldname": "delivery_fee",
    "fieldtype": "Currency",
    "label": "Delivery Fee",
@@ -321,6 +403,7 @@
    "reqd": 1
   },
   {
+   "depends_on": "delivery_tax_amount",
    "fieldname": "delivery_tax_amount",
    "fieldtype": "Currency",
    "label": "Tax on Delivery Fee",
@@ -329,6 +412,7 @@
    "reqd": 1
   },
   {
+   "depends_on": "tax_total",
    "fieldname": "tax_total",
    "fieldtype": "Currency",
    "label": "Tax",
@@ -349,7 +433,7 @@
  "grid_page_length": 50,
  "in_create": 1,
  "links": [],
- "modified": "2026-12-25 12:00:00.000000",
+ "modified": "2026-12-25 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe Books",
  "name": "Books Online Order",

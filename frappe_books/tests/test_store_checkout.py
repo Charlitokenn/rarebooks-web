@@ -171,7 +171,7 @@ class StoreCheckoutTestCase(StoreCartTestCase):
 	def lock_held(self):
 		"""Another buyer's order on its way: the test's own connection has the shop's lock."""
 		frappe.db.rollback()
-		store_checkout._lock_shop()
+		store_checkout.lock_shop()
 		try:
 			yield
 		finally:
@@ -658,7 +658,7 @@ class IntegrationTestPlaceOrder(StoreCheckoutTestCase):
 		body = self.body(("Hammer", 1))
 		before = self.orders()
 		with self.secondary_connection():
-			store_checkout._lock_shop()
+			store_checkout.lock_shop()
 		finish = self.start(body)
 		try:
 			self.wait_for_an_order_at_the_lock()
@@ -923,7 +923,7 @@ class IntegrationTestHolds(StoreCheckoutTestCase):
 		self.assertEqual(available_quantities(["Hammer"]), {"Hammer": 0})
 		self.commit()
 		with self.secondary_connection():
-			store_checkout._lock_shop()
+			store_checkout.lock_shop()
 		started = time.monotonic()
 		start_pos_shift()
 		frappe.db.set_single_value("Books Defaults", "shipment_location", self.shelf)
@@ -1072,9 +1072,9 @@ class IntegrationTestBuyer(StoreCheckoutTestCase):
 			return patch(f"frappe_books.store.checkout.{name}", run)
 
 		self.item("Hammer")
-		with step("read_buyer", store_checkout.read_buyer), step("_lock_shop", store_checkout._lock_shop):
+		with step("read_buyer", store_checkout.read_buyer), step("lock_shop", store_checkout.lock_shop):
 			self.place(("Hammer", 1))
-		self.assertEqual(steps, ["read_buyer", "_lock_shop"])
+		self.assertEqual(steps, ["read_buyer", "lock_shop"])
 
 	# covers: AC-4
 	def test_a_huge_text_is_refused_without_being_cleaned(self):

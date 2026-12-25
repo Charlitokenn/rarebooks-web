@@ -20,6 +20,12 @@ from frappe_books.notifications.events import (
 	payment_submitted,
 	pos_sale_paid,
 )
+from frappe_books.notifications.online_orders import (
+	online_order_paid,
+	online_order_placed,
+	send_order_paid,
+	send_order_placed,
+)
 from frappe_books.notifications.sending import notify, send_job
 
 __all__ = [
@@ -32,9 +38,13 @@ __all__ = [
 	"notify",
 	"notify_low_stock_daily",
 	"notify_subscription_phase",
+	"online_order_paid",
+	"online_order_placed",
 	"payment_submitted",
 	"pos_sale_paid",
 	"register_device",
 	"send_job",
+	"send_order_paid",
+	"send_order_placed",
 	"unregister_device",
 ]

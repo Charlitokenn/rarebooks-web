@@ -3,12 +3,12 @@
 `review` draws what the buyer would order, and `place_order` saves it when nothing changed since they looked. Both
 work everything out again with the cart's own `build_cart`; nothing the browser says about money is ever stored.
 
-Orders of one shop are placed one at a time: `_lock_shop` is held until Frappe commits at the end of the request,
-so each order sees the stock the one before it holds. Only `place_order` takes that lock, never the counter.
+Orders of one shop are placed one at a time: `lock_shop` is held until Frappe commits at the end of the request,
+so each order sees the stock the one before it holds. The staff actions of `fulfilment.py` that can bring a hold
+back take the same lock, never the counter.
 """
 
 import re
-import traceback
 from contextlib import suppress
 from decimal import Decimal
 
@@ -17,16 +17,17 @@ from frappe import _
 from frappe.rate_limiter import rate_limit
 from frappe.utils import add_to_date, cint, now_datetime
 
+from frappe_books import notifications
 from frappe_books.store import cart as store_cart
 from frappe_books.store import orders, pages
 from frappe_books.store.buyer import customer_for, read_buyer
 from frappe_books.store.cart import DELIVERY, PICKUP, TOO_MANY, build_cart
 from frappe_books.store.catalogue import inventory_on
+from frappe_books.store.locks import lock_shop, where
 from frappe_books.store.settings import DOCTYPE, public_settings
 
 REVIEWS_PER_MINUTE = 300
 ORDERS_PER_HOUR = 60
-LOCK_WAIT_SECONDS = 5
 # A phone number may keep stock aside with this many unpaid orders at once (AC-18).
 MAX_WAITING_ORDERS = 3
 # The key of paying on delivery or pickup among the payment options, whose own keys are row names.
@@ -97,7 +98,7 @@ def place_order(
 			# A fresh transaction, then the lock as its first query: the first plain read fixes what the
 			# transaction sees, so a read before the lock would miss the order it waited for.
 			frappe.db.rollback()
-			_lock_shop()
+			lock_shop()
 			answer = _place(
 				store_cart.clean_lines(lines),
 				fulfil,
@@ -120,7 +121,7 @@ def place_order(
 			break
 		except Exception as error:
 			answer = _refused(_not_placed())
-			problem = _where(error)
+			problem = where(error)
 			break
 
 	if answer["state"] != "placed":
@@ -185,14 +186,6 @@ def assert_orderable(cart: dict, payment: str) -> dict:
 	return {**copied, "payment_method": method, "location": location or None}
 
 
-def _lock_shop() -> None:
-	"""Wait for the shop's other orders (AC-8). The row is one that always exists and only a migration writes."""
-	frappe.db.sql(
-		"select name from `tabDocType` where name = %s for update wait %s",
-		(orders.DOCTYPE, LOCK_WAIT_SECONDS),
-	)
-
-
 def _place(
 	lines: list[dict],
 	fulfil: dict,
@@ -233,6 +226,7 @@ def _place(
 
 	order = _new_order(cart, buyer, assert_orderable(cart, payment), request_key)
 	order.insert(ignore_permissions=True)
+	notifications.online_order_placed(order)
 	return {
 		"state": "placed",
 		"existing": False,
@@ -492,11 +486,3 @@ def _undo() -> None:
 	# With the connection gone there is nothing to roll back, and that error must not escape with its details.
 	with suppress(Exception):
 		frappe.db.rollback()
-
-
-def _where(error: Exception) -> str:
-	"""The error's type and the lines it went through, never its text or its local values (AC-20)."""
-	steps = [
-		f"{frame.filename}:{frame.lineno}" for frame in traceback.extract_tb(error.__traceback__, limit=-20)
-	]
-	return "\n".join([type(error).__name__, *steps])

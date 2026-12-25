@@ -16,6 +16,7 @@ frappe_books.patches.set_opening_stock_equity
 frappe_books.patches.enable_swahili
 frappe_books.patches.retire_lipa_namba_reports
 frappe_books.patches.add_online_order_number_series
+frappe_books.patches.add_online_order_push
 
 [post_fixture_sync]
 # Patches added in this section will be executed after fixtures and customizations

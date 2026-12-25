@@ -450,13 +450,39 @@ def _has_books_party(invoice):
 
 
 def _populate_currency(invoice, party_currency):
-	"""Bill in the party's currency; the company currency needs no exchange rate."""
+	"""Bill in the party's currency; the company currency needs no exchange rate.
+
+	An online order's invoice is in the order's currency at rate 1 (spec 0045 AC-10). A return or an amendment
+	keeps the currency and rate of the invoice it comes from while its party is the same (spec 0045 AC-22).
+	"""
+	if invoice.flags.from_online_order:
+		invoice.exchange_rate = 1
+		return
+	source = _source_invoice(invoice)
+	if source and source.party == invoice.party:
+		invoice.currency = source.currency
+		invoice.exchange_rate = source.exchange_rate
+		return
 	company = company_currency()
 	invoice.currency = party_currency or company
+	if source and source.currency != invoice.currency and invoice.exchange_rate == source.exchange_rate:
+		# The rate copied with the invoice belongs to the currency it was in.
+		invoice.exchange_rate = None
 	if invoice.currency == company:
 		invoice.exchange_rate = 1
 	elif not invoice.get("exchange_rate"):
 		invoice.exchange_rate = get_exchange_rate(invoice.currency, company, invoice.date)
+
+
+def _source_invoice(invoice):
+	"""The currency, rate and party of the invoice this one returns or amends; None for any other."""
+	source = invoice.party_account_type and (invoice.get("return_against") or invoice.get("amended_from"))
+	if not source:
+		return None
+	values = frappe.db.get_value(
+		invoice.doctype, source, ["party", "currency", "exchange_rate"], as_dict=True
+	)
+	return values if values and values.currency and values.exchange_rate else None
 
 
 def _populate_row(invoice, row, item, rates):

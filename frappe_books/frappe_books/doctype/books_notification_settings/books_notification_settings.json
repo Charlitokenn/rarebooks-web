@@ -5,7 +5,7 @@
  "engine": "InnoDB",
  "grid_page_length": 50,
  "links": [],
- "modified": "2026-11-28 18:00:00.000000",
+ "modified": "2026-12-25 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe Books",
  "owner": "Administrator",
@@ -19,6 +19,7 @@
  "field_order": [
   "events_section",
   "payment_received",
+  "online_order",
   "low_stock",
   "low_stock_daily",
   "subscription",
@@ -37,6 +38,13 @@
    "fieldname": "payment_received",
    "fieldtype": "Check",
    "label": "Payment received"
+  },
+  {
+   "default": "1",
+   "description": "When a buyer places an order in the online store.",
+   "fieldname": "online_order",
+   "fieldtype": "Check",
+   "label": "New online order"
   },
   {
    "default": "1",

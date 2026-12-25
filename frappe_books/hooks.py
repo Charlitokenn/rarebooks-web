@@ -94,6 +94,8 @@ scheduler_events = {
 	"hourly": [
 		"frappe_books.notifications.notify_subscription_phase",
 		"frappe_books.notifications.notify_low_stock_daily",
+		# Unpaid online orders whose hold ended (spec 0045 AC-17).
+		"frappe_books.store.fulfilment.expire_orders",
 	],
 	"daily": [
 		"frappe_books.commerce.loyalty.expire_programs_and_points",

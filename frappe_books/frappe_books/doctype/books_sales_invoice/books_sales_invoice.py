@@ -24,6 +24,7 @@ from frappe_books.commerce.pos_profiles import (
 from frappe_books.inventory.availability import validate_pos_stock
 from frappe_books.inventory.invoice_transfer import default_location, map_invoice_transfer
 from frappe_books.inventory.stock import fill_serial_numbers
+from frappe_books.store.fulfilment import sale_cancelled
 
 
 class BooksSalesInvoice(PostingInvoiceController):
@@ -73,6 +74,7 @@ class BooksSalesInvoice(PostingInvoiceController):
 		make_auto_stock_transfer: DF.Check
 		net_total: DF.Currency
 		number_series: DF.Link
+		online_order: DF.Link | None
 		outstanding_amount: DF.Currency
 		party: DF.Link
 		payments: DF.Table[BooksSalesInvoicePayment]
@@ -105,8 +107,9 @@ class BooksSalesInvoice(PostingInvoiceController):
 		loyalty.set_available_points(self)
 
 	def set_prices(self, drop_invalid_coupons=False):
-		"""Apply pricing rules and coupons too; a return keeps its original's prices."""
-		if self.return_against:
+		"""Apply pricing rules and coupons too; a return keeps its original's prices, and an online order's
+		invoice the ones the buyer agreed to (spec 0045 AC-10)."""
+		if self.return_against or self.flags.from_online_order:
 			super().set_prices()
 		else:
 			pricing.price(self, drop_invalid_coupons)
@@ -140,12 +143,17 @@ class BooksSalesInvoice(PostingInvoiceController):
 			fill_serial_numbers(self.items, default_location(self))
 
 	def before_validate(self):
+		if self.amended_from:
+			# Desk copies `no_copy` fields on an amendment, which is a sale of its own (spec 0045 AC-22).
+			self.online_order = None
 		if self.is_pos and self._action == "submit":
 			# A POS sale is dated when it is checked out.
 			self.date = now_datetime()
 		super().before_validate()
 
 	def validate(self):
+		if self.online_order and not self.flags.from_online_order:
+			frappe.throw(_("Only fulfilling an online order links it to an invoice."))
 		self.validate_pos_profile()
 		super().validate()
 		loyalty.validate_invoice_loyalty(self)
@@ -174,7 +182,7 @@ class BooksSalesInvoice(PostingInvoiceController):
 
 	def is_held_to_pos_limits(self):
 		"""POS sales keep the POS rates and discounts; with POS on, so do all sales of users who cannot change them."""
-		if self.return_against:
+		if self.return_against or self.flags.from_online_order:
 			return False
 		if self.is_pos:
 			return True
@@ -222,6 +230,8 @@ class BooksSalesInvoice(PostingInvoiceController):
 		super().on_cancel()
 		self.update_coupon_usage(-1)
 		loyalty.reverse_invoice(self)
+		if self.online_order:
+			sale_cancelled(self)
 
 	def update_coupon_usage(self, delta):
 		"""Count the coupons as used, or unused on cancel; a return uses none."""

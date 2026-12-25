@@ -5,6 +5,7 @@ from collections import Counter, defaultdict
 import frappe
 from frappe import _
 from frappe.query_builder.functions import Coalesce, Min, Sum
+from frappe.utils import now_datetime
 
 from frappe_books.accounting.money import as_decimal, rounded
 from frappe_books.inventory.units import populate_units
@@ -72,6 +73,17 @@ def validate_stock_available(transfers, date):
 	_validate_quantities_available(outgoing, date)
 	_validate_serial_numbers_available(outgoing)
 	_validate_serial_numbers_not_in_stock(incoming)
+
+
+def shelf_quantities(items):
+	"""Map (item, location) to what a shipment made now could take from there, by its own rule. An item with no
+	stock entry at a location is left out. For items without batches, as online orders have (spec 0045 AC-12)."""
+	locations = frappe.get_all("Books Location", pluck="name")
+	keys = [(item, location, "") for item in items for location in locations]
+	available = _available_quantities(keys, now_datetime())
+	return {
+		(item, location): quantity for (item, location, batch), quantity in available.items() if not batch
+	}
 
 
 def reverse_transfers(transfers):

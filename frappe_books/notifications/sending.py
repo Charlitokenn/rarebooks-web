@@ -18,7 +18,7 @@ JOB_TIMEOUT = 120
 MessageBuilder = Callable[[str], dict]
 
 
-EVENTS = ("payment_received", "low_stock", "low_stock_daily", "subscription")
+EVENTS = ("payment_received", "online_order", "low_stock", "low_stock_daily", "subscription")
 
 
 class SendReport(NamedTuple):
@@ -52,12 +52,17 @@ def event_enabled(fieldname: str) -> bool:
 	return value is None or str(value) not in ("0", "")
 
 
-def recipients(exclude_user: str | None = None) -> dict[str, list[str]]:
-	"""Device names by language for the enabled Managers and System Managers (AC-5)."""
+def recipients(
+	exclude_user: str | None = None,
+	roles: tuple[str, ...] = RECIPIENT_ROLES,
+	may_get: Callable[[str], bool] | None = None,
+) -> dict[str, list[str]]:
+	"""Device names by language for the enabled Managers and System Managers (AC-5), or for other `roles`, when
+	`may_get` says yes to the user."""
 	users = set(
 		frappe.get_all(
 			"Has Role",
-			filters={"role": ["in", RECIPIENT_ROLES], "parenttype": "User"},
+			filters={"role": ["in", roles], "parenttype": "User"},
 			pluck="parent",
 		)
 	)
@@ -77,7 +82,9 @@ def recipients(exclude_user: str | None = None) -> dict[str, list[str]]:
 		fields=["name", "language"],
 	)
 	site_language = frappe.db.get_single_value("System Settings", "language") or "en"
-	languages = {user.name: user.language or site_language for user in enabled}
+	languages = {
+		user.name: user.language or site_language for user in enabled if not may_get or may_get(user.name)
+	}
 
 	by_language: dict[str, list[str]] = {}
 	for device in devices:
@@ -86,10 +93,10 @@ def recipients(exclude_user: str | None = None) -> dict[str, list[str]]:
 	return by_language
 
 
-def build_messages(build: MessageBuilder, exclude_user: str | None = None) -> list[dict]:
-	"""One message per device, each written once per language (AC-9)."""
+def build_messages(build: MessageBuilder, exclude_user: str | None = None, **chosen) -> list[dict]:
+	"""One message per device, each written once per language (AC-9). `chosen` goes to `recipients`."""
 	messages = []
-	for language, devices in recipients(exclude_user).items():
+	for language, devices in recipients(exclude_user, **chosen).items():
 		message = build(language)
 		messages.extend({"device": device, **message} for device in devices)
 	return messages

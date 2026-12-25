@@ -1,6 +1,7 @@
 """Payment validation, posting, and allocation behavior."""
 
 from collections import defaultdict
+from functools import partial
 
 import frappe
 from frappe import _
@@ -354,8 +355,11 @@ def payment_type_for(invoice_doctype, is_return):
 	return "Receive" if (invoice_doctype == "Books Sales Invoice") != is_return else "Pay"
 
 
-def map_invoice_payment(invoice_doctype, invoice_name, ignore_permissions=False):
-	"""Return an unsaved payment that settles the invoice's outstanding amount."""
+def map_invoice_payment(invoice_doctype, invoice_name, ignore_permissions=False, payment_method=None):
+	"""Return an unsaved payment that settles the invoice's outstanding amount.
+
+	A caller that names the `payment_method` sets the payment account too, so no default is needed.
+	"""
 	return get_mapped_doc(
 		invoice_doctype,
 		invoice_name,
@@ -367,20 +371,20 @@ def map_invoice_payment(invoice_doctype, invoice_name, ignore_permissions=False)
 			},
 			"Books Tax Summary": {"doctype": "Books Tax Summary", "ignore": True},
 		},
-		postprocess=_settle_invoice,
+		postprocess=partial(_settle_invoice, payment_method=payment_method),
 		ignore_permissions=ignore_permissions,
 	)
 
 
-def _settle_invoice(invoice, payment):
+def _settle_invoice(invoice, payment, payment_method=None):
 	outstanding = settlement.due(invoice)
 	if not outstanding:
 		frappe.throw(_("Invoice {0} has no outstanding amount.").format(invoice.name))
-	account = _settling_account(invoice)
+	account = None if payment_method else _settling_account(invoice)
 	payment.update(
 		{
 			"payment_type": payment_type_for(invoice.doctype, bool(invoice.return_against)),
-			"payment_method": _settling_method(account),
+			"payment_method": payment_method or _settling_method(account),
 			"payment_account": account,
 			"amount": outstanding,
 		}
