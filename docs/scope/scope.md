@@ -783,7 +783,7 @@ spec [0044](../specs/0044-store-checkout/index.md) · code in `frappe_books/stor
   - [x] The buyer and the Customer: every field, delivery, phone numbers and matching (AC-2, AC-4, AC-5, AC-12)
   - [x] Changed orders, refusals, limits and private error logs (AC-6, AC-13, AC-17 to AC-20)
   - [x] The thank you page in every state, the look and the phone checks (AC-2, AC-15, AC-16, AC-19, AC-23, AC-24)
-- [ ] Verify it: `/check verify store checkout`
+- [x] Verify it: `/check verify store checkout`
 - [ ] Test it: `/test store checkout`
 - [ ] Review it (fresh model): `/check review store checkout`
 - [ ] Document it: `/document store checkout`
