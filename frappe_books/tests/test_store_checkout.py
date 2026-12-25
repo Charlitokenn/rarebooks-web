@@ -21,6 +21,8 @@ from frappe.utils import add_to_date, format_datetime, now_datetime
 from frappe_books.frappe_books.doctype.books_pos_opening_shift.test_books_pos_opening_shift import (
 	start_pos_shift,
 )
+from frappe_books.patches.add_online_order_number_series import execute as add_order_series
+from frappe_books.store import buyer as store_buyer
 from frappe_books.store import checkout as store_checkout
 from frappe_books.store.buyer import customer_for, read_buyer, read_phone
 from frappe_books.store.catalogue import available_quantities, get_catalogue, held_quantities
@@ -38,6 +40,7 @@ from frappe_books.tests.store_site import CLIENT, SETTINGS, fetch
 from frappe_books.tests.subscription import SubscriptionTestMixin, lock_site, managed_site, unlock_site
 from frappe_books.tests.test_location_tracking import give_location, make_location, set_tracking
 from frappe_books.tests.test_store_cart import DELIVERY, StoreCartTestCase, text_of
+from frappe_books.tests.test_store_pages import clear_translations
 
 REVIEW = "/api/method/frappe_books.store.checkout.review"
 PLACE = "/api/method/frappe_books.store.checkout.place_order"
@@ -102,14 +105,14 @@ class StoreCheckoutTestCase(StoreCartTestCase):
 		self.assertEqual(response.status_code, status, response.get_data(as_text=True)[:800])
 		return response.json["message"] if status == 200 else response.json
 
-	def post_to(self, url, data):
+	def post_to(self, url, data, headers=None):
 		return make_request(
 			target=CLIENT.post,
 			args=(url,),
 			kwargs={
 				"data": json.dumps(data),
 				"content_type": "application/json",
-				"headers": {"X-Frappe-Site-Name": frappe.local.site},
+				"headers": {"X-Frappe-Site-Name": frappe.local.site, **(headers or {})},
 			},
 		)
 
@@ -268,6 +271,50 @@ class IntegrationTestCheckoutPage(StoreCheckoutTestCase):
 			self.assertEqual(self.post_to(method, body).status_code, 404, method)
 		self.assertEqual(self.orders(), before)
 
+	# covers: AC-1, AC-18
+	def test_a_shop_with_no_number_offers_no_whatsapp(self):
+		self.item("Hammer")
+		url = self.place(("Hammer", 1))["url"]
+		for path in ("/checkout", url):
+			self.assertIn("wa.me", self.html(path))
+		frappe.db.set_single_value(SETTINGS, "whatsapp_number", "")
+		self.commit()
+		for path in ("/checkout", url):
+			html = self.html(path)
+			self.assertNotIn("wa.me", html)
+			self.assertNotIn("Message the shop</a>", html)
+
+	# covers: AC-1, AC-4, AC-15
+	def test_a_swahili_reader_still_gets_english(self):
+		# Translations of its own, since a bench may not have compiled the app's Swahili.
+		for text in ("Checkout", "Thank you", "Enter your name.", "Your cart is empty."):
+			self.keep(
+				frappe.get_doc(
+					{
+						"doctype": "Translation",
+						"language": "sw",
+						"source_text": text,
+						"translated_text": f"Jaribio {text}",
+					}
+				).insert()
+			)
+		self.addCleanup(clear_translations)
+		clear_translations()
+		self.assertEqual(frappe._("Checkout", lang="sw"), "Jaribio Checkout")
+		self.item("Hammer")
+		url = self.place(("Hammer", 1))["url"]
+		for path, heading in (("/checkout", "Checkout"), (url, "Thank you")):
+			html = fetch(f"{path}?_lang=sw", headers={"Accept-Language": "sw"}).get_data(as_text=True)
+			self.assertIn(f"<h1>{heading}</h1>", html)
+			self.assertNotIn("Jaribio Checkout", html)
+		body = self.body(("Hammer", 1), buyer={"name": ""})
+		reviewed, answer = (
+			self.post_to(method, data, {"Accept-Language": "sw"}).json["message"]
+			for method, data in ((REVIEW, {"lines": []}), (PLACE, body))
+		)
+		self.assertEqual(reviewed["reason"], "Your cart is empty.")
+		self.assertEqual(answer["errors"], {"name": "Enter your name."})
+
 
 class IntegrationTestCheckoutReview(StoreCheckoutTestCase):
 	# covers: AC-3, AC-20
@@ -341,6 +388,30 @@ class IntegrationTestCheckoutReview(StoreCheckoutTestCase):
 			],
 		)
 		self.assertEqual([line[:2] for line in answer["agreed"]["lines"]], [["Saw", 3]])
+
+	# covers: AC-20
+	def test_what_the_shop_wrote_is_drawn_as_text(self):
+		alpha, _beta = self.two_points()
+		self.item("Nut & bolt", stock=5)
+		# Written straight to the database, since a save cleans it.
+		frappe.db.set_value(
+			"Books Store Pickup Point",
+			alpha["point"],
+			{"label": SCRIPT, "address": SCRIPT, "opening_hours": SCRIPT},
+		)
+		frappe.db.set_value("Books Store Payment Option", {"parent": SETTINGS}, "label", SCRIPT)
+		answer = self.review(("Nut & bolt", 1), fulfil=alpha)
+		self.assertNotIn("<script", answer["html"] + answer["payment_html"])
+		self.assertEqual(answer["html"].count("&lt;script&gt;"), 3)
+		self.assertIn("Nut &amp; bolt", answer["html"])
+		self.assertIn("&lt;script&gt;", answer["payment_html"])
+
+	# covers: AC-20
+	def test_an_address_opened_in_a_browser_orders_nothing(self):
+		before = self.orders()
+		for method in (REVIEW, PLACE):
+			self.assertEqual(fetch(method).status_code, 403, method)
+		self.assertEqual(self.orders(), before)
 
 	# covers: AC-18, AC-20
 	def test_bad_arguments_are_refused_without_a_trace(self):
@@ -455,6 +526,38 @@ class IntegrationTestPlaceOrder(StoreCheckoutTestCase):
 		)
 		self.assertEqual(self.review(("Hammer", 1), key="nonsense")["state"], "open")
 
+	# covers: AC-4, AC-7
+	def test_the_second_phone_the_shops_hold_time_and_the_units_are_kept(self):
+		self.save_store(hold_hours=5)
+		self.item("Rope", rate=300, unit="Meter")
+		order = self.order(self.place(("Rope", 3), buyer={"second_phone": "0754 000 222"}))
+		self.assertEqual(order.second_phone, "+255754000222")
+		self.assertEqual(order.hold_until - order.date, timedelta(hours=5))
+		self.assertEqual(order.items[0].unit, "Meter")
+		self.assertEqual(order.currency, public_settings()["currency"])
+
+	# covers: AC-12
+	def test_a_buyer_who_comes_back_is_the_same_customer(self):
+		self.item("Hammer")
+		first = self.order(self.place(("Hammer", 1)))
+		customer = frappe.get_doc(PARTY, first.party).as_dict()
+		second = self.order(self.place(("Hammer", 1), buyer={"name": "Other Mfanotest", "phone": PHONE}))
+		self.assertEqual((second.party, second.buyer_name), (first.party, "Other Mfanotest"))
+		self.assertEqual(frappe.get_doc(PARTY, first.party).as_dict(), customer)
+		self.assertFalse(frappe.db.exists(PARTY, "Other Mfanotest"))
+
+	# covers: AC-11
+	def test_what_an_order_points_to_can_not_be_deleted(self):
+		self.item("Hammer", stock=5)
+		order = self.order(self.place(("Hammer", 1)))
+		for doctype, name in (
+			("Books Item", "Hammer"),
+			(PARTY, order.party),
+			("Books Location", order.location),
+		):
+			with self.subTest(doctype):
+				self.assertRaises(frappe.LinkExistsError, frappe.delete_doc, doctype, name)
+
 	# covers: AC-8, AC-13
 	def test_the_same_key_sent_twice_at_once_gives_one_order(self):
 		self.item("Hammer", stock=5)
@@ -526,6 +629,56 @@ class IntegrationTestPlaceOrder(StoreCheckoutTestCase):
 				answer = self.send(PLACE, body)
 			self.assertEqual((answer["state"], len(tries)), (state, 2))
 		self.assertEqual(answer["message"], "The store is busy. Press Place order again.")
+
+	# covers: AC-12, AC-19, AC-20
+	def test_a_customer_name_taken_at_that_moment_is_tried_once_more(self):
+		self.item("Hammer")
+		body = self.body(("Hammer", 1))
+		frappe.get_doc({"doctype": PARTY, "name": NAME, "role": "Supplier"}).insert()
+		real, tries = store_buyer._free_name, []
+
+		def too_late(name, phone):
+			"""The first look is from before someone else took the name."""
+			tries.append(name)
+			return name if len(tries) == 1 else real(name, phone)
+
+		self.commit()
+		with patch("frappe_books.store.buyer._free_name", too_late):
+			response = self.post_to(PLACE, body)
+		# Frappe's own words about the taken name are not there.
+		self.assertEqual(set(response.json), {"message"})
+		frappe.db.rollback()
+		order = self.order(response.json["message"])
+		self.assertEqual((len(tries), order.party), (2, f"{NAME} ({PHONE})"))
+		self.assertEqual(frappe.db.count(PARTY, {"phone": PHONE}), 1)
+
+	# covers: AC-1, AC-19
+	def test_a_store_that_closes_while_an_order_waits_takes_no_order(self):
+		self.item("Hammer")
+		body = self.body(("Hammer", 1))
+		before = self.orders()
+		with self.secondary_connection():
+			store_checkout._lock_shop()
+		finish = self.start(body)
+		try:
+			self.wait_for_an_order_at_the_lock()
+			self.save_store(store_enabled=0)
+		finally:
+			with self.secondary_connection():
+				frappe.db.rollback()
+			answers = finish()
+		self.assertEqual(answers, [{"state": "closed"}])
+		self.assertEqual(self.orders(), before)
+
+	def wait_for_an_order_at_the_lock(self):
+		for _try in range(40):
+			if frappe.db.sql(
+				"""select 1 from information_schema.processlist
+				where info like '%%for update wait%%' and id != connection_id()"""
+			):
+				return
+			time.sleep(0.1)
+		self.fail("No order waits for the lock")
 
 	# covers: AC-19, AC-20
 	def test_a_failure_leaves_nothing_behind_and_nothing_private_in_the_log(self):
@@ -628,6 +781,21 @@ class IntegrationTestChangedOrder(StoreCheckoutTestCase):
 			"Saw is now in your order, quantity 2.",
 			f"The delivery fee changed from {self.money(5000)} to {self.money(7000)}.",
 			f"The total is now {self.money(9000)}.",
+		)
+
+	# covers: AC-3, AC-6, AC-8
+	def test_with_nothing_left_the_answer_says_why_and_offers_no_order(self):
+		self.item("Hammer", rate=1000, stock=1)
+		body = self.body(("Hammer", 1))
+		self.place(("Hammer", 1), buyer={"phone": "0712000999"})
+		answer = self.changed(
+			body,
+			"Hammer can't be ordered right now and was left out.",
+			f"The total is now {self.money(0)}.",
+		)
+		self.assertEqual(
+			(answer["can_order"], answer["reason"], answer["html"], answer["agreed"]["lines"]),
+			(False, "Nothing in your cart can be ordered right now.", "", []),
 		)
 
 	# covers: AC-6, AC-7
@@ -886,6 +1054,17 @@ class IntegrationTestBuyer(StoreCheckoutTestCase):
 			self.assertEqual(self.errors(), {"phone": "Start the number with + and your country code."})
 			self.assertEqual(self.errors(phone=PHONE), {})
 
+	# covers: AC-5
+	def test_numbers_and_the_example_follow_the_shops_country(self):
+		with patch("frappe_books.store.buyer.company_country", return_value="Kenya"):
+			buyer, errors = read_buyer(self.buyer(phone="0712 000 111", second_phone="+255712000111"), True)
+			self.assertEqual(errors, {})
+			self.assertEqual((buyer["phone"], buyer["second_phone"]), ("+254712000111", PHONE))
+			self.assertEqual(
+				self.errors(phone="12"),
+				{"phone": "Enter a phone number we can reach you on, for example 0712 123456."},
+			)
+
 	def party(self, name, phone, role="Customer", days_ago=1):
 		doc = frappe.get_doc({"doctype": PARTY, "name": name, "role": role, "phone": phone}).insert()
 		doc.db_set("creation", add_to_date(now_datetime(), days=-days_ago), update_modified=False)
@@ -957,6 +1136,33 @@ class IntegrationTestCheckoutRefusals(StoreCheckoutTestCase):
 				undo()
 		self.assertEqual(self.send(PLACE, body)["state"], "placed")
 
+	# covers: AC-17
+	def test_a_pickup_point_with_no_location_and_a_lost_method_can_not_take_an_order(self):
+		alpha, _beta = self.two_points(pay_on_delivery=1, pay_on_delivery_method="Cash")
+		self.item("Hammer")
+		body = self.body(("Hammer", 1), fulfil=alpha, payment="on_delivery")
+		location = frappe.db.get_value("Books Store Pickup Point", alpha["point"], "location")
+		frappe.db.set_value("Books Store Pickup Point", alpha["point"], "location", None)
+		self.refused(body, self.CANT)
+		self.assertIn("NotOrderable: no location", self.logged())
+		frappe.db.set_value("Books Store Pickup Point", alpha["point"], "location", location)
+		frappe.db.set_single_value(SETTINGS, "pay_on_delivery_method", "Gone")
+		self.refused(body, self.CANT)
+		frappe.db.set_single_value(SETTINGS, "pay_on_delivery_method", "Cash")
+		self.assertEqual(self.send(PLACE, body)["state"], "placed")
+
+	# covers: AC-15, AC-17
+	def test_free_delivery_needs_no_fee_item(self):
+		self.two_points(delivery_fee=0)
+		self.item("Hammer", rate=1000, stock=5)
+		frappe.db.set_value("Books Item", "Fee secret", "item_usage", "Purchases")
+		answer = self.place(("Hammer", 1), fulfil=DELIVERY)
+		order = self.order(answer)
+		self.assertEqual((order.delivery_fee, order.delivery_fee_item, order.grand_total), (0, None, 1000))
+		text = text_of(self.html(answer["url"]))
+		self.assertIn("Delivery Free", text)
+		self.assertNotIn("Tax", text)
+
 	# covers: AC-4, AC-17
 	def test_a_way_to_pay_that_is_gone_comes_back_as_a_field(self):
 		self.save_store(pay_on_delivery=1, pay_on_delivery_method="Cash")
@@ -985,6 +1191,15 @@ class IntegrationTestCheckoutRefusals(StoreCheckoutTestCase):
 		orders[1].db_set("hold_until", now_datetime() - timedelta(seconds=1))
 		self.place(("Hammer", 1))
 
+	# covers: AC-13, AC-18
+	def test_the_third_order_sent_again_is_still_the_buyers_own(self):
+		self.item("Hammer")
+		for _order in range(2):
+			self.place(("Hammer", 1))
+		body = self.body(("Hammer", 1))
+		third = self.send(PLACE, body)
+		self.assertEqual(self.send(PLACE, body), {**third, "existing": True})
+
 	# covers: AC-18
 	def test_the_field_no_person_sees_must_stay_empty(self):
 		self.item("Hammer")
@@ -992,6 +1207,10 @@ class IntegrationTestCheckoutRefusals(StoreCheckoutTestCase):
 			self.body(("Hammer", 1), website="https://spam.example"),
 			"We couldn't place your order. Message the shop.",
 		)
+		# It counts before the key, so it never tells whether a key has an order.
+		body = self.body(("Hammer", 1))
+		self.assertEqual(self.send(PLACE, body)["state"], "placed")
+		self.refused({**body, "website": "x"}, "We couldn't place your order. Message the shop.")
 
 	# covers: AC-18
 	def test_too_many_tries_are_stopped(self):
@@ -1051,6 +1270,33 @@ class IntegrationTestOrderPage(StoreCheckoutTestCase):
 		self.assertNotIn("9,999", text)
 		self.assertNotIn("Moved Street", text)
 
+	# covers: AC-16, AC-20
+	def test_the_hold_time_is_plain_and_stored_text_is_never_html(self):
+		self.item("Hammer")
+		answer = self.place(("Hammer", 1))
+		frappe.db.set_value(
+			ORDER,
+			answer["number"],
+			{
+				"hold_until": "2099-12-06 04:30:59",
+				**dict.fromkeys(
+					(
+						"payment_label",
+						"payment_instructions",
+						"pickup_label",
+						"pickup_address",
+						"pickup_hours",
+					),
+					SCRIPT,
+				),
+			},
+		)
+		self.commit()
+		html = self.html(answer["url"])
+		self.assertIn("We keep your items until 6 Dec 2099, 04:30.", html)
+		self.assertNotIn("<script", html)
+		self.assertEqual(html.count("&lt;script&gt;alert(1)"), 5)
+
 	# covers: AC-16
 	def test_each_state_has_its_words(self):
 		answer = self.placed(fulfil=DELIVERY)
@@ -1109,6 +1355,17 @@ class IntegrationTestOrderAccess(StoreCheckoutTestCase):
 			frappe.PermissionError, frappe.client.set_value, ORDER, self.placed.name, "is_paid", 1
 		)
 
+	# covers: AC-20, AC-21
+	def test_a_guest_can_not_read_orders_by_their_number(self):
+		resource = "/api/resource/Books%20Online%20Order"
+		for path in (resource, f"{resource}/{self.placed.name}"):
+			response = fetch(path)
+			self.assertEqual(response.status_code, 403, path)
+			for private in PRIVATE:
+				self.assertNotIn(private, response.get_data(as_text=True))
+		self.assertEqual(fetch(f"{resource}/{self.placed.name}", method="delete").status_code, 403)
+		self.assertTrue(frappe.db.exists(ORDER, self.placed.name))
+
 	# covers: AC-21
 	def test_a_fulfilled_order_stays_and_another_leaves_only_its_number(self):
 		frappe.set_user(MANAGER)
@@ -1145,7 +1402,10 @@ class IntegrationTestOrderAccess(StoreCheckoutTestCase):
 			frappe.cache.hdel("user_permissions", BOOKS_USER)
 			frappe.set_user(BOOKS_USER)
 			try:
-				return self.placed.name in frappe.get_list(ORDER, pluck="name")
+				listed = self.placed.name in frappe.get_list(ORDER, pluck="name")
+				# One order opened by its number follows the same rule as the list.
+				self.assertEqual(frappe.has_permission(ORDER, "read", self.placed), listed)
+				return listed
 			finally:
 				frappe.set_user("Administrator")
 
@@ -1166,6 +1426,48 @@ class IntegrationTestOrderAccess(StoreCheckoutTestCase):
 		series = frappe.get_doc("Books Number Series", "WEB-")
 		self.assertEqual((series.start, series.pad_zeros, series.reference_type), (1, 4, "OnlineOrder"))
 		self.assertTrue(frappe.db.get_single_value("Books Defaults", "online_order_number_series"))
+
+	def other_series(self):
+		"""A shop's own series for its online orders."""
+		self.addCleanup(frappe.db.delete, "Series", {"name": "SHOP-"})
+		return self.keep(
+			frappe.get_doc(
+				{
+					"doctype": "Books Number Series",
+					"name": "SHOP-",
+					"start": 7,
+					"pad_zeros": 3,
+					"reference_type": "OnlineOrder",
+				}
+			).insert()
+		)
+
+	def use_series(self, name):
+		frappe.db.set_single_value("Books Defaults", "online_order_number_series", name)
+
+	# covers: AC-22
+	def test_orders_follow_the_series_the_shop_chose(self):
+		self.addCleanup(self.commit)
+		used = frappe.db.get_single_value("Books Defaults", "online_order_number_series")
+		self.addCleanup(self.use_series, used)
+		self.use_series(self.other_series())
+		numbers = [self.place(("Hammer", 1), buyer={"phone": f"071200022{n}"})["number"] for n in (1, 2)]
+		self.assertEqual(numbers, ["SHOP-007", "SHOP-008"])
+
+	# covers: AC-22
+	def test_the_upgrade_gives_a_site_the_series_and_keeps_its_own_choice(self):
+		def chosen():
+			return frappe.db.get_single_value("Books Defaults", "online_order_number_series")
+
+		# Nothing is committed here, so all of it is undone after the test.
+		self.use_series(None)
+		frappe.db.delete("Books Number Series", {"name": "WEB-"})
+		add_order_series()
+		self.assertEqual(chosen(), "WEB-")
+		self.assertEqual(frappe.db.get_value("Books Number Series", "WEB-", ["start", "pad_zeros"]), (1, 4))
+		self.use_series(self.other_series())
+		add_order_series()
+		self.assertEqual(chosen(), "SHOP-")
 
 
 class IntegrationTestCheckoutWhileLocked(SubscriptionTestMixin, StoreCheckoutTestCase):

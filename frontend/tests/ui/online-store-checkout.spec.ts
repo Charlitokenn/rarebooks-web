@@ -7,7 +7,12 @@ import {
   expectStorePage,
   openStore,
 } from './helpers/store';
-import { bench, benchExecute, site } from './helpers/subscription';
+import {
+  bench,
+  benchExecute,
+  signInAsBooksUser,
+  site,
+} from './helpers/subscription';
 
 // From the cart to the thank you page (spec 0044).
 test.skip(!bench || !site, 'Requires an explicit Frappe test bench and site');
@@ -91,6 +96,18 @@ async function answerOnce(page: Page, answer: (route: Route) => unknown) {
   await page.route(PLACE, (route) => answer(route) as Promise<void>, {
     times: 1,
   });
+}
+
+/** Sends the next try with these values in place of the page's own, to the real server. */
+async function sendOnceWith(page: Page, values: Record<string, unknown>) {
+  await answerOnce(page, (route) =>
+    route.continue({
+      postData: JSON.stringify({
+        ...route.request().postDataJSON(),
+        ...values,
+      }),
+    })
+  );
 }
 
 /** The server saves the order and the buyer never hears of it. */
@@ -288,6 +305,166 @@ test('what changed while the buyer typed is said and must be agreed again', asyn
   await expect(thankYou(page)).toBeVisible();
 });
 
+// covers: AC-3, AC-6, AC-8
+test('when the last item is gone the page says why and offers no order', async ({
+  page,
+}) => {
+  await openFilled(page, [VICE, 1]);
+  await sendOnceWith(page, { lines: [{ item: SOLD_OUT, qty: 1 }] });
+  await placeButton(page).click();
+  await expect(page.locator('[data-notices]')).toBeFocused();
+  await expect(notices(page).first()).toHaveText(
+    `${VICE} is no longer available and was left out.`
+  );
+  await expect(
+    page.getByText('Nothing in your cart can be ordered right now.')
+  ).toBeVisible();
+  await expect(placeButton(page)).toBeHidden();
+  await expect(page.getByLabel('Name', { exact: true })).toBeHidden();
+  await expect(
+    page.getByRole('link', { name: 'Back to your cart' })
+  ).toBeVisible();
+  await expectStorePage(page);
+});
+
+// covers: AC-4, AC-17
+test('a way to pay that is gone is said at the choice and another can be picked', async ({
+  page,
+}) => {
+  await openFilled(page, [VICE, 1]);
+  await sendOnceWith(page, { payment: 'gone' });
+  await placeButton(page).click();
+  const ways = page.getByRole('radiogroup', {
+    name: 'How do you want to pay?',
+  });
+  await expect(ways).toHaveAccessibleDescription(
+    'That way to pay is no longer offered. Choose another.'
+  );
+  await expect(ways.getByRole('radio').first()).toBeFocused();
+  await expect(page.getByLabel('Area or street')).toHaveValue(
+    'Mikocheni, Ruvu Street'
+  );
+  await page.getByRole('radio', { name: 'Lipa Namba' }).check();
+  await placeButton(page).click();
+  await expect(thankYou(page)).toBeVisible();
+  await expect(page.getByText('Lipa Namba 123456, Kilima')).toBeVisible();
+});
+
+// covers: AC-3, AC-17
+test('with no way left to pay the page looks again and says why', async ({
+  page,
+}) => {
+  await openFilled(page, [VICE, 1]);
+  const reason = "This store isn't taking orders right now.";
+  await page.route(REVIEW, async (route) => {
+    const response = await route.fetch();
+    const { message } = await response.json();
+    await route.fulfill({
+      json: {
+        message: { ...message, payment_html: '', can_order: false, reason },
+      },
+    });
+  });
+  await answerOnce(page, (route) =>
+    route.fulfill({
+      json: {
+        message: {
+          state: 'invalid',
+          errors: {
+            payment: 'That way to pay is no longer offered. Choose another.',
+          },
+          payment_html: '',
+        },
+      },
+    })
+  );
+  await placeButton(page).click();
+  await expect(page.getByText(reason)).toBeVisible();
+  await expect(placeButton(page)).toBeHidden();
+  await expect(
+    page.getByRole('link', { name: 'Back to your cart' })
+  ).toBeVisible();
+});
+
+// covers: AC-13
+test('pressing Place order twice quickly sends one try', async ({ page }) => {
+  await openFilled(page, [VICE, 1]);
+  const tries: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('checkout.place_order'))
+      tries.push(request.url());
+  });
+  await placeButton(page).dblclick();
+  await expect(thankYou(page)).toBeVisible();
+  expect(tries).toHaveLength(1);
+});
+
+// covers: AC-6, AC-14
+test('an item ordered in a lower quantity leaves the cart whole', async ({
+  page,
+}) => {
+  await benchExecute(`${HELPERS}.remove_orders`);
+  await openFilled(page, [CLAMP, 9], [VICE, 1]);
+  await expect(notices(page)).toHaveText([
+    `Only 3 left, so we lowered your quantity of ${CLAMP} to 3.`,
+  ]);
+  await placeButton(page).click();
+  await expect(thankYou(page)).toBeVisible();
+  await expect(summary(page)).toContainText(`3 × ${CLAMP}`);
+  expect((await stored(page, CART)).lines).toEqual([]);
+  await benchExecute(`${HELPERS}.remove_orders`);
+});
+
+// covers: AC-2, AC-4, AC-24
+test('a buyer orders with the keyboard alone', async ({ page }) => {
+  await openCheckout(page, cartOf([VICE, 1]));
+  await expect(placeButton(page)).toBeEnabled();
+  buyers += 1;
+  const typed: [string, string][] = [
+    ['Name', 'Neema Mushi'],
+    ['Phone', `+255 712 000 ${buyers}`],
+    ['Second phone (optional)', ''],
+    ['Area or street', 'Mikocheni, Ruvu Street'],
+    ['Directions or landmark (optional)', 'Blue gate'],
+  ];
+  await page.getByLabel('Name', { exact: true }).focus();
+  // The field no person sees is between two of these, and Tab never stops there.
+  for (const [label, text] of typed) {
+    await expect(page.getByLabel(label, { exact: true })).toBeFocused();
+    await page.keyboard.type(text);
+    await page.keyboard.press('Tab');
+  }
+  await expect(page.getByRole('radio', { name: 'Lipa Namba' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(onDelivery(page)).toBeChecked();
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Order note (optional)')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(placeButton(page)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(thankYou(page)).toBeVisible();
+});
+
+// covers: AC-20, AC-23
+test('signed in staff can order too, without their session being sent', async ({
+  page,
+}) => {
+  await signInAsBooksUser(page);
+  const shell = page.waitForRequest(
+    (request) => new URL(request.url()).pathname === '/checkout'
+  );
+  const review = page.waitForRequest(REVIEW);
+  await openFilled(page, [VICE, 1]);
+  const place = page.waitForRequest(PLACE);
+  await placeButton(page).click();
+  await expect(thankYou(page)).toBeVisible();
+  // `headers()` leaves cookies out, so only `allHeaders()` can tell.
+  expect((await (await shell).allHeaders()).cookie).toContain('sid=');
+  for (const request of [await review, await place]) {
+    expect((await request.allHeaders()).cookie).toBeUndefined();
+  }
+});
+
 // covers: AC-13, AC-19
 test('an order whose answer was lost is not placed twice', async ({ page }) => {
   await openFilled(page, [VICE, 1]);
@@ -471,6 +648,33 @@ test('when the review does not load the buyer can try again', async ({
   await expect(status(page)).toBeEmpty();
 });
 
+// covers: AC-19
+test('a review that takes 10 seconds is given up', async ({ page }) => {
+  await page.clock.install();
+  let sent = false;
+  await page.route(
+    REVIEW,
+    () => {
+      sent = true;
+    },
+    { times: 1 }
+  );
+  await openCheckout(page, cartOf([VICE, 1]));
+  await expect.poll(() => sent).toBe(true);
+  const retry = page.getByRole('button', { name: 'Try again' });
+  await page.clock.runFor(9_000);
+  await expect(page.getByText('Loading your cart…')).toBeVisible();
+  await expect(retry).toBeHidden();
+  await page.clock.runFor(1_500);
+  await expect(retry).toBeVisible();
+  await page.clock.runFor(100);
+  await expect(status(page)).toHaveText(
+    "We couldn't load prices. Check your connection."
+  );
+  await retry.click();
+  await expect(placeButton(page)).toBeEnabled();
+});
+
 // covers: AC-3
 test('a cart that can not be ordered says why, with a way back', async ({
   page,
@@ -528,6 +732,31 @@ test('a change in another tab is reviewed, but never during a try', async ({
   });
   await expect(summary(page)).toContainText(`3 × ${VICE}`);
   expect(reviews).toHaveLength(1);
+});
+
+// covers: AC-2, AC-3
+test('delivery or pickup chosen in another tab changes the form', async ({
+  page,
+  context,
+}) => {
+  await openFilled(page, [VICE, 1]);
+  const other = await context.newPage();
+  await other.goto('/cart');
+  await other.getByRole('radio', { name: 'Pickup at Town shop' }).check();
+  await expect(summary(page)).toContainText('Pickup at Town shop');
+  await expect(page.getByLabel('Area or street')).toBeHidden();
+  // The same way to pay under its other name.
+  await expect(
+    page.getByRole('radio', { name: 'Pay on pickup' })
+  ).toBeChecked();
+  await expect(onDelivery(page)).toHaveCount(0);
+
+  await other.getByRole('radio', { name: 'Delivery' }).check();
+  await expect(page.getByLabel('Area or street')).toBeVisible();
+  await expect(page.getByLabel('Area or street')).toHaveValue(
+    'Mikocheni, Ruvu Street'
+  );
+  await expect(onDelivery(page)).toBeChecked();
 });
 
 // covers: AC-1, AC-19
