@@ -77,9 +77,13 @@ const FILES: Record<Network, string> = {
     fbq.queue.splice(0).forEach((args) => run(...args));
     fbq.callMethod = run;
   })();`,
+  // It also reports clicks by itself, as the real one does, until consent is revoked.
   tiktok: `(() => {
+    let isRefused = false;
+    addEventListener('click', () => isRefused || report({ network: 'tiktok', name: 'Click' }));
     const run = (method, ...args) => {
-      if (method === 'page') report({ network: 'tiktok', name: 'PageView' });
+      if (method.endsWith('Consent')) isRefused = method === 'revokeConsent';
+      else if (method === 'page') report({ network: 'tiktok', name: 'PageView' });
       else report({ network: 'tiktok', name: args[0], data: args[1], id: (args[2] || {}).event_id });
     };
     ttq.splice(0).forEach((args) => run(...args));
@@ -146,7 +150,7 @@ class Networks {
     return this.told
       .filter((each) => each.network === network)
       .map(({ name }) => name)
-      .filter((name) => !/^(set|init) /.test(name));
+      .filter((name) => !/^((set|init) |Click$)/.test(name));
   }
 
   of(name: string) {
@@ -668,6 +672,9 @@ test('turning tracking off stops the other tabs too, and it can be turned on aga
   const shop = await context.newPage();
   await shop.goto(ITEM);
   await expect.poll(() => networks.of('ViewContent')).toHaveLength(2);
+  const more = shop.getByRole('button', { name: 'One more' });
+  await more.click();
+  await expect.poll(() => networks.of('Click')).toHaveLength(1);
 
   await openWith(page, '/policies/privacy', keptPurchase(1, ['meta']));
   await page.getByRole('button', { name: 'Turn off ad tracking' }).click();
@@ -678,6 +685,7 @@ test('turning tracking off stops the other tabs too, and it can be turned on aga
   await expect(status(shop)).toHaveText('Added to cart.');
   await shop.waitForTimeout(300);
   expect(networks.of('AddToCart')).toEqual([]);
+  expect(networks.of('Click')).toHaveLength(1);
 
   const asked = networks.asked.length;
   await openWith(page, '/checkout', cartOf([VICE, 1]));
@@ -692,6 +700,8 @@ test('turning tracking off stops the other tabs too, and it can be turned on aga
   await page.goto('/policies/privacy');
   await page.getByRole('button', { name: 'Turn on ad tracking' }).click();
   await expect(status(page)).toHaveText('');
+  await more.click();
+  await expect.poll(() => networks.of('Click')).toHaveLength(2);
   await page.goto('/');
   await expect.poll(() => networks.asked.length).toBeGreaterThan(asked);
 });

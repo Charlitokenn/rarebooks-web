@@ -45,6 +45,8 @@ Nothing in it may stop a buyer, so the rest of the script calls `ads` and never 
 					else if (id) window.ttq.track(name, data, { event_id: id });
 					else window.ttq.track(name, data);
 				},
+				/* Its file also reports clicks by itself, until it is told to stop. Forgotten when the page goes. */
+				consent: (isOn) => (isOn ? window.ttq.grantConsent() : window.ttq.revokeConsent()),
 			},
 			meta: {
 				file: () => 'https://connect.facebook.net/en_US/fbevents.js',
@@ -95,6 +97,16 @@ Nothing in it may stop a buyer, so the rest of the script calls `ads` and never 
 			} catch (error) {
 				return false;
 			}
+		}
+
+		/* Tells a network that is already in the page about a choice made in another tab (AC-5). */
+		let isHeard = true;
+		function passOnChoice() {
+			if (allowed() === isHeard) return;
+			isHeard = !isHeard;
+			try {
+				if (window.ttq) networks.tiktok.consent(isHeard);
+			} catch (error) {}
 		}
 
 		let begin;
@@ -303,6 +315,11 @@ Nothing in it may stop a buyer, so the rest of the script calls `ads` and never 
 
 		const notice = find('[data-ad-notice]');
 		if (notice) setUpNotice(notice);
+		if (set.length) {
+			addEventListener('storage', passOnChoice);
+			/* A page kept for the Back button hears of no change in the meantime. */
+			addEventListener('pageshow', (event) => event.persisted && passOnChoice());
+		}
 		if (isShop) {
 			send('PageView');
 			if (page.dataset.adsItem) send('ViewContent', itemEvents());
