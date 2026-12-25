@@ -13,10 +13,12 @@ Nothing in it may stop a buyer, so the rest of the script calls `ads` and never 
 		const isShop = !!page && page.dataset.ads === 'shop';
 		const sleep = (time) => new Promise((done) => setTimeout(done, time));
 
-		/* Each network's own base code without its script tag, which is ours, so we know when the file came. */
+		/* Each network's own base code without its script tag, which is ours, so we know when the file came. That
+		file asks for a second one, `next`, and until it runs a call only waits in the page. */
 		const networks = {
 			tiktok: {
 				file: (id) => `https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=${id}&lib=ttq`,
+				next: '/i18n/pixel/static/main',
 				prepare(id) {
 					window.TiktokAnalyticsObject = 'ttq';
 					const ttq = (window.ttq = window.ttq || []);
@@ -46,6 +48,7 @@ Nothing in it may stop a buyer, so the rest of the script calls `ads` and never 
 			},
 			meta: {
 				file: () => 'https://connect.facebook.net/en_US/fbevents.js',
+				next: '/signals/config/',
 				prepare(id) {
 					if (!window.fbq) {
 						const fbq = (window.fbq = function () {
@@ -98,7 +101,7 @@ Nothing in it may stop a buyer, so the rest of the script calls `ads` and never 
 		const begun = new Promise((done) => (begin = done));
 		const files = {};
 
-		/* Whether the network's file came. Asked for once, and only after `begin`; what waits for it keeps its order. */
+		/* Whether the network's files came. Asked for once, and only after `begin`; what waits for it keeps its order. */
 		const loaded = (network) => (files[network] = files[network] || begun.then(() => load(network)));
 
 		function load(network) {
@@ -108,7 +111,13 @@ Nothing in it may stop a buyer, so the rest of the script calls `ads` and never 
 					networks[network].prepare(ids[network]);
 					const tag = document.createElement('script');
 					tag.async = true;
-					tag.onload = () => done(true);
+					tag.onload = () => {
+						const { next } = networks[network];
+						const second = [...document.scripts].find(({ src }) => src.includes(next));
+						if (!second) return done(true);
+						second.addEventListener('load', () => done(true));
+						second.addEventListener('error', () => done(false));
+					};
 					tag.onerror = () => done(false);
 					tag.src = networks[network].file(encodeURIComponent(ids[network]));
 					document.head.appendChild(tag);

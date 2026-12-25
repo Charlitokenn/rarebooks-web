@@ -54,8 +54,20 @@ type Told = {
   fields: number;
 };
 
-// What each network's real file does, as far as the page can tell: it takes
-// over the queue its base code left, and reports every call.
+// Like the real ones, each network's first file only asks for a second one.
+const SECOND: Record<Network, string> = {
+  tiktok: 'https://analytics.tiktok.com/i18n/pixel/static/main.abc.js',
+  meta: `https://connect.facebook.net/signals/config/${META}?v=2.9`,
+};
+const FIRST = (network: Network) => `(() => {
+  const tag = document.createElement('script');
+  tag.async = true;
+  tag.src = '${SECOND[network]}';
+  document.head.prepend(tag);
+})();`;
+
+// What the second file does, as far as the page can tell: it takes over the
+// queue the base code left, and reports every call.
 const FILES: Record<Network, string> = {
   meta: `(() => {
     const run = (method, ...args) => {
@@ -81,8 +93,8 @@ type Answer = 'works' | 'fails' | 'hangs' | 'throws';
 class Networks {
   told: Told[] = [];
   asked: string[] = [];
-  referrers: string[] = [];
   answers: Record<Network, Answer> = { tiktok: 'works', meta: 'works' };
+  seconds: Record<Network, Answer> = { tiktok: 'works', meta: 'works' };
   /** Files asked for and never answered. */
   held: Route[] = [];
 
@@ -110,16 +122,18 @@ class Networks {
   private async answer(route: Route) {
     const url = route.request().url();
     const network = url.includes('tiktok') ? 'tiktok' : 'meta';
-    this.asked.push(url);
-    this.referrers.push(route.request().headers().referer ?? '');
-    const answer = this.answers[network];
+    const isSecond = url === SECOND[network];
+    if (!isSecond) this.asked.push(url);
+    const answer = (isSecond ? this.seconds : this.answers)[network];
     if (answer === 'fails') return route.abort();
     if (answer === 'hangs') return void this.held.push(route);
     await route.fulfill({
       contentType: 'text/javascript',
       body:
         answer === 'works'
-          ? FILES[network]
+          ? isSecond
+            ? FILES[network]
+            : FIRST(network)
           : `window.fbq = window.ttq = new Proxy(() => {}, { get() { throw new Error('ad'); }, apply() { throw new Error('ad'); } });`,
     });
   }
@@ -471,6 +485,31 @@ test('a purchase a slow network missed goes out from the next page, once', async
   expect(networks.of('Purchase')).toHaveLength(2);
 });
 
+for (const answer of ['fails', 'hangs'] as const) {
+  // covers: AC-10, AC-11, AC-12
+  test(`a purchase is kept when a network's second file ${answer}`, async ({
+    page,
+  }) => {
+    networks.seconds.tiktok = answer;
+    await openFilled(page, [VICE, 1]);
+    await placeButton(page).click();
+    await expect(thankYou(page)).toBeVisible();
+    expect(networks.of('Purchase').map(({ network }) => network)).toEqual([
+      'meta',
+    ]);
+    expect((await stored(page, PURCHASE)).left).toEqual(['tiktok']);
+
+    // Going on by a link: the next page's pixels must not learn the order's address.
+    networks.seconds.tiktok = 'works';
+    await page.getByRole('link', { name: 'Kilima Hardware' }).first().click();
+    await expect(page).toHaveURL('/');
+    await expect.poll(() => networks.of('Purchase')).toHaveLength(2);
+    expect(networks.of('Purchase')[1].id).toBe(networks.of('Purchase')[0].id);
+    expect(await page.evaluate(() => document.referrer)).toBe('');
+    expect((await stored(page, PURCHASE)).left).toEqual([]);
+  });
+}
+
 // covers: AC-10, AC-11
 test('a file that comes after the limit takes nothing off the kept purchase', async ({
   page,
@@ -489,7 +528,7 @@ test('a file that comes after the limit takes nothing off the kept purchase', as
   await opened;
   await networks.held
     .find((route) => route.request().url().includes('facebook'))!
-    .fulfill({ contentType: 'text/javascript', body: FILES.meta });
+    .fulfill({ contentType: 'text/javascript', body: FIRST('meta') });
   await page.waitForTimeout(300);
   release();
   await expect(thankYou(page)).toBeVisible();
@@ -519,17 +558,25 @@ test('a kept purchase is dropped after a day', async ({ page }) => {
 });
 
 // covers: AC-12
-test('two pages opened together send a kept purchase once', async ({
+test('a tab reads the kept purchase again before it sends it', async ({
   page,
   context,
 }) => {
-  await openWith(
-    page,
-    '/policies/returns',
-    keptPurchase(1, ['tiktok', 'meta'])
-  );
+  // The first tab still waits for its files while the second one sends.
+  networks.all('hangs');
+  await openWith(page, '/', keptPurchase(1, ['tiktok', 'meta']));
+  await expect.poll(() => networks.held).toHaveLength(2);
+  networks.all('works');
   const other = await context.newPage();
-  await Promise.all([page.goto('/'), other.goto('/')]);
+  await other.goto('/');
+  await expect.poll(() => networks.of('Purchase')).toHaveLength(2);
+  for (const route of networks.held) {
+    const isTikTok = route.request().url().includes('tiktok');
+    await route.fulfill({
+      contentType: 'text/javascript',
+      body: FIRST(isTikTok ? 'tiktok' : 'meta'),
+    });
+  }
   await expect.poll(() => networks.of('PageView')).toHaveLength(4);
   await page.waitForTimeout(300);
   expect(networks.of('Purchase')).toHaveLength(2);
