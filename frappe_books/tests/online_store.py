@@ -30,6 +30,8 @@ ORDER = "Books Online Order"
 def open_store():
 	"""A store with a picture, a long name, an item with no price and more than one page in its group."""
 	remove_orders()
+	# Off on a new site, where an item can't be put in a group.
+	frappe.db.set_single_value(ACCOUNTING, "enableitem_group", 1)
 	if not frappe.db.exists("Books Item Group", GROUP):
 		frappe.get_doc({"doctype": "Books Item Group", "name": GROUP}).insert()
 		_make_items()
@@ -240,7 +242,7 @@ def make_orders():
 			fulfil=fulfil,
 			buyer={
 				"name": f"Buyer {number + 1} Mushi",
-				"phone": f"07133333{number + 10}",
+				"phone": f"+255 713 3333{number + 10}",
 				"second_phone": "",
 				"area": "Moshi, Kiboriloni",
 				"directions": "Blue gate by the church",

@@ -37,6 +37,8 @@ useBooksSession();
 
 const method = (name: string) =>
   `**/api/method/frappe_books.store.fulfilment.${name}`;
+// An Indian shop groups digits as 1,06,200, a Tanzanian one as 106,200.
+const TOTAL = /1,?06,200/;
 const dialog = (page: Page) => page.getByRole('dialog');
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true });
@@ -140,7 +142,7 @@ for (const { name, viewport } of SIZES) {
       await expect(page.getByText('Token', { exact: true })).toHaveCount(0);
 
       await button(page, 'Mark as paid').click();
-      await expect(dialog(page)).toContainText('106,200');
+      await expect(dialog(page)).toContainText(TOTAL);
       await expectNoSidewaysScroll(page);
       await dialog(page).getByLabel('Payment reference').fill('QX12AB');
       await inDialog(page, 'Mark as paid').click();
@@ -221,7 +223,7 @@ for (const { name, viewport } of SIZES) {
       await openOrder(page, 'paid');
       await pickAction(page, 'Cancel order');
       await expect(dialog(page)).toContainText(
-        'The buyer paid 106,200.00. Give the money back yourself. Books posts nothing for it.'
+        /The buyer paid \D*1,?06,200\.00\. Give the money back yourself\. Books posts nothing for it\./
       );
       await inDialog(page, 'Cancel order').click();
       await expect(dialog(page).getByRole('alert').last()).toHaveText(
