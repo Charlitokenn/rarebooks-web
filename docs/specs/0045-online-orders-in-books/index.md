@@ -1,7 +1,7 @@
 # 0045. Online orders in Books
 
 **Date**: 2026-12-25
-**Status**: In Progress
+**Status**: Accepted
 
 Decision history (context, options and reasoning) lives in [rationale.md](rationale.md).
 

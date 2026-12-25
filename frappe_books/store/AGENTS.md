@@ -1,8 +1,8 @@
-# store (online store, specs 0040 to 0044)
+# store (online store, specs 0040 to 0045)
 
 ## Overview
 
-The server side of each shop's public online store: whether it is open, what a guest may read, what an item costs there, the public copies of its pictures, and publishing items in bulk. It also takes a guest's order at checkout and keeps its stock aside. The home, group, search, item, cart, checkout, order and policy pages are served at the root address behind the `books_store_preview` bench flag, which stays until spec 0045 gives staff a screen in /books for online orders. Governing specs: [docs/specs/0040-online-store-settings/index.md](../../docs/specs/0040-online-store-settings/index.md), [0041](../../docs/specs/0041-store-home-item-listing/index.md), [0042](../../docs/specs/0042-store-item-page/index.md), [0043](../../docs/specs/0043-store-cart/index.md) and [0044](../../docs/specs/0044-store-checkout/index.md).
+The server side of each shop's public online store: whether it is open, what a guest may read, what an item costs there, the public copies of its pictures, and publishing items in bulk. It also takes a guest's order at checkout and keeps its stock aside, and holds the actions staff work orders with in /books. The home, group, search, item, cart, checkout, order and policy pages are served at the root address once the shop has turned its store on for the first time; no bench flag is involved. Governing specs: [docs/specs/0040-online-store-settings/index.md](../../docs/specs/0040-online-store-settings/index.md), [0041](../../docs/specs/0041-store-home-item-listing/index.md), [0042](../../docs/specs/0042-store-item-page/index.md), [0043](../../docs/specs/0043-store-cart/index.md), [0044](../../docs/specs/0044-store-checkout/index.md) and [0045](../../docs/specs/0045-online-orders-in-books/index.md).
 
 ## Key files
 
@@ -10,21 +10,23 @@ The server side of each shop's public online store: whether it is open, what a g
 |---|---|
 | `settings.py` | `store_is_open`, `public_settings` (the guest view), `store_prices` (many items in two queries; `store_price` for one), `store_url` and the default privacy text |
 | `renderer.py` | `StorePage`, the `page_renderer` hook that claims `/`, `/group/`, `/item/`, `/search`, `/cart`, `/checkout`, `/order/` and `/policies/` once a store was opened |
-| `pages.py` | `root_state`, the bench flag (`preview_on`) and the values each page draws |
+| `pages.py` | `root_state`, `store_opened` (whether the store was ever turned on, also in the boot as `books.store_opened`) and the values each page draws |
 | `catalogue.py` | The listed items, kept in Redis for a minute, with their price and sold out state; `available_quantities` and `held_quantities`, what online orders keep aside |
 | `cart.py` | `quote`, a guest method that answers with the cart drawn as HTML. `build_cart` checks and prices the lines live, for checkout too |
-| `checkout.py` | The guest methods `review` (reads only) and `place_order` (the only one that writes): the shop lock, the `agreed` check, refusals and private error logs |
+| `checkout.py` | The guest methods `review` (reads only) and `place_order` (the only one that writes): the `agreed` check, refusals and private error logs |
+| `fulfilment.py` | What staff do with an order (spec 0045): `order_details`, `mark_paid`, `mark_unpaid`, `keep_longer`, `fulfil`, `change_customer`, `cancel_order`, `cancel_orders`; the hourly `expire_orders`; and `sale_cancelled`, called when an order's invoice is cancelled |
+| `locks.py` | `lock_shop`, shared by checkout and the staff actions, and `where`, the private log text of an error |
 | `buyer.py` | `read_buyer` (cleans and checks what was typed), `read_phone`, and `customer_for` (the matching or new customer) |
 | `orders.py` | Reading an order for its buyer: by request key, and by token for the thank you page |
 | `totals.py` | `store_totals`: line amounts, delivery fee, tax and total, as Decimals |
 | `../templates/store/` | The page templates and `style.css`, standing alone from Frappe's `web.html`; `cart_script.html` is the store's only script, and includes `checkout_script.html` on `/checkout` |
 | `images.py` | Public copies of private images (`public_url`, `is_usable`), cleaning up after a rollback (`discard_orphans`), and the `File` `on_trash` hook that takes a deleted copy offline (`on_file_trash`) |
-| `items.py` | `set_published`: the only whitelisted method here for staff, bulk publish from the Item list |
+| `items.py` | `set_published`: bulk publish from the Item list |
 | `../frappe_books/doctype/books_store_settings/` | The settings single and every rule on its fields, with the rows Books Store Payment Option and Books Store Pickup Point |
-| `../frappe_books/doctype/books_online_order/` | The order, a copy of what the buyer agreed to, with its rows Books Online Order Item. Staff can read it and nobody can write it through the API or Desk |
+| `../frappe_books/doctype/books_online_order/` | The order, a copy of what the buyer agreed to, with its rows Books Online Order Item. Staff can read it and nobody can write it through the API or Desk; after checkout only `fulfilment.py` changes it. Its `sales_invoice` is virtual: the link is stored on the invoice as `online_order` |
 | `../frappe_books/doctype/books_item/books_item.py` | `show_in_store`, `store_image`, `store_description` and `store_refusal` (which items can be published) |
 | `../../frontend/models/baseModels/StoreSettings/StoreSettings.ts` | The Online Store screen at `/books/online-store` (a `CommonForm`), for Books Manager and System Manager |
-| `../tests/test_store_*.py` | Python tests; `store_settings()` and `ready_settings()` in `test_store_settings.py` build the single, and `store_site.py` opens a store that real requests can reach |
+| `../tests/test_store_*.py` | Python tests; `store_settings()` and `ready_settings()` in `test_store_settings.py` build the single, and `store_site.py` opens a store that real requests can reach. Staff actions are in `test_online_orders.py`, their pushes in `test_online_order_pushes.py` |
 
 ## Commands
 
@@ -43,6 +45,9 @@ bench --site <site> run-tests --app frappe_books --module frappe_books.tests.tes
 - Pages draw only from `public_settings()` and `get_catalogue()`, never `frappe.get_doc` or `frappe.get_list`: the fields the catalogue names are what a guest can see (spec 0041 AC-20). The item page alone adds two reads for its one item: live stock, and `store_description` with `frappe.db.get_value` (spec 0042 AC-5, AC-16). The cart reads its items, prices, stock and tax rates live, never from the catalogue, with `frappe.get_all` and `frappe.db` on named fields (spec 0043 AC-4, AC-20).
 - Work out what can be sold only in `catalogue.available_quantities`, over every location or at the one you pass, so the holds of online orders count everywhere at once (spec 0041 AC-9, spec 0043 AC-7). A hold is worked out from open orders on every read, with no job, and binds the store only: POS, invoices and stock moves never read it (spec 0044 AC-9, AC-10).
 - In `place_order` the shop lock is the first query of a fresh transaction, since MariaDB fixes what a transaction sees at its first plain read. Read and check what the buyer sent before the lock, and never commit or roll back inside `_place`, which would free it. Any answer but `placed` rolls back (spec 0044 AC-8, AC-19).
+- Every staff action goes through `fulfilment._act` (`cancel_orders` has its own loop): rights first, then a fresh transaction that takes its locks before the first plain read, in the order shop, order row, items. Only actions that can hold stock again take the shop lock. A deadlock is rolled back and tried once more (spec 0045 AC-7, AC-15).
+- `status`, `is_paid` and `hold_until` change only in `fulfilment.py`, by a document save and never `db_set`, since the order's History is read from Frappe's Version rows. The order saves its versions in English, and the History is translated when it is read (spec 0045 AC-25).
+- Fulfil sets `invoice.flags.from_online_order`, which keeps the agreed prices and rate 1, and is the only way to link an invoice to an order. Any new pricing step on Books Sales Invoice must skip an invoice with that flag (spec 0045 AC-10, AC-22).
 - No amount from the browser is ever stored: `agreed` is only compared with a fresh `build_cart`, and any difference asks the buyer again (spec 0044 AC-6).
 - Buyer details never reach a log or the thank you page: `place_order` catches every error itself and logs only its type and line numbers. An order is found by its random token or request key, never by its number (spec 0044 AC-15, AC-20).
 - A new item field the pages depend on goes in `catalogue.ITEM_FIELDS`, and any other save that changes the list calls `clear_catalogue()`, which waits for the commit (spec 0041 AC-19).
@@ -59,7 +64,7 @@ bench --site <site> run-tests --app frappe_books --module frappe_books.tests.tes
 - Answer a missing store page with the store's own 404 page, never Frappe's: Frappe remembers a 404 by address, so the page would stay missing.
 - Frappe keeps a file's bytes while any File row has the same content hash, and the private original always does. So a rolled back or deleted public copy needs `discard_orphans` or `on_file_trash` to leave the disk. A rollback to a savepoint runs no callbacks: call `discard_orphans()` yourself, as `items.py` does.
 - Frappe adds a second File row for a logo or banner copy (an Attach Image field), but not for `store_image` (a Data field).
-- Clear the site's cache after changing `books_store_preview`: Frappe keeps each user's boot, and a remembered 404 has no expiry.
+- The first save that turns a store on clears the site's cache after the commit, since Frappe keeps each user's boot and a remembered 404 has no expiry. A test or script that writes `store_ever_opened` straight to the database must clear it itself.
 - Equal pictures share one public URL, so check for other File rows before you delete any bytes.
 - A deleted item copy is made again only with a new image or a new publish, never on an unrelated save.
 - Frappe cleans a text value that holds an HTML tag after `validate`, so tags vanish and `&` is stored as `&amp;`. `store_description` refuses tags for this reason; don't switch to `ignore_xss_filter`, since Desk's report view shows Small Text unescaped.

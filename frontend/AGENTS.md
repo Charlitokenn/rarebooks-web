@@ -15,7 +15,8 @@ The Books user interface: a Vue 3 + frappe-ui 1.0.0 single page app that renders
 | `src/utils/analytics.ts` | PostHog product analytics: `startAnalytics` from the `books.analytics` boot block, `track`, `trackPageview` (route template), `captureError` and `scrubEvent`; the only module that imports `posthog-js`, and only with a dynamic import after start up (spec 0027) |
 | `src/utils/docs.ts` | Every help link: the RareBooks docs address `DOCS_BASE_URL`, the screen to page map `docsPathMap`, `docsUrl`/`openDocs`, and `holdDocsPath` for overlays (spec 0015) |
 | `src/utils/locations.ts` | Location tracking on the client: `locationTrackingOn`, the limited user check, the location filter options and the dashboard location pick (spec 0029) |
-| `src/utils/onlineStore.ts` | `storePreviewOn`: whether the Online Store screen, its sidebar entry and publishing show, from the `books_store_preview` flag in the boot, until spec 0045 (specs 0041 and 0044) |
+| `src/utils/onlineStore.ts` | `storeOpened`: whether the shop ever turned its online store on, from `books.store_opened` in the boot; the Online Orders sidebar entry shows from then on (spec 0045) |
+| `models/baseModels/OnlineOrder/`, `src/components/OnlineOrder/`, `src/utils/onlineOrders.ts` | Online orders: the model (`act`, `cancelMany`, the status pill), what the form adds (contact buttons, action dialogs, history), and the checks and failure texts (spec 0045) |
 | `models/index.ts` | `frappeModels`: one model per schema name, extending `FrappeDoc` ([models/README.md](models/README.md)) |
 | `fyo/` | Shared primitives: the `fyo` singleton, translation, formatting, money, observer events ([fyo/README.md](fyo/README.md)) |
 | `src/web/main.ts`, `src/initFyo.ts`, `src/router.ts` | Startup and routes ([src/README.md](src/README.md)) |
@@ -43,6 +44,8 @@ yarn lint        # eslint .
 - On a locked hosted site a write fails with `SiteLockedError` (403) or `InReadOnlyMode` (503). `src/web/api.ts` turns both into the lock notice by error type (`isLockErrorType` in `src/utils/subscription.ts`), never by status alone, so screens don't handle them (spec 0005).
 - Before it words that notice, `getLockStatus` in `src/web/api.ts` awaits a fresh status (`fetchLockStatus`, one shared `get_subscription` call with `with_plans: false`): always for `InReadOnlyMode`, which may be Frappe's own maintenance mode, and for `SiteLockedError` while the stored status says open. The status call itself passes `skipLockStatus`, so it can't start another one (spec 0007 lock hardening).
 - No store library: shared state is the `fyo` singleton (`fyo.singles`, `fyo.observer`), refs in `src/utils/refs.ts`, and `provide`/`inject` with keys from `src/utils/injectionKeys.ts`.
+- An online order is read only in the form. Its buttons come from `actions` in the server's `order_details`, never worked out on the client, and the order is read again after every action, also one that failed or got no answer (spec 0045 AC-4, AC-15).
+- A list can open already filtered (`openFilters`), with a search box that looks past those filters (`searchLabel`) and its own empty text (`emptyMessage`), all from the model's `getListViewSettings`. A `primary` action whose `nextStep` returns a label gets its own button beside the menu.
 - Dashboard cards extend `src/pages/Dashboard/BaseDashboardChart.vue` (the `period` prop, `loadData` around their own `setData`, `cardClass` for phones) and show `ChartLoadError` on a failed load.
 - Charts come from `frappe-ui/charts`; check that frappe-ui 1.0.0 has a prop before you use it, since `develop` is on a newer frappe-ui.
 - Styling is Tailwind with the frappe-ui preset; use logical (RTL safe) classes from `tailwindcss-rtl`.

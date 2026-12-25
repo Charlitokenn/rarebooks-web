@@ -57,7 +57,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 42 | Store item page | Slice 25 | done |
 | 43 | Store cart | Slice 25 | done |
 | 44 | Store checkout | Slice 25 | done |
-| 45 | Online orders in Books | Slice 25 | in-progress |
+| 45 | Online orders in Books | Slice 25 | done |
 | 46 | TikTok and Meta pixels on the store | Slice 26 | planned |
 | 47 | Store search engines and link sharing | Slice 26 | planned |
 | 48 | Store load speed on cheap phones | Slice 26 | planned |
@@ -788,7 +788,7 @@ spec [0044](../specs/0044-store-checkout/index.md) · code in `frappe_books/stor
 - [x] Review it (fresh model): `/check review store checkout`
 - [x] Document it: `/document store checkout`
 
-### 45. Online orders in Books · in-progress
+### 45. Online orders in Books · done
 Where staff see and work online orders in `/books`: a list of new orders, mark one paid, fulfil it (it becomes the sale in the ledger and stock), or cancel it. Staff get a push notification for each new order. An unpaid order that is never fulfilled releases its held items after a time the shop sets.
 **Done when:** a new online order shows in Books and pushes to shop staff within a minute; marking paid and fulfilling post the sale and move stock exactly once; cancelling or expiry releases the hold; each action checks the caller's role on the server; the order screens work on a phone.
 spec [0045](../specs/0045-online-orders-in-books/index.md) · code in `frappe_books/store/fulfilment.py`, `frontend/models/baseModels/OnlineOrder/`, `frontend/src/components/OnlineOrder/`
