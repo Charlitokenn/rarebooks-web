@@ -187,7 +187,8 @@ Nothing in it may stop a buyer, so the rest of the script calls `ads` and never 
 			} catch (error) {}
 		}
 
-		let quoted, opening;
+		/* `leaving` once the browser was sent to the checkout: a press then is an ordinary link, in case that was stopped. */
+		let quoted, opening, leaving;
 
 		/* A plain press waits a moment for the event to leave; one that opens a new tab leaves this page alone. */
 		function onCheckout(event) {
@@ -195,14 +196,17 @@ Nothing in it may stop a buyer, so the rest of the script calls `ads` and never 
 			if (!link || event.button > 1) return;
 			const isPlain =
 				!event.button && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
-			if (opening) return isPlain && event.preventDefault();
+			if (opening) return isPlain && !leaving && event.preventDefault();
 			if (!quoted || !allowed()) return;
 			const sent = send('InitiateCheckout', quoted);
 			begin();
 			if (!isPlain) return;
 			event.preventDefault();
 			opening = true;
-			Promise.race([sent, sleep(LEAVE_TIME)]).then(() => location.assign(link.href));
+			Promise.race([sent, sleep(LEAVE_TIME)]).then(() => {
+				leaving = true;
+				location.assign(link.href);
+			});
 		}
 
 		/* The last purchase, kept until every network was told (AC-10, AC-12). */
@@ -285,8 +289,9 @@ Nothing in it may stop a buyer, so the rest of the script calls `ads` and never 
 			const { msgTurnOff, msgTurnOn, msgOff, msgSignal, msgStorage } = notice.dataset;
 			const button = notice.querySelector('[data-ad-switch]');
 			const status = notice.querySelector('[data-ad-status]');
+			let isOff;
 			const show = () => {
-				const isOff = !allowed();
+				isOff = !allowed();
 				button.textContent = isOff ? msgTurnOn : msgTurnOff;
 				status.textContent = isOff ? msgOff : '';
 			};
@@ -295,12 +300,13 @@ Nothing in it may stop a buyer, so the rest of the script calls `ads` and never 
 				return;
 			}
 			button.addEventListener('click', () => {
+				/* What the button said, so an old page can't turn on what another tab turned off. */
 				try {
-					if (allowed()) {
+					if (isOff) {
+						localStorage.removeItem(OFF_KEY);
+					} else {
 						localStorage.setItem(OFF_KEY, JSON.stringify({ v: 1, off: true }));
 						localStorage.removeItem(PURCHASE_KEY);
-					} else {
-						localStorage.removeItem(OFF_KEY);
 					}
 					show();
 				} catch (error) {
@@ -309,6 +315,7 @@ Nothing in it may stop a buyer, so the rest of the script calls `ads` and never 
 				}
 			});
 			addEventListener('storage', show);
+			addEventListener('pageshow', (event) => event.persisted && show());
 			show();
 			button.hidden = false;
 		}
@@ -332,7 +339,7 @@ Nothing in it may stop a buyer, so the rest of the script calls `ads` and never 
 			cart.addEventListener('click', onCheckout);
 			cart.addEventListener('auxclick', onCheckout);
 			/* The Back button brings the page back as it was left, in the middle of opening the checkout. */
-			addEventListener('pageshow', (event) => event.persisted && (opening = false));
+			addEventListener('pageshow', (event) => event.persisted && (opening = leaving = false));
 		}
 		return { added, purchase, quoted: (events) => (quoted = events) };
 	}

@@ -260,7 +260,7 @@ async function loseTheAnswer(route: Route) {
 test.describe('on a phone', () => {
   test.use({ viewport: PHONE });
 
-  // covers: AC-6, AC-7, AC-8, AC-9, AC-10, AC-19
+  // covers: AC-6, AC-7, AC-8, AC-9, AC-10
   test('a sale is told from the item page to the order, once to each network', async ({
     page,
   }) => {
@@ -279,7 +279,8 @@ test.describe('on a phone', () => {
     expect(networks.asked).toHaveLength(before);
     const placed = page.waitForResponse(PLACE);
     await placeButton(page).click();
-    const { message: order } = await (await placed).json();
+    const answer = await placed;
+    const { message: order } = await answer.json();
     await expect(thankYou(page)).toBeVisible();
 
     for (const network of ['tiktok', 'meta'] as const) {
@@ -328,6 +329,7 @@ test.describe('on a phone', () => {
       `713 000 ${buyers}`,
       AREA,
       order.number,
+      answer.request().postDataJSON().request_key,
       order.url.split('/').pop(),
     ]) {
       expect(sent).not.toContain(secret);
@@ -638,6 +640,63 @@ test('a reload during the wait leads back to the order', async ({ page }) => {
   await expect(thankYou(page)).toBeVisible();
 });
 
+// covers: AC-10
+test('a reload after one network was told never tells it again', async ({
+  page,
+}) => {
+  networks.answers.tiktok = 'hangs';
+  await openFilled(page, [VICE, 1]);
+  await placeButton(page).click();
+  await expect.poll(() => networks.of('Purchase')).toHaveLength(1);
+  await page.reload();
+  await page.getByRole('button', { name: 'See your order' }).click();
+  await expect(thankYou(page)).toBeVisible();
+  expect(networks.of('Purchase').map(({ network }) => network)).toEqual([
+    'meta',
+  ]);
+  expect((await stored(page, PURCHASE)).left).toEqual(['tiktok']);
+});
+
+// covers: AC-6
+test('no network is asked before the page has loaded and is idle', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const held = window as unknown as { idle: () => void; state: string };
+    window.requestIdleCallback = (run) => {
+      held.state = document.readyState;
+      held.idle = run as () => void;
+      return 1;
+    };
+  });
+  await page.goto(ITEM);
+  await page.waitForFunction(() => 'idle' in window);
+  await page.waitForTimeout(500);
+  expect(networks.asked).toEqual([]);
+  expect(await page.evaluate('state')).toBe('complete');
+  await page.evaluate('idle()');
+  await expect.poll(() => networks.of('ViewContent')).toHaveLength(2);
+});
+
+// covers: AC-7, AC-16
+test('Checkout works again after the buyer stopped it from opening', async ({
+  page,
+}) => {
+  await openWith(page, '/cart', cartOf([VICE, 1]));
+  // What Stop does to the page on its way: the cart stays.
+  await page.route('**/checkout', (route) => route.abort('aborted'), {
+    times: 1,
+  });
+  const stopped = page.waitForEvent('requestfailed', (request) =>
+    request.url().endsWith('/checkout')
+  );
+  await checkoutLink(page).click();
+  await stopped;
+  await checkoutLink(page).click();
+  await expect(page).toHaveURL('/checkout');
+  expect(networks.of('InitiateCheckout')).toHaveLength(2);
+});
+
 // covers: AC-7
 test('Back after Checkout leaves a cart that can be checked out again', async ({
   page,
@@ -704,6 +763,59 @@ test('turning tracking off stops the other tabs too, and it can be turned on aga
   await expect.poll(() => networks.of('Click')).toHaveLength(2);
   await page.goto('/');
   await expect.poll(() => networks.asked.length).toBeGreaterThan(asked);
+});
+
+// Playwright turns the browser's kept pages off, so this is what one sees when Back shows it again: a choice made
+// in the meantime, with no `storage` event for it.
+const comeBack = (page: Page, isOff: boolean) =>
+  page.evaluate(
+    ([key, off]) => {
+      if (off) localStorage.setItem(key, JSON.stringify({ v: 1, off }));
+      else localStorage.removeItem(key);
+      dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    },
+    [OFF, isOff] as const
+  );
+
+// covers: AC-5, AC-7
+test('a page that Back shows again follows the choice made since, and sends nothing twice', async ({
+  page,
+}) => {
+  await page.goto(ITEM);
+  await expect.poll(() => networks.of('ViewContent')).toHaveLength(2);
+  const more = page.getByRole('button', { name: 'One more' });
+  await comeBack(page, true);
+  await more.click();
+  await page.waitForTimeout(300);
+  expect(networks.of('Click')).toEqual([]);
+  await comeBack(page, false);
+  await more.click();
+  await expect.poll(() => networks.of('Click')).toHaveLength(1);
+  expect(networks.of('PageView')).toHaveLength(2);
+  expect(networks.of('ViewContent')).toHaveLength(2);
+});
+
+// covers: AC-5, AC-13
+test('the switch does what it says, also on a page that Back shows again', async ({
+  page,
+}) => {
+  await page.goto('/policies/privacy');
+  const off = { v: 1, off: true };
+  const turnOff = page.getByRole('button', { name: 'Turn off ad tracking' });
+  await expect(turnOff).toBeVisible();
+  // Turned off elsewhere, and this page has not heard of it.
+  await page.evaluate(
+    ([key, value]) => localStorage.setItem(key, value),
+    [OFF, JSON.stringify(off)]
+  );
+  await turnOff.click();
+  expect(await stored(page, OFF)).toEqual(off);
+  await comeBack(page, false);
+  await expect(turnOff).toBeVisible();
+  await comeBack(page, true);
+  await expect(
+    page.getByRole('button', { name: 'Turn on ad tracking' })
+  ).toBeVisible();
 });
 
 // covers: AC-5, AC-13
