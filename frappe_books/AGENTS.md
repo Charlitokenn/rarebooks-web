@@ -2,7 +2,7 @@
 
 ## Overview
 
-The server side of Books: 76 `books_*` DocTypes with their controllers, plus plain Python modules for accounting, inventory, commerce (POS, pricing, loyalty) and reports. It owns every business rule; the Vue app in `frontend/` only renders and calls into it.
+The server side of Books: 78 `books_*` DocTypes with their controllers, plus plain Python modules for accounting, inventory, commerce (POS, pricing, loyalty) and reports. It owns every business rule; the Vue app in `frontend/` only renders and calls into it.
 
 ## Key files
 
@@ -12,7 +12,7 @@ The server side of Books: 76 `books_*` DocTypes with their controllers, plus pla
 | `subscription/` | Trial clock, subscription state and the read only lock ([subscription/AGENTS.md](subscription/AGENTS.md)) |
 | `support_chat.py` | The tawk.to chat block in the boot (`books.support_chat`): the Secure Mode visitor hash and the support attributes; never raises, off unless all three `books_tawk_*` keys are set (spec 0009) |
 | `notifications/` | Push notifications through Firebase Cloud Messaging: devices, the four event hooks, the hourly subscription push and daily low stock summary, and `fcm.py`, the only module that talks to Google; off unless all three `books_fcm_*` keys are set (spec 0026, [notifications/AGENTS.md](notifications/AGENTS.md)) |
-| `store/` | The online store's server side: the open check, the settings a guest may read, store prices, public image copies, bulk publish (spec 0040) and the public pages at the root address, drawn from `templates/store/`, item pages and the cart included (specs 0041 to 0043) ([store/AGENTS.md](store/AGENTS.md)) |
+| `store/` | The online store's server side: the open check, the settings a guest may read, store prices, public image copies, bulk publish (spec 0040) and the public pages at the root address, drawn from `templates/store/`, item pages, the cart, checkout and online orders included (specs 0041 to 0044) ([store/AGENTS.md](store/AGENTS.md)) |
 | `request_path.py` | The request's still encoded path (`raw_path`, `raw_segments`, `decoded`), for a name in a path that may hold a `/` or `?`; used by the store pages and the temporary address redirect |
 | `analytics.py` | The PostHog block in the boot (`books.analytics`): the public key and a keyed hash person id (HMAC of site and user with `books_posthog_salt`), never an email; never raises; off unless the site is hosted (`books_control_url`), both `books_posthog_*` keys are set and Books System Settings `share_usage_analytics` is on (spec 0027) |
 | `frappe_books/doctype/books_*/` | One DocType each: `.json`, `.py` controller, optional `.js`, `test_*.py` |
@@ -48,7 +48,7 @@ bench --site <site> run-tests --app frappe_books --module frappe_books.tests.tes
 - Reports read through `frappe.get_list` with dict aggregate fields (`{"SUM": "debit"}`, `{"SUB": [...], "as": "balance"}`) and link filters like `"account.root_type"`, so the caller's read rights apply. See `reports/dashboard.py`. No raw SQL, and no `ignore_permissions` in reports.
 - Tests use `frappe.tests.IntegrationTestCase` (or `UnitTestCase` when no database is needed).
 - Patches are listed in `patches.txt` by section and named for what they do, for example `patches/grant_cashier_core_permissions.py`.
-- A numbered DocType adds its entry to `NUMBER_SERIES` in `series.py` (prefix, reference type, Books Defaults field), the reference type to Books Number Series, the field to Books Defaults, and a patch that gives existing sites the series (see `patches/add_expense_number_series.py`).
+- A numbered DocType adds its entry to `NUMBER_SERIES` in `series.py` (prefix, reference type, Books Defaults field), the reference type to Books Number Series, the field to Books Defaults, and a patch that gives existing sites the series, under another prefix when a shop already uses that one for something else (see `patches/add_online_order_number_series.py`).
 - A POS value (stock location, POS customer, pricing switches, counter cash account, print template) comes from the sale's or shift's POS profile through `commerce/pos_profiles.py` (`profile_value`, `counter_cash_account`, `invoice_counter_account`), never a direct read of Books Pos Settings; a missing profile falls back to POS Settings there. Shift open, close, reopen and POS invoice submit take `lock_counter(profile)` and check the caller with `check_profile` (spec 0028 AC-4, AC-5, AC-8).
 - A document that posts income or expense carries a `location` (spec 0029). Fill it with `locations.fill_location` and check it with `require_location`; `LedgerPosting` puts the header location on every row, and a row takes its own with `location=`. A report or dashboard method filters with `location_conditions(location)`, and one that shows combined balances calls `check_sees_every_location()` before it reads anything.
 - A stock document posting dated before an opening stock receipt is refused by `opening_stock.validate_not_before_opening`, called after the item lock in `inventory/transaction.py`; its checks are locking reads, so keep any new stock read that guards opening stock a locking read too (spec 0031 AC-7, AC-8).

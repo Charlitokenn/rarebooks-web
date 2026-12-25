@@ -1,23 +1,27 @@
-# store (online store, specs 0040 to 0043)
+# store (online store, specs 0040 to 0044)
 
 ## Overview
 
-The server side of each shop's public online store: whether it is open, what a guest may read, what an item costs there, the public copies of its pictures, and publishing items in bulk. The home, group, search, item, cart and policy pages are served at the root address behind the `books_store_preview` bench flag; checkout (spec 0044) is not built. Governing specs: [docs/specs/0040-online-store-settings/index.md](../../docs/specs/0040-online-store-settings/index.md), [0041](../../docs/specs/0041-store-home-item-listing/index.md), [0042](../../docs/specs/0042-store-item-page/index.md) and [0043](../../docs/specs/0043-store-cart/index.md).
+The server side of each shop's public online store: whether it is open, what a guest may read, what an item costs there, the public copies of its pictures, and publishing items in bulk. It also takes a guest's order at checkout and keeps its stock aside. The home, group, search, item, cart, checkout, order and policy pages are served at the root address behind the `books_store_preview` bench flag, which stays until spec 0045 gives staff a screen in /books for online orders. Governing specs: [docs/specs/0040-online-store-settings/index.md](../../docs/specs/0040-online-store-settings/index.md), [0041](../../docs/specs/0041-store-home-item-listing/index.md), [0042](../../docs/specs/0042-store-item-page/index.md), [0043](../../docs/specs/0043-store-cart/index.md) and [0044](../../docs/specs/0044-store-checkout/index.md).
 
 ## Key files
 
 | File | Owns |
 |---|---|
 | `settings.py` | `store_is_open`, `public_settings` (the guest view), `store_prices` (many items in two queries; `store_price` for one), `store_url` and the default privacy text |
-| `renderer.py` | `StorePage`, the `page_renderer` hook that claims `/`, `/group/`, `/item/`, `/search`, `/cart` and `/policies/` once a store was opened, and `/checkout`, which answers with the store's 404 until spec 0044 |
+| `renderer.py` | `StorePage`, the `page_renderer` hook that claims `/`, `/group/`, `/item/`, `/search`, `/cart`, `/checkout`, `/order/` and `/policies/` once a store was opened |
 | `pages.py` | `root_state`, the bench flag (`preview_on`) and the values each page draws |
-| `catalogue.py` | The listed items, kept in Redis for a minute, with their price and sold out state |
-| `cart.py` | `quote`, the only method a guest can call: it answers with the cart drawn as HTML. `build_cart` checks and prices the lines live, and checkout (spec 0044) must call it too |
+| `catalogue.py` | The listed items, kept in Redis for a minute, with their price and sold out state; `available_quantities` and `held_quantities`, what online orders keep aside |
+| `cart.py` | `quote`, a guest method that answers with the cart drawn as HTML. `build_cart` checks and prices the lines live, for checkout too |
+| `checkout.py` | The guest methods `review` (reads only) and `place_order` (the only one that writes): the shop lock, the `agreed` check, refusals and private error logs |
+| `buyer.py` | `read_buyer` (cleans and checks what was typed), `read_phone`, and `customer_for` (the matching or new customer) |
+| `orders.py` | Reading an order for its buyer: by request key, and by token for the thank you page |
 | `totals.py` | `store_totals`: line amounts, delivery fee, tax and total, as Decimals |
-| `../templates/store/` | The page templates and `style.css`, standing alone from Frappe's `web.html`; `cart_script.html` is the store's only script |
+| `../templates/store/` | The page templates and `style.css`, standing alone from Frappe's `web.html`; `cart_script.html` is the store's only script, and includes `checkout_script.html` on `/checkout` |
 | `images.py` | Public copies of private images (`public_url`, `is_usable`), cleaning up after a rollback (`discard_orphans`), and the `File` `on_trash` hook that takes a deleted copy offline (`on_file_trash`) |
 | `items.py` | `set_published`: the only whitelisted method here for staff, bulk publish from the Item list |
 | `../frappe_books/doctype/books_store_settings/` | The settings single and every rule on its fields, with the rows Books Store Payment Option and Books Store Pickup Point |
+| `../frappe_books/doctype/books_online_order/` | The order, a copy of what the buyer agreed to, with its rows Books Online Order Item. Staff can read it and nobody can write it through the API or Desk |
 | `../frappe_books/doctype/books_item/books_item.py` | `show_in_store`, `store_image`, `store_description` and `store_refusal` (which items can be published) |
 | `../../frontend/models/baseModels/StoreSettings/StoreSettings.ts` | The Online Store screen at `/books/online-store` (a `CommonForm`), for Books Manager and System Manager |
 | `../tests/test_store_*.py` | Python tests; `store_settings()` and `ready_settings()` in `test_store_settings.py` build the single, and `store_site.py` opens a store that real requests can reach |
@@ -37,15 +41,18 @@ bench --site <site> run-tests --app frappe_books --module frappe_books.tests.tes
 - Copy images only through `images.public_url`, last in `validate`, so a refused save leaves no public copy behind (AC-9).
 - The save that turns the store off is never refused over a linked value it leaves as it was. A new check on a linked record goes through `kept_while_turning_off` (AC-3).
 - Pages draw only from `public_settings()` and `get_catalogue()`, never `frappe.get_doc` or `frappe.get_list`: the fields the catalogue names are what a guest can see (spec 0041 AC-20). The item page alone adds two reads for its one item: live stock, and `store_description` with `frappe.db.get_value` (spec 0042 AC-5, AC-16). The cart reads its items, prices, stock and tax rates live, never from the catalogue, with `frappe.get_all` and `frappe.db` on named fields (spec 0043 AC-4, AC-20).
-- Work out what can be sold only in `catalogue.available_quantities`, over every location or at the one you pass, so held orders (spec 0044) count everywhere at once (spec 0041 AC-9, spec 0043 AC-7).
+- Work out what can be sold only in `catalogue.available_quantities`, over every location or at the one you pass, so the holds of online orders count everywhere at once (spec 0041 AC-9, spec 0043 AC-7). A hold is worked out from open orders on every read, with no job, and binds the store only: POS, invoices and stock moves never read it (spec 0044 AC-9, AC-10).
+- In `place_order` the shop lock is the first query of a fresh transaction, since MariaDB fixes what a transaction sees at its first plain read. Read and check what the buyer sent before the lock, and never commit or roll back inside `_place`, which would free it. Any answer but `placed` rolls back (spec 0044 AC-8, AC-19).
+- No amount from the browser is ever stored: `agreed` is only compared with a fresh `build_cart`, and any difference asks the buyer again (spec 0044 AC-6).
+- Buyer details never reach a log or the thank you page: `place_order` catches every error itself and logs only its type and line numbers. An order is found by its random token or request key, never by its number (spec 0044 AC-15, AC-20).
 - A new item field the pages depend on goes in `catalogue.ITEM_FIELDS`, and any other save that changes the list calls `clear_catalogue()`, which waits for the commit (spec 0041 AC-19).
 - Templates turn autoescape on and never use `|safe` on data. A setting that goes into CSS or a link is checked again in `pages.store_identity` (spec 0041 AC-18).
-- Store pages are in English only, with strings still in `_()`, and carry no Frappe assets and no script but `cart_script.html`. That script holds no English and no data: both reach it through `data-` attributes. Its only network request is the POST to `quote`, on `/cart` alone and without cookies (spec 0041 AC-17, spec 0042 AC-17, spec 0043 AC-19).
-- The cart lives in the buyer's `localStorage` under `books_store_cart_v1`, item names and whole quantities only. `books_store_seen_v1` holds the prices they last saw, and `books_store_fulfil_v1` their delivery or pickup choice. The three shapes are a contract with checkout (spec 0044), and nothing in them is trusted: check price and stock again on the server.
+- Store pages are in English only, with strings still in `_()`, and carry no Frappe assets and no script but `cart_script.html`. That script holds no English and no data: both reach it through `data-` attributes. Its only network requests are POSTs without cookies: to `quote` on `/cart`, and to `review` and `place_order` on `/checkout` (spec 0041 AC-17, spec 0042 AC-17, spec 0043 AC-19, spec 0044 AC-23).
+- The cart lives in the buyer's `localStorage` under `books_store_cart_v1`, item names and whole quantities only. `books_store_seen_v1` holds the prices they last saw, and `books_store_fulfil_v1` their delivery or pickup choice. `books_store_order_key_v1` holds the key that makes a repeated try the same order; it is removed only once the order is placed or the buyer starts a new one (spec 0044 AC-13). Cart and checkout share these shapes, and nothing in them is trusted: check price and stock again on the server. What the buyer types is never saved in the browser.
 - The only stock number a guest may get is the buy limit from `pages.item_limit`, never a count above 5 (spec 0042 AC-5, spec 0043 AC-7).
 - `MAX_LINE_QTY` (`pages.py`) and `MAX_CART_LINES` (`cart.py`) are written again in `cart_script.html`: change both sides together.
 - `store_totals` repeats the tax rule of `../accounting/invoice.py`, which reads whole documents and so can't serve a guest. A change to one goes in both; a test keeps them in step (spec 0043 AC-12, AC-20).
-- A new store path goes in `renderer.SECTIONS` and `open_page`, and in the redirect paths of `../subscription/address.py`. `/checkout` is in `SECTIONS` only, so spec 0044 adds the other two. Read names from it with `raw_segments` and `decoded`, not `request.path` (spec 0041 AC-11, AC-16).
+- A new store path goes in `renderer.SECTIONS` and `open_page`, and in the redirect paths of `../subscription/address.py`. Read names from it with `raw_segments` and `decoded`, not `request.path` (spec 0041 AC-11, AC-16).
 
 ## Gotchas
 

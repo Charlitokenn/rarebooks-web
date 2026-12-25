@@ -1,7 +1,7 @@
 # 0044. Store checkout
 
 **Date**: 2026-12-24
-**Status**: In Progress
+**Status**: Accepted
 
 Decision history (context, options and reasoning) lives in [rationale.md](rationale.md).
 

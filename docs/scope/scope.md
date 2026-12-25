@@ -56,7 +56,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 41 | Store home and item listing | Slice 25 | done |
 | 42 | Store item page | Slice 25 | done |
 | 43 | Store cart | Slice 25 | done |
-| 44 | Store checkout | Slice 25 | in-progress |
+| 44 | Store checkout | Slice 25 | done |
 | 45 | Online orders in Books | Slice 25 | planned |
 | 46 | TikTok and Meta pixels on the store | Slice 26 | planned |
 | 47 | Store search engines and link sharing | Slice 26 | planned |
@@ -772,7 +772,7 @@ spec [0043](../specs/0043-store-cart/index.md) · code in `frappe_books/store/` 
 - [x] Review it (fresh model): `/check review store cart`
 - [x] Document it: `/document store cart`
 
-### 44. Store checkout · in-progress
+### 44. Store checkout · done
 Guest checkout: name, phone, delivery address or pickup, and one of the shop's payment methods. The order is placed, its items are held, and the thank you page shows the order number, how to pay (the shop's details for manual pay) and a WhatsApp link to the shop about the order.
 **Done when:** a guest places an order without an account; the server recomputes every price, fee and total and refuses a sold out item; two buyers can't both buy the last unit; the buyer becomes (or matches) a Customer in Books; a resubmitted form doesn't create a second order; abuse such as bot orders is limited.
 spec [0044](../specs/0044-store-checkout/index.md) · code in `frappe_books/store/` (`checkout.py` with `review` and `place_order`, `buyer.py`, `orders.py`, holds in `catalogue.py`), the `Books Online Order` DocTypes and `frappe_books/templates/store/` (the checkout, its script and the thank you page)
