@@ -56,7 +56,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 41 | Store home and item listing | Slice 25 | done |
 | 42 | Store item page | Slice 25 | done |
 | 43 | Store cart | Slice 25 | done |
-| 44 | Store checkout | Slice 25 | planned |
+| 44 | Store checkout | Slice 25 | in-progress |
 | 45 | Online orders in Books | Slice 25 | planned |
 | 46 | TikTok and Meta pixels on the store | Slice 26 | planned |
 | 47 | Store search engines and link sharing | Slice 26 | planned |
@@ -772,10 +772,21 @@ spec [0043](../specs/0043-store-cart/index.md) · code in `frappe_books/store/` 
 - [x] Review it (fresh model): `/check review store cart`
 - [x] Document it: `/document store cart`
 
-### 44. Store checkout · needs a decision
+### 44. Store checkout · in-progress
 Guest checkout: name, phone, delivery address or pickup, and one of the shop's payment methods. The order is placed, its items are held, and the thank you page shows the order number, how to pay (the shop's details for manual pay) and a WhatsApp link to the shop about the order.
 **Done when:** a guest places an order without an account; the server recomputes every price, fee and total and refuses a sold out item; two buyers can't both buy the last unit; the buyer becomes (or matches) a Customer in Books; a resubmitted form doesn't create a second order; abuse such as bot orders is limited.
-- [ ] Design it (spec): `/architect store checkout`
+spec [0044](../specs/0044-store-checkout/index.md)
+- [x] Design it (spec): `/architect store checkout`
+- [ ] Build it: `/develop store checkout`
+  - [ ] The thin thread: the order record and its numbers, `/checkout`, `review`, `place_order` with its lock and order key, and a bare thank you page, for one pickup order (AC-1, AC-3, AC-7, AC-8, AC-13, AC-14, AC-20 to AC-23, AC-25)
+  - [ ] Holds: online orders keep stock from other online buyers and never from the counter (AC-8 to AC-11)
+  - [ ] The buyer and the Customer: every field, delivery, phone numbers and matching (AC-2, AC-4, AC-5, AC-12)
+  - [ ] Changed orders, refusals, limits and private error logs (AC-6, AC-13, AC-17 to AC-20)
+  - [ ] The thank you page in every state, the look and the phone checks (AC-2, AC-15, AC-16, AC-19, AC-23, AC-24)
+- [ ] Verify it: `/check verify store checkout`
+- [ ] Test it: `/test store checkout`
+- [ ] Review it (fresh model): `/check review store checkout`
+- [ ] Document it: `/document store checkout`
 
 ### 45. Online orders in Books · needs a decision
 Where staff see and work online orders in `/books`: a list of new orders, mark one paid, fulfil it (it becomes the sale in the ledger and stock), or cancel it. Staff get a push notification for each new order. An unpaid order that is never fulfilled releases its held items after a time the shop sets.
