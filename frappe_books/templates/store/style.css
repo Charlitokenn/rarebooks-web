@@ -155,6 +155,7 @@ h1, h2 { line-height: 1.2; text-wrap: balance; }
 .totals .total dd { white-space: nowrap; }
 .totals .button { width: 100%; margin-top: 16px; }
 .hint { margin-top: 8px; color: var(--muted); font-size: 14px; }
+.notices:not(:empty) + .checkout { margin-top: 24px; }
 .plain { min-width: 0; padding: 0; border: 0; }
 .plain h2 { margin-bottom: 12px; font-size: 18px; }
 .plain section + section { margin-top: 28px; }

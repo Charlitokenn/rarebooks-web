@@ -18,8 +18,8 @@
 </div>
 {% endif %}
 {% if state.kept %}<p>{{ state.kept }}</p>{% endif %}
-{% if message_url %}<p class="order"><a class="button" href="{{ message_url }}" rel="noopener">{{ whatsapp()|safe }}{{ _("Message the shop") }}</a></p>{% endif %}
 {% if not pickup %}<p>{{ _("We deliver to the address you gave us.") }}</p>{% endif %}
+{% if message_url %}<p class="order"><a class="button" href="{{ message_url }}" rel="noopener">{{ whatsapp()|safe }}{{ _("Message the shop") }}</a></p>{% endif %}
 <p class="hint">{{ _("Your phone number ends in {0}.").format(phone_end) }}</p>
 <a class="back" href="/">{{ _("Back to the store") }}</a>
 </div>

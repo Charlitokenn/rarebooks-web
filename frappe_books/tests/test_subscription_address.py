@@ -160,7 +160,17 @@ class IntegrationTestRedirect(AddressTestCase):
 
 	def test_a_guest_page_on_the_temporary_address_moves_with_its_path_and_query(self):
 		# covers: AC-9 (a plain redirect with no token for a Guest)
-		for path in ("/", "/login", "/books", "/app", "/books/sales-invoice?tab=items", "/app/user/x"):
+		for path in (
+			"/",
+			"/login",
+			"/books",
+			"/app",
+			"/books/sales-invoice?tab=items",
+			"/app/user/x",
+			"/checkout",
+			"/checkout/",
+			"/order/" + "0" * 32,
+		):
 			with self.subTest(path=path):
 				self.assert_moved(request("get", path), PRIMARY + path)
 

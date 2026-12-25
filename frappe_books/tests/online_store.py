@@ -1,4 +1,4 @@
-"""For the online store page browser tests (specs 0041 to 0043): `bench execute` these to open, close or put away a store."""
+"""For the online store page browser tests (specs 0041 to 0044): `bench execute` these to open, close or put away a store."""
 
 import io
 
@@ -23,9 +23,13 @@ KEPT_INVENTORY = "books_store_test_inventory"
 LONG_NAME = "Spirit level 60 cm with magnetic base, three vials and a verylongunbrokenmodelnumberABC123456789"
 
 
+ORDER = "Books Online Order"
+
+
 def open_store():
 	"""A store with a picture, a long name, an item with no price and more than one page in its group."""
 	update_site_config("books_store_preview", 1)
+	remove_orders()
 	if not frappe.db.exists("Books Item Group", GROUP):
 		frappe.get_doc({"doctype": "Books Item Group", "name": GROUP}).insert()
 		_make_items()
@@ -43,6 +47,8 @@ def open_store():
 		delivery_fee=5000,
 		delivery_fee_item=FEE_ITEM,
 		delivery_location=SHELVES[0],
+		pay_on_delivery=1,
+		pay_on_delivery_method="Cash",
 		pickup_points=[
 			{"label": "Town shop", "address": "Mkwepu Street", "location": SHELVES[0]},
 			{
@@ -68,10 +74,26 @@ def put_store_away():
 	The bench flag stays, since the Online Store screen's browser tests need it too.
 	"""
 	close_store()
+	remove_orders()
 	frappe.db.set_value("Books Item", {"item_group": ["in", [GROUP, ITEM_GROUP]]}, "show_in_store", 0)
 	frappe.db.set_single_value(SETTINGS, "store_ever_opened", 0)
 	_put_item_pages_away()
 	frappe.clear_cache()
+
+
+def remove_orders():
+	"""The orders for these tests' items, the customers they made, and the count of tries so far."""
+	items = frappe.get_all("Books Item", {"item_group": ["in", [GROUP, ITEM_GROUP]]}, pluck="name")
+	rows = frappe.get_all(
+		f"{ORDER} Item", {"item": ["in", items or [""]]}, pluck="parent", parent_doctype=ORDER
+	)
+	for order in frappe.get_all(ORDER, {"name": ["in", rows or [""]]}, ["name", "party", "date"]):
+		# An order is dated just before its new customer, so an older customer was there already.
+		frappe.db.delete("Books Party", {"name": order.party, "creation": [">=", order.date]})
+		frappe.db.delete(f"{ORDER} Item", {"parent": order.name})
+		frappe.db.delete("Version", {"ref_doctype": ORDER, "docname": order.name})
+		frappe.db.delete(ORDER, {"name": order.name})
+	frappe.cache.delete_keys("rl:frappe_books.store.checkout.")
 
 
 def _open_item_pages():

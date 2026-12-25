@@ -17,6 +17,7 @@ export class NumberSeries extends FrappeDoc {
           StockMovement: 'Stock Movement',
           PurchaseReceipt: 'Purchase Receipt',
           PricingRule: 'Pricing Rule',
+          OnlineOrder: 'Online Order',
         },
       },
     },

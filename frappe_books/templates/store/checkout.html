@@ -12,7 +12,7 @@ attributes here. No button submits the form, so Enter never puts what the buyer 
 </p>
 {% endautoescape %}{% endmacro %}
 {% block head %}<meta name="robots" content="noindex">
-<noscript><style>.checkout { display: none; }</style></noscript>{% endblock %}
+<noscript><style>form.checkout { display: none; }</style></noscript>{% endblock %}
 {% block content %}{% autoescape true %}
 <div class="section-head"><h1>{{ _("Checkout") }}</h1></div>
 <div class="notices" tabindex="-1" data-notices></div>

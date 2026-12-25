@@ -82,6 +82,7 @@ export class Defaults extends FrappeDoc {
     purchase_receipt_number_series: () => [
       ['reference_type', '=', ModelNameEnum.PurchaseReceipt],
     ],
+    online_order_number_series: () => [['reference_type', '=', 'OnlineOrder']],
     pos_customer: () => [['role', '=', PartyRoleEnum.Customer]],
   };
 
