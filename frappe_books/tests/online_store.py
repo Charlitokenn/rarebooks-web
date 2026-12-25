@@ -3,10 +3,11 @@
 import io
 
 import frappe
-from frappe.installer import update_site_config
 from frappe.utils import cint
 from PIL import Image
 
+from frappe_books.inventory.valuation import insert_entry
+from frappe_books.store.catalogue import clear_catalogue
 from frappe_books.tests.accounting import make_account, make_item, make_tax
 from frappe_books.tests.test_store_settings import ready_settings
 
@@ -28,7 +29,6 @@ ORDER = "Books Online Order"
 
 def open_store():
 	"""A store with a picture, a long name, an item with no price and more than one page in its group."""
-	update_site_config("books_store_preview", 1)
 	remove_orders()
 	if not frappe.db.exists("Books Item Group", GROUP):
 		frappe.get_doc({"doctype": "Books Item Group", "name": GROUP}).insert()
@@ -69,10 +69,7 @@ def close_store():
 
 
 def put_store_away():
-	"""The store off, its items unpublished and never opened, so `/` is Frappe's again.
-
-	The bench flag stays, since the Online Store screen's browser tests need it too.
-	"""
+	"""The store off, its items unpublished and never opened, so `/` is Frappe's again."""
 	close_store()
 	remove_orders()
 	frappe.db.set_value("Books Item", {"item_group": ["in", [GROUP, ITEM_GROUP]]}, "show_in_store", 0)
@@ -88,12 +85,35 @@ def remove_orders():
 		f"{ORDER} Item", {"item": ["in", items or [""]]}, pluck="parent", parent_doctype=ORDER
 	)
 	for order in frappe.get_all(ORDER, {"name": ["in", rows or [""]]}, ["name", "party", "date"]):
+		_remove_sale(order.name)
 		# An order is dated just before its new customer, so an older customer was there already.
 		frappe.db.delete("Books Party", {"name": order.party, "creation": [">=", order.date]})
 		frappe.db.delete(f"{ORDER} Item", {"parent": order.name})
 		frappe.db.delete("Version", {"ref_doctype": ORDER, "docname": order.name})
 		frappe.db.delete(ORDER, {"name": order.name})
 	frappe.cache.delete_keys("rl:frappe_books.store.checkout.")
+
+
+def _remove_sale(order):
+	"""What fulfilling the order posted, so its stock is back for the next test."""
+	for invoice in frappe.get_all("Books Sales Invoice", {"online_order": order}, pluck="name"):
+		posted = {"Books Sales Invoice": [invoice]}
+		posted["Books Shipment"] = frappe.get_all("Books Shipment", {"back_reference": invoice}, pluck="name")
+		posted["Books Payment"] = frappe.get_all(
+			"Books Payment For",
+			{"reference_type": "Books Sales Invoice", "reference_name": invoice},
+			pluck="parent",
+			parent_doctype="Books Payment",
+		)
+		for doctype, names in posted.items():
+			names = names or [""]
+			frappe.db.delete("Books Ledger Entry", {"voucher_type": doctype, "voucher_no": ["in", names]})
+			frappe.db.delete(
+				"Books Stock Ledger Entry", {"reference_type": doctype, "reference_name": ["in", names]}
+			)
+			for table in frappe.get_meta(doctype).get_table_fields():
+				frappe.db.delete(table.options, {"parenttype": doctype, "parent": ["in", names]})
+			frappe.db.delete(doctype, {"name": ["in", names]})
 
 
 def _open_item_pages():
@@ -114,17 +134,16 @@ def _open_item_pages():
 		if not frappe.db.exists("Books Location", shelf):
 			frappe.get_doc({"doctype": "Books Location", "name": shelf}).insert()
 	if not frappe.db.exists("Books Stock Ledger Entry", {"item": LOW_ITEM}):
-		frappe.get_doc(
+		# With its value, so an order for it can be fulfilled.
+		insert_entry(
 			{
-				"doctype": "Books Stock Ledger Entry",
-				"name": f"{LOW_ITEM} stock",
 				"item": LOW_ITEM,
 				"location": SHELVES[0],
 				"quantity": 3,
 				"rate": 1,
 				"date": frappe.utils.now_datetime(),
 			}
-		).db_insert()
+		)
 
 
 def _put_item_pages_away():
@@ -182,3 +201,77 @@ def _make_items():
 		}
 	).insert()
 	frappe.db.set_value("Books Item", "Browser claw hammer", "store_image", file.file_url)
+
+
+def make_orders():
+	"""One order in each state for the Online Orders browser tests (spec 0045), by the state's name. The store must be open."""
+	from frappe_books.store.checkout import place_order, review
+
+	remove_orders()
+	_commit_orders()
+	pickup = frappe.db.get_value("Books Store Pickup Point", {"label": "Town shop"}, "name")
+	prepaid = frappe.db.get_value("Books Store Payment Option", {"parent": SETTINGS}, "name")
+	delivery = {"v": 1, "mode": "delivery", "point": None}
+	paid = {"is_paid": 1, "paid_on": frappe.utils.nowdate(), "paid_method": "Cash"}
+	names = {}
+	for number, (state, item, fulfil, payment, values) in enumerate(
+		(
+			("cancelled_paid", LOW_ITEM, delivery, None, {**paid, "status": "Cancelled"}),
+			("cancelled", LOW_ITEM, delivery, None, {"status": "Cancelled", "cancel_reason": "Fake order"}),
+			("fulfilled", TAXED_ITEM, delivery, None, {"status": "Fulfilled"}),
+			(
+				"expired",
+				TAXED_ITEM,
+				delivery,
+				None,
+				{"status": "Expired", "hold_until": "2026-01-01 10:00:00"},
+			),
+			("ended", TAXED_ITEM, delivery, None, {"hold_until": "2026-01-01 10:00:00"}),
+			("paid", TAXED_ITEM, delivery, None, paid),
+			("on_pickup", TAXED_ITEM, {"v": 1, "mode": "pickup", "point": pickup}, "on_delivery", {}),
+			("on_delivery", LOW_ITEM, delivery, "on_delivery", {}),
+			("waiting", TAXED_ITEM, delivery, None, {}),
+		)
+	):
+		lines = [{"item": item, "qty": 1}]
+		reviewed = review(lines, fulfil)
+		answer = place_order(
+			lines=lines,
+			fulfil=fulfil,
+			buyer={
+				"name": f"Buyer {number + 1} Mushi",
+				"phone": f"07133333{number + 10}",
+				"second_phone": "",
+				"area": "Moshi, Kiboriloni",
+				"directions": "Blue gate by the church",
+				"note": "",
+			},
+			payment=payment or prepaid,
+			agreed=reviewed["agreed"],
+			request_key=frappe.generate_hash(length=32),
+			website="",
+		)
+		if answer["state"] != "placed":
+			frappe.throw(str(answer))
+		names[state] = answer["number"]
+		if values:
+			frappe.db.set_value(ORDER, answer["number"], values, update_modified=False)
+		_commit_orders()
+	return names
+
+
+def _commit_orders():
+	"""Placing an order starts its own transaction, which would undo these changes, and they skip the controller
+	that clears the store's cached stock."""
+	clear_catalogue()
+	frappe.db.commit()  # nosemgrep
+
+
+def order_values(name):
+	"""What a browser test checks about an order after working it."""
+	return frappe.db.get_value(
+		ORDER,
+		name,
+		["status", "is_paid", "cancel_reason", "cancel_note", "party", "hold_until"],
+		as_dict=True,
+	)

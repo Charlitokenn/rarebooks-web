@@ -42,14 +42,14 @@ SOCIAL_FIELDS = {"instagram_url": "Instagram", "tiktok_url": "TikTok", "facebook
 
 def root_state() -> str:
 	"""Who the root address belongs to: Frappe (`default`), the store, or its closed page (AC-1)."""
-	if not preview_on() or not cint(frappe.db.get_single_value(DOCTYPE, "store_ever_opened")):
+	if not store_opened():
 		return DEFAULT
 	return OPEN if store_is_open() else CLOSED
 
 
-def preview_on() -> bool:
-	"""The bench flag that keeps the store hidden from real shops until staff can work its orders (spec 0045)."""
-	return bool(cint(frappe.conf.get("books_store_preview")))
+def store_opened() -> bool:
+	"""Whether the shop ever turned its store on (spec 0041 AC-3, spec 0045 AC-20)."""
+	return bool(cint(frappe.db.get_single_value(DOCTYPE, "store_ever_opened")))
 
 
 def shell() -> dict:

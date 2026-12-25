@@ -12,6 +12,7 @@
     :is-selection-mode="isSelectionMode"
     :selected-items="selectedItems"
     :refresh="updateData"
+    :empty-message="emptyMessage"
     @open-doc="(name: string) => $emit('openDoc', name)"
     @load-more="loadMore"
     @make-new-doc="$emit('makeNewDoc')"
@@ -113,7 +114,7 @@
       v-if="!isLoading && !total"
       class="my-auto py-16"
       icon="lucide-inbox"
-      :title="t`No entries found`"
+      :title="emptyMessage ?? t`No entries found`"
       :description="canCreate ? t`Create one to get started.` : ''"
     >
       <FrappeButton
@@ -149,7 +150,8 @@ import { isSortableField, type ListSort } from 'src/frappe/list';
 import { fyo } from 'src/initFyo';
 import { isNumeric } from 'src/utils';
 import { loadListData, onListChange } from 'src/utils/listData';
-import type { Filter } from 'src/frappe/api';
+import { getCount, type Filter } from 'src/frappe/api';
+import { getDocType } from 'src/frappe/doctypes';
 import { isMobile } from 'src/utils/viewport';
 import { PropType, defineComponent } from 'vue';
 import ListCell from './ListCell.vue';
@@ -192,6 +194,10 @@ export default defineComponent({
     schemaName: { type: String, required: true },
     canCreate: Boolean,
     isSelectionMode: Boolean,
+    /** The filters of the first load, which `updateData` replaces. */
+    openFilters: { type: Array as PropType<Filter[]>, default: () => [] },
+    /** The most rows that can be picked at once. */
+    maxSelected: { type: Number, default: Infinity },
   },
   emits: [
     'openDoc',
@@ -199,6 +205,7 @@ export default defineComponent({
     'updatedData',
     'selected-items-changed',
     'clearFilters',
+    'too-many-selected',
   ],
   setup() {
     return { isMobile };
@@ -212,10 +219,12 @@ export default defineComponent({
       pageStart: 0,
       pageLength: isMobile.value ? mobilePageLength : 50,
       selectedItems: [] as string[],
-      activeFilters: [] as Filter[],
+      activeFilters: this.openFilters,
       orFilters: [] as Filter[],
       sort: null as ListSort | null,
       requestId: 0,
+      /** Whether there are no documents at all, so the list isn't just filtered empty. */
+      hasNone: false,
     };
   },
   computed: {
@@ -224,6 +233,9 @@ export default defineComponent({
     },
     columns(): ListColumn[] {
       return getListColumns(this.schemaName, this.listConfig);
+    },
+    emptyMessage(): string | undefined {
+      return this.hasNone ? this.listConfig?.emptyMessage : undefined;
     },
     isFiltered(): boolean {
       return this.activeFilters.length > 0 || this.orFilters.length > 0;
@@ -296,6 +308,9 @@ export default defineComponent({
       this.data = loaded.rows;
       this.total = loaded.total;
       const { requestId } = this;
+      if (!loaded.total && this.listConfig?.emptyMessage) {
+        await this.checkHasNone();
+      }
       await this.$nextTick();
       if (requestId !== this.requestId) return;
       const paginator = this.$refs.paginator as
@@ -303,6 +318,12 @@ export default defineComponent({
       // Clamps the page when rows were removed; a moved page reloads its rows.
       paginator?.setPageNo(filters !== undefined ? 1 : paginator.pageNo);
       this.$emit('updatedData', loaded.appliedFilters);
+    },
+    async checkHasNone() {
+      const { doctype } = getDocType(this.schemaName);
+      this.hasNone =
+        !this.isFiltered ||
+        !(await getCount(doctype, this.filters, []).catch(() => 1));
     },
     async loadMore() {
       this.isLoadingMore = true;
@@ -314,7 +335,10 @@ export default defineComponent({
       }
     },
     updateSelection(selectedItems: string[]) {
-      this.selectedItems = selectedItems;
+      if (selectedItems.length > this.maxSelected) {
+        this.$emit('too-many-selected');
+      }
+      this.selectedItems = selectedItems.slice(0, this.maxSelected);
       this.$emit('selected-items-changed', this.selectedItems);
     },
   },

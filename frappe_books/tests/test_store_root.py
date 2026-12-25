@@ -38,10 +38,6 @@ class IntegrationTestStoreRoot(SubscriptionTestMixin, StoreSiteTestCase):
 		make_user(MANAGER, "Books Manager")
 		self.commit()
 
-	def never_opened(self):
-		frappe.db.set_single_value(SETTINGS, {"store_enabled": 0, "store_ever_opened": 0})
-		self.commit()
-
 	def assert_frappes_own_answers(self):
 		"""Recorded on the test site before the store pages existed: status, `Location` and Frappe's page."""
 		for sid, page in ((None, "login"), (login_sid(MANAGER), "desk")):
@@ -61,11 +57,6 @@ class IntegrationTestStoreRoot(SubscriptionTestMixin, StoreSiteTestCase):
 		self.assertEqual(root_state(), "default")
 		self.assert_frappes_own_answers()
 
-	# covers: AC-1, AC-2
-	def test_without_the_flag_an_open_store_stays_hidden(self):
-		self.preview = False
-		self.assert_frappes_own_answers()
-
 	# covers: AC-1
 	def test_a_store_never_saved_is_default_and_no_error(self):
 		frappe.db.delete("Singles", {"doctype": SETTINGS})
@@ -73,12 +64,30 @@ class IntegrationTestStoreRoot(SubscriptionTestMixin, StoreSiteTestCase):
 		self.assertEqual(root_state(), "default")
 		self.assertEqual(fetch("/").headers["X-Page-Name"], "login")
 
-	# covers: AC-1
-	def test_the_flag_is_read_as_a_number(self):
-		self.stack.close()
-		for value, on in ((None, False), (0, False), ("0", False), (1, True), ("1", True)):
+	# covers: spec 0045 AC-20
+	def test_the_old_flag_does_nothing(self):
+		for value in (None, 0, 1):
 			with self.subTest(value), patch.dict(frappe.local.conf, {"books_store_preview": value}):
-				self.assertEqual(root_state(), "open" if on else "default")
+				self.assertEqual(root_state(), "open")
+		self.never_opened()
+		with patch.dict(frappe.local.conf, {"books_store_preview": 1}):
+			self.assertEqual(root_state(), "default")
+
+	# covers: spec 0045 AC-20
+	def test_the_first_opening_clears_the_cache_once_saved(self):
+		self.never_opened()
+		with patch("frappe.clear_cache") as clear:
+			settings = frappe.get_single(SETTINGS)
+			settings.store_enabled = 1
+			settings.save()
+			self.assertFalse(clear.called)
+			self.commit()
+			self.assertEqual(clear.call_count, 1)
+			settings.reload()
+			settings.store_tagline = "Open"
+			settings.save()
+			self.commit()
+		self.assertEqual(clear.call_count, 1)
 
 	# covers: AC-2
 	def test_a_page_missing_before_the_store_opened_shows_once_it_opens(self):

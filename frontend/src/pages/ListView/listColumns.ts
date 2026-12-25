@@ -28,8 +28,9 @@ export function getListColumns(
 
 /** Fixed tracks for dates, numbers and badges; text shares what is left. */
 export function getColumnTrack(column: ListColumn): string {
-  if ((column as ColumnConfig).badge) {
-    return '7rem';
+  const { badge, track } = column as ColumnConfig;
+  if (badge) {
+    return track ?? '7rem';
   }
   if (column.fieldtype === 'Date') {
     return '8rem';

@@ -264,7 +264,7 @@ class IntegrationTestCheckoutPage(StoreCheckoutTestCase):
 			self.assertIn("This store is closed right now.", self.html(path))
 		self.assertEqual(self.review(("Hammer", 1)), {"state": "closed"})
 		self.assertEqual(self.send(PLACE, body), {"state": "closed"})
-		self.preview = False
+		self.never_opened()
 		for path in ("/checkout", url):
 			self.assertEqual(fetch(path).status_code, 404, path)
 		for method in (REVIEW, PLACE):

@@ -56,8 +56,9 @@ await build({
       export { default as ListView } from './src/pages/ListView/ListView.vue';
       export { default as POS } from './src/pages/POS/POS.vue';
       export { default as router } from 'src/router';
-      export { ListFilters } from './src/utils/listFilters';
+      export { getSearchFilters, ListFilters } from './src/utils/listFilters';
       export * as pos from './src/utils/pos';
+      export { getActionsForDoc } from './src/utils/ui';
       export { usePOSCheckout } from './src/utils/posCheckout';
       export * as posDiscounts from './src/utils/posDiscounts';
       export * as posCart from './src/utils/posCart';
@@ -128,8 +129,7 @@ globalThis.window = {
     boot: {
       time_zone: { system: 'Asia/Kolkata' },
       user: { name: 'Administrator', roles: ['Books Manager'] },
-      // The online store is behind a bench flag until spec 0044.
-      books: { store_preview: true },
+      books: { store_opened: true },
       // A Books Manager opens every Books report.
       allowed_reports: Object.fromEntries(
         [
@@ -169,7 +169,9 @@ export const {
   getModel,
   getQuickViewFields,
   getSchema,
+  getActionsForDoc,
   getSearchFields,
+  getSearchFilters,
   getSingleSchemaNames,
   loadFrappeDocTypes,
   toSchemaName,

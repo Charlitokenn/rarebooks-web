@@ -48,6 +48,7 @@
       :primary-action="{ label: t`Show`, onClick: () => showFirstError() }"
     />
 
+    <slot name="before" />
     <MobileFormSection
       v-for="([section, fields], index) of activeSections"
       :key="activeTab + section"
@@ -74,6 +75,7 @@
       </template>
     </MobileFormSection>
 
+    <slot name="after" />
     <div class="h-10 flex-none" />
     <MobileFooter v-if="canPrint || doc.canSave || doc.canSubmit || footerStep">
       <FrappeButton

@@ -34,12 +34,15 @@ class IntegrationTestBooksPage(IntegrationTestCase):
 		extend_bootinfo(bootinfo)
 		self.assertEqual(bootinfo.books["indian_states"], INDIAN_STATES)
 
-	def test_boot_says_whether_the_store_preview_is_on(self):
-		for value, on in ((None, False), ("0", False), (1, True)):
-			with self.subTest(value), patch.dict(frappe.local.conf, {"books_store_preview": value}):
+	# covers: spec 0045 AC-20
+	def test_boot_says_whether_the_store_was_ever_opened(self):
+		for value, opened in ((0, False), (1, True)):
+			with self.subTest(value):
+				frappe.db.set_single_value("Books Store Settings", "store_ever_opened", value)
 				bootinfo = frappe._dict()
 				extend_bootinfo(bootinfo)
-				self.assertIs(bootinfo.books["store_preview"], on)
+				self.assertIs(bootinfo.books["store_opened"], opened)
+				self.assertNotIn("store_preview", bootinfo.books)
 
 	def test_books_meta_holds_each_doctype_and_its_tables_once(self):
 		with self.set_user(BOOKS_USER):

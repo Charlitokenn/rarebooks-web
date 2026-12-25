@@ -225,7 +225,7 @@ class IntegrationTestStoreCartQuote(StoreCartTestCase):
 		self.item("Hammer")
 		self.save_store(store_enabled=0)
 		self.assertEqual(self.quote(("Hammer", 1)), {"state": "closed"})
-		self.preview = False
+		self.never_opened()
 		self.quote(("Hammer", 1), status=404)
 
 	# covers: AC-4

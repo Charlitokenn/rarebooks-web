@@ -9,6 +9,7 @@ import {
 } from './docValues';
 import type {
   Action,
+  BadgeData,
   ChangeArg,
   CurrenciesMap,
   DocumentActionWarning,
@@ -289,6 +290,16 @@ export class FrappeDoc extends Observable<DocValue | FrappeDoc[]> {
     }
 
     return !this.schema.isSubmittable || !this.isSubmitted;
+  }
+
+  /** Whether the user can make another document like this one. */
+  get canMakeNew(): boolean {
+    return this.fyo.can(this.schemaName, 'create');
+  }
+
+  /** The model's own status pill, in place of the one for its stored status. */
+  get statusBadge(): BadgeData | undefined {
+    return undefined;
   }
 
   get canEdit(): boolean {

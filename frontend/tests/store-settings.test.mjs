@@ -145,16 +145,6 @@ test('the Online Store sidebar entry shows only to those who can read the store 
     assert.equal(canOpen('/online-store'), false);
     assert.equal(hasEntry(), false);
   });
-  // Whoever asks, the screen waits for the bench flag (spec 0041).
-  window.frappe.boot.books.store_preview = false;
-  try {
-    await withRights(true, () => {
-      assert.equal(canOpen('/online-store'), false);
-      assert.equal(hasEntry(), false);
-    });
-  } finally {
-    window.frappe.boot.books.store_preview = true;
-  }
 });
 
 /** The WCAG contrast ratio of white text on `#rrggbb`. */

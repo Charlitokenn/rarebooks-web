@@ -47,7 +47,7 @@ export function getFieldDefault(field: Field): DocValue | undefined {
  * dashboard's "as of" in the site's zone. Saving the browser's own today would put a document
  * opened ahead of the site (Tanzania on a US site) on the site's tomorrow, outside today's balances.
  */
-function getSystemToday(): Date {
+export function getSystemToday(): Date {
   const zone = window.frappe?.boot?.time_zone?.system;
   const today = zone ? DateTime.now().setZone(zone) : DateTime.now();
   return new Date(today.year, today.month - 1, today.day);

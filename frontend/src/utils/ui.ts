@@ -139,7 +139,9 @@ export async function cancelDocWithPrompt(doc: FrappeDoc) {
 
   return (await showDialog({
     title: t`Cancel ${getDocReferenceLabel(doc)}?`,
-    detail: getCancelDetail(payments),
+    detail: [getOrderCancelDetail(doc), getCancelDetail(payments)]
+      .filter(Boolean)
+      .join('\n'),
     type: 'warning',
     // Buttons name the outcome: "Cancel" alone could mean either answer.
     buttons: [
@@ -176,6 +178,13 @@ async function getInvoicePayments(doc: FrappeDoc): Promise<LinkedDoc[]> {
   });
 }
 
+/** Cancelling the invoice of an online order ends the order for good (spec 0045 AC-22). */
+function getOrderCancelDetail(doc: FrappeDoc): string {
+  return doc.online_order
+    ? t`This also cancels online order ${String(doc.online_order)}, and it can't be opened again.`
+    : '';
+}
+
 function getCancelDetail(payments: LinkedDoc[]): string {
   const names = payments.map(({ name }) => name).join(', ');
   if (!payments.length) {
@@ -207,8 +216,9 @@ export function getActionsForDoc(doc?: FrappeDoc): Action[] {
         group: d.group,
         label: d.label,
         theme: d.theme,
+        type: d.type,
         action: d.action,
-        nextStep: d.nextStep,
+        nextStep: d.nextStep?.(doc) ? d.nextStep : undefined,
       };
     });
 }
@@ -282,7 +292,7 @@ function getDuplicateAction(doc: FrappeDoc): Action {
       !!(
         ((isSubmittable && doc.submitted) || !isSubmittable) &&
         !doc.notInserted &&
-        fyo.can(doc.schemaName, 'create')
+        doc.canMakeNew
       ),
     async action() {
       try {
@@ -299,7 +309,7 @@ function getNewAction(doc: FrappeDoc): Action {
   return {
     label: t`New entry`,
     group: t`Create`,
-    condition: (doc: FrappeDoc) => fyo.can(doc.schemaName, 'create'),
+    condition: (doc: FrappeDoc) => doc.canMakeNew,
     async action() {
       try {
         const newDoc = newFrappeDoc(doc.schemaName);

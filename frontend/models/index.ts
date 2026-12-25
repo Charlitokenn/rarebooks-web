@@ -18,6 +18,7 @@ import { LoyaltyProgram } from './baseModels/LoyaltyProgram/LoyaltyProgram';
 import { LoyaltyPointEntry } from './baseModels/LoyaltyPointEntry/LoyaltyPointEntry';
 import { Lead } from './baseModels/Lead/Lead';
 import { CouponCode } from './baseModels/CouponCode/CouponCode';
+import { OnlineOrder } from './baseModels/OnlineOrder/OnlineOrder';
 import { Payment } from './baseModels/Payment/Payment';
 import { Party } from './baseModels/Party/Party';
 import { PaymentMethod } from './baseModels/PaymentMethod/PaymentMethod';
@@ -97,6 +98,7 @@ export const frappeModels: Record<string, FrappeModel> = {
   SalesInvoice: invoices.SalesInvoice,
   PurchaseInvoice: invoices.PurchaseInvoice,
   SalesQuote: invoices.SalesQuote,
+  OnlineOrder,
   Shipment,
   PurchaseReceipt,
   SystemSettings,

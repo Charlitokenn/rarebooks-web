@@ -9,8 +9,18 @@ import {
   conditionsForField,
   defaultCondition,
   isCompleteFilter,
+  type FilterCondition,
   type FilterRow,
+  type FilterValue,
 } from './filterQuery';
+
+/** Rows whose number, title or keyword fields contain the text. */
+export function getSearchFilters(text: string, fieldnames: string[]): Filter[] {
+  const keyword = text.trim();
+  return keyword
+    ? fieldnames.map((fieldname): Filter => [fieldname, 'like', `%${keyword}%`])
+    : [];
+}
 
 /** The editable filters of one list, shared by its filter UIs. */
 export class ListFilters {
@@ -22,11 +32,9 @@ export class ListFilters {
   readonly fieldOptions: { label: string; value: string }[];
 
   constructor(schemaName: string) {
+    const settings = getModel(schemaName)?.getListViewSettings?.(fyo);
     this.fields = markRaw(
-      getFilterFields(
-        getSchema(schemaName)?.fields ?? [],
-        getModel(schemaName)?.getListViewSettings?.(fyo)?.columns
-      )
+      getFilterFields(getSchema(schemaName)?.fields ?? [], settings?.columns)
     );
     this.fieldOptions = markRaw(
       this.fields.map((field) => ({
@@ -34,6 +42,14 @@ export class ListFilters {
         value: field.fieldname,
       }))
     );
+    for (const [fieldname, condition, value] of settings?.openFilters ?? []) {
+      this.filterSet.add(
+        fieldname,
+        condition as FilterCondition,
+        value as FilterValue
+      );
+    }
+    this.apply();
   }
 
   get explicitRows(): FilterRow[] {

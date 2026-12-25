@@ -102,6 +102,9 @@ class BooksStoreSettings(Document):
 
 	def on_update(self):
 		catalogue.clear_catalogue()
+		if self.flags.first_opened:
+			# Each user's kept boot says the store never opened (spec 0045 AC-20).
+			frappe.db.after_commit.add(frappe.clear_cache)
 		# Frappe remembers a 404 by its URL before it asks the store, so a store page visited before the store
 		# first opened would stay missing (spec 0041 AC-2).
 		frappe.db.after_commit.add(lambda: frappe.cache.delete_value("website_404"))
@@ -113,6 +116,7 @@ class BooksStoreSettings(Document):
 		"""
 		stored = frappe.db.get_singles_dict(self.doctype).get("store_ever_opened")
 		self.store_ever_opened = 1 if self.store_enabled or cint(stored) else 0
+		self.flags.first_opened = self.store_ever_opened and not cint(stored)
 
 	def cast_values(self):
 		"""An API caller may send numbers and checks as text, or text as a number; Frappe casts neither

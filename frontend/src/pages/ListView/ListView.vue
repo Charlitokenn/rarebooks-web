@@ -11,12 +11,18 @@
           @click="handleMakeNewDoc"
         />
       </template>
-      <template v-if="schemaName === 'Item'">
+      <template v-if="canSelect">
         <template v-if="isSelectionMode && selectedItems.length">
           <span class="self-center text-sm text-ink-gray-6">
             {{ t`${selectedItems.length} selected` }}
           </span>
-          <FrappeDropdown :options="actionOptions" align="end">
+          <FrappeButton
+            v-if="canCancelOrders"
+            theme="red"
+            :label="t`Cancel orders`"
+            @click="isCancelOpen = true"
+          />
+          <FrappeDropdown v-else :options="actionOptions" align="end">
             <template #trigger>
               <FrappeButton>{{ t`Create` }}</FrappeButton>
             </template>
@@ -35,6 +41,22 @@
           @click="toggleSelectionMode"
         />
       </template>
+      <FrappeTextInput
+        v-if="listConfig?.searchLabel && !isMobile"
+        type="search"
+        class="w-56"
+        :model-value="search"
+        :placeholder="listConfig.searchLabel"
+        :aria-label="listConfig.searchLabel"
+        @update:model-value="onSearch"
+      >
+        <template #prefix>
+          <span
+            aria-hidden="true"
+            class="lucide-search size-4 text-ink-gray-5"
+          />
+        </template>
+      </FrappeTextInput>
       <FrappeButton
         v-if="canExport"
         ref="exportButton"
@@ -45,7 +67,7 @@
       <FilterDropdown
         ref="filterDropdown"
         :schema-name="schemaName"
-        @change="applyFilter"
+        @change="onFilterChange"
       />
       <FrappeButton
         v-if="canCreate"
@@ -60,10 +82,11 @@
       ref="mobileToolbar"
       :schema-name="schemaName"
       :search-fields="searchFields"
+      :search-label="listConfig?.searchLabel"
       @change="applyFilter"
     >
       <FrappeButton
-        v-if="schemaName === 'Item'"
+        v-if="canSelect"
         size="lg"
         :label="isSelectionMode ? t`Cancel` : t`Select`"
         @click="toggleSelectionMode"
@@ -76,18 +99,31 @@
       :filters="filters"
       :can-create="canCreate"
       :is-selection-mode="isSelectionMode"
+      :open-filters="openFilters"
+      :max-selected="maxSelected"
       class="flex-1 flex h-full"
       @open-doc="openDoc"
       @updated-data="updatedData"
       @make-new-doc="makeNewDoc"
       @clear-filters="mobileToolbar?.clear()"
       @selected-items-changed="updateSelectedItems"
+      @too-many-selected="showTooManySelected"
     />
     <MobileFooter v-if="isMobile && isSelectionMode" class="items-center">
       <span class="min-w-0 flex-1 text-base text-ink-gray-7">
         {{ t`${selectedItems.length} selected` }}
       </span>
       <FrappeButton
+        v-if="canCancelOrders"
+        size="lg"
+        theme="red"
+        variant="solid"
+        :label="t`Cancel orders`"
+        :disabled="!selectedItems.length"
+        @click="isCancelOpen = true"
+      />
+      <FrappeButton
+        v-else
         size="lg"
         variant="solid"
         :label="t`Create`"
@@ -119,6 +155,12 @@
       :options="publishOptions"
       @select="(value) => setPublished(value === 'publish')"
     />
+    <CancelOrdersDialog
+      v-if="canCancelOrders"
+      v-model:open="isCancelOpen"
+      :names="selectedItems"
+      @done="onOrdersCancelled"
+    />
     <ExportWizard
       v-model:open="openExportModal"
       :schema-name="schemaName"
@@ -131,10 +173,12 @@
 import {
   Button as FrappeButton,
   Dropdown as FrappeDropdown,
+  TextInput as FrappeTextInput,
   type DropdownOptions,
 } from 'frappe-ui';
 import ExportWizard from 'src/components/ExportWizard.vue';
 import FilterDropdown from 'src/components/FilterDropdown.vue';
+import CancelOrdersDialog from 'src/components/OnlineOrder/CancelOrdersDialog.vue';
 import PageHeader from 'src/components/PageHeader.vue';
 
 import {
@@ -151,6 +195,7 @@ import { getNewDocValues } from 'src/utils/misc';
 import { docsPathRef } from 'src/utils/refs';
 import { getFormRoute, openNewDoc, routeTo } from 'src/utils/ui';
 import { isMobile } from 'src/utils/viewport';
+import type { ListViewSettings } from 'fyo/model/types';
 import type { Filter } from 'src/frappe/api';
 import { defineComponent, inject, ref, type PropType } from 'vue';
 import List from './List.vue';
@@ -161,10 +206,15 @@ import MobileListToolbar from './MobileListToolbar.vue';
 import { getMobileRowLayout } from './mobileRowLayout';
 import type { Invoice } from 'models/invoices/Invoice';
 import { Item, type PublishResult } from 'models/baseModels/Item/Item';
+import { OnlineOrder } from 'models/baseModels/OnlineOrder/OnlineOrder';
 import { t } from 'fyo';
 import { handleErrorWithDialog } from 'src/errorHandling';
 import { showDialog, showToast } from 'src/utils/interactive';
+import { getSearchFilters } from 'src/utils/listFilters';
 import { ModelNameEnum } from 'models/types';
+
+/** The most orders the server cancels at once (spec 0045 AC-16). */
+const MAX_CANCELLED_ORDERS = 100;
 
 export default defineComponent({
   name: 'ListView',
@@ -174,6 +224,8 @@ export default defineComponent({
     FilterDropdown,
     FrappeButton,
     ExportWizard,
+    FrappeTextInput,
+    CancelOrdersDialog,
     FrappeDropdown,
     MobileFooter,
     MobileListToolbar,
@@ -205,8 +257,13 @@ export default defineComponent({
       isCreateSheetOpen: false,
       isStoreSheetOpen: false,
       isPublishing: false,
+      isCancelOpen: false,
+      openFilters: getListConfig(this.schemaName).openFilters ?? [],
+      dropdownFilters: getListConfig(this.schemaName).openFilters ?? [],
+      search: '',
+      searchTimer: 0,
     } as {
-      listConfig: undefined | ReturnType<typeof getListConfig>;
+      listConfig: undefined | ListViewSettings;
       openExportModal: boolean;
       listFilters: Filter[];
       isSelectionMode: boolean;
@@ -215,6 +272,11 @@ export default defineComponent({
       isCreateSheetOpen: boolean;
       isStoreSheetOpen: boolean;
       isPublishing: boolean;
+      isCancelOpen: boolean;
+      openFilters: Filter[];
+      dropdownFilters: Filter[];
+      search: string;
+      searchTimer: number;
     };
   },
   computed: {
@@ -247,6 +309,17 @@ export default defineComponent({
         getSchema(this.schemaName)?.create !== false &&
         fyo.can(this.schemaName, 'create')
       );
+    },
+    canCancelOrders(): boolean {
+      return (
+        this.schemaName === ModelNameEnum.OnlineOrder && OnlineOrder.canWork(fyo)
+      );
+    },
+    canSelect(): boolean {
+      return this.schemaName === ModelNameEnum.Item || this.canCancelOrders;
+    },
+    maxSelected(): number {
+      return this.canCancelOrders ? MAX_CANCELLED_ORDERS : Infinity;
     },
     /** Documents that can be made from the selected items. */
     createOptions(): { value: string; label: string }[] {
@@ -326,8 +399,39 @@ export default defineComponent({
     async handleMakeNewDoc() {
       await this.makeNewDoc();
     },
-    applyFilter(filters: Filter[], orFilters?: Filter[]) {
-      this.list?.updateData(filters, orFilters);
+    /** A search looks past the fields the list opens filtered by, like an order's status. */
+    applyFilter(filters: Filter[], orFilters: Filter[] = []) {
+      const opened = this.openFilters.map(([fieldname]) => fieldname);
+      const applied = orFilters.length
+        ? filters.filter(([fieldname]) => !opened.includes(fieldname))
+        : filters;
+      this.list?.updateData(applied, orFilters);
+    },
+    onFilterChange(filters: Filter[]) {
+      this.dropdownFilters = filters;
+      this.applyDesktopFilters();
+    },
+    onSearch(text: string) {
+      this.search = text;
+      window.clearTimeout(this.searchTimer);
+      this.searchTimer = window.setTimeout(this.applyDesktopFilters, 300);
+    },
+    applyDesktopFilters() {
+      this.applyFilter(
+        this.dropdownFilters,
+        getSearchFilters(this.search, this.searchFields)
+      );
+    },
+    showTooManySelected() {
+      showToast({
+        type: 'warning',
+        message: t`Pick at most ${this.maxSelected} orders.`,
+      });
+    },
+    async onOrdersCancelled() {
+      this.selectedItems = [];
+      this.isSelectionMode = false;
+      await this.list?.updateData();
     },
     toggleSelectionMode() {
       this.isSelectionMode = !this.isSelectionMode;
@@ -420,7 +524,7 @@ async function showPublishResult(result: PublishResult, publish: boolean) {
   });
 }
 
-function getListConfig(schemaName: string) {
+function getListConfig(schemaName: string): ListViewSettings {
   const listConfig = getModel(schemaName)?.getListViewSettings?.(fyo);
   if (listConfig?.columns === undefined) {
     return {

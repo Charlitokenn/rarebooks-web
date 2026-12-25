@@ -18,7 +18,6 @@ import type { HistoryState, RouteLocationNormalized } from 'vue-router';
 import { createRouter, createWebHistory, RouteRecordRaw } from 'vue-router';
 import { isDesktopOnly } from './mobile/availability';
 import { trackPageview } from './utils/analytics';
-import { storePreviewOn } from './utils/onlineStore';
 import { historyState, settingsDialog } from './utils/refs';
 import { isMobile } from './utils/viewport';
 
@@ -201,11 +200,6 @@ router.beforeEach((to, from) => {
   // SettingsDialog doesn't fit phones yet (frappe/frappe-ui#1244).
   if (to.name === 'Settings' && !isMobile.value) {
     return openSettingsDialog(to, from);
-  }
-
-  // A typed address must not open the screen its sidebar entry leaves out.
-  if (to.name === 'OnlineStore' && !storePreviewOn()) {
-    return '/';
   }
 
   if (isMobile.value ? isDesktopOnly(to) : to.meta.phoneOnly) {

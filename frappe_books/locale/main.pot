@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: RareBooks VERSION\n"
 "Report-Msgid-Bugs-To: hello@frappe.io\n"
-"POT-Creation-Date: 2026-12-25 00:52+0000\n"
-"PO-Revision-Date: 2026-12-25 00:52+0000\n"
+"POT-Creation-Date: 2026-12-25 08:01+0000\n"
+"PO-Revision-Date: 2026-12-25 08:01+0000\n"
 "Last-Translator: hello@frappe.io\n"
 "Language-Team: hello@frappe.io\n"
 "MIME-Version: 1.0\n"
@@ -123,7 +123,7 @@ msgstr ""
 msgid "A browser or phone a user turned push notifications on for (spec 0026). Written only by register_device."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.py:23
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.py:34
 msgid "A fulfilled online order can't be deleted."
 msgstr ""
 
@@ -131,7 +131,7 @@ msgstr ""
 msgid "A ledger account is required."
 msgstr ""
 
-#: frappe_books/accounting/payment.py:266
+#: frappe_books/accounting/payment.py:267
 #, python-brace-format
 msgid "A payment for {0} must be a {1} payment."
 msgstr ""
@@ -210,7 +210,7 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_payment_method/books_payment_method.json:27
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:72
 #: frappe_books/frappe_books/doctype/books_purchase_invoice_item/books_purchase_invoice_item.json:127
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:90
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:91
 #: frappe_books/frappe_books/doctype/books_sales_invoice_item/books_sales_invoice_item.json:129
 #: frappe_books/frappe_books/doctype/books_sales_quote_item/books_sales_quote_item.json:120
 #: frappe_books/frappe_books/print_format/business___expense/business___expense.json:88
@@ -363,7 +363,7 @@ msgstr ""
 msgid "Add a filter"
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:297
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:301
 #, python-brace-format
 msgid "Add a payment option or turn on {0} before turning the store on."
 msgstr ""
@@ -379,7 +379,7 @@ msgstr ""
 msgid "Add a second location before tracking income and expenses by location."
 msgstr ""
 
-#: frappe_books/accounting/payment.py:433
+#: frappe_books/accounting/payment.py:437
 #, python-brace-format
 msgid "Add a {0} payment method to pay from {1}."
 msgstr ""
@@ -389,7 +389,7 @@ msgstr ""
 msgid "Add account"
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:311
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:315
 #, python-brace-format
 msgid "Add an enabled pickup point, or turn off {0}."
 msgstr ""
@@ -586,11 +586,11 @@ msgstr ""
 msgid "All locations, as of {0}"
 msgstr ""
 
-#: frappe_books/accounting/payment.py:257
+#: frappe_books/accounting/payment.py:258
 msgid "Allocated amount exceeds the invoice outstanding amount."
 msgstr ""
 
-#: frappe_books/accounting/payment.py:244
+#: frappe_books/accounting/payment.py:245
 msgid "Allocated amounts must be greater than zero."
 msgstr ""
 
@@ -598,6 +598,14 @@ msgstr ""
 #. Settings'
 #: frappe_books/frappe_books/doctype/books_system_settings/books_system_settings.json:47
 msgid "Allow to bypass filters"
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:345
+msgid "Already cancelled."
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:343
+msgid "Already fulfilled."
 msgstr ""
 
 #: frontend/models/baseModels/StoreSettings/StoreSettings.ts:20
@@ -622,7 +630,7 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_pos_opening_shift/books_pos_opening_shift.json:65
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:254
 #: frappe_books/frappe_books/doctype/books_purchase_receipt/books_purchase_receipt.json:32
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:397
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:408
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:207
 #: frappe_books/frappe_books/doctype/books_shipment/books_shipment.json:32
 #: frappe_books/frappe_books/doctype/books_stock_movement/books_stock_movement.json:26
@@ -778,7 +786,7 @@ msgstr ""
 #. Invoice'
 #. Label of the discount_after_tax (Check) field in DocType 'Books Sales Quote'
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:270
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:413
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:424
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:223
 msgid "Apply Discount After Tax"
 msgstr ""
@@ -796,7 +804,7 @@ msgid "Apps"
 msgstr ""
 
 #. Label of the delivery_area (Data) field in DocType 'Books Online Order'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:197
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:236
 msgid "Area or Street"
 msgstr ""
 
@@ -857,7 +865,7 @@ msgstr ""
 msgid "At least one invoice item is required."
 msgstr ""
 
-#: frappe_books/inventory/stock.py:19
+#: frappe_books/inventory/stock.py:20
 msgid "At least one stock item is required."
 msgstr ""
 
@@ -889,7 +897,7 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_payment/books_payment.json:211
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:215
 #: frappe_books/frappe_books/doctype/books_purchase_receipt/books_purchase_receipt.json:117
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:241
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:242
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:192
 #: frappe_books/frappe_books/doctype/books_shipment/books_shipment.json:117
 #: frontend/src/components/Controls/Attachment.vue:138
@@ -932,7 +940,7 @@ msgstr ""
 
 #. Label of the available_loyalty_points (Int) field in DocType 'Books Sales
 #. Invoice'
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:317
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:328
 msgid "Available Loyalty Points"
 msgstr ""
 
@@ -953,7 +961,7 @@ msgstr ""
 #. Label of the back_reference (Link) field in DocType 'Books Shipment'
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:238
 #: frappe_books/frappe_books/doctype/books_purchase_receipt/books_purchase_receipt.json:141
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:264
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:265
 #: frappe_books/frappe_books/doctype/books_shipment/books_shipment.json:141
 msgid "Back Reference"
 msgstr ""
@@ -990,7 +998,7 @@ msgid "Balance Quantity"
 msgstr ""
 
 #: frontend/reports/BalanceSheet/BalanceSheet.ts:8
-#: frontend/src/utils/sidebarConfig.ts:178
+#: frontend/src/utils/sidebarConfig.ts:183
 msgid "Balance Sheet"
 msgstr ""
 
@@ -1056,7 +1064,7 @@ msgstr ""
 msgid "Barcode Prefix"
 msgstr ""
 
-#: frontend/models/baseModels/Item/Item.ts:58
+#: frontend/models/baseModels/Item/Item.ts:57
 msgid "Barcode must be exactly 12 digits."
 msgstr ""
 
@@ -1071,7 +1079,7 @@ msgstr ""
 #. Label of the base_grand_total (Currency) field in DocType 'Books Sales
 #. Quote'
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:156
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:182
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:183
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:140
 msgid "Base Grand Total"
 msgstr ""
@@ -1121,7 +1129,7 @@ msgstr ""
 msgid "Batch Series"
 msgstr ""
 
-#: frappe_books/inventory/stock.py:187
+#: frappe_books/inventory/stock.py:199
 #, python-brace-format
 msgid "Batch {0} belongs to another item."
 msgstr ""
@@ -1243,7 +1251,7 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_pricing_rule/books_pricing_rule.json:283
 #: frappe_books/frappe_books/doctype/books_print_settings/books_print_settings.json:163
 #: frappe_books/frappe_books/doctype/books_push_device/books_push_device.json:88
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:493
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:504
 #: frappe_books/frappe_books/doctype/books_serial_number/books_serial_number.json:89
 #: frappe_books/frappe_books/doctype/books_setup_wizard/books_setup_wizard.json:162
 #: frappe_books/frappe_books/doctype/books_stock_ledger_entry/books_stock_ledger_entry.json:199
@@ -1415,9 +1423,9 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_loyalty_point_entry/books_loyalty_point_entry.json:106
 #: frappe_books/frappe_books/doctype/books_loyalty_program/books_loyalty_program.json:136
 #: frappe_books/frappe_books/doctype/books_misc/books_misc.json:45
-#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:87
+#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:95
 #: frappe_books/frappe_books/doctype/books_number_series/books_number_series.json:87
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:373
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:457
 #: frappe_books/frappe_books/doctype/books_party/books_party.json:189
 #: frappe_books/frappe_books/doctype/books_payment/books_payment.json:261
 #: frappe_books/frappe_books/doctype/books_payment_method/books_payment_method.json:66
@@ -1431,7 +1439,7 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:325
 #: frappe_books/frappe_books/doctype/books_purchase_receipt/books_purchase_receipt.json:191
 #: frappe_books/frappe_books/doctype/books_push_device/books_push_device.json:78
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:468
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:479
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:262
 #: frappe_books/frappe_books/doctype/books_serial_number/books_serial_number.json:68
 #: frappe_books/frappe_books/doctype/books_setup_wizard/books_setup_wizard.json:148
@@ -1462,7 +1470,7 @@ msgid "Books Number Series"
 msgstr ""
 
 #. Name of a DocType
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:355
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:439
 msgid "Books Online Order"
 msgstr ""
 
@@ -1587,7 +1595,7 @@ msgid "Books Push Device"
 msgstr ""
 
 #. Name of a DocType
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:437
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:448
 msgid "Books Sales Invoice"
 msgstr ""
 
@@ -1730,7 +1738,7 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_loyalty_program/books_loyalty_program.json:146
 #: frappe_books/frappe_books/doctype/books_misc/books_misc.json:53
 #: frappe_books/frappe_books/doctype/books_number_series/books_number_series.json:97
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:380
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:464
 #: frappe_books/frappe_books/doctype/books_party/books_party.json:201
 #: frappe_books/frappe_books/doctype/books_payment/books_payment.json:275
 #: frappe_books/frappe_books/doctype/books_payment_method/books_payment_method.json:76
@@ -1744,7 +1752,7 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:339
 #: frappe_books/frappe_books/doctype/books_purchase_receipt/books_purchase_receipt.json:205
 #: frappe_books/frappe_books/doctype/books_push_device/books_push_device.json:83
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:482
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:493
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:276
 #: frappe_books/frappe_books/doctype/books_serial_number/books_serial_number.json:80
 #: frappe_books/frappe_books/doctype/books_setup_wizard/books_setup_wizard.json:156
@@ -1778,7 +1786,7 @@ msgstr ""
 msgid "Brand Colour"
 msgstr ""
 
-#: frontend/src/pages/CommonForm/CommonForm.vue:49
+#: frontend/src/pages/CommonForm/CommonForm.vue:55
 msgid "Breadcrumb"
 msgstr ""
 
@@ -1795,13 +1803,20 @@ msgstr ""
 
 #. Label of the buyer_section (Section Break) field in DocType 'Books Online
 #. Order'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:125
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:160
 msgid "Buyer"
 msgstr ""
 
 #. Label of the payment_label (Data) field in DocType 'Books Online Order'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:234
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:277
 msgid "Buyer Pays By"
+msgstr ""
+
+#. Option for the 'Cancel Reason' (Select) field in DocType 'Books Online
+#. Order'
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:124
+#: frontend/src/utils/onlineOrders.ts:16
+msgid "Buyer asked"
 msgstr ""
 
 #. Description of the 'Store is on' (Check) field in DocType 'Books Store
@@ -1818,6 +1833,10 @@ msgstr ""
 #. Placeholder of the tax_id field in DocType 'Books Accounting Settings'
 #: frappe_books/frappe_books/doctype/books_accounting_settings/books_accounting_settings.json
 msgid "CHE-123.456.789"
+msgstr ""
+
+#: frontend/src/components/OnlineOrder/OrderSummary.vue:40
+msgid "Call"
 msgstr ""
 
 #: frontend/src/mobile/scan/BarcodeScanSheet.vue:53
@@ -1847,7 +1866,7 @@ msgstr ""
 #: frontend/src/mobile/scan/BarcodeScanSheet.vue:18
 #: frontend/src/pages/ChartOfAccounts.vue:225
 #: frontend/src/pages/ImportWizard.vue:562
-#: frontend/src/pages/ListView/ListView.vue:68
+#: frontend/src/pages/ListView/ListView.vue:91
 #: frontend/src/pages/POS/BatchSelectionModal.vue:30
 #: frontend/src/pages/POS/ClosePOSShiftModal.vue:141
 #: frontend/src/pages/POS/CouponCodeModal.vue:74
@@ -1861,7 +1880,7 @@ msgstr ""
 #: frontend/src/pages/POS/ReturnSalesInvoiceModal.vue:43
 #: frontend/src/pages/POS/SavedInvoiceModal.vue:47
 #: frontend/src/pages/SetupWizard/SetupWizard.vue:115
-#: frontend/src/utils/language.ts:183 frontend/src/utils/ui.ts:247
+#: frontend/src/utils/language.ts:183 frontend/src/utils/ui.ts:257
 msgid "Cancel"
 msgstr ""
 
@@ -1873,8 +1892,29 @@ msgstr ""
 msgid "Cancel Button Colour"
 msgstr ""
 
+#. Label of the cancel_note (Small Text) field in DocType 'Books Online Order'
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:131
+msgid "Cancel Note"
+msgstr ""
+
+#. Label of the cancel_reason (Select) field in DocType 'Books Online Order'
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:122
+msgid "Cancel Reason"
+msgstr ""
+
 #: frontend/src/components/ShortcutsHelper.vue:76
 msgid "Cancel or Delete an entry."
+msgstr ""
+
+#: frontend/models/baseModels/OnlineOrder/OnlineOrder.ts:217
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:193
+msgid "Cancel order"
+msgstr ""
+
+#: frontend/src/components/OnlineOrder/CancelOrdersDialog.vue:24
+#: frontend/src/pages/ListView/ListView.vue:22
+#: frontend/src/pages/ListView/ListView.vue:121
+msgid "Cancel orders"
 msgstr ""
 
 #: frappe_books/inventory/opening_stock.py:166
@@ -1882,11 +1922,17 @@ msgstr ""
 msgid "Cancel the later stock entries for {0} at {1} first."
 msgstr ""
 
-#: frontend/src/utils/ui.ts:147
+#: frontend/src/utils/ui.ts:149
 #, python-brace-format
 msgid "Cancel {0}"
 msgstr ""
 
+#: frontend/src/components/OnlineOrder/CancelOrdersDialog.vue:4
+#, python-brace-format
+msgid "Cancel {0} orders?"
+msgstr ""
+
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:186
 #: frontend/src/utils/ui.ts:141
 #, python-brace-format
 msgid "Cancel {0}?"
@@ -1904,16 +1950,28 @@ msgstr ""
 #. Option for the 'Status' (Select) field in DocType 'Books Stock Movement'
 #: frappe_books/frappe_books/doctype/books_expense/books_expense.json:91
 #: frappe_books/frappe_books/doctype/books_journal_entry/books_journal_entry.json:53
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:76
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:83
 #: frappe_books/frappe_books/doctype/books_payment/books_payment.json:102
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:102
 #: frappe_books/frappe_books/doctype/books_purchase_receipt/books_purchase_receipt.json:78
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:120
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:121
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:76
 #: frappe_books/frappe_books/doctype/books_shipment/books_shipment.json:78
 #: frappe_books/frappe_books/doctype/books_stock_movement/books_stock_movement.json:72
+#: frappe_books/store/fulfilment.py:191
+#: frontend/models/baseModels/OnlineOrder/OnlineOrder.ts:252
 #: frontend/models/helpers.ts:331 frontend/src/utils/filterFields.ts:98
+#: frontend/src/utils/onlineOrders.ts:174
 msgid "Cancelled"
+msgstr ""
+
+#: frontend/models/baseModels/OnlineOrder/OnlineOrder.ts:252
+msgid "Cancelled, was paid"
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:191
+#, python-brace-format
+msgid "Cancelled: {0}"
 msgstr ""
 
 #: frappe_books/reports/gstr_json.py:26 frappe_books/reports/gstr_json.py:32
@@ -1986,7 +2044,7 @@ msgstr ""
 msgid "Cash in drawer"
 msgstr ""
 
-#: frappe_books/accounting/payment.py:159
+#: frappe_books/accounting/payment.py:160
 #, python-brace-format
 msgid "Cash payments for POS invoices must use the counter cash account {0}."
 msgstr ""
@@ -2006,6 +2064,12 @@ msgstr ""
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:122
 #: frontend/reports/inventory/StockLedger.ts:98
 msgid "Change Ref Type"
+msgstr ""
+
+#: frontend/models/baseModels/OnlineOrder/OnlineOrder.ts:216
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:185
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:192
+msgid "Change customer"
 msgstr ""
 
 #: frontend/src/pages/ImportWizard.vue:546
@@ -2035,8 +2099,8 @@ msgstr ""
 #. Wizard'
 #: frappe_books/frappe_books/doctype/books_setup_wizard/books_setup_wizard.json:103
 #: frontend/src/pages/ChartOfAccounts.vue:3
-#: frontend/src/pages/ChartOfAccounts.vue:26 frontend/src/utils/search.ts:286
-#: frontend/src/utils/sidebarConfig.ts:391
+#: frontend/src/pages/ChartOfAccounts.vue:26 frontend/src/utils/search.ts:288
+#: frontend/src/utils/sidebarConfig.ts:402
 msgid "Chart of Accounts"
 msgstr ""
 
@@ -2065,6 +2129,11 @@ msgstr ""
 #: frappe_books/templates/store/cart_totals.html:11
 #: frappe_books/templates/store/cart_totals.html:12
 #: frappe_books/templates/store/checkout.html:17
+msgid "Checkout"
+msgstr ""
+
+#: frappe_books/tests/test_store_checkout.py:303
+msgctxt "sw"
 msgid "Checkout"
 msgstr ""
 
@@ -2110,7 +2179,7 @@ msgstr ""
 msgid "Choose delivery or pickup"
 msgstr ""
 
-#: frappe_books/store/checkout.py:320
+#: frappe_books/store/checkout.py:317
 msgid "Choose delivery or pickup in your cart."
 msgstr ""
 
@@ -2118,7 +2187,7 @@ msgstr ""
 msgid "Choose delivery or pickup."
 msgstr ""
 
-#: frappe_books/store/checkout.py:213
+#: frappe_books/store/checkout.py:209
 msgid "Choose how you want to pay."
 msgstr ""
 
@@ -2151,7 +2220,7 @@ msgstr ""
 
 #: frontend/src/components/Report/Mobile/MobileReport.vue:53
 #: frontend/src/mobile/search/MobileSearch.vue:116
-#: frontend/src/pages/ListView/MobileList.vue:74
+#: frontend/src/pages/ListView/MobileList.vue:78
 msgid "Clear filters"
 msgstr ""
 
@@ -2159,14 +2228,21 @@ msgstr ""
 msgid "Clear value"
 msgstr ""
 
+#. Label of the payment_clearance_date (Date) field in DocType 'Books Online
+#. Order'
 #. Label of the clearance_date (Date) field in DocType 'Books Payment'
 #. Placeholder of the clearance_date field in DocType 'Books Payment'
 #. Label of the clearance_date (Date) field in DocType 'Books Sales Invoice
 #. Payment'
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:338
 #: frappe_books/frappe_books/doctype/books_payment/books_payment.json
 #: frappe_books/frappe_books/doctype/books_payment/books_payment.json:149
 #: frappe_books/frappe_books/doctype/books_sales_invoice_payment/books_sales_invoice_payment.json:41
 msgid "Clearance Date"
+msgstr ""
+
+#: frontend/src/components/OnlineOrder/PaymentFields.vue:77
+msgid "Clearance date"
 msgstr ""
 
 #. Option for the 'Provider' (Select) field in DocType 'Books Subscription'
@@ -2174,6 +2250,7 @@ msgstr ""
 msgid "ClickPesa"
 msgstr ""
 
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:123
 #: frontend/src/components/POS/POSDialog.vue:39
 #: frontend/src/components/SearchBar.vue:127
 #: frontend/src/pages/CommonForm/LinkedEntries.vue:170
@@ -2342,7 +2419,7 @@ msgstr ""
 msgid "Commission on Sales"
 msgstr ""
 
-#: frontend/src/utils/sidebarConfig.ts:332
+#: frontend/src/utils/sidebarConfig.ts:343
 msgid "Common"
 msgstr ""
 
@@ -2488,6 +2565,11 @@ msgstr ""
 msgid "Copy"
 msgstr ""
 
+#: frontend/src/components/OnlineOrder/OrderSummary.vue:47
+#: frontend/src/components/OnlineOrder/OrderSummary.vue:86
+msgid "Copy order link"
+msgstr ""
+
 #. Label of the cost_of_goods_sold (Link) field in DocType 'Books Inventory
 #. Settings'
 #: frappe_books/frappe_books/doctype/books_inventory_settings/books_inventory_settings.json:57
@@ -2585,7 +2667,7 @@ msgstr ""
 
 #: frontend/models/baseModels/CouponCode/CouponCode.ts:8
 #: frontend/models/baseModels/CouponCode/CouponCode.ts:9
-#: frontend/src/utils/sidebarConfig.ts:281
+#: frontend/src/utils/sidebarConfig.ts:292
 msgid "Coupon Code"
 msgstr ""
 
@@ -2667,7 +2749,7 @@ msgstr ""
 #. 'Books Sales Invoice'
 #. Label of the coupons (Table) field in DocType 'Books Sales Invoice'
 #: frappe_books/frappe_books/doctype/books_applied_coupon_codes/books_applied_coupon_codes.json:16
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:279
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:280
 msgid "Coupons"
 msgstr ""
 
@@ -2698,20 +2780,20 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.js:12
 #: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.js:18
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.js:10
-#: frontend/models/baseModels/Item/Item.ts:113
-#: frontend/models/baseModels/Item/Item.ts:119 frontend/models/helpers.ts:111
+#: frontend/models/baseModels/Item/Item.ts:110
+#: frontend/models/baseModels/Item/Item.ts:116 frontend/models/helpers.ts:111
 #: frontend/models/helpers.ts:133 frontend/models/helpers.ts:154
 #: frontend/models/helpers.ts:163 frontend/models/helpers.ts:173
 #: frontend/models/helpers.ts:265 frontend/src/components/Controls/Link.vue:113
 #: frontend/src/components/Controls/MultiLabelLink.vue:60
 #: frontend/src/pages/Dashboard/MobileCreateMenu.vue:7
-#: frontend/src/pages/ListView/ListView.vue:21
-#: frontend/src/pages/ListView/ListView.vue:93
-#: frontend/src/pages/ListView/ListView.vue:110
+#: frontend/src/pages/ListView/ListView.vue:27
+#: frontend/src/pages/ListView/ListView.vue:129
+#: frontend/src/pages/ListView/ListView.vue:146
 #: frontend/src/pages/PrintView/PrintView.vue:282
 #: frontend/src/pages/PrintView/PrintView.vue:297
-#: frontend/src/utils/search.ts:59 frontend/src/utils/ui.ts:280
-#: frontend/src/utils/ui.ts:301
+#: frontend/src/utils/search.ts:60 frontend/src/utils/ui.ts:290
+#: frontend/src/utils/ui.ts:311
 msgid "Create"
 msgstr ""
 
@@ -2740,12 +2822,12 @@ msgstr ""
 msgid "Create a return from the original {0}."
 msgstr ""
 
-#: frontend/src/utils/ui.ts:654
+#: frontend/src/utils/ui.ts:664
 #, python-brace-format
 msgid "Create new {0} entry?"
 msgstr ""
 
-#: frontend/src/pages/ListView/List.vue:117
+#: frontend/src/pages/ListView/List.vue:118
 msgid "Create one to get started."
 msgstr ""
 
@@ -2813,7 +2895,7 @@ msgstr ""
 #. Placeholder of the currency field in DocType 'Books Setup Wizard'
 #. Label of the currency (Link) field in DocType 'Books System Settings'
 #: frappe_books/frappe_books/doctype/books_custom_field/books_custom_field.json:43
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:284
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:363
 #: frappe_books/frappe_books/doctype/books_party/books_party.json:93
 #: frappe_books/frappe_books/doctype/books_setup_wizard/books_setup_wizard.json
 #: frappe_books/frappe_books/doctype/books_setup_wizard/books_setup_wizard.json:77
@@ -2877,18 +2959,20 @@ msgstr ""
 #. Label of the party (Dynamic Link) field in DocType 'Books Sales Quote'
 #: frappe_books/frappe_books/doctype/books_item_enquiry/books_item_enquiry.json:33
 #: frappe_books/frappe_books/doctype/books_loyalty_point_entry/books_loyalty_point_entry.json:39
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:130
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:165
 #: frappe_books/frappe_books/doctype/books_party/books_party.json:50
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:81
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:82
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:55
 #: frappe_books/frappe_books/print_format/business___quote/business___quote.json:68
 #: frappe_books/frappe_books/print_format/business___sales_invoice/business___sales_invoice.json:68
 #: frappe_books/frappe_books/print_format/business___shipment/business___shipment.json:68
 #: frappe_books/frappe_books/print_format/business_pos___sales_invoice/business_pos___sales_invoice.json:57
 #: frontend/models/baseModels/Party/Party.ts:105 frontend/models/helpers.ts:155
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:20
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:226
 #: frontend/src/pages/Dashboard/MobileCreateMenu.vue:57
 #: frontend/src/pages/POS/ItemEnquiryModal.vue:42 frontend/src/utils/pos.ts:202
-#: frontend/src/utils/search.ts:103
+#: frontend/src/utils/search.ts:104
 msgid "Customer"
 msgstr ""
 
@@ -2901,9 +2985,14 @@ msgstr ""
 #. Label of the currency (Link) field in DocType 'Books Sales Invoice'
 #. Label of the currency (Link) field in DocType 'Books Sales Quote'
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:169
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:195
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:196
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:153
 msgid "Customer Currency"
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:185 frontend/src/utils/onlineOrders.ts:172
+#, python-brace-format
+msgid "Customer changed to {0}"
 msgstr ""
 
 #: frontend/src/pages/POS/POS.vue:1142
@@ -2925,9 +3014,9 @@ msgstr ""
 msgid "Customer {0} has only {1} available loyalty points."
 msgstr ""
 
-#: frontend/src/utils/getStartedConfig.ts:99 frontend/src/utils/search.ts:232
-#: frontend/src/utils/search.ts:233 frontend/src/utils/sidebarConfig.ts:246
-#: frontend/src/utils/sidebarConfig.ts:248
+#: frontend/src/utils/getStartedConfig.ts:99 frontend/src/utils/search.ts:234
+#: frontend/src/utils/search.ts:235 frontend/src/utils/sidebarConfig.ts:257
+#: frontend/src/utils/sidebarConfig.ts:259
 msgid "Customers"
 msgstr ""
 
@@ -2937,8 +3026,8 @@ msgstr ""
 msgid "Customizations"
 msgstr ""
 
-#: frontend/src/router.ts:140 frontend/src/utils/sidebarConfig.ts:419
-#: frontend/src/utils/sidebarConfig.ts:421
+#: frontend/src/router.ts:139 frontend/src/utils/sidebarConfig.ts:430
+#: frontend/src/utils/sidebarConfig.ts:432
 msgid "Customize Form"
 msgstr ""
 
@@ -2948,7 +3037,7 @@ msgstr ""
 
 #. Label of the low_stock_daily (Check) field in DocType 'Books Notification
 #. Settings'
-#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:53
+#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:61
 msgid "Daily low stock reminder"
 msgstr ""
 
@@ -2960,7 +3049,7 @@ msgstr ""
 #. Accounting Settings'
 #: frappe_books/frappe_books/doctype/books_accounting_settings/books_accounting_settings.json:238
 #: frontend/src/pages/Dashboard/Dashboard.vue:3
-#: frontend/src/utils/search.ts:281 frontend/src/utils/sidebarConfig.ts:215
+#: frontend/src/utils/search.ts:283 frontend/src/utils/sidebarConfig.ts:220
 msgid "Dashboard"
 msgstr ""
 
@@ -3005,10 +3094,10 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_expense/books_expense.json:45
 #: frappe_books/frappe_books/doctype/books_journal_entry/books_journal_entry.json:41
 #: frappe_books/frappe_books/doctype/books_ledger_entry/books_ledger_entry.json:28
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:65
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:72
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:82
 #: frappe_books/frappe_books/doctype/books_purchase_receipt/books_purchase_receipt.json:66
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:100
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:101
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:64
 #: frappe_books/frappe_books/doctype/books_shipment/books_shipment.json:66
 #: frappe_books/frappe_books/doctype/books_stock_ledger_entry/books_stock_ledger_entry.json:37
@@ -3175,16 +3264,16 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_print_settings/books_print_settings.json:83
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:48
 #: frappe_books/frappe_books/doctype/books_purchase_receipt/books_purchase_receipt.json:42
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:66
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:67
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:40
 #: frappe_books/frappe_books/doctype/books_setup_wizard/books_setup_wizard.json:28
 #: frappe_books/frappe_books/doctype/books_shipment/books_shipment.json:42
 #: frappe_books/frappe_books/doctype/books_stock_ledger_entry/books_stock_ledger_entry.json:32
 #: frappe_books/frappe_books/doctype/books_stock_movement/books_stock_movement.json:36
 #: frappe_books/frappe_books/doctype/books_system_settings/books_system_settings.json:25
-#: frontend/src/pages/CommonForm/CommonForm.vue:111
-#: frontend/src/pages/CommonForm/CommonForm.vue:249
-#: frontend/src/pages/CommonForm/CommonForm.vue:512
+#: frontend/src/pages/CommonForm/CommonForm.vue:124
+#: frontend/src/pages/CommonForm/CommonForm.vue:277
+#: frontend/src/pages/CommonForm/CommonForm.vue:552
 #: frontend/src/pages/Settings/Settings.vue:19
 #: frontend/src/pages/Settings/SettingsDialog.vue:49
 #: frontend/src/pages/SetupWizard/SetupWizard.vue:103
@@ -3224,7 +3313,7 @@ msgstr ""
 msgid "Del"
 msgstr ""
 
-#: frontend/src/utils/ui.ts:110 frontend/src/utils/ui.ts:258
+#: frontend/src/utils/ui.ts:110 frontend/src/utils/ui.ts:268
 msgid "Delete"
 msgstr ""
 
@@ -3262,7 +3351,7 @@ msgstr ""
 
 #. Option for the 'Delivery or Pickup' (Select) field in DocType 'Books Online
 #. Order'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:179
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:216
 #: frappe_books/store/cart.py:199 frappe_books/store/pages.py:344
 #: frappe_books/templates/store/cart_totals.html:5
 #: frappe_books/templates/store/checkout.html:29
@@ -3272,18 +3361,18 @@ msgstr ""
 
 #. Label of the delivery_fee (Currency) field in DocType 'Books Online Order'
 #. Label of the delivery_fee (Currency) field in DocType 'Books Store Settings'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:318
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:400
 #: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.json:154
 msgid "Delivery Fee"
 msgstr ""
 
 #. Label of the delivery_fee_item (Link) field in DocType 'Books Online Order'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:292
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:372
 msgid "Delivery Fee Item"
 msgstr ""
 
 #. Label of the delivery_tax (Link) field in DocType 'Books Online Order'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:299
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:380
 msgid "Delivery Fee Tax"
 msgstr ""
 
@@ -3302,7 +3391,7 @@ msgstr ""
 #. Label of the fulfilment_section (Section Break) field in DocType 'Books
 #. Online Order'
 #. Label of the fulfilment (Select) field in DocType 'Books Online Order'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:173
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:210
 msgid "Delivery or Pickup"
 msgstr ""
 
@@ -3392,6 +3481,11 @@ msgstr ""
 msgid "Device is offline. Please connect to a network to continue."
 msgstr ""
 
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:63
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:66
+msgid "Did you receive the money?"
+msgstr ""
+
 #: frontend/src/pages/POS/ClosePOSShiftModal.vue:32
 #: frontend/src/pages/POS/ClosePOSShiftModal.vue:88
 msgid "Difference"
@@ -3423,7 +3517,7 @@ msgstr ""
 
 #. Label of the delivery_directions (Small Text) field in DocType 'Books Online
 #. Order'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:204
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:244
 msgid "Directions or Landmark"
 msgstr ""
 
@@ -3447,7 +3541,7 @@ msgstr ""
 #. Invoice'
 #. Label of the total_discount (Currency) field in DocType 'Books Sales Quote'
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:141
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:159
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:160
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:125
 #: frappe_books/frappe_books/print_format/business___purchase_invoice/business___purchase_invoice.json:126
 #: frappe_books/frappe_books/print_format/business___purchase_invoice/business___purchase_invoice.json:138
@@ -3607,12 +3701,12 @@ msgstr ""
 msgid "Do not Contact"
 msgstr ""
 
-#: frontend/src/pages/CommonForm/CommonForm.vue:347
+#: frontend/src/pages/CommonForm/CommonForm.vue:375
 #, python-brace-format
 msgid "Doc {0} {1} not set"
 msgstr ""
 
-#: frontend/src/utils/search.ts:62
+#: frontend/src/utils/search.ts:63
 msgid "Docs"
 msgstr ""
 
@@ -3632,7 +3726,7 @@ msgstr ""
 #: frontend/src/pages/CommonForm/RowEditForm.vue:29
 #: frontend/src/pages/ImportWizard.vue:247
 #: frontend/src/pages/ImportWizard.vue:535
-#: frontend/src/pages/ListView/ListView.vue:33
+#: frontend/src/pages/ListView/ListView.vue:39
 #: frontend/src/pages/POS/CouponCodeModal.vue:81
 #: frontend/src/pages/POS/MobilePOSLineSheet.vue:77
 #: frontend/src/pages/TemplateBuilder/SetPrintSize.vue:5
@@ -3674,7 +3768,7 @@ msgstr ""
 msgid "Drag to resize. Double-click or press Enter to reset. Use arrow keys to resize."
 msgstr ""
 
-#: frontend/src/utils/ui.ts:279
+#: frontend/src/utils/ui.ts:289
 msgid "Duplicate"
 msgstr ""
 
@@ -3715,7 +3809,7 @@ msgstr ""
 
 #. Description of the 'Daily low stock reminder' (Check) field in DocType
 #. 'Books Notification Settings'
-#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:50
+#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:58
 msgid "Each morning, one reminder listing the items still at or below their reorder level."
 msgstr ""
 
@@ -3769,7 +3863,7 @@ msgstr ""
 msgid "Email us at {0}"
 msgstr ""
 
-#: frontend/src/utils/ui.ts:483
+#: frontend/src/utils/ui.ts:493
 msgid "Empty file selected"
 msgstr ""
 
@@ -3885,7 +3979,7 @@ msgstr ""
 msgid "Enable form customization in Accounting Settings to customize forms."
 msgstr ""
 
-#: frappe_books/accounting/payment.py:262
+#: frappe_books/accounting/payment.py:263
 #, python-brace-format
 msgid "Enable partial payments to pay less than the outstanding amount of {0}."
 msgstr ""
@@ -3911,12 +4005,12 @@ msgstr ""
 msgid "Enter a link to your page on {0}, like https://{1}/yourshop."
 msgstr ""
 
-#: frappe_books/store/buyer.py:141
+#: frappe_books/store/buyer.py:150
 #, python-brace-format
 msgid "Enter a phone number we can reach you on, for example {0}."
 msgstr ""
 
-#: frappe_books/store/buyer.py:146
+#: frappe_books/store/buyer.py:155
 msgid "Enter a phone number we can reach you on."
 msgstr ""
 
@@ -3963,12 +4057,12 @@ msgstr ""
 msgid "Enter the loyalty points to redeem."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:216
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:220
 #: frontend/models/baseModels/StoreSettings/StoreSettings.ts:41
 msgid "Enter the number with its country code, for example 255712345678."
 msgstr ""
 
-#: frappe_books/store/buyer.py:35
+#: frappe_books/store/buyer.py:37
 msgid "Enter your name."
 msgstr ""
 
@@ -3998,7 +4092,7 @@ msgstr ""
 msgid "Entry Type"
 msgstr ""
 
-#: frontend/src/utils/ui.ts:663
+#: frontend/src/utils/ui.ts:673
 #, python-brace-format
 msgid "Entry has Grand Total {0}. Please verify amounts."
 msgstr ""
@@ -4022,7 +4116,7 @@ msgstr ""
 msgid "Every invoice row requires an item."
 msgstr ""
 
-#: frappe_books/inventory/stock.py:164
+#: frappe_books/inventory/stock.py:176
 msgid "Every stock row requires an item."
 msgstr ""
 
@@ -4040,7 +4134,7 @@ msgstr ""
 #. Label of the exchange_rate (Float) field in DocType 'Books Sales Invoice'
 #. Label of the exchange_rate (Float) field in DocType 'Books Sales Quote'
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:177
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:203
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:204
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:161
 #: frontend/src/components/Controls/ExchangeRate.vue:3
 msgid "Exchange Rate"
@@ -4120,7 +4214,7 @@ msgstr ""
 #: frappe_books/data/charts/standardCOA.json
 #: frappe_books/frappe_books/doctype/books_expense/books_expense.json:99
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:97
-#: frontend/src/utils/sidebarConfig.ts:310
+#: frontend/src/utils/sidebarConfig.ts:321
 msgid "Expenses"
 msgstr ""
 
@@ -4134,7 +4228,9 @@ msgstr ""
 #. Option for the 'Status' (Select) field in DocType 'Books Loyalty Program'
 #. Option for the 'Status' (Select) field in DocType 'Books Online Order'
 #: frappe_books/frappe_books/doctype/books_loyalty_program/books_loyalty_program.json:55
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:76
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:83
+#: frappe_books/store/fulfilment.py:193
+#: frontend/models/baseModels/OnlineOrder/OnlineOrder.ts:258
 msgid "Expired"
 msgstr ""
 
@@ -4152,7 +4248,7 @@ msgstr ""
 
 #: frontend/reports/commonExporter.ts:41
 #: frontend/src/components/ExportWizard.vue:108
-#: frontend/src/pages/ListView/ListView.vue:43
+#: frontend/src/pages/ListView/ListView.vue:65
 msgid "Export"
 msgstr ""
 
@@ -4197,6 +4293,13 @@ msgstr ""
 
 #: frontend/src/pages/Dashboard/ChartLoadError.vue:3
 msgid "Failed to load"
+msgstr ""
+
+#. Option for the 'Cancel Reason' (Select) field in DocType 'Books Online
+#. Order'
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:124
+#: frontend/src/utils/onlineOrders.ts:19
+msgid "Fake order"
 msgstr ""
 
 #. Label of the fax (Data) field in DocType 'Books Address'
@@ -4248,7 +4351,7 @@ msgstr ""
 msgid "Fieldtype"
 msgstr ""
 
-#: frontend/src/utils/ui.ts:474
+#: frontend/src/utils/ui.ts:484
 msgid "File selection failed"
 msgstr ""
 
@@ -4392,7 +4495,7 @@ msgstr ""
 msgid "Form Type"
 msgstr ""
 
-#: frontend/src/pages/CommonForm/CommonForm.vue:427
+#: frontend/src/pages/CommonForm/CommonForm.vue:467
 msgid "Form width"
 msgstr ""
 
@@ -4480,8 +4583,21 @@ msgstr ""
 msgid "From Year"
 msgstr ""
 
+#: frontend/models/baseModels/OnlineOrder/OnlineOrder.ts:213
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:191
+msgid "Fulfil"
+msgstr ""
+
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:184
+#, python-brace-format
+msgid "Fulfil {0}"
+msgstr ""
+
 #. Option for the 'Status' (Select) field in DocType 'Books Online Order'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:76
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:83
+#: frappe_books/store/fulfilment.py:188
+#: frontend/models/baseModels/OnlineOrder/OnlineOrder.ts:247
+#: frontend/src/utils/onlineOrders.ts:170
 msgid "Fulfilled"
 msgstr ""
 
@@ -4494,7 +4610,7 @@ msgstr ""
 msgid "Full Name"
 msgstr ""
 
-#: frontend/src/pages/CommonForm/CommonForm.vue:427
+#: frontend/src/pages/CommonForm/CommonForm.vue:467
 msgid "Full width"
 msgstr ""
 
@@ -4503,7 +4619,7 @@ msgstr ""
 msgid "Furnitures and Fixtures"
 msgstr ""
 
-#: frontend/src/utils/sidebarConfig.ts:89
+#: frontend/src/utils/sidebarConfig.ts:94
 msgid "GST"
 msgstr ""
 
@@ -4548,11 +4664,11 @@ msgstr ""
 msgid "GSTIN is required for a registered party."
 msgstr ""
 
-#: frontend/src/utils/sidebarConfig.ts:95
+#: frontend/src/utils/sidebarConfig.ts:100
 msgid "GSTR1"
 msgstr ""
 
-#: frontend/src/utils/sidebarConfig.ts:100
+#: frontend/src/utils/sidebarConfig.ts:105
 msgid "GSTR2"
 msgstr ""
 
@@ -4571,12 +4687,12 @@ msgstr ""
 
 #: frontend/models/baseModels/Party/Party.ts:158
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:13
-#: frontend/src/utils/sidebarConfig.ts:168
+#: frontend/src/utils/sidebarConfig.ts:173
 msgid "General Ledger"
 msgstr ""
 
 #: frontend/models/baseModels/GetStarted/GetStarted.ts:6
-#: frontend/src/utils/sidebarConfig.ts:206
+#: frontend/src/utils/sidebarConfig.ts:211
 msgid "Get Started"
 msgstr ""
 
@@ -4628,7 +4744,7 @@ msgstr ""
 #. Label of the grand_total (Currency) field in DocType 'Books Shipment'
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:162
 #: frappe_books/frappe_books/doctype/books_purchase_receipt/books_purchase_receipt.json:98
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:188
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:189
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:146
 #: frappe_books/frappe_books/doctype/books_shipment/books_shipment.json:98
 #: frappe_books/frappe_books/print_format/business___purchase_invoice/business___purchase_invoice.json:149
@@ -4832,6 +4948,11 @@ msgstr ""
 msgid "Hide sidebar"
 msgstr ""
 
+#: frontend/src/components/OnlineOrder/OrderHistory.vue:2
+#: frontend/src/components/OnlineOrder/OrderHistory.vue:3
+msgid "History"
+msgstr ""
+
 #: frontend/src/components/POS/POSInvoiceActions.vue:10
 #: frontend/src/pages/POS/MobilePOSCart.vue:90
 msgid "Hold"
@@ -4844,6 +4965,10 @@ msgstr ""
 #. Label of the hold_hours (Int) field in DocType 'Books Store Settings'
 #: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.json:185
 msgid "Hold Unpaid Orders For (Hours)"
+msgstr ""
+
+#: frontend/models/baseModels/OnlineOrder/OnlineOrder.ts:266
+msgid "Hold ended"
 msgstr ""
 
 #: frontend/src/pages/POS/POS.vue:670
@@ -4928,8 +5053,8 @@ msgstr ""
 msgid "Import Type"
 msgstr ""
 
-#: frontend/src/pages/ImportWizard.vue:4 frontend/src/utils/search.ts:291
-#: frontend/src/utils/sidebarConfig.ts:408
+#: frontend/src/pages/ImportWizard.vue:4 frontend/src/utils/search.ts:293
+#: frontend/src/utils/sidebarConfig.ts:419
 msgid "Import Wizard"
 msgstr ""
 
@@ -5059,7 +5184,7 @@ msgstr ""
 msgid "Insufficient quantity"
 msgstr ""
 
-#: frappe_books/inventory/stock.py:146 frontend/models/inventory/posStock.ts:78
+#: frappe_books/inventory/stock.py:158 frontend/models/inventory/posStock.ts:78
 #, python-brace-format
 msgid "Insufficient stock for {0}{1}{2}. Available: {3}; required: {4}."
 msgstr ""
@@ -5089,7 +5214,7 @@ msgstr ""
 msgid "Internal Precision"
 msgstr ""
 
-#: frontend/models/baseModels/Item/Item.ts:73
+#: frontend/models/baseModels/Item/Item.ts:72
 msgid "Invalid HSN Code."
 msgstr ""
 
@@ -5133,7 +5258,7 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_pos_settings/books_pos_settings.json:38
 #: frappe_books/frappe_books/workspace/books/books.json
 #: frontend/src/pages/Settings/useSettings.ts:168
-#: frontend/src/utils/sidebarConfig.ts:117
+#: frontend/src/utils/sidebarConfig.ts:122
 msgid "Inventory"
 msgstr ""
 
@@ -5196,12 +5321,12 @@ msgstr ""
 msgid "Invoice {0} did not redeem the points being returned."
 msgstr ""
 
-#: frappe_books/accounting/payment.py:276
+#: frappe_books/accounting/payment.py:277
 #, python-brace-format
 msgid "Invoice {0} does not belong to party {1}."
 msgstr ""
 
-#: frappe_books/accounting/payment.py:378
+#: frappe_books/accounting/payment.py:382
 #, python-brace-format
 msgid "Invoice {0} has no outstanding amount."
 msgstr ""
@@ -5282,7 +5407,7 @@ msgstr ""
 #. Invoice'
 #. Label of the is_fully_returned (Check) field in DocType 'Books Sales Quote'
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:231
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:257
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:258
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:200
 msgid "Is Fully Returned"
 msgstr ""
@@ -5301,7 +5426,7 @@ msgid "Is Not Empty"
 msgstr ""
 
 #. Label of the is_pos (Check) field in DocType 'Books Sales Invoice'
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:338
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:349
 msgid "Is Pos"
 msgstr ""
 
@@ -5312,7 +5437,7 @@ msgstr ""
 
 #. Label of the is_pricing_rule_applied (Check) field in DocType 'Books Sales
 #. Invoice'
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:364
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:375
 msgid "Is Pricing Rule Applied"
 msgstr ""
 
@@ -5337,7 +5462,7 @@ msgstr ""
 #. Label of the is_returned (Check) field in DocType 'Books Shipment'
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:223
 #: frappe_books/frappe_books/doctype/books_purchase_receipt/books_purchase_receipt.json:125
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:249
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:250
 #: frappe_books/frappe_books/doctype/books_shipment/books_shipment.json:125
 msgid "Is Returned"
 msgstr ""
@@ -5382,7 +5507,7 @@ msgstr ""
 #: frappe_books/frappe_books/print_format/business___shipment/business___shipment.json:95
 #: frappe_books/frappe_books/print_format/business_pos___sales_invoice/business_pos___sales_invoice.json:79
 #: frappe_books/reports/stock.py:47 frappe_books/reports/stock.py:65
-#: frontend/models/baseModels/Item/Item.ts:31
+#: frontend/models/baseModels/Item/Item.ts:30
 #: frontend/reports/inventory/StockBalance.ts:53
 #: frontend/reports/inventory/StockBalance.ts:54
 #: frontend/reports/inventory/StockLedger.ts:104
@@ -5391,7 +5516,7 @@ msgstr ""
 #: frontend/src/components/POS/ItemsTable.vue:10
 #: frontend/src/pages/Dashboard/MobileCreateMenu.vue:62
 #: frontend/src/pages/POS/ItemEnquiryModal.vue:15
-#: frontend/src/utils/search.ts:128
+#: frontend/src/utils/search.ts:129
 msgid "Item"
 msgstr ""
 
@@ -5429,7 +5554,7 @@ msgstr ""
 msgid "Item Group"
 msgstr ""
 
-#: frontend/models/baseModels/Item/Item.ts:32
+#: frontend/models/baseModels/Item/Item.ts:31
 #: frontend/models/baseModels/UOM/UOM.ts:8
 msgid "Item Name"
 msgstr ""
@@ -5484,17 +5609,17 @@ msgstr ""
 msgid "Item with barcode {0} not found."
 msgstr ""
 
-#: frappe_books/inventory/stock.py:177
+#: frappe_books/inventory/stock.py:189
 #, python-brace-format
 msgid "Item {0} does not track stock."
 msgstr ""
 
-#: frappe_books/inventory/stock.py:185
+#: frappe_books/inventory/stock.py:197
 #, python-brace-format
 msgid "Item {0} does not use batches."
 msgstr ""
 
-#: frappe_books/inventory/stock.py:201
+#: frappe_books/inventory/stock.py:213
 #, python-brace-format
 msgid "Item {0} does not use serial numbers."
 msgstr ""
@@ -5543,23 +5668,23 @@ msgstr ""
 #. Stock Movement'
 #. Label of the items (Table) field in DocType 'Books Stock Movement'
 #. Label of a Link in the Books Workspace
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:266
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:345
 #: frappe_books/frappe_books/doctype/books_pricing_rule/books_pricing_rule.json:73
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:116
 #: frappe_books/frappe_books/doctype/books_purchase_receipt/books_purchase_receipt.json:86
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:134
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:135
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:100
 #: frappe_books/frappe_books/doctype/books_shipment/books_shipment.json:86
 #: frappe_books/frappe_books/doctype/books_stock_movement/books_stock_movement.json:80
 #: frappe_books/frappe_books/workspace/books/books.json
-#: frontend/src/utils/search.ts:257 frontend/src/utils/search.ts:258
-#: frontend/src/utils/sidebarConfig.ts:350
-#: frontend/src/utils/sidebarConfig.ts:352
+#: frontend/src/utils/search.ts:259 frontend/src/utils/search.ts:260
+#: frontend/src/utils/sidebarConfig.ts:361
+#: frontend/src/utils/sidebarConfig.ts:363
 msgid "Items"
 msgstr ""
 
 #. Label of the hold_until (Datetime) field in DocType 'Books Online Order'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:96
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:105
 msgid "Items Held Until"
 msgstr ""
 
@@ -5595,7 +5720,7 @@ msgstr ""
 #: frontend/models/baseModels/JournalEntry/JournalEntry.ts:22
 #: frontend/models/baseModels/NumberSeries/NumberSeries.ts:16
 #: frontend/models/baseModels/PrintFormat.ts:17
-#: frontend/src/utils/sidebarConfig.ts:338
+#: frontend/src/utils/sidebarConfig.ts:349
 msgid "Journal Entry"
 msgstr ""
 
@@ -5629,9 +5754,26 @@ msgstr ""
 msgid "JournalEntry"
 msgstr ""
 
-#: frontend/src/utils/ui.ts:124 frontend/src/utils/ui.ts:161
+#: frontend/models/baseModels/OnlineOrder/OnlineOrder.ts:215
+msgid "Keep longer"
+msgstr ""
+
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:123
+msgid "Keep order"
+msgstr ""
+
+#: frontend/src/components/OnlineOrder/CancelOrdersDialog.vue:16
+msgid "Keep orders"
+msgstr ""
+
+#: frontend/src/utils/ui.ts:124 frontend/src/utils/ui.ts:163
 #, python-brace-format
 msgid "Keep {0}"
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:183 frontend/src/utils/onlineOrders.ts:168
+#, python-brace-format
+msgid "Kept until {0}"
 msgstr ""
 
 #: frontend/src/pages/TemplateBuilder/TemplateBuilder.vue:167
@@ -5672,7 +5814,7 @@ msgstr ""
 
 #. Label of the last_low_stock_nudge_on (Date) field in DocType 'Books
 #. Notification Settings'
-#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:73
+#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:81
 msgid "Last Low Stock Reminder On"
 msgstr ""
 
@@ -5683,7 +5825,7 @@ msgstr ""
 
 #. Label of the last_subscription_phase (Data) field in DocType 'Books
 #. Notification Settings'
-#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:66
+#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:74
 msgid "Last Subscription Phase"
 msgstr ""
 
@@ -5707,7 +5849,7 @@ msgstr ""
 
 #: frontend/models/baseModels/Lead/Lead.ts:14
 #: frontend/models/invoices/SalesQuote.ts:21
-#: frontend/src/utils/sidebarConfig.ts:267
+#: frontend/src/utils/sidebarConfig.ts:278
 msgid "Lead"
 msgstr ""
 
@@ -5769,6 +5911,7 @@ msgid "Link"
 msgstr ""
 
 #: frappe_books/templates/store/item.html:20
+#: frontend/src/components/OnlineOrder/OrderSummary.vue:83
 msgid "Link copied."
 msgstr ""
 
@@ -5776,10 +5919,10 @@ msgstr ""
 msgid "Link validation error"
 msgstr ""
 
-#: frontend/src/pages/CommonForm/CommonForm.vue:435
+#: frontend/src/pages/CommonForm/CommonForm.vue:475
 #: frontend/src/pages/CommonForm/LinkedEntries.vue:150
 #: frontend/src/pages/CommonForm/LinkedEntries.vue:165
-#: frontend/src/pages/CommonForm/MobileForm.vue:232
+#: frontend/src/pages/CommonForm/MobileForm.vue:234
 msgid "Linked entries"
 msgstr ""
 
@@ -5849,7 +5992,7 @@ msgstr ""
 msgid "Lipa Namba {0}, {1}"
 msgstr ""
 
-#: frontend/src/utils/search.ts:60
+#: frontend/src/utils/search.ts:61
 msgid "List"
 msgstr ""
 
@@ -5924,13 +6067,13 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_journal_entry_account/books_journal_entry_account.json
 #: frappe_books/frappe_books/doctype/books_journal_entry_account/books_journal_entry_account.json:40
 #: frappe_books/frappe_books/doctype/books_ledger_entry/books_ledger_entry.json:45
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:186
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:224
 #: frappe_books/frappe_books/doctype/books_payment/books_payment.json
 #: frappe_books/frappe_books/doctype/books_payment/books_payment.json:81
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:88
 #: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:106
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:107
 #: frappe_books/frappe_books/doctype/books_stock_ledger_entry/books_stock_ledger_entry.json:49
 #: frappe_books/frappe_books/doctype/books_store_pickup_point/books_store_pickup_point.json:43
 #: frappe_books/frappe_books/print_format/business___shipment/business___shipment.json:97
@@ -5965,7 +6108,7 @@ msgstr ""
 msgid "Location required"
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:269
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:273
 #, python-brace-format
 msgid "Location {0} is used by more than one pickup point."
 msgstr ""
@@ -6003,7 +6146,7 @@ msgstr ""
 
 #. Label of the low_stock (Check) field in DocType 'Books Notification
 #. Settings'
-#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:46
+#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:54
 msgid "Low stock"
 msgstr ""
 
@@ -6031,13 +6174,13 @@ msgstr ""
 #. Label of the loyalty_points (Int) field in DocType 'Books Sales Invoice'
 #: frappe_books/frappe_books/doctype/books_loyalty_point_entry/books_loyalty_point_entry.json:58
 #: frappe_books/frappe_books/doctype/books_party/books_party.json:124
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:331
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:342
 msgid "Loyalty Points"
 msgstr ""
 
 #. Label of the loyalty_points_amount (Currency) field in DocType 'Books Sales
 #. Invoice'
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:175
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:176
 #: frappe_books/frappe_books/print_format/business___purchase_invoice/business___purchase_invoice.json:144
 #: frappe_books/frappe_books/print_format/business___quote/business___quote.json:144
 #: frappe_books/frappe_books/print_format/business___sales_invoice/business___sales_invoice.json:144
@@ -6047,7 +6190,7 @@ msgstr ""
 
 #. Label of the loyalty_points_redemption_section_break_39 (Section Break)
 #. field in DocType 'Books Sales Invoice'
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:303
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:314
 msgid "Loyalty Points Redemption"
 msgstr ""
 
@@ -6059,10 +6202,10 @@ msgstr ""
 #. Label of the loyalty_program (Link) field in DocType 'Books Sales Invoice'
 #: frappe_books/frappe_books/doctype/books_loyalty_point_entry/books_loyalty_point_entry.json:24
 #: frappe_books/frappe_books/doctype/books_party/books_party.json:112
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:309
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:320
 #: frontend/models/baseModels/LoyaltyProgram/LoyaltyProgram.ts:13
 #: frontend/src/pages/POS/MobilePOSMenu.vue:92
-#: frontend/src/utils/sidebarConfig.ts:260
+#: frontend/src/utils/sidebarConfig.ts:271
 msgid "Loyalty Program"
 msgstr ""
 
@@ -6128,7 +6271,7 @@ msgstr ""
 #. Label of the make_auto_payment (Check) field in DocType 'Books Sales
 #. Invoice'
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:277
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:420
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:431
 msgid "Make Payment On Submit"
 msgstr ""
 
@@ -6140,12 +6283,12 @@ msgstr ""
 
 #. Label of the make_auto_stock_transfer (Check) field in DocType 'Books Sales
 #. Invoice'
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:427
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:438
 msgid "Make Shipment On Submit"
 msgstr ""
 
-#: frontend/src/pages/ListView/List.vue:124
-#: frontend/src/pages/ListView/MobileList.vue:83
+#: frontend/src/pages/ListView/List.vue:125
+#: frontend/src/pages/ListView/MobileList.vue:87
 msgid "Make entry"
 msgstr ""
 
@@ -6199,9 +6342,42 @@ msgstr ""
 msgid "Mar 23, 2022"
 msgstr ""
 
-#: frontend/src/utils/ui.ts:671
+#: frontend/models/baseModels/OnlineOrder/OnlineOrder.ts:214
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:190
+msgid "Mark as not paid"
+msgstr ""
+
+#: frontend/models/baseModels/OnlineOrder/OnlineOrder.ts:212
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:189
+msgid "Mark as paid"
+msgstr ""
+
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:183
+#, python-brace-format
+msgid "Mark {0} as not paid?"
+msgstr ""
+
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:182
+#, python-brace-format
+msgid "Mark {0} as paid"
+msgstr ""
+
+#: frontend/src/utils/ui.ts:681
 #, python-brace-format
 msgid "Mark {0} as submitted?"
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:181 frontend/src/utils/onlineOrders.ts:166
+msgid "Marked as not paid"
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:179 frontend/src/utils/onlineOrders.ts:164
+msgid "Marked as paid"
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:179
+#, python-brace-format
+msgid "Marked as paid: {0}"
 msgstr ""
 
 #. Name of a standard account
@@ -6445,7 +6621,7 @@ msgstr ""
 #. For'
 #. Placeholder of the reference_name field in DocType 'Books Payment For'
 #: frappe_books/frappe_books/doctype/books_coupon_code/books_coupon_code.json:34
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:139
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:174
 #: frappe_books/frappe_books/doctype/books_payment_for/books_payment_for.json
 #: frappe_books/frappe_books/doctype/books_payment_for/books_payment_for.json:27
 #: frappe_books/printing.py:226 frappe_books/templates/store/checkout.html:23
@@ -6463,7 +6639,7 @@ msgstr ""
 msgid "Navigate"
 msgstr ""
 
-#: frappe_books/inventory/stock.py:205 frontend/src/utils/posCart.ts:191
+#: frappe_books/inventory/stock.py:217 frontend/src/utils/posCart.ts:191
 #, python-brace-format
 msgid "Need {0} Serial Numbers for Item {1}. You have provided {2}"
 msgstr ""
@@ -6472,7 +6648,7 @@ msgstr ""
 #. Label of the net_total (Currency) field in DocType 'Books Sales Invoice'
 #. Label of the net_total (Currency) field in DocType 'Books Sales Quote'
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:128
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:146
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:147
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:112
 msgid "Net Total"
 msgstr ""
@@ -6483,7 +6659,7 @@ msgid "Netherlands - Grootboekschema"
 msgstr ""
 
 #: frontend/src/pages/ListView/ListView.vue:10
-#: frontend/src/pages/ListView/ListView.vue:54
+#: frontend/src/pages/ListView/ListView.vue:76
 msgid "New"
 msgstr ""
 
@@ -6497,10 +6673,21 @@ msgstr ""
 msgid "New Sales Invoice"
 msgstr ""
 
-#: frontend/src/pages/CommonForm/CommonForm.vue:363
-#: frontend/src/pages/CommonForm/CommonForm.vue:366
-#: frontend/src/utils/ui.ts:300
+#: frontend/src/pages/CommonForm/CommonForm.vue:391
+#: frontend/src/pages/CommonForm/CommonForm.vue:394
+#: frontend/src/utils/ui.ts:310
 msgid "New entry"
+msgstr ""
+
+#. Label of the online_order (Check) field in DocType 'Books Notification
+#. Settings'
+#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:47
+msgid "New online order"
+msgstr ""
+
+#: frappe_books/notifications/online_orders.py:92
+#, python-brace-format
+msgid "New online order {0}"
 msgstr ""
 
 #: frontend/src/pages/POS/POS.vue:463
@@ -6545,10 +6732,14 @@ msgstr ""
 #: frontend/src/components/FilterValueInput.vue:113
 #: frontend/src/components/Report/Mobile/MobileFilters.ts:75
 #: frontend/src/pages/ImportWizard.vue:801
-#: frontend/src/pages/ListView/MobileListToolbar.vue:156
-#: frontend/src/pages/Settings/useSettings.ts:108 frontend/src/utils/ui.ts:593
-#: frontend/src/utils/ui.ts:631
+#: frontend/src/pages/ListView/MobileListToolbar.vue:148
+#: frontend/src/pages/Settings/useSettings.ts:108 frontend/src/utils/ui.ts:603
+#: frontend/src/utils/ui.ts:641
 msgid "No"
+msgstr ""
+
+#: frontend/src/utils/onlineOrders.ts:155
+msgid "No answer came back, so it may have worked. Check it before you try again."
 msgstr ""
 
 #: frontend/src/pages/Dashboard/AccountBalances.vue:33
@@ -6564,7 +6755,7 @@ msgid "No display entries found"
 msgstr ""
 
 #: frontend/src/components/Report/Mobile/MobileReport.vue:44
-#: frontend/src/pages/ListView/List.vue:116
+#: frontend/src/pages/ListView/List.vue:117
 #: frontend/src/pages/ListView/MobileList.vue:67
 msgid "No entries found"
 msgstr ""
@@ -6620,6 +6811,10 @@ msgstr ""
 msgid "No location set"
 msgstr ""
 
+#: frontend/models/baseModels/OnlineOrder/OnlineOrder.ts:239
+msgid "No online orders yet."
+msgstr ""
+
 #: frontend/src/pages/POS/POSProfilePicker.vue:38
 msgid "No open shift"
 msgstr ""
@@ -6641,7 +6836,7 @@ msgstr ""
 
 #: frontend/src/components/Controls/Link.vue:92
 #: frontend/src/components/Report/Mobile/MobileReport.vue:46
-#: frontend/src/pages/ListView/MobileList.vue:68
+#: frontend/src/pages/ListView/MobileList.vue:70
 msgid "No results match the current filters"
 msgstr ""
 
@@ -6699,22 +6894,51 @@ msgstr ""
 msgid "Not available at {0}"
 msgstr ""
 
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:50
+#: frontend/src/components/OnlineOrder/OrderSummary.vue:21
+msgid "Not enough stock"
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:563
+#, python-brace-format
+msgid "Not enough stock to bring this order back: {0}, {1} left of {2}."
+msgstr ""
+
 #: frappe_books/store/items.py:34
 #: frontend/models/baseModels/SystemSettings/SystemSettings.ts:102
 #: frontend/src/errorHandling.ts:96
 msgid "Not found"
 msgstr ""
 
+#: frappe_books/store/fulfilment.py:341
+msgid "Not found."
+msgstr ""
+
 #: frontend/src/mobile/InstallSheet.vue:46
 msgid "Not now"
+msgstr ""
+
+#. Option for the 'Cancel Reason' (Select) field in DocType 'Books Online
+#. Order'
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:124
+#: frontend/src/utils/onlineOrders.ts:18
+msgid "Not paid"
 msgstr ""
 
 #: frappe_books/language.py:60
 msgid "Not permitted"
 msgstr ""
 
-#: frontend/models/baseModels/Item/Item.ts:212
+#: frontend/models/baseModels/Item/Item.ts:209
 msgid "Not published"
+msgstr ""
+
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:212
+msgid "Not yet"
+msgstr ""
+
+#: frontend/src/components/OnlineOrder/CancelFields.vue:43
+msgid "Note"
 msgstr ""
 
 #: frappe_books/reports/gst.py:46
@@ -6736,7 +6960,7 @@ msgstr ""
 #. Label of the terms (Text) field in DocType 'Books Shipment'
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:208
 #: frappe_books/frappe_books/doctype/books_purchase_receipt/books_purchase_receipt.json:110
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:234
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:235
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:185
 #: frappe_books/frappe_books/doctype/books_shipment/books_shipment.json:110
 #: frappe_books/frappe_books/print_format/business___purchase_invoice/business___purchase_invoice.json:165
@@ -6746,7 +6970,7 @@ msgstr ""
 msgid "Notes"
 msgstr ""
 
-#: frappe_books/store/cart.py:369 frappe_books/store/checkout.py:319
+#: frappe_books/store/cart.py:369 frappe_books/store/checkout.py:316
 msgid "Nothing in your cart can be ordered right now."
 msgstr ""
 
@@ -6797,17 +7021,17 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_defaults/books_defaults.json:92
 #: frappe_books/frappe_books/doctype/books_expense/books_expense.json:35
 #: frappe_books/frappe_books/doctype/books_journal_entry/books_journal_entry.json:118
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:56
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:63
 #: frappe_books/frappe_books/doctype/books_payment/books_payment.json:57
 #: frappe_books/frappe_books/doctype/books_pricing_rule/books_pricing_rule.json:52
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:54
 #: frappe_books/frappe_books/doctype/books_purchase_receipt/books_purchase_receipt.json:48
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:72
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:73
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:46
 #: frappe_books/frappe_books/doctype/books_shipment/books_shipment.json:48
 #: frappe_books/frappe_books/doctype/books_stock_movement/books_stock_movement.json:42
 #: frontend/models/baseModels/NumberSeries/NumberSeries.ts:7
-#: frontend/src/utils/sidebarConfig.ts:402
+#: frontend/src/utils/sidebarConfig.ts:413
 msgid "Number Series"
 msgstr ""
 
@@ -6898,8 +7122,16 @@ msgstr ""
 msgid "One more"
 msgstr ""
 
+#. Label of the online_order (Link) field in DocType 'Books Sales Invoice'
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:305
 #: frontend/models/baseModels/NumberSeries/NumberSeries.ts:20
+#: frontend/models/baseModels/OnlineOrder/OnlineOrder.ts:66
+#: frontend/src/utils/onlineOrders.ts:142
 msgid "Online Order"
+msgstr ""
+
+#: frontend/models/baseModels/OnlineOrder/OnlineOrderItem.ts:5
+msgid "Online Order Item"
 msgstr ""
 
 #. Label of the online_order_number_series (Link) field in DocType 'Books
@@ -6908,15 +7140,19 @@ msgstr ""
 msgid "Online Order Number Series"
 msgstr ""
 
+#: frontend/src/utils/sidebarConfig.ts:238
+msgid "Online Orders"
+msgstr ""
+
 #: frappe_books/store/pages.py:214
 #: frontend/models/baseModels/StoreSettings/StoreSettings.ts:134
-#: frontend/src/utils/sidebarConfig.ts:370
+#: frontend/src/utils/sidebarConfig.ts:381
 msgid "Online Store"
 msgstr ""
 
-#: frontend/src/pages/ListView/ListView.vue:27
-#: frontend/src/pages/ListView/ListView.vue:100
-#: frontend/src/pages/ListView/ListView.vue:118
+#: frontend/src/pages/ListView/ListView.vue:33
+#: frontend/src/pages/ListView/ListView.vue:136
+#: frontend/src/pages/ListView/ListView.vue:154
 msgid "Online store"
 msgstr ""
 
@@ -6934,12 +7170,16 @@ msgstr ""
 msgid "Only From or To can be set for Manufacture"
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.py:186
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.py:194
 msgid "Only POS invoices take counter payments."
 msgstr ""
 
 #: frappe_books/inventory/opening_stock.py:54
 msgid "Only a Books Manager can submit opening stock."
+msgstr ""
+
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.py:156
+msgid "Only fulfilling an online order links it to an invoice."
 msgstr ""
 
 #: frappe_books/frappe_books/doctype/books_account/books_account.py:85
@@ -6966,7 +7206,11 @@ msgstr ""
 msgid "Only products can track inventory."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.py:295
+#: frontend/src/components/OnlineOrder/CancelFields.vue:44
+msgid "Only staff see this"
+msgstr ""
+
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.py:305
 msgid "Only submitted POS invoices can be paid at the counter."
 msgstr ""
 
@@ -6996,7 +7240,7 @@ msgstr ""
 #. Option for the 'Status' (Select) field in DocType 'Books Lead'
 #. Option for the 'Status' (Select) field in DocType 'Books Online Order'
 #: frappe_books/frappe_books/doctype/books_lead/books_lead.json:30
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:76
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:83
 #: frontend/src/components/Controls/UrlValue.vue:21
 msgid "Open"
 msgstr ""
@@ -7021,16 +7265,16 @@ msgstr ""
 msgid "Open Saved or Submitted Invoice List."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.py:212
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.py:220
 msgid "Open a POS shift before submitting a POS invoice."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.py:207
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.py:215
 #, python-brace-format
 msgid "Open a POS shift for {0} before refunding a POS invoice."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.py:213
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.py:221
 #, python-brace-format
 msgid "Open a POS shift for {0} before submitting a POS invoice."
 msgstr ""
@@ -7051,8 +7295,8 @@ msgstr ""
 msgid "Open options"
 msgstr ""
 
-#: frontend/src/pages/CommonForm/CommonForm.vue:63
-#: frontend/src/pages/CommonForm/CommonForm.vue:64
+#: frontend/src/pages/CommonForm/CommonForm.vue:69
+#: frontend/src/pages/CommonForm/CommonForm.vue:70
 msgid "Open print view"
 msgstr ""
 
@@ -7218,8 +7462,12 @@ msgstr ""
 msgid "Orange"
 msgstr ""
 
+#: frontend/models/baseModels/OnlineOrder/OnlineOrder.ts:67
+msgid "Order No"
+msgstr ""
+
 #. Label of the note (Small Text) field in DocType 'Books Online Order'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:167
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:204
 msgid "Order Note"
 msgstr ""
 
@@ -7248,8 +7496,25 @@ msgstr ""
 msgid "Order {0}"
 msgstr ""
 
+#: frappe_books/store/fulfilment.py:404
+#, python-brace-format
+msgid "Order {0} not found."
+msgstr ""
+
+#: frappe_books/notifications/online_orders.py:112
+#, python-brace-format
+msgid "Order {0}: {1}"
+msgstr ""
+
 #: frontend/src/utils/getStartedConfig.ts:9
 msgid "Organisation"
+msgstr ""
+
+#. Option for the 'Cancel Reason' (Select) field in DocType 'Books Online
+#. Order'
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:124
+#: frontend/src/utils/onlineOrders.ts:20
+msgid "Other"
 msgstr ""
 
 #: frappe_books/reports/dashboard.py:96
@@ -7268,6 +7533,13 @@ msgstr ""
 msgid "Out Value"
 msgstr ""
 
+#. Option for the 'Cancel Reason' (Select) field in DocType 'Books Online
+#. Order'
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:124
+#: frontend/src/utils/onlineOrders.ts:17
+msgid "Out of stock"
+msgstr ""
+
 #: frontend/reports/inventory/StockBalance.ts:104
 msgid "Out stock"
 msgstr ""
@@ -7283,7 +7555,7 @@ msgstr ""
 #. Label of the outstanding_section_break_22 (Section Break) field in DocType
 #. 'Books Sales Quote'
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:183
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:209
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:210
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:167
 #: frontend/src/components/POS/PaymentSummary.vue:24
 msgid "Outstanding"
@@ -7298,7 +7570,7 @@ msgstr ""
 #. Quote'
 #: frappe_books/frappe_books/doctype/books_party/books_party.json:141
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:188
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:214
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:215
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:172
 msgid "Outstanding Amount"
 msgstr ""
@@ -7311,7 +7583,7 @@ msgstr ""
 msgid "PDF ready. Tap Share again."
 msgstr ""
 
-#: frontend/src/pages/POS/POS.vue:447 frontend/src/utils/sidebarConfig.ts:147
+#: frontend/src/pages/POS/POS.vue:447 frontend/src/utils/sidebarConfig.ts:152
 msgid "POS"
 msgstr ""
 
@@ -7346,7 +7618,7 @@ msgid "POS Inventory is not set. Please set it on POS Settings"
 msgstr ""
 
 #. Label of the pos_opening_shift (Link) field in DocType 'Books Sales Invoice'
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:353
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:364
 #: ⁨frontend/models/inventory/Point of Sale/POSOpeningShift.ts⁩:29
 msgid "POS Opening Shift"
 msgstr ""
@@ -7370,7 +7642,7 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_pos_closing_shift/books_pos_closing_shift.json:49
 #: frappe_books/frappe_books/doctype/books_pos_opening_shift/books_pos_opening_shift.json:30
 #: frappe_books/frappe_books/doctype/books_pos_settings/books_pos_settings.json:45
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:344
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:355
 #: frontend/models/baseModels/POSProfile/PosProfile.ts:45
 msgid "POS Profile"
 msgstr ""
@@ -7435,7 +7707,7 @@ msgstr ""
 msgid "POS shift {0} is not open."
 msgstr ""
 
-#: frontend/src/utils/search.ts:63
+#: frontend/src/utils/search.ts:64
 msgid "Page"
 msgstr ""
 
@@ -7463,11 +7735,17 @@ msgstr ""
 #. Label of the is_paid (Check) field in DocType 'Books Online Order'
 #. Option for the 'Status' (Select) field in DocType 'Books Purchase Invoice'
 #. Option for the 'Status' (Select) field in DocType 'Books Sales Invoice'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:90
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:98
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:102
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:120
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:121
 #: frappe_books/frappe_books/print_format/business_pos___sales_invoice/business_pos___sales_invoice.json:140
+#: frontend/models/baseModels/OnlineOrder/OnlineOrder.ts:262
 msgid "Paid"
+msgstr ""
+
+#. Label of the paid_method (Link) field in DocType 'Books Online Order'
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:320
+msgid "Paid By"
 msgstr ""
 
 #. Label of the paid_from (Link) field in DocType 'Books Expense'
@@ -7478,9 +7756,18 @@ msgstr ""
 msgid "Paid From"
 msgstr ""
 
+#. Label of the paid_on (Date) field in DocType 'Books Online Order'
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:312
+msgid "Paid On"
+msgstr ""
+
 #. Label of the paid_until (Date) field in DocType 'Books Subscription'
 #: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:41
 msgid "Paid Until"
+msgstr ""
+
+#: frontend/src/components/OnlineOrder/PaymentFields.vue:68
+msgid "Paid on"
 msgstr ""
 
 #: frontend/src/pages/Dashboard/Dashboard.vue:54
@@ -7498,6 +7785,10 @@ msgstr ""
 #: frontend/src/pages/Dashboard/InvoiceCards.vue:92
 #, python-brace-format
 msgid "Paid {0}"
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:346
+msgid "Paid. Open it to cancel."
 msgstr ""
 
 #. Label of the parent_books_account (Link) field in DocType 'Books Account'
@@ -7523,11 +7814,11 @@ msgstr ""
 #. Option for the 'Status' (Select) field in DocType 'Books Purchase Invoice'
 #. Option for the 'Status' (Select) field in DocType 'Books Sales Invoice'
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:102
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:120
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:121
 msgid "Partly Paid"
 msgstr ""
 
-#: frontend/src/components/StatusPill.vue:57
+#: frontend/src/components/StatusPill.vue:61
 #, python-brace-format
 msgid "Partly Paid {0}"
 msgstr ""
@@ -7548,7 +7839,7 @@ msgstr ""
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:135
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:136
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:157
-#: frontend/src/utils/search.ts:113 frontend/src/utils/sidebarConfig.ts:344
+#: frontend/src/utils/search.ts:114 frontend/src/utils/sidebarConfig.ts:355
 msgid "Party"
 msgstr ""
 
@@ -7583,7 +7874,8 @@ msgstr ""
 msgid "Pay by M-Pesa Lipa Namba"
 msgstr ""
 
-#: frappe_books/store/checkout.py:332
+#: frappe_books/store/checkout.py:329
+#: frontend/models/baseModels/OnlineOrder/OnlineOrder.ts:272
 msgid "Pay on delivery"
 msgstr ""
 
@@ -7592,7 +7884,8 @@ msgstr ""
 msgid "Pay on delivery or pickup"
 msgstr ""
 
-#: frappe_books/store/checkout.py:332
+#: frappe_books/store/checkout.py:329
+#: frontend/models/baseModels/OnlineOrder/OnlineOrder.ts:272
 msgid "Pay on pickup"
 msgstr ""
 
@@ -7617,7 +7910,7 @@ msgstr ""
 #. Label of the payment_section (Section Break) field in DocType 'Books Online
 #. Order'
 #: frappe_books/frappe_books/doctype/books_number_series/books_number_series.json:44
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:229
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:272
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.js:9
 #: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.js:9
 #: frappe_books/frappe_books/print_format/business___payment/business___payment.json:57
@@ -7639,7 +7932,7 @@ msgstr ""
 
 #. Label of the payment_instructions (Small Text) field in DocType 'Books
 #. Online Order'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:260
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:305
 msgid "Payment Instructions"
 msgstr ""
 
@@ -7654,7 +7947,7 @@ msgstr ""
 #. Payment'
 #: frappe_books/frappe_books/doctype/books_closing_amounts/books_closing_amounts.json
 #: frappe_books/frappe_books/doctype/books_closing_amounts/books_closing_amounts.json:20
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:252
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:296
 #: frappe_books/frappe_books/doctype/books_opening_amounts/books_opening_amounts.json
 #: frappe_books/frappe_books/doctype/books_opening_amounts/books_opening_amounts.json:17
 #: frappe_books/frappe_books/doctype/books_payment/books_payment.json
@@ -7694,7 +7987,9 @@ msgstr ""
 msgid "Payment Print Template"
 msgstr ""
 
+#. Label of the payment_reference (Data) field in DocType 'Books Online Order'
 #. Label of the payment_references (Table) field in DocType 'Books Payment'
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:329
 #: frappe_books/frappe_books/doctype/books_payment/books_payment.json:204
 msgid "Payment Reference"
 msgstr ""
@@ -7707,14 +8002,15 @@ msgstr ""
 msgid "Payment Type"
 msgstr ""
 
-#: frappe_books/accounting/payment.py:250
+#: frappe_books/accounting/payment.py:251
 msgid "Payment allocations cannot exceed the settled amount, including the write-off."
 msgstr ""
 
-#: frappe_books/accounting/payment.py:126
+#: frappe_books/accounting/payment.py:127
 msgid "Payment amount must be greater than zero."
 msgstr ""
 
+#: frontend/src/components/OnlineOrder/PaymentFields.vue:65
 #: frontend/src/components/POS/PaymentMethodSelector.vue:4
 #: frontend/src/pages/POS/MobilePayment.vue:30
 #: frontend/src/pages/POS/MobilePayment.vue:35
@@ -7736,7 +8032,7 @@ msgstr ""
 msgid "Payment of {0} will be made on Submit."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:252
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:256
 #, python-brace-format
 msgid "Payment option {0} is listed more than once."
 msgstr ""
@@ -7752,14 +8048,19 @@ msgstr ""
 
 #. Label of the payment_received (Check) field in DocType 'Books Notification
 #. Settings'
-#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:39
+#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:40
 #: frappe_books/notifications/events.py:82
-#: frappe_books/tests/test_push_notifications.py:604
+#: frappe_books/notifications/online_orders.py:111
+#: frappe_books/tests/test_push_notifications.py:606
 msgid "Payment received"
 msgstr ""
 
 #: frappe_books/store/orders.py:136
 msgid "Payment received. The shop is preparing your order."
+msgstr ""
+
+#: frontend/src/components/OnlineOrder/PaymentFields.vue:72
+msgid "Payment reference"
 msgstr ""
 
 #: frontend/src/components/POS/PaymentSummary.vue:4
@@ -7777,7 +8078,7 @@ msgstr ""
 #. Label of the payments_section (Section Break) field in DocType 'Books Store
 #. Settings'
 #. Label of a Link in the Books Workspace
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:369
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:380
 #: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.json:192
 #: frappe_books/frappe_books/workspace/books/books.json
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:95
@@ -7785,7 +8086,7 @@ msgid "Payments"
 msgstr ""
 
 #. Description of the 'Payments' (Table) field in DocType 'Books Sales Invoice'
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:372
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:383
 msgid "Payments tendered at the POS counter, made when the invoice is submitted."
 msgstr ""
 
@@ -7795,7 +8096,7 @@ msgid "Payroll Payable"
 msgstr ""
 
 #. Label of the pay_on_delivery (Check) field in DocType 'Books Online Order'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:242
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:286
 msgid "Pays on Delivery or Pickup"
 msgstr ""
 
@@ -7821,7 +8122,7 @@ msgstr ""
 #. Label of the phone (Data) field in DocType 'Books Store Settings'
 #: frappe_books/frappe_books/doctype/books_address/books_address.json
 #: frappe_books/frappe_books/doctype/books_address/books_address.json:84
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:151
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:186
 #: frappe_books/frappe_books/doctype/books_party/books_party.json
 #: frappe_books/frappe_books/doctype/books_party/books_party.json:68
 #: frappe_books/frappe_books/doctype/books_print_settings/books_print_settings.json:56
@@ -7830,12 +8131,44 @@ msgstr ""
 msgid "Phone"
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:154
+#: frappe_books/store/fulfilment.py:293
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:286
+msgid "Pick a customer."
+msgstr ""
+
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:158
 msgid "Pick a darker colour so white text on it stays readable."
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:599 frappe_books/store/fulfilment.py:606
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:302
+msgid "Pick a location you can use."
 msgstr ""
 
 #: frappe_books/accounting/locations.py:72
 msgid "Pick a location."
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:510 frontend/src/utils/onlineOrders.ts:52
+msgid "Pick a payment method."
+msgstr ""
+
+#: frontend/src/components/OnlineOrder/CancelFields.vue:37
+msgid "Pick a reason"
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:499 frontend/src/utils/onlineOrders.ts:87
+msgid "Pick a reason."
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:319
+msgid "Pick at least one order."
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:321
+#: frontend/src/pages/ListView/ListView.vue:428
+#, python-brace-format
+msgid "Pick at most {0} orders."
 msgstr ""
 
 #: frontend/src/pages/PrintView/ReportPrintView.vue:155
@@ -7847,30 +8180,34 @@ msgstr ""
 msgid "Pick import columns"
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:164
+#: frappe_books/store/fulfilment.py:513 frontend/src/utils/onlineOrders.ts:56
+msgid "Pick the date the buyer paid."
+msgstr ""
+
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:168
 #, python-brace-format
 msgid "Pick the item the {0} is billed as."
 msgstr ""
 
 #. Option for the 'Delivery or Pickup' (Select) field in DocType 'Books Online
 #. Order'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:179
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:216
 msgid "Pickup"
 msgstr ""
 
 #. Label of the pickup_address (Small Text) field in DocType 'Books Online
 #. Order'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:216
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:258
 msgid "Pickup Address"
 msgstr ""
 
 #. Label of the pickup_hours (Data) field in DocType 'Books Online Order'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:222
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:265
 msgid "Pickup Hours"
 msgstr ""
 
 #. Label of the pickup_label (Data) field in DocType 'Books Online Order'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:210
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:251
 #: frontend/models/baseModels/StoreSettings/StoreSettings.ts:97
 msgid "Pickup Point"
 msgstr ""
@@ -7885,12 +8222,12 @@ msgstr ""
 msgid "Pickup at {0}"
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:264
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:268
 #, python-brace-format
 msgid "Pickup point {0} is listed more than once."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:284
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:288
 #, python-brace-format
 msgid "Pickup point {0} needs a location, so its orders know where their stock is."
 msgstr ""
@@ -7947,7 +8284,7 @@ msgstr ""
 msgid "Please create a {0} entry to view Template Preview."
 msgstr ""
 
-#: frappe_books/accounting/payment.py:402
+#: frappe_books/accounting/payment.py:406
 msgid "Please enter a reference number."
 msgstr ""
 
@@ -7963,11 +8300,11 @@ msgstr ""
 msgid "Please select a Print Template"
 msgstr ""
 
-#: frappe_books/inventory/stock.py:183 frontend/src/utils/posCart.ts:236
+#: frappe_books/inventory/stock.py:195 frontend/src/utils/posCart.ts:236
 msgid "Please select a batch first"
 msgstr ""
 
-#: frappe_books/accounting/payment.py:404
+#: frappe_books/accounting/payment.py:408
 msgid "Please select a clearance date."
 msgstr ""
 
@@ -8076,12 +8413,12 @@ msgstr ""
 #. Label of the price_list (Link) field in DocType 'Books Sales Quote'
 #. Label of the price_list (Link) field in DocType 'Books Store Settings'
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:110
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:128
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:129
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:84
 #: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.json:87
 #: frontend/models/baseModels/PriceList/PriceList.ts:13
 #: frontend/src/pages/POS/MobilePOSMenu.vue:105
-#: frontend/src/utils/sidebarConfig.ts:357
+#: frontend/src/utils/sidebarConfig.ts:368
 msgid "Price List"
 msgstr ""
 
@@ -8090,13 +8427,13 @@ msgid "Price List Item"
 msgstr ""
 
 #: frappe_books/commerce/pricing.py:93
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:206
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:210
 #, python-brace-format
 msgid "Price List {0} is disabled."
 msgstr ""
 
 #: frappe_books/commerce/pricing.py:96
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:202
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:206
 #, python-brace-format
 msgid "Price List {0} is not for {1}."
 msgstr ""
@@ -8116,7 +8453,7 @@ msgstr ""
 msgid "Price list"
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:208
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:212
 #, python-brace-format
 msgid "Price list {0} is disabled, so the store shows item rates."
 msgstr ""
@@ -8141,13 +8478,13 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_sales_invoice_item/books_sales_invoice_item.json:203
 #: frontend/models/baseModels/NumberSeries/NumberSeries.ts:19
 #: frontend/models/baseModels/PricingRule/PricingRule.ts:18
-#: frontend/src/utils/sidebarConfig.ts:274
+#: frontend/src/utils/sidebarConfig.ts:285
 msgid "Pricing Rule"
 msgstr ""
 
 #. Label of the pricing_rule_detail (Table) field in DocType 'Books Sales
 #. Invoice'
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:389
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:400
 #: frontend/models/invoices/PricingRuleDetail.ts:5
 msgid "Pricing Rule Detail"
 msgstr ""
@@ -8187,7 +8524,7 @@ msgstr ""
 msgid "Prime Bank"
 msgstr ""
 
-#: frontend/src/pages/CommonForm/MobileForm.vue:84
+#: frontend/src/pages/CommonForm/MobileForm.vue:86
 #: frontend/src/pages/PrintView/PrintView.vue:27
 #: frontend/src/pages/PrintView/PrintView.vue:111
 #: frontend/src/pages/PrintView/ReportPrintView.vue:5
@@ -8228,8 +8565,8 @@ msgstr ""
 #. Label of the print_templates_section_break_21 (Section Break) field in
 #. DocType 'Books Defaults'
 #: frappe_books/frappe_books/doctype/books_defaults/books_defaults.json:182
-#: frontend/src/utils/sidebarConfig.ts:414
-#: frontend/src/utils/sidebarConfig.ts:416
+#: frontend/src/utils/sidebarConfig.ts:425
+#: frontend/src/utils/sidebarConfig.ts:427
 msgid "Print Templates"
 msgstr ""
 
@@ -8301,7 +8638,7 @@ msgstr ""
 
 #: frontend/reports/ProfitAndLoss/ProfitAndLoss.ts:11
 #: frontend/src/pages/Dashboard/ProfitAndLoss.vue:4
-#: frontend/src/utils/sidebarConfig.ts:173
+#: frontend/src/utils/sidebarConfig.ts:178
 msgid "Profit and Loss"
 msgstr ""
 
@@ -8319,12 +8656,12 @@ msgstr ""
 msgid "Provisional Profit / Loss (Credit)"
 msgstr ""
 
-#: frontend/src/pages/ListView/ListView.vue:272
+#: frontend/src/pages/ListView/ListView.vue:345
 msgid "Publish on store"
 msgstr ""
 
-#: frontend/models/baseModels/Item/Item.ts:206
-#: frontend/models/baseModels/Item/Item.ts:211
+#: frontend/models/baseModels/Item/Item.ts:203
+#: frontend/models/baseModels/Item/Item.ts:208
 msgid "Published"
 msgstr ""
 
@@ -8334,7 +8671,7 @@ msgstr ""
 msgid "Published items are listed on your online store."
 msgstr ""
 
-#: frontend/src/pages/ListView/ListView.vue:409
+#: frontend/src/pages/ListView/ListView.vue:513
 #, python-brace-format
 msgid "Published on the online store: {0}"
 msgstr ""
@@ -8357,12 +8694,12 @@ msgid "Purchase Amount"
 msgstr ""
 
 #: frappe_books/frappe_books/print_format/business___purchase_invoice/business___purchase_invoice.json:58
-#: frontend/models/baseModels/Item/Item.ts:120
+#: frontend/models/baseModels/Item/Item.ts:117
 #: frontend/models/baseModels/NumberSeries/NumberSeries.ts:15
 #: frontend/models/baseModels/PrintFormat.ts:16 frontend/models/helpers.ts:132
 #: frontend/models/invoices/PurchaseInvoice.ts:19
 #: frontend/src/pages/Dashboard/MobileCreateMenu.vue:41
-#: frontend/src/pages/ListView/ListView.vue:258
+#: frontend/src/pages/ListView/ListView.vue:331
 msgid "Purchase Invoice"
 msgstr ""
 
@@ -8390,11 +8727,11 @@ msgstr ""
 #. Label of a Link in the Books Workspace
 #: frappe_books/frappe_books/workspace/books/books.json
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:94
-#: frontend/src/utils/sidebarConfig.ts:296
+#: frontend/src/utils/sidebarConfig.ts:307
 msgid "Purchase Invoices"
 msgstr ""
 
-#: frontend/src/utils/search.ts:123
+#: frontend/src/utils/search.ts:124
 msgid "Purchase Item"
 msgstr ""
 
@@ -8404,13 +8741,13 @@ msgstr ""
 msgid "Purchase Item Created"
 msgstr ""
 
-#: frontend/src/utils/getStartedConfig.ts:131 frontend/src/utils/search.ts:252
-#: frontend/src/utils/search.ts:253 frontend/src/utils/sidebarConfig.ts:323
-#: frontend/src/utils/sidebarConfig.ts:325
+#: frontend/src/utils/getStartedConfig.ts:131 frontend/src/utils/search.ts:254
+#: frontend/src/utils/search.ts:255 frontend/src/utils/sidebarConfig.ts:334
+#: frontend/src/utils/sidebarConfig.ts:336
 msgid "Purchase Items"
 msgstr ""
 
-#: frontend/src/utils/search.ts:98
+#: frontend/src/utils/search.ts:99
 msgid "Purchase Payment"
 msgstr ""
 
@@ -8420,9 +8757,9 @@ msgstr ""
 msgid "Purchase Payment Account"
 msgstr ""
 
-#: frontend/src/utils/search.ts:262 frontend/src/utils/search.ts:263
-#: frontend/src/utils/sidebarConfig.ts:302
-#: frontend/src/utils/sidebarConfig.ts:304
+#: frontend/src/utils/search.ts:264 frontend/src/utils/search.ts:265
+#: frontend/src/utils/sidebarConfig.ts:313
+#: frontend/src/utils/sidebarConfig.ts:315
 msgid "Purchase Payments"
 msgstr ""
 
@@ -8431,7 +8768,7 @@ msgstr ""
 #: frontend/models/inventory/PurchaseReceipt.ts:18
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:103
 #: frontend/reports/inventory/StockLedger.ts:87
-#: frontend/src/utils/sidebarConfig.ts:135
+#: frontend/src/utils/sidebarConfig.ts:140
 msgid "Purchase Receipt"
 msgstr ""
 
@@ -8487,7 +8824,7 @@ msgstr ""
 
 #. Option for the 'Purpose' (Select) field in DocType 'Books Item'
 #: frappe_books/frappe_books/doctype/books_item/books_item.json:72
-#: frontend/src/utils/sidebarConfig.ts:290
+#: frontend/src/utils/sidebarConfig.ts:301
 msgid "Purchases"
 msgstr ""
 
@@ -8508,7 +8845,7 @@ msgstr ""
 
 #. Label of the events_section (Section Break) field in DocType 'Books
 #. Notification Settings'
-#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:32
+#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:33
 msgid "Push Notifications"
 msgstr ""
 
@@ -8589,7 +8926,7 @@ msgstr ""
 msgid "Quantity and Amount"
 msgstr ""
 
-#: frappe_books/inventory/stock.py:166 frontend/src/utils/posCart.ts:59
+#: frappe_books/inventory/stock.py:178 frontend/src/utils/posCart.ts:59
 msgid "Quantity must be greater than zero."
 msgstr ""
 
@@ -8631,7 +8968,7 @@ msgid "Quote"
 msgstr ""
 
 #. Label of the quote (Link) field in DocType 'Books Sales Invoice'
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:297
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:298
 msgid "Quote Reference"
 msgstr ""
 
@@ -8695,7 +9032,7 @@ msgstr ""
 msgid "Rate"
 msgstr ""
 
-#: frontend/models/baseModels/Item/Item.ts:64
+#: frontend/models/baseModels/Item/Item.ts:63
 msgid "Rate can't be negative."
 msgstr ""
 
@@ -8715,6 +9052,10 @@ msgstr ""
 
 #: frontend/src/utils/subscription.ts:203
 msgid "Read only from"
+msgstr ""
+
+#: frontend/src/components/OnlineOrder/CancelFields.vue:36
+msgid "Reason"
 msgstr ""
 
 #. Placeholder of the reference_number field in DocType 'Books Expense'
@@ -8738,7 +9079,7 @@ msgid "Receive payment"
 msgstr ""
 
 #: frontend/src/mobile/search/MobileSearch.vue:57
-#: frontend/src/utils/search.ts:64
+#: frontend/src/utils/search.ts:65
 msgid "Recent"
 msgstr ""
 
@@ -8783,7 +9124,7 @@ msgstr ""
 
 #. Label of the redeem_loyalty_points (Check) field in DocType 'Books Sales
 #. Invoice'
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:325
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:336
 msgid "Redeem Loyalty Points"
 msgstr ""
 
@@ -8900,7 +9241,7 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_payment/books_payment.json:198
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:202
 #: frappe_books/frappe_books/doctype/books_purchase_receipt/books_purchase_receipt.json:104
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:228
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:229
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:179
 #: frappe_books/frappe_books/doctype/books_shipment/books_shipment.json:104
 msgid "References"
@@ -8999,7 +9340,7 @@ msgstr ""
 msgid "Remove filter {0}"
 msgstr ""
 
-#: frontend/src/pages/ListView/ListView.vue:273
+#: frontend/src/pages/ListView/ListView.vue:346
 msgid "Remove from store"
 msgstr ""
 
@@ -9024,7 +9365,7 @@ msgstr ""
 msgid "Remove row {0}"
 msgstr ""
 
-#: frontend/src/pages/ListView/ListView.vue:410
+#: frontend/src/pages/ListView/ListView.vue:514
 #, python-brace-format
 msgid "Removed from the online store: {0}"
 msgstr ""
@@ -9059,7 +9400,7 @@ msgid "Replied"
 msgstr ""
 
 #: frontend/src/pages/PrintView/ReportPrintView.vue:252
-#: frontend/src/pages/Report.vue:130 frontend/src/utils/search.ts:61
+#: frontend/src/pages/Report.vue:130 frontend/src/utils/search.ts:62
 msgid "Report"
 msgstr ""
 
@@ -9068,12 +9409,12 @@ msgid "Report will use more than one page if required."
 msgstr ""
 
 #: frontend/src/components/Report/Mobile/MobileReportSwitcher.vue:18
-#: frontend/src/utils/sidebarConfig.ts:162
+#: frontend/src/utils/sidebarConfig.ts:167
 msgid "Reports"
 msgstr ""
 
 #. Label of the request_key (Data) field in DocType 'Books Online Order'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:115
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:150
 msgid "Request Key"
 msgstr ""
 
@@ -9125,7 +9466,7 @@ msgstr ""
 #. Option for the 'Status' (Select) field in DocType 'Books Shipment'
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:102
 #: frappe_books/frappe_books/doctype/books_purchase_receipt/books_purchase_receipt.json:78
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:120
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:121
 #: frappe_books/frappe_books/doctype/books_shipment/books_shipment.json:78
 #: frontend/models/helpers.ts:264
 #: frontend/src/components/POS/POSHeaderActions.vue:18
@@ -9142,7 +9483,7 @@ msgstr ""
 #. Label of the return_against (Link) field in DocType 'Books Shipment'
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:246
 #: frappe_books/frappe_books/doctype/books_purchase_receipt/books_purchase_receipt.json:149
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:272
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:273
 #: frappe_books/frappe_books/doctype/books_shipment/books_shipment.json:149
 msgid "Return Against"
 msgstr ""
@@ -9161,7 +9502,7 @@ msgstr ""
 #. Option for the 'Status' (Select) field in DocType 'Books Shipment'
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:102
 #: frappe_books/frappe_books/doctype/books_purchase_receipt/books_purchase_receipt.json:78
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:120
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:121
 #: frappe_books/frappe_books/doctype/books_shipment/books_shipment.json:78
 msgid "Return Issued"
 msgstr ""
@@ -9332,15 +9673,21 @@ msgstr ""
 msgid "Sale 100→ 100 (1), 50 (0.5)"
 msgstr ""
 
+#. Option for the 'Cancel Reason' (Select) field in DocType 'Books Online
+#. Order'
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:124
+msgid "Sale cancelled"
+msgstr ""
+
 #. Name of a standard account
 #. Option for the 'Purpose' (Select) field in DocType 'Books Item'
 #: frappe_books/data/charts/standardCOA.json frappe_books/demo/shop.py:172
 #: frappe_books/frappe_books/doctype/books_item/books_item.json:72
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:202
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:206
 #: frontend/models/baseModels/Payment/Payment.ts:30
 #: frontend/models/baseModels/PaymentFor/PaymentFor.ts:12
 #: frontend/models/helpers.ts:394 frontend/src/utils/getStartedConfig.ts:72
-#: frontend/src/utils/sidebarConfig.ts:221
+#: frontend/src/utils/sidebarConfig.ts:226
 msgid "Sales"
 msgstr ""
 
@@ -9354,14 +9701,16 @@ msgstr ""
 msgid "Sales Expenses"
 msgstr ""
 
+#. Label of the sales_invoice (Link) field in DocType 'Books Online Order'
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:114
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.js:7
 #: frappe_books/frappe_books/print_format/business___sales_invoice/business___sales_invoice.json:58
-#: frontend/models/baseModels/Item/Item.ts:114
+#: frontend/models/baseModels/Item/Item.ts:111
 #: frontend/models/baseModels/NumberSeries/NumberSeries.ts:13
 #: frontend/models/baseModels/PrintFormat.ts:14 frontend/models/helpers.ts:132
 #: frontend/models/invoices/SalesInvoice.ts:24
 #: frontend/src/pages/Dashboard/MobileCreateMenu.vue:30
-#: frontend/src/pages/ListView/ListView.vue:255
+#: frontend/src/pages/ListView/ListView.vue:328
 msgid "Sales Invoice"
 msgstr ""
 
@@ -9408,11 +9757,11 @@ msgstr ""
 #. Label of a Link in the Books Workspace
 #: frappe_books/frappe_books/workspace/books/books.json
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:93
-#: frontend/src/utils/sidebarConfig.ts:233
+#: frontend/src/utils/sidebarConfig.ts:244
 msgid "Sales Invoices"
 msgstr ""
 
-#: frontend/src/utils/search.ts:118
+#: frontend/src/utils/search.ts:119
 msgid "Sales Item"
 msgstr ""
 
@@ -9421,13 +9770,13 @@ msgstr ""
 msgid "Sales Item Created"
 msgstr ""
 
-#: frontend/src/utils/getStartedConfig.ts:81 frontend/src/utils/search.ts:242
-#: frontend/src/utils/search.ts:243 frontend/src/utils/sidebarConfig.ts:253
-#: frontend/src/utils/sidebarConfig.ts:255
+#: frontend/src/utils/getStartedConfig.ts:81 frontend/src/utils/search.ts:244
+#: frontend/src/utils/search.ts:245 frontend/src/utils/sidebarConfig.ts:264
+#: frontend/src/utils/sidebarConfig.ts:266
 msgid "Sales Items"
 msgstr ""
 
-#: frontend/src/utils/search.ts:93
+#: frontend/src/utils/search.ts:94
 msgid "Sales Payment"
 msgstr ""
 
@@ -9436,14 +9785,14 @@ msgstr ""
 msgid "Sales Payment Account"
 msgstr ""
 
-#: frontend/src/utils/search.ts:247 frontend/src/utils/search.ts:248
-#: frontend/src/utils/sidebarConfig.ts:239
-#: frontend/src/utils/sidebarConfig.ts:241
+#: frontend/src/utils/search.ts:249 frontend/src/utils/search.ts:250
+#: frontend/src/utils/sidebarConfig.ts:250
+#: frontend/src/utils/sidebarConfig.ts:252
 msgid "Sales Payments"
 msgstr ""
 
 #: frontend/models/baseModels/NumberSeries/NumberSeries.ts:14
-#: frontend/models/helpers.ts:164 frontend/src/pages/ListView/ListView.vue:254
+#: frontend/models/helpers.ts:164 frontend/src/pages/ListView/ListView.vue:327
 msgid "Sales Quote"
 msgstr ""
 
@@ -9465,7 +9814,7 @@ msgstr ""
 
 #. Label of a Link in the Books Workspace
 #: frappe_books/frappe_books/workspace/books/books.json
-#: frontend/src/utils/sidebarConfig.ts:227
+#: frontend/src/utils/sidebarConfig.ts:232
 msgid "Sales Quotes"
 msgstr ""
 
@@ -9496,8 +9845,8 @@ msgid "SalesQuote"
 msgstr ""
 
 #: frontend/src/pages/ChartOfAccounts.vue:227
-#: frontend/src/pages/CommonForm/CommonForm.vue:81
-#: frontend/src/pages/CommonForm/MobileForm.vue:92
+#: frontend/src/pages/CommonForm/CommonForm.vue:93
+#: frontend/src/pages/CommonForm/MobileForm.vue:94
 #: frontend/src/pages/POS/KeyboardModal.vue:32
 #: frontend/src/pages/QuickEditForm.vue:16
 #: frontend/src/pages/QuickEditForm.vue:41
@@ -9529,7 +9878,7 @@ msgstr ""
 msgid "Save as PDF dialog opened"
 msgstr ""
 
-#: frontend/src/utils/ui.ts:656
+#: frontend/src/utils/ui.ts:666
 #, python-brace-format
 msgid "Save changes made to {0}?"
 msgstr ""
@@ -9554,7 +9903,7 @@ msgstr ""
 msgid "Save this sale to resume it later, or discard the selected items and continue to the invoice list."
 msgstr ""
 
-#: frontend/src/utils/ui.ts:600
+#: frontend/src/utils/ui.ts:610
 #, python-brace-format
 msgid "Save {0}?"
 msgstr ""
@@ -9573,7 +9922,7 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_payment/books_payment.json:102
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:102
 #: frappe_books/frappe_books/doctype/books_purchase_receipt/books_purchase_receipt.json:78
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:120
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:121
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:76
 #: frappe_books/frappe_books/doctype/books_shipment/books_shipment.json:78
 #: frappe_books/frappe_books/doctype/books_stock_movement/books_stock_movement.json:72
@@ -9584,6 +9933,10 @@ msgstr ""
 
 #: frontend/src/pages/POS/MobilePOSMenu.vue:80
 msgid "Saved and submitted invoices"
+msgstr ""
+
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:311
+msgid "Say whether you received the money."
 msgstr ""
 
 #: frontend/src/components/POS/SelectedItemTable.vue:36
@@ -9603,14 +9956,17 @@ msgstr ""
 #: frontend/src/mobile/MobilePicker.vue:35
 #: frontend/src/mobile/MobileTabs.vue:32
 #: frontend/src/mobile/search/MobileSearch.vue:3
-#: frontend/src/pages/ListView/MobileListToolbar.vue:12
-#: frontend/src/pages/ListView/MobileListToolbar.vue:13
+#: frontend/src/pages/ListView/MobileListToolbar.vue:77
 msgid "Search"
 msgstr ""
 
 #: frontend/src/components/SearchBar.vue:15
 #: frontend/src/mobile/search/MobileSearch.vue:18
 msgid "Search RareBooks"
+msgstr ""
+
+#: frontend/models/baseModels/OnlineOrder/OnlineOrder.ts:238
+msgid "Search all orders"
 msgstr ""
 
 #: frontend/src/pages/POS/ReturnSalesInvoiceModal.vue:13
@@ -9635,7 +9991,7 @@ msgid "Search items"
 msgstr ""
 
 #. Label of the second_phone (Data) field in DocType 'Books Online Order'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:160
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:196
 msgid "Second Phone"
 msgstr ""
 
@@ -9669,8 +10025,8 @@ msgstr ""
 #. Option for the 'Fieldtype' (Select) field in DocType 'Books Custom Field'
 #: frappe_books/frappe_books/doctype/books_custom_field/books_custom_field.json:43
 #: frontend/src/components/SearchBar.vue:124
-#: frontend/src/pages/ListView/ListView.vue:33
-#: frontend/src/pages/ListView/ListView.vue:68
+#: frontend/src/pages/ListView/ListView.vue:39
+#: frontend/src/pages/ListView/ListView.vue:91
 #: frontend/src/pages/POS/BatchSelectionModal.vue:38
 msgid "Select"
 msgstr ""
@@ -9719,7 +10075,7 @@ msgstr ""
 msgid "Select a price discount type."
 msgstr ""
 
-#: frappe_books/accounting/payment.py:271
+#: frappe_books/accounting/payment.py:272
 msgid "Select a sales or purchase invoice reference."
 msgstr ""
 
@@ -9741,7 +10097,7 @@ msgid "Select column"
 msgstr ""
 
 #: frontend/src/pages/ImportWizard.vue:38
-#: frontend/src/pages/ImportWizard.vue:544 frontend/src/utils/ui.ts:466
+#: frontend/src/pages/ImportWizard.vue:544 frontend/src/utils/ui.ts:476
 msgid "Select file"
 msgstr ""
 
@@ -9817,12 +10173,12 @@ msgstr ""
 msgid "Serial number {0} already has stock history."
 msgstr ""
 
-#: frappe_books/inventory/stock.py:211
+#: frappe_books/inventory/stock.py:223
 #, python-brace-format
 msgid "Serial number {0} belongs to another item."
 msgstr ""
 
-#: frappe_books/inventory/stock.py:294
+#: frappe_books/inventory/stock.py:306
 #, python-brace-format
 msgid "Serial number {0} is already in stock."
 msgstr ""
@@ -9832,12 +10188,12 @@ msgstr ""
 msgid "Serial number {0} is already returned."
 msgstr ""
 
-#: frappe_books/inventory/stock.py:218
+#: frappe_books/inventory/stock.py:230
 #, python-brace-format
 msgid "Serial number {0} is listed more than once."
 msgstr ""
 
-#: frappe_books/inventory/stock.py:278
+#: frappe_books/inventory/stock.py:290
 #, python-brace-format
 msgid "Serial number {0} is not available at the source."
 msgstr ""
@@ -9891,7 +10247,7 @@ msgstr ""
 msgid "Set a Template value to see the Print Template"
 msgstr ""
 
-#: frappe_books/accounting/payment.py:422
+#: frappe_books/accounting/payment.py:426 frappe_books/store/fulfilment.py:709
 msgid "Set a default payment account in Books Defaults."
 msgstr ""
 
@@ -9903,11 +10259,11 @@ msgstr ""
 msgid "Set a round-off account in Books Accounting Settings."
 msgstr ""
 
-#: frappe_books/inventory/stock.py:170
+#: frappe_books/inventory/stock.py:182
 msgid "Set a source or destination location."
 msgstr ""
 
-#: frappe_books/accounting/payment.py:345
+#: frappe_books/accounting/payment.py:346
 msgid "Set a write-off account in Books Accounting Settings."
 msgstr ""
 
@@ -9989,11 +10345,11 @@ msgstr ""
 #. Label of the settings_tab_break_19 (Tab Break) field in DocType 'Books Sales
 #. Quote'
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:264
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:407
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:418
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:217
 #: frontend/src/pages/Settings/Settings.vue:3
 #: frontend/src/pages/Settings/SettingsDialog.vue:11
-#: frontend/src/utils/search.ts:296 frontend/src/utils/sidebarConfig.ts:427
+#: frontend/src/utils/search.ts:298 frontend/src/utils/sidebarConfig.ts:438
 msgid "Settings"
 msgstr ""
 
@@ -10002,7 +10358,7 @@ msgstr ""
 msgid "Settings and Data"
 msgstr ""
 
-#: frontend/src/utils/sidebarConfig.ts:384
+#: frontend/src/utils/sidebarConfig.ts:395
 msgid "Setup"
 msgstr ""
 
@@ -10042,6 +10398,10 @@ msgstr ""
 msgid "Shift opened {0}"
 msgstr ""
 
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:219
+msgid "Ship from"
+msgstr ""
+
 #. Option for the 'Reference Type' (Select) field in DocType 'Books Number
 #. Series'
 #: frappe_books/frappe_books/doctype/books_number_series/books_number_series.json:44
@@ -10050,7 +10410,7 @@ msgstr ""
 #: frontend/models/inventory/Shipment.ts:18
 #: frontend/reports/GeneralLedger/GeneralLedger.ts:102
 #: frontend/reports/inventory/StockLedger.ts:86
-#: frontend/src/utils/sidebarConfig.ts:129
+#: frontend/src/utils/sidebarConfig.ts:134
 msgid "Shipment"
 msgstr ""
 
@@ -10157,6 +10517,10 @@ msgstr ""
 msgid "Someone else changed this stock just now. Try again."
 msgstr ""
 
+#: frappe_books/store/fulfilment.py:444
+msgid "Something else changed at the same moment. Try again."
+msgstr ""
+
 #. Name of a standard account
 #: frappe_books/data/charts/standardCOA.json
 msgid "Source of Funds (Liabilities)"
@@ -10180,7 +10544,7 @@ msgstr ""
 msgid "Start from row index"
 msgstr ""
 
-#: frappe_books/store/buyer.py:145
+#: frappe_books/store/buyer.py:154
 msgid "Start the number with + and your country code."
 msgstr ""
 
@@ -10212,15 +10576,16 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_journal_entry/books_journal_entry.json:51
 #: frappe_books/frappe_books/doctype/books_lead/books_lead.json:29
 #: frappe_books/frappe_books/doctype/books_loyalty_program/books_loyalty_program.json:53
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:75
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:82
 #: frappe_books/frappe_books/doctype/books_payment/books_payment.json:100
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:100
 #: frappe_books/frappe_books/doctype/books_purchase_receipt/books_purchase_receipt.json:76
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:118
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:119
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:74
 #: frappe_books/frappe_books/doctype/books_serial_number/books_serial_number.json:34
 #: frappe_books/frappe_books/doctype/books_shipment/books_shipment.json:76
 #: frappe_books/frappe_books/doctype/books_stock_movement/books_stock_movement.json:70
+#: frontend/models/baseModels/OnlineOrder/OnlineOrder.ts:226
 #: frontend/models/helpers.ts:277 frontend/models/helpers.ts:373
 #: frontend/models/helpers.ts:421 frontend/models/helpers.ts:430
 #: frontend/src/frappe/schema.ts:317
@@ -10257,7 +10622,7 @@ msgid "Stock Assets"
 msgstr ""
 
 #: frontend/reports/inventory/StockBalance.ts:12
-#: frontend/src/utils/sidebarConfig.ts:194
+#: frontend/src/utils/sidebarConfig.ts:199
 msgid "Stock Balance"
 msgstr ""
 
@@ -10278,7 +10643,7 @@ msgid "Stock In Hand Acc."
 msgstr ""
 
 #: frontend/reports/inventory/StockLedger.ts:11
-#: frontend/src/utils/sidebarConfig.ts:188
+#: frontend/src/utils/sidebarConfig.ts:193
 msgid "Stock Ledger"
 msgstr ""
 
@@ -10294,7 +10659,7 @@ msgstr ""
 #: frontend/models/baseModels/NumberSeries/NumberSeries.ts:17
 #: frontend/models/baseModels/PrintFormat.ts:21
 #: frontend/models/inventory/StockMovement.ts:20
-#: frontend/src/utils/sidebarConfig.ts:123
+#: frontend/src/utils/sidebarConfig.ts:128
 msgid "Stock Movement"
 msgstr ""
 
@@ -10333,7 +10698,7 @@ msgstr ""
 
 #. Label of the stock_not_transferred (Float) field in DocType 'Books Sales
 #. Invoice'
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:221
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:222
 msgid "Stock Not Shipped"
 msgstr ""
 
@@ -10387,7 +10752,7 @@ msgstr ""
 msgid "Stock entries"
 msgstr ""
 
-#: frappe_books/inventory/stock.py:168
+#: frappe_books/inventory/stock.py:180
 msgid "Stock rate cannot be negative."
 msgstr ""
 
@@ -10437,8 +10802,8 @@ msgstr ""
 msgid "Store is on"
 msgstr ""
 
-#: frontend/src/pages/CommonForm/CommonForm.vue:87
-#: frontend/src/pages/CommonForm/MobileForm.vue:101
+#: frontend/src/pages/CommonForm/CommonForm.vue:99
+#: frontend/src/pages/CommonForm/MobileForm.vue:103
 #: frontend/src/pages/POS/ItemEnquiryModal.vue:90
 #: frontend/src/pages/QuickEditForm.vue:23
 #: frontend/src/pages/QuickEditForm.vue:44
@@ -10451,7 +10816,7 @@ msgstr ""
 msgid "Submit entries?"
 msgstr ""
 
-#: frappe_books/accounting/payment.py:274
+#: frappe_books/accounting/payment.py:275
 #, python-brace-format
 msgid "Submit invoice {0} before allocating a payment to it."
 msgstr ""
@@ -10468,7 +10833,7 @@ msgstr ""
 msgid "Submit without refund"
 msgstr ""
 
-#: frontend/src/utils/ui.ts:602
+#: frontend/src/utils/ui.ts:612
 #, python-brace-format
 msgid "Submit {0}?"
 msgstr ""
@@ -10519,9 +10884,9 @@ msgstr ""
 
 #. Label of the subscription (Check) field in DocType 'Books Notification
 #. Settings'
-#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:60
+#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:68
 #: frontend/src/pages/Subscription/Subscription.vue:3
-#: frontend/src/utils/sidebarConfig.ts:376
+#: frontend/src/utils/sidebarConfig.ts:387
 msgid "Subscription"
 msgstr ""
 
@@ -10530,7 +10895,7 @@ msgid "Subscription ended"
 msgstr ""
 
 #. Label of the subtotal (Currency) field in DocType 'Books Online Order'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:310
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:391
 #: frappe_books/frappe_books/print_format/business___purchase_invoice/business___purchase_invoice.json:121
 #: frappe_books/frappe_books/print_format/business___quote/business___quote.json:121
 #: frappe_books/frappe_books/print_format/business___sales_invoice/business___sales_invoice.json:121
@@ -10555,7 +10920,7 @@ msgstr ""
 #: frappe_books/frappe_books/print_format/business___expense/business___expense.json:67
 #: frappe_books/frappe_books/print_format/business___purchase_invoice/business___purchase_invoice.json:68
 #: frontend/models/baseModels/Party/Party.ts:106
-#: frontend/src/utils/search.ts:108
+#: frontend/src/utils/search.ts:109
 msgid "Supplier"
 msgstr ""
 
@@ -10564,9 +10929,9 @@ msgstr ""
 msgid "Supplier Created"
 msgstr ""
 
-#: frontend/src/utils/getStartedConfig.ts:145 frontend/src/utils/search.ts:237
-#: frontend/src/utils/search.ts:238 frontend/src/utils/sidebarConfig.ts:316
-#: frontend/src/utils/sidebarConfig.ts:318
+#: frontend/src/utils/getStartedConfig.ts:145 frontend/src/utils/search.ts:239
+#: frontend/src/utils/search.ts:240 frontend/src/utils/sidebarConfig.ts:327
+#: frontend/src/utils/sidebarConfig.ts:329
 msgid "Suppliers"
 msgstr ""
 
@@ -10615,9 +10980,9 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_loyalty_point_entry/books_loyalty_point_entry.json:97
 #: frappe_books/frappe_books/doctype/books_loyalty_program/books_loyalty_program.json:124
 #: frappe_books/frappe_books/doctype/books_misc/books_misc.json:35
-#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:81
+#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:89
 #: frappe_books/frappe_books/doctype/books_number_series/books_number_series.json:74
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:365
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:449
 #: frappe_books/frappe_books/doctype/books_party/books_party.json:176
 #: frappe_books/frappe_books/doctype/books_payment/books_payment.json:245
 #: frappe_books/frappe_books/doctype/books_payment_method/books_payment_method.json:54
@@ -10631,7 +10996,7 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:309
 #: frappe_books/frappe_books/doctype/books_purchase_receipt/books_purchase_receipt.json:175
 #: frappe_books/frappe_books/doctype/books_push_device/books_push_device.json:73
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:452
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:463
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:247
 #: frappe_books/frappe_books/doctype/books_serial_number/books_serial_number.json:56
 #: frappe_books/frappe_books/doctype/books_setup_wizard/books_setup_wizard.json:138
@@ -10714,7 +11079,7 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_item/books_item.json:166
 #: frappe_books/frappe_books/doctype/books_item_group/books_item_group.json
 #: frappe_books/frappe_books/doctype/books_item_group/books_item_group.json:30
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:334
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:418
 #: frappe_books/frappe_books/doctype/books_online_order_item/books_online_order_item.json:63
 #: frappe_books/frappe_books/doctype/books_purchase_invoice_item/books_purchase_invoice_item.json:136
 #: frappe_books/frappe_books/doctype/books_sales_invoice_item/books_sales_invoice_item.json:138
@@ -10779,11 +11144,11 @@ msgstr ""
 msgid "Tax Template"
 msgstr ""
 
-#: frontend/src/utils/sidebarConfig.ts:396
+#: frontend/src/utils/sidebarConfig.ts:407
 msgid "Tax Templates"
 msgstr ""
 
-#: frappe_books/accounting/payment.py:324
+#: frappe_books/accounting/payment.py:325
 #, python-brace-format
 msgid "Tax account {0} moves to more than one payment account."
 msgstr ""
@@ -10795,14 +11160,14 @@ msgstr ""
 #. Label of the tax_and_totals_section_break_9 (Section Break) field in DocType
 #. 'Books Sales Quote'
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:134
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:152
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:153
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:118
 msgid "Tax and Totals"
 msgstr ""
 
 #. Label of the delivery_tax_amount (Currency) field in DocType 'Books Online
 #. Order'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:326
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:409
 msgid "Tax on Delivery Fee"
 msgstr ""
 
@@ -10830,7 +11195,7 @@ msgstr ""
 #. Label of a Link in the Books Workspace
 #: frappe_books/frappe_books/doctype/books_payment/books_payment.json:191
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:148
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:166
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:167
 #: frappe_books/frappe_books/doctype/books_sales_quote/books_sales_quote.json:132
 #: frappe_books/frappe_books/workspace/books/books.json
 msgid "Taxes"
@@ -10847,7 +11212,7 @@ msgstr ""
 msgid "Telephone Expenses"
 msgstr ""
 
-#: frappe_books/store/buyer.py:48
+#: frappe_books/store/buyer.py:50
 msgid "Tell us where to deliver."
 msgstr ""
 
@@ -10932,7 +11297,7 @@ msgstr ""
 msgid "Thank you! Please visit again."
 msgstr ""
 
-#: frappe_books/store/checkout.py:211
+#: frappe_books/store/checkout.py:207
 msgid "That way to pay is no longer offered. Choose another."
 msgstr ""
 
@@ -10941,7 +11306,7 @@ msgstr ""
 msgid "The Font of Frappe's Print Settings, which only a System Manager can change."
 msgstr ""
 
-#: frappe_books/accounting/payment.py:130
+#: frappe_books/accounting/payment.py:131
 msgid "The From and To accounts cannot be the same."
 msgstr ""
 
@@ -10950,12 +11315,12 @@ msgstr ""
 msgid "The GST tax this account holds, for the GSTR reports."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.py:277
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.py:287
 #, python-brace-format
 msgid "The POS profile does not allow changing the rate of {0}."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.py:285
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.py:295
 #, python-brace-format
 msgid "The POS profile does not allow editing the discount of {0}."
 msgstr ""
@@ -10970,6 +11335,11 @@ msgstr ""
 #. Payment'
 #: frappe_books/frappe_books/doctype/books_sales_invoice_payment/books_sales_invoice_payment.json:24
 msgid "The amount tendered. Cash beyond the amount due is given back as change."
+msgstr ""
+
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:110
+#, python-brace-format
+msgid "The buyer paid {0}. Give the money back yourself. Books posts nothing for it."
 msgstr ""
 
 #. Description of the 'Lipa Namba Image URL' (Data) field in DocType 'Books
@@ -11035,6 +11405,10 @@ msgstr ""
 msgid "The import stopped: {0}. The Error Log has the details."
 msgstr ""
 
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:89
+msgid "The invoice stays unpaid. Receive the payment on it later."
+msgstr ""
+
 #. Description of the 'Lipa Namba Reference' (Data) field in DocType 'Books
 #. Subscription'
 #: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:114
@@ -11045,6 +11419,23 @@ msgstr ""
 #. Subscription'
 #: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:163
 msgid "The last image hash that failed the checks, sent instead of the cached hash"
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:503
+#, python-brace-format
+msgid "The note can be at most {0} characters."
+msgstr ""
+
+#: frontend/src/components/OnlineOrder/OrderSummary.vue:10
+msgid "The order could not be read again."
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:515
+msgid "The payment date can't be after today."
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:517
+msgid "The payment date can't be before the order's date."
 msgstr ""
 
 #: frappe_books/store/checkout.py:431
@@ -11063,6 +11454,11 @@ msgstr ""
 
 #: frappe_books/subscription/api.py:320
 msgid "The push carried a bad value."
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:520
+#, python-brace-format
+msgid "The reference can be at most {0} characters."
 msgstr ""
 
 #: frappe_books/commerce/pricing.py:205
@@ -11097,6 +11493,10 @@ msgstr ""
 msgid "The store is busy. Press Place order again."
 msgstr ""
 
+#: frappe_books/store/fulfilment.py:443
+msgid "The store is busy. Try again."
+msgstr ""
+
 #: frappe_books/frappe_books/doctype/books_subscription/books_subscription.py:46
 msgid "The subscription changes only through billing."
 msgstr ""
@@ -11104,6 +11504,15 @@ msgstr ""
 #: frappe_books/store/checkout.py:440
 #, python-brace-format
 msgid "The tax changed from {0} to {1}."
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:696
+#, python-brace-format
+msgid "The tax changed since this order was placed. The buyer agreed to {0}, and the invoice would be {1}. Cancel this order, or make the sale by hand."
+msgstr ""
+
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:32
+msgid "The time to keep its items has passed, so the order expires."
 msgstr ""
 
 #: frappe_books/store/checkout.py:424
@@ -11136,20 +11545,20 @@ msgstr ""
 msgid "There isn't enough stock for your quantity of {0}. Lower it in your cart."
 msgstr ""
 
-#: frontend/src/pages/ListView/ListView.vue:417
+#: frontend/src/pages/ListView/ListView.vue:521
 msgid "These items were skipped"
 msgstr ""
 
-#: frontend/src/utils/ui.ts:182
+#: frontend/src/utils/ui.ts:191
 msgid "This action is permanent"
 msgstr ""
 
-#: frontend/src/utils/ui.ts:186
+#: frontend/src/utils/ui.ts:195
 #, python-brace-format
 msgid "This action is permanent and will cancel the following payment: {0}"
 msgstr ""
 
-#: frontend/src/utils/ui.ts:189
+#: frontend/src/utils/ui.ts:198
 #, python-brace-format
 msgid "This action is permanent and will cancel the following payments: {0}"
 msgstr ""
@@ -11160,6 +11569,11 @@ msgstr ""
 
 #: frontend/src/utils/ui.ts:96
 msgid "This action is permanent."
+msgstr ""
+
+#: frontend/src/utils/ui.ts:184
+#, python-brace-format
+msgid "This also cancels online order {0}, and it can't be opened again."
 msgstr ""
 
 #: frappe_books/demo/shop.py:125
@@ -11192,12 +11606,37 @@ msgstr ""
 msgid "This month"
 msgstr ""
 
-#: frappe_books/store/checkout.py:85
+#: frappe_books/store/checkout.py:86
 msgid "This order can't be read."
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:480
+msgid "This order expired. Check it again."
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:596
+#, python-brace-format
+msgid "This order ships from {0}."
 msgstr ""
 
 #: frappe_books/store/orders.py:134
 msgid "This order was cancelled."
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:478
+msgid "This order was just cancelled. Check it again."
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:476
+msgid "This order was just fulfilled. Check it again."
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:483
+msgid "This order was just marked as not paid. Check it again."
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:482
+msgid "This order was just marked as paid. Check it again."
 msgstr ""
 
 #: frappe_books/store/pages.py:204
@@ -11209,7 +11648,11 @@ msgstr ""
 msgid "This quarter"
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.py:169
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:30
+msgid "This removes the payment details from the order."
+msgstr ""
+
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.py:177
 #, python-brace-format
 msgid "This sale belongs to POS profile {0}."
 msgstr ""
@@ -11244,7 +11687,7 @@ msgstr ""
 msgid "This site's setup must run through the built-in wizard."
 msgstr ""
 
-#: frappe_books/store/checkout.py:115
+#: frappe_books/store/checkout.py:119
 msgid "This store can't take this order right now. Message the shop."
 msgstr ""
 
@@ -11252,7 +11695,7 @@ msgstr ""
 msgid "This store is closed right now."
 msgstr ""
 
-#: frappe_books/store/cart.py:366 frappe_books/store/checkout.py:317
+#: frappe_books/store/cart.py:366 frappe_books/store/checkout.py:314
 msgid "This store isn't taking orders right now."
 msgstr ""
 
@@ -11363,7 +11806,7 @@ msgstr ""
 
 #. Label of the token (Data) field in DocType 'Books Online Order'
 #. Label of the token (Small Text) field in DocType 'Books Push Device'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:104
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:139
 #: frappe_books/frappe_books/doctype/books_push_device/books_push_device.json:40
 msgid "Token"
 msgstr ""
@@ -11399,14 +11842,15 @@ msgstr ""
 #. Label of the total (Currency) field in DocType 'Books Expense'
 #. Label of the grand_total (Currency) field in DocType 'Books Online Order'
 #: frappe_books/frappe_books/doctype/books_expense/books_expense.json:112
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:343
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:427
 #: frappe_books/frappe_books/print_format/business___expense/business___expense.json:108
 #: frappe_books/reports/financial_statements.py:46
 #: frappe_books/reports/financial_statements.py:135
 #: frappe_books/reports/general_ledger.py:173 frappe_books/store/cart.py:317
-#: frappe_books/store/checkout.py:363
+#: frappe_books/store/checkout.py:360
 #: frappe_books/templates/store/cart_totals.html:2
 #: frappe_books/templates/store/order_lines.html:19
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:14
 #: frontend/src/components/POS/CashCountTable.vue:46
 #: frontend/src/components/Report/Mobile/MobileTree.ts:143
 #: frontend/src/pages/Dashboard/AccountBalances.vue:82
@@ -11456,7 +11900,7 @@ msgstr ""
 msgid "Total Profit"
 msgstr ""
 
-#: frappe_books/store/cart.py:317 frappe_books/store/checkout.py:363
+#: frappe_books/store/cart.py:317 frappe_books/store/checkout.py:360
 msgid "Total before delivery"
 msgstr ""
 
@@ -11482,7 +11926,7 @@ msgstr ""
 
 #. Label of the totals_section (Section Break) field in DocType 'Books Online
 #. Order'
-#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:279
+#: frappe_books/frappe_books/doctype/books_online_order/books_online_order.json:358
 msgid "Totals"
 msgstr ""
 
@@ -11557,7 +12001,7 @@ msgid "Travel Expenses"
 msgstr ""
 
 #: frontend/reports/TrialBalance/TrialBalance.ts:9
-#: frontend/src/utils/sidebarConfig.ts:183
+#: frontend/src/utils/sidebarConfig.ts:188
 msgid "Trial Balance"
 msgstr ""
 
@@ -11577,6 +12021,7 @@ msgstr ""
 
 #: frappe_books/templates/store/cart.html:18
 #: frappe_books/templates/store/checkout.html:51
+#: frontend/src/components/OnlineOrder/OrderSummary.vue:13
 #: frontend/src/mobile/OfflineScreen.vue:22
 #: frontend/src/pages/CommonForm/LinkedEntries.vue:13
 #: frontend/src/pages/Dashboard/ChartLoadError.vue:4
@@ -11604,7 +12049,7 @@ msgstr ""
 msgid "Turn on notifications"
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:303
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:307
 #, python-brace-format
 msgid "Turn on {0} or {1} before turning the store on."
 msgstr ""
@@ -11767,7 +12212,7 @@ msgstr ""
 #. Option for the 'Status' (Select) field in DocType 'Books Purchase Invoice'
 #. Option for the 'Status' (Select) field in DocType 'Books Sales Invoice'
 #: frappe_books/frappe_books/doctype/books_purchase_invoice/books_purchase_invoice.json:102
-#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:120
+#: frappe_books/frappe_books/doctype/books_sales_invoice/books_sales_invoice.json:121
 msgid "Unpaid"
 msgstr ""
 
@@ -11779,8 +12224,8 @@ msgstr ""
 msgid "Unpaid sales"
 msgstr ""
 
-#: frontend/src/components/StatusPill.vue:38
-#: frontend/src/components/StatusPill.vue:52
+#: frontend/src/components/StatusPill.vue:42
+#: frontend/src/components/StatusPill.vue:56
 #: frontend/src/pages/CommonForm/LinkedEntries.vue:94
 #: frontend/src/pages/Dashboard/InvoiceCards.vue:92
 #, python-brace-format
@@ -11823,7 +12268,7 @@ msgstr ""
 msgid "Use Full Width"
 msgstr ""
 
-#: frappe_books/store/buyer.py:134
+#: frappe_books/store/buyer.py:143
 #, python-brace-format
 msgid "Use at most {0} characters."
 msgstr ""
@@ -11979,7 +12424,7 @@ msgstr ""
 msgid "Value cannot be negative."
 msgstr ""
 
-#: frontend/src/frappe/document.ts:662
+#: frontend/src/frappe/document.ts:673
 #: frontend/src/pages/CommonForm/MobileForm.vue:47
 #, python-brace-format
 msgid "Value missing for {0}"
@@ -12006,7 +12451,7 @@ msgstr ""
 msgid "View"
 msgstr ""
 
-#: frontend/src/utils/ui.ts:724
+#: frontend/src/utils/ui.ts:734
 msgid "View accounting entries"
 msgstr ""
 
@@ -12022,7 +12467,7 @@ msgstr ""
 msgid "View sales"
 msgstr ""
 
-#: frontend/src/utils/ui.ts:714
+#: frontend/src/utils/ui.ts:724
 msgid "View stock entries"
 msgstr ""
 
@@ -12033,6 +12478,10 @@ msgstr ""
 #: frontend/src/utils/dateNames.ts:49
 msgctxt "weekday initial: Wednesday"
 msgid "W"
+msgstr ""
+
+#: frontend/models/baseModels/OnlineOrder/OnlineOrder.ts:277
+msgid "Waiting for payment"
 msgstr ""
 
 #: frappe_books/store/orders.py:146
@@ -12095,21 +12544,27 @@ msgstr ""
 msgid "WhatsApp Number"
 msgstr ""
 
+#. Description of the 'New online order' (Check) field in DocType 'Books
+#. Notification Settings'
+#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:44
+msgid "When a buyer places an order in the online store."
+msgstr ""
+
 #. Description of the 'Payment received' (Check) field in DocType 'Books
 #. Notification Settings'
-#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:36
+#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:37
 msgid "When a customer pays, including each POS sale."
 msgstr ""
 
 #. Description of the 'Low stock' (Check) field in DocType 'Books Notification
 #. Settings'
-#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:43
+#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:51
 msgid "When a tracked item reaches its reorder level."
 msgstr ""
 
 #. Description of the 'Subscription' (Check) field in DocType 'Books
 #. Notification Settings'
-#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:57
+#: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:65
 msgid "When the trial or the subscription is about to end, and when the site turns read only."
 msgstr ""
 
@@ -12140,6 +12595,10 @@ msgstr ""
 msgid "Width (in cm)"
 msgstr ""
 
+#: frontend/src/components/OnlineOrder/OrderSummary.vue:4
+msgid "Work this order"
+msgstr ""
+
 #. Name of a standard account
 #. Label of the writeoff (Currency) field in DocType 'Books Payment'
 #: frappe_books/data/charts/standardCOA.json
@@ -12160,12 +12619,16 @@ msgstr ""
 msgid "Write Off Entry"
 msgstr ""
 
+#: frappe_books/store/fulfilment.py:501 frontend/src/utils/onlineOrders.ts:91
+msgid "Write a note that says why."
+msgstr ""
+
 #: frappe_books/store/orders.py:152
 #, python-brace-format
 msgid "Write {0} as the payment reference."
 msgstr ""
 
-#: frappe_books/accounting/payment.py:128
+#: frappe_books/accounting/payment.py:129
 msgid "Write-off must be between zero and the payment amount."
 msgstr ""
 
@@ -12195,17 +12658,21 @@ msgstr ""
 #: frontend/src/components/FilterValueInput.vue:112
 #: frontend/src/components/Report/Mobile/MobileFilters.ts:75
 #: frontend/src/pages/ImportWizard.vue:794
-#: frontend/src/pages/ListView/MobileListToolbar.vue:156
-#: frontend/src/pages/Settings/useSettings.ts:104 frontend/src/utils/ui.ts:592
-#: frontend/src/utils/ui.ts:626
+#: frontend/src/pages/ListView/MobileListToolbar.vue:148
+#: frontend/src/pages/Settings/useSettings.ts:104 frontend/src/utils/ui.ts:602
+#: frontend/src/utils/ui.ts:636
 msgid "Yes"
+msgstr ""
+
+#: frontend/src/components/OnlineOrder/OrderDialog.vue:211
+msgid "Yes, now"
 msgstr ""
 
 #: frappe_books/subscription/api.py:137
 msgid "You already have an active PayPal subscription. Change your plan from your PayPal account."
 msgstr ""
 
-#: frappe_books/store/checkout.py:219
+#: frappe_books/store/checkout.py:215
 #, python-brace-format
 msgid "You already have {0} orders waiting for payment. Message the shop to change them."
 msgstr ""
@@ -12294,7 +12761,7 @@ msgstr ""
 msgid "Your cart has too many lines."
 msgstr ""
 
-#: frappe_books/store/checkout.py:315 frappe_books/templates/store/cart.html:13
+#: frappe_books/store/checkout.py:312 frappe_books/templates/store/cart.html:13
 msgid "Your cart is empty."
 msgstr ""
 
@@ -12398,7 +12865,7 @@ msgstr ""
 msgid "floor"
 msgstr ""
 
-#: frappe_books/inventory/stock.py:145 frontend/models/inventory/posStock.ts:76
+#: frappe_books/inventory/stock.py:157 frontend/models/inventory/posStock.ts:76
 #, python-brace-format
 msgid "for batch {0}"
 msgstr ""
@@ -12418,7 +12885,7 @@ msgstr ""
 msgid "https://tiktok.com/@yourshop"
 msgstr ""
 
-#: frappe_books/inventory/stock.py:144 frontend/models/inventory/posStock.ts:75
+#: frappe_books/inventory/stock.py:156 frontend/models/inventory/posStock.ts:75
 #, python-brace-format
 msgid "in {0}"
 msgstr ""
@@ -12525,12 +12992,12 @@ msgstr ""
 msgid "{0} already has {1} as their default location."
 msgstr ""
 
-#: frontend/src/utils/ui.ts:733
+#: frontend/src/utils/ui.ts:743
 #, python-brace-format
 msgid "{0} already saved"
 msgstr ""
 
-#: frontend/src/utils/ui.ts:736
+#: frontend/src/utils/ui.ts:746
 #, python-brace-format
 msgid "{0} already submitted"
 msgstr ""
@@ -12550,7 +13017,7 @@ msgstr ""
 msgid "{0} billing isn't offered for this site."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:392
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:396
 #, python-brace-format
 msgid "{0} can be at most {1} characters."
 msgstr ""
@@ -12560,22 +13027,22 @@ msgstr ""
 msgid "{0} can now see every location."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:160
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:164
 #, python-brace-format
 msgid "{0} can't be below 0."
 msgstr ""
 
-#: frappe_books/store/checkout.py:56 frappe_books/store/checkout.py:469
+#: frappe_books/store/checkout.py:57 frappe_books/store/checkout.py:469
 #, python-brace-format
 msgid "{0} can't be ordered right now and was left out."
 msgstr ""
 
-#: frontend/src/utils/ui.ts:679
+#: frontend/src/utils/ui.ts:689
 #, python-brace-format
 msgid "{0} cancelled"
 msgstr ""
 
-#: frontend/src/utils/ui.ts:746
+#: frontend/src/utils/ui.ts:756
 #, python-brace-format
 msgid "{0} cannot be cancelled"
 msgstr ""
@@ -12585,7 +13052,7 @@ msgstr ""
 msgid "{0} cannot be customized."
 msgstr ""
 
-#: frontend/src/utils/ui.ts:744
+#: frontend/src/utils/ui.ts:754
 #, python-brace-format
 msgid "{0} cannot be deleted"
 msgstr ""
@@ -12616,7 +13083,7 @@ msgstr ""
 msgid "{0} days left to subscribe before your books turn read only."
 msgstr ""
 
-#: frontend/src/utils/ui.ts:680
+#: frontend/src/utils/ui.ts:690
 #, python-brace-format
 msgid "{0} deleted"
 msgstr ""
@@ -12662,6 +13129,11 @@ msgstr ""
 msgid "{0} filters applied"
 msgstr ""
 
+#: frappe_books/store/fulfilment.py:642 frontend/src/utils/onlineOrders.ts:27
+#, python-brace-format
+msgid "{0} has enough."
+msgstr ""
+
 #: frappe_books/frappe_books/doctype/books_account/books_account.py:102
 #: frontend/src/pages/ChartOfAccounts.vue:400
 #, python-brace-format
@@ -12690,12 +13162,12 @@ msgstr ""
 msgid "{0} is listed more than once."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:318
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:322
 #, python-brace-format
 msgid "{0} is needed to turn the store on."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:257
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:261
 #, python-brace-format
 msgid "{0} is needed while {1} is on."
 msgstr ""
@@ -12725,7 +13197,7 @@ msgstr ""
 msgid "{0} is not a valid date."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:220
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:224
 #, python-brace-format
 msgid "{0} is not a valid email address."
 msgstr ""
@@ -12766,8 +13238,8 @@ msgstr ""
 msgid "{0} is on the dashboard more than once."
 msgstr ""
 
-#: frontend/src/frappe/document.ts:688
-#: frontend/src/pages/CommonForm/CommonForm.vue:542
+#: frontend/src/frappe/document.ts:699
+#: frontend/src/pages/CommonForm/CommonForm.vue:582
 #, python-brace-format
 msgid "{0} is required"
 msgstr ""
@@ -12799,22 +13271,22 @@ msgstr ""
 msgid "{0} must be a Cash or Bank account, or a liability with no account type, but {1} is not."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:152
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:156
 #, python-brace-format
 msgid "{0} must be a colour like #1f2937."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:229
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:233
 #, python-brace-format
 msgid "{0} must be a link to your page on {1}, like https://{1}/yourshop."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:179
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:183
 #, python-brace-format
 msgid "{0} must be a service item that is sold."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:247
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:251
 #, python-brace-format
 msgid "{0} must be a whole number from {1} to {2}."
 msgstr ""
@@ -12834,7 +13306,7 @@ msgstr ""
 msgid "{0} must be submitted before it is billed."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:183
+#: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.py:187
 #, python-brace-format
 msgid "{0} must not track stock, since a delivery fee has none."
 msgstr ""
@@ -12847,6 +13319,11 @@ msgstr ""
 #: frappe_books/inventory/units.py:30
 #, python-brace-format
 msgid "{0} of {1} must be a whole number of {2}."
+msgstr ""
+
+#: frontend/src/components/OnlineOrder/CancelOrdersDialog.vue:83
+#, python-brace-format
+msgid "{0} orders cancelled."
 msgstr ""
 
 #: frontend/src/components/SearchBar.vue:141
@@ -12901,18 +13378,18 @@ msgstr ""
 msgid "{0} rows added."
 msgstr ""
 
-#: frontend/src/utils/ui.ts:678
+#: frontend/src/utils/ui.ts:688
 #, python-brace-format
 msgid "{0} saved"
 msgstr ""
 
 #: frontend/src/pages/ListView/ListView.vue:17
-#: frontend/src/pages/ListView/ListView.vue:88
+#: frontend/src/pages/ListView/ListView.vue:114
 #, python-brace-format
 msgid "{0} selected"
 msgstr ""
 
-#: frontend/src/utils/ui.ts:688
+#: frontend/src/utils/ui.ts:698
 #, python-brace-format
 msgid "{0} submitted"
 msgstr ""
@@ -12970,5 +13447,20 @@ msgstr ""
 #: frontend/src/components/POS/SelectedItemRow.vue:347
 #, python-brace-format, python-format
 msgid "{0}% off"
+msgstr ""
+
+#: frappe_books/notifications/online_orders.py:90
+#, python-brace-format
+msgid "{0}, delivery"
+msgstr ""
+
+#: frappe_books/notifications/online_orders.py:88
+#, python-brace-format
+msgid "{0}, pickup at {1}"
+msgstr ""
+
+#: frappe_books/store/fulfilment.py:638 frontend/src/utils/onlineOrders.ts:26
+#, python-brace-format
+msgid "{0}: {1} of {2} at {3}."
 msgstr ""
 

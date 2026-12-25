@@ -17,6 +17,7 @@ import {
 import { getImportableSchemaNames } from 'src/importer';
 import { createFilters, routeFilters } from 'src/utils/filters';
 import { fuzzyMatch } from '.';
+import { storeOpened } from './onlineStore';
 import { canOpen } from './sidebarConfig';
 import { getFormRoute, openNewDoc, routeTo } from './ui';
 import { searchGroups } from '../../utils/types';
@@ -176,6 +177,7 @@ function getSwitchedOffSchemaNames(fyo: Fyo): string[] {
   const accounting = fyo.singles.AccountingSettings;
   const inventory = fyo.singles.InventorySettings;
   const features: [boolean | undefined, ModelNameEnum[]][] = [
+    [storeOpened(), [ModelNameEnum.OnlineOrder]],
     [
       accounting?.enable_inventory,
       [

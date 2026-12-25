@@ -4,7 +4,7 @@ import { canOpenReport } from 'reports/serverReport';
 import { getImportableSchemaNames } from 'src/importer';
 import { routeFilters } from 'src/utils/filters';
 import { seesOnlySomeLocations } from 'src/utils/locations';
-import { storePreviewOn } from 'src/utils/onlineStore';
+import { storeOpened } from 'src/utils/onlineStore';
 import { subscriptionStatus } from 'src/utils/refs';
 import { SUBSCRIPTION_ROUTE, isManaged } from 'src/utils/subscription';
 import { fyo } from '../initFyo';
@@ -44,7 +44,7 @@ function isVisible(item: SidebarItem | SidebarRoot): boolean {
 const pageRights: Record<string, () => boolean> = {
   'chart-of-accounts': () => fyo.can('Account', 'read'),
   // Only Books Manager and System Manager read the store settings (spec 0040 AC-2).
-  'online-store': () => storePreviewOn() && fyo.can('StoreSettings', 'read'),
+  'online-store': () => fyo.can('StoreSettings', 'read'),
   settings: canEditSettings,
 };
 
@@ -58,6 +58,11 @@ const COMBINED_REPORTS = ['BalanceSheet', 'TrialBalance'];
 export function canOpen(route: string): boolean {
   const [, page, name] = route.split('/');
   if (page === 'list') {
+    // A shop that never sold online has no use for the list (spec 0045 AC-1).
+    if (name === 'OnlineOrder' && !storeOpened()) {
+      return false;
+    }
+
     return fyo.can(name, 'read');
   }
 
@@ -228,6 +233,12 @@ function getCompleteSidebar(): SidebarConfig {
           name: 'sales-quotes',
           route: '/list/SalesQuote',
           schemaName: 'SalesQuote',
+        },
+        {
+          label: t`Online Orders`,
+          name: 'online-orders',
+          route: '/list/OnlineOrder',
+          schemaName: 'OnlineOrder',
         },
         {
           label: t`Sales Invoices`,

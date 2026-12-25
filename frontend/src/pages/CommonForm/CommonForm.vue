@@ -24,6 +24,12 @@
       <template v-if="canShowBarcode" #barcode>
         <Barcode @item-selected="addItem" />
       </template>
+      <template v-if="onlineOrder" #before>
+        <OrderSummary class="px-4 py-3" :order="onlineOrder" />
+      </template>
+      <template v-if="onlineOrder" #after>
+        <OrderHistory class="p-4" :order="onlineOrder" />
+      </template>
     </MobileForm>
     <template v-else>
       <PageHeader :title="title" />
@@ -73,6 +79,12 @@
             <template v-if="group.group" #default>{{ group.group }}</template>
           </DropdownWithActions>
           <FrappeButton
+            v-if="mainAction"
+            variant="solid"
+            :label="mainAction.label"
+            @click="mainAction.action(doc, $router)"
+          />
+          <FrappeButton
             v-if="doc.canSave"
             variant="solid"
             :disabled="doc.isSyncing"
@@ -103,6 +115,7 @@
             variant="underline"
           />
         </div>
+        <OrderSummary v-if="onlineOrder" class="pt-5" :order="onlineOrder" />
         <div class="divide-y divide-outline-gray-1">
           <CommonFormSection
             v-for="([n, fields], idx) in activeGroup.entries()"
@@ -122,6 +135,7 @@
               <Barcode @item-selected="addItem" />
             </template>
           </CommonFormSection>
+          <OrderHistory v-if="onlineOrder" class="py-5" :order="onlineOrder" />
         </div>
       </template>
     </template>
@@ -160,12 +174,15 @@ import {
   TabButtons as FrappeTabButtons,
   type BreadcrumbsProps,
 } from 'frappe-ui';
+import { OnlineOrder } from 'models/baseModels/OnlineOrder/OnlineOrder';
 import { ModelNameEnum } from 'models/types';
 import { Field, Schema } from 'schemas/types';
 import Barcode from 'src/components/Controls/Barcode.vue';
 import ExchangeRate from 'src/components/Controls/ExchangeRate.vue';
 import DropdownWithActions from 'src/components/DropdownWithActions.vue';
 import FormContainer from 'src/components/FormContainer.vue';
+import OrderHistory from 'src/components/OnlineOrder/OrderHistory.vue';
+import OrderSummary from 'src/components/OnlineOrder/OrderSummary.vue';
 import PageHeader from 'src/components/PageHeader.vue';
 import StatusPill from 'src/components/StatusPill.vue';
 import { handleErrorWithDialog } from 'src/errorHandling';
@@ -181,6 +198,7 @@ import {
   commonDocSubmit,
   commonDocSync,
   getFieldsGroupedByTabAndSection,
+  getActionsForDoc,
   getFormRoute,
   getGroupedActionsForDoc,
   getPrintRoute,
@@ -198,6 +216,10 @@ import LinkedEntries from './LinkedEntries.vue';
 import MobileForm from './MobileForm.vue';
 import RowEditForm from './RowEditForm.vue';
 
+function isMainAction({ type, nextStep }: Action): boolean {
+  return type === 'primary' && !!nextStep;
+}
+
 export default defineComponent({
   components: {
     FormContainer,
@@ -211,6 +233,8 @@ export default defineComponent({
     ExchangeRate,
     LinkedEntries,
     MobileForm,
+    OrderHistory,
+    OrderSummary,
     RowEditForm,
     StatusPill,
     FrappeTabButtons,
@@ -410,7 +434,9 @@ export default defineComponent({
       }
 
       const groups = getGroupedActionsForDoc(this.doc);
-      const more = groups.find(({ group }) => !group)?.actions ?? [];
+      const more = (groups.find(({ group }) => !group)?.actions ?? []).filter(
+        (action) => !isMainAction(action)
+      );
       return [
         ...groups.filter(({ group }) => group),
         {
@@ -420,6 +446,16 @@ export default defineComponent({
           actions: [...this.viewActions, ...more],
         },
       ];
+    },
+    /** The next step, on its own button beside the menu. */
+    mainAction(): Action | undefined {
+      return this.hasDoc
+        ? getActionsForDoc(this.doc).find(isMainAction)
+        : undefined;
+    },
+    /** The order whose own actions, contact buttons and history the form shows (spec 0045). */
+    onlineOrder(): OnlineOrder | null {
+      return this.docOrNull instanceof OnlineOrder ? this.docOrNull : null;
     },
     /** Linked entries and the width toggle lead the … menu, as on phones. */
     viewActions(): Action[] {
@@ -440,6 +476,8 @@ export default defineComponent({
   },
   watch: {
     'docOrNull.schema': 'updateGroupedFields',
+    // An order's actions change which fields have a value to show.
+    'onlineOrder.details': 'updateGroupedFields',
   },
   beforeMount() {
     this.useFullWidth = !!this.fyo.singles.Misc?.use_full_width;

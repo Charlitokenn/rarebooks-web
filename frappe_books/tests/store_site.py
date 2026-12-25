@@ -5,7 +5,6 @@ A request runs in its own thread on its own connection, so what a test makes is 
 
 import re
 from contextlib import ExitStack
-from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
@@ -43,8 +42,6 @@ class StoreSiteTestCase(IntegrationTestCase):
 		super().setUp()
 		self.stack = ExitStack()
 		self.addCleanup(self.stack.close)
-		self.preview = True
-		self.stack.enter_context(patch("frappe_books.store.pages.preview_on", lambda: self.preview))
 		self.made = []
 		self.addCleanup(self._put_back, self._stored(), self._published(), self._accounting())
 		frappe.db.set_value(
@@ -136,6 +133,10 @@ class StoreSiteTestCase(IntegrationTestCase):
 
 	def _accounting(self):
 		return frappe.db.get_single_value("Books Accounting Settings", "enable_inventory")
+
+	def never_opened(self):
+		frappe.db.set_single_value(SETTINGS, {"store_enabled": 0, "store_ever_opened": 0})
+		self.commit()
 
 	def _put_back(self, stored, published, inventory):
 		frappe.db.rollback()

@@ -72,8 +72,12 @@ export interface Action {
   group?: string;
   type?: 'primary' | 'secondary';
   theme?: 'gray' | 'red';
-  /** Phones show this label on a bottom-bar button that runs the action. */
-  nextStep?: (doc: FrappeDoc) => string;
+  /**
+   * Phones show this label on a bottom-bar button that runs the action, and
+   * computers on a button beside the menu when its `type` is primary. Undefined
+   * while it isn't the document's next step.
+   */
+  nextStep?: (doc: FrappeDoc) => string | undefined;
 }
 
 export interface RenderData {
@@ -90,6 +94,8 @@ export type ColumnConfig = {
   fieldtype: FieldType;
   fieldname: string;
   badge?: (doc: RenderData) => BadgeData;
+  /** The column's width as a grid track, for badges wider than the usual. */
+  track?: string;
   display?: (value: unknown, fyo: Fyo) => string;
 };
 
@@ -97,6 +103,15 @@ export type ListViewColumn = string | ColumnConfig;
 export interface ListViewSettings {
   formRoute?: (name: string) => RouteLocationRaw;
   columns?: ListViewColumn[];
+  /** Filters the list opens with, which the user can clear. */
+  openFilters?: Filter[];
+  /**
+   * Names a search box on computers too. A search finds rows that the
+   * `openFilters` fields would hide, on phones as well.
+   */
+  searchLabel?: string;
+  /** Shown in place of the usual text while there are no documents at all. */
+  emptyMessage?: string;
 }
 
 export interface TreeViewSettings {

@@ -44,6 +44,7 @@ export enum ModelNameEnum {
   SalesInvoiceItem = 'SalesInvoiceItem',
   SalesInvoicePayment = 'SalesInvoicePayment',
   SalesQuote = 'SalesQuote',
+  OnlineOrder = 'OnlineOrder',
   SalesQuoteItem = 'SalesQuoteItem',
   SerialNumber = 'SerialNumber',
   SetupWizard = 'SetupWizard',

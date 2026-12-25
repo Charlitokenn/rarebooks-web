@@ -3,7 +3,6 @@ import { insertDocument, updateSingle } from './helpers/records';
 import {
   useBooksSession,
   waitForBooks,
-  withBoot,
   withoutBootRights,
 } from './helpers/session';
 
@@ -59,25 +58,6 @@ async function save(page: Page) {
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('button', { name: 'Yes', exact: true }).click();
 }
-
-// Until buyers can check out, a real shop must not find half a store (spec 0041).
-test.describe('without the store preview', () => {
-  test.use({ serviceWorkers: 'block' });
-
-  test('neither the sidebar nor the address opens the screen', async ({
-    page,
-  }) => {
-    const entry = page.getByRole('link', { name: 'Online Store', exact: true });
-    await expect(entry).toBeVisible();
-    await withBoot(page, (boot) => {
-      boot.books.store_preview = false;
-    });
-    await page.goto('/books/online-store');
-    await waitForBooks(page);
-    await expect(page).toHaveURL(/\/books\/?$/);
-    await expect(entry).toHaveCount(0);
-  });
-});
 
 // covers: AC-2, AC-3
 test('a manager names the store and turns it on from its own screen', async ({

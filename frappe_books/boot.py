@@ -8,7 +8,7 @@ from frappe_books.language import boot_block as language_block
 from frappe_books.notifications import boot_block as push_block
 from frappe_books.regional import INDIAN_STATES
 from frappe_books.settings import regional_code
-from frappe_books.store.pages import preview_on
+from frappe_books.store.pages import store_opened
 from frappe_books.subscription import current_clock
 from frappe_books.subscription.address import boot_block as address_block
 from frappe_books.support_chat import boot_block as support_chat_block
@@ -40,6 +40,6 @@ def extend_bootinfo(bootinfo):
 		# The primary and planned addresses on a hosted site, else None: the app's move and the temporary
 		# address banner (spec 0038 AC-11)
 		"address": address_block(),
-		# Whether /books shows the online store's screen and publishing, until spec 0044 (spec 0041)
-		"store_preview": preview_on(),
+		# Whether the online store was ever opened, so the sidebar shows Online Orders (spec 0045 AC-20)
+		"store_opened": store_opened(),
 	}

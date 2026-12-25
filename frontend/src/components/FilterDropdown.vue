@@ -161,7 +161,7 @@ export default defineComponent({
     schemaName(schemaName: string) {
       this.filters = new ListFilters(schemaName);
       this.isOpen = false;
-      this.$emit('change', []);
+      this.$emit('change', this.filters.apply() ?? []);
     },
   },
   methods: {

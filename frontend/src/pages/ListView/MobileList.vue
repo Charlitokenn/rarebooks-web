@@ -63,12 +63,16 @@
     <EmptyState
       v-else
       class="flex-1 py-16"
-      :icon="isFiltered ? 'lucide-search-x' : 'lucide-inbox'"
-      :title="t`No entries found`"
-      :description="isFiltered ? t`No results match the current filters` : ''"
+      :icon="isFiltered && !emptyMessage ? 'lucide-search-x' : 'lucide-inbox'"
+      :title="emptyMessage ?? t`No entries found`"
+      :description="
+        isFiltered && !emptyMessage
+          ? t`No results match the current filters`
+          : ''
+      "
     >
       <FrappeButton
-        v-if="isFiltered"
+        v-if="isFiltered && !emptyMessage"
         class="mt-2"
         size="lg"
         :label="t`Clear filters`"
@@ -123,6 +127,8 @@ export default defineComponent({
     isFiltered: Boolean,
     canCreate: Boolean,
     isSelectionMode: Boolean,
+    /** The list's own text while there are no documents at all. */
+    emptyMessage: { type: String, default: undefined },
     selectedItems: { type: Array as PropType<string[]>, default: () => [] },
     refresh: {
       type: Function as PropType<() => Promise<unknown>>,

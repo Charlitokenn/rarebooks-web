@@ -9,8 +9,8 @@
         variant="subtle"
         class="min-w-0 flex-1"
         :model-value="search"
-        :placeholder="t`Search`"
-        :aria-label="t`Search`"
+        :placeholder="searchLabel"
+        :aria-label="searchLabel"
         @update:model-value="onSearch"
       >
         <template #prefix>
@@ -58,7 +58,7 @@ import {
   isValuelessCondition,
   type FilterRow,
 } from 'src/utils/filterQuery';
-import { ListFilters } from 'src/utils/listFilters';
+import { getSearchFilters, ListFilters } from 'src/utils/listFilters';
 import { defineComponent, type PropType } from 'vue';
 import MobileFilterSheet from './MobileFilterSheet.vue';
 
@@ -74,12 +74,14 @@ export default defineComponent({
   props: {
     schemaName: { type: String, required: true },
     searchFields: { type: Array as PropType<string[]>, required: true },
+    searchLabel: { type: String, default: () => t`Search` },
   },
   emits: ['change'],
   data() {
+    const filters = new ListFilters(this.schemaName);
     return {
-      filters: new ListFilters(this.schemaName),
-      appliedFilters: [] as Filter[],
+      filters,
+      appliedFilters: filters.apply() ?? [],
       search: '',
       searchTimer: 0,
       isSheetOpen: false,
@@ -96,18 +98,8 @@ export default defineComponent({
         };
       });
     },
-    /** Rows whose number, title or keyword fields contain the text. */
     searchFilters(): Filter[] {
-      const text = this.search.trim();
-      if (!text) {
-        return [];
-      }
-
-      return this.searchFields.map((fieldname): Filter => [
-        fieldname,
-        'like',
-        `%${text}%`,
-      ]);
+      return getSearchFilters(this.search, this.searchFields);
     },
   },
   methods: {

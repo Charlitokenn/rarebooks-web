@@ -99,7 +99,6 @@ jobs:
             --db-host 127.0.0.1 --db-port 3306 --db-root-username root --db-root-password books-test
           bench --site books-test.localhost install-app frappe_books
           bench --site books-test.localhost set-config allow_tests 1 --parse
-          bench --site books-test.localhost set-config books_store_preview 1 --parse
           bench --site books-test.localhost migrate
 
       - name: Run integration suite

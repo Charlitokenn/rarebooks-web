@@ -20,6 +20,10 @@ export default defineComponent({
   props: { doc: { type: Object as PropType<FrappeDoc>, required: true } },
   computed: {
     badge(): BadgeData {
+      if (this.doc.statusBadge) {
+        return this.doc.statusBadge;
+      }
+
       const status = getDocStatus(this.doc);
       if (status === 'Saved' && this.doc instanceof LoyaltyProgram) {
         return getLoyaltyProgramBadge(this.doc);
