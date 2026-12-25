@@ -92,6 +92,8 @@ def place_order(
 	# A try that lost to another request at the same moment is made once more (AC-19).
 	for _try in range(2):
 		try:
+			# Read before the lock, so no other buyer waits for it.
+			typed, errors = read_buyer(buyer, is_delivery)
 			# A fresh transaction, then the lock as its first query: the first plain read fixes what the
 			# transaction sees, so a read before the lock would miss the order it waited for.
 			frappe.db.rollback()
@@ -99,7 +101,8 @@ def place_order(
 			answer = _place(
 				store_cart.clean_lines(lines),
 				fulfil,
-				*read_buyer(buyer, is_delivery),
+				typed,
+				errors,
 				payment.strip(),
 				agreed,
 				request_key,
@@ -386,11 +389,14 @@ def _agreed(cart: dict) -> dict:
 
 def _read_agreed(agreed: dict) -> dict | None:
 	"""`agreed` with its amounts as Decimals and its lines by item, so equal amounts compare as equal; None when
-	it is not of the shape `_agreed` makes."""
+	it is not of the shape `_agreed` makes, or has more than a cart can hold."""
 	try:
+		if len(agreed["lines"]) > store_cart.MAX_CART_LINES:
+			return None
 		lines = {item: (qty, _amount(price)) for item, qty, price in agreed["lines"]}
 		if len(lines) != len(agreed["lines"]) or not all(
-			isinstance(item, str) and type(qty) is int for item, (qty, _price) in lines.items()
+			isinstance(item, str) and len(item) <= store_cart.MAX_NAME_LENGTH and type(qty) is int
+			for item, (qty, _price) in lines.items()
 		):
 			return None
 		return {

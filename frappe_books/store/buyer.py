@@ -22,6 +22,8 @@ NAME_LENGTH = (2, 100)
 AREA_LENGTH = (3, 200)
 DIRECTIONS_LENGTH = 300
 NOTE_LENGTH = 500
+# No field may be near this long, so a longer text is refused as it is and never read through.
+MAX_TYPED = 5000
 
 
 def read_buyer(typed: dict, is_delivery: bool) -> tuple[dict, dict[str, str]]:
@@ -67,7 +69,8 @@ def shop_region() -> str | None:
 def read_phone(text: str | None, region: str | None) -> str | None:
 	"""`text` as an E.164 number such as `+255712345678`; None when it can't be one (AC-5).
 
-	Only the length is checked: number ranges change, and a new one must not turn a buyer away.
+	Only the length and a left over 0 are checked: number ranges change, and a new one must not turn a buyer
+	away.
 	"""
 	text = (text or "").strip()
 	if text.startswith("00"):
@@ -77,6 +80,10 @@ def read_phone(text: str | None, region: str | None) -> str | None:
 	except phonenumbers.NumberParseException:
 		return None
 	if not phonenumbers.is_possible_number(number):
+		return None
+	# Where a number is dialled with a 0 in front, a 0 that is still there means a digit is missing.
+	home = phonenumbers.region_code_for_country_code(number.country_code)
+	if number.italian_leading_zero and phonenumbers.ndd_prefix_for_region(home, True) == "0":
 		return None
 	return phonenumbers.format_number(number, PhoneNumberFormat.E164)
 
@@ -121,6 +128,8 @@ def _clean(value, keep_lines: bool) -> str:
 	that looks like HTML, and a name must be stored as it was typed."""
 	if not isinstance(value, str):
 		return ""
+	if len(value) > MAX_TYPED:
+		return value
 	value = re.sub(r"\r\n?", "\n", value)
 	return "".join(
 		char

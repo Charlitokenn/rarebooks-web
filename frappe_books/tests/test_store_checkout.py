@@ -1042,6 +1042,12 @@ class IntegrationTestBuyer(StoreCheckoutTestCase):
 			("255712000111", PHONE),
 			("+254 712 000 111", "+254712000111"),
 			("712", None),
+			# One digit short, which the library reads as a number that starts with 0.
+			("071234567", None),
+			("+255071234567", None),
+			("+255 0712 000 111", PHONE),
+			# Italian numbers do start with 0.
+			("+39 06 1234 5678", "+390612345678"),
 			("", None),
 			("call me", None),
 			("+999 123", None),
@@ -1053,6 +1059,46 @@ class IntegrationTestBuyer(StoreCheckoutTestCase):
 		with patch("frappe_books.store.buyer.company_country", return_value=None):
 			self.assertEqual(self.errors(), {"phone": "Start the number with + and your country code."})
 			self.assertEqual(self.errors(phone=PHONE), {})
+
+	# covers: AC-4, AC-8
+	def test_what_the_buyer_typed_is_read_before_the_shop_is_locked(self):
+		steps = []
+
+		def step(name, real):
+			def run(*args):
+				steps.append(name)
+				return real(*args)
+
+			return patch(f"frappe_books.store.checkout.{name}", run)
+
+		self.item("Hammer")
+		with step("read_buyer", store_checkout.read_buyer), step("_lock_shop", store_checkout._lock_shop):
+			self.place(("Hammer", 1))
+		self.assertEqual(steps, ["read_buyer", "_lock_shop"])
+
+	# covers: AC-4
+	def test_a_huge_text_is_refused_without_being_cleaned(self):
+		huge = "a" * (store_buyer.MAX_TYPED + 1)
+		with patch("frappe_books.store.buyer.unicodedata.category") as category:
+			errors = self.errors(
+				name=huge, phone=huge, second_phone=huge, area=huge, directions=huge, note=huge
+			)
+		category.assert_not_called()
+		self.assertEqual(set(errors), {"name", "phone", "second_phone", "area", "directions", "note"})
+
+	# covers: AC-6
+	def test_agreed_lines_no_cart_can_have_are_not_told_back(self):
+		self.item("Hammer")
+		body = self.body(("Hammer", 1))
+		for lines in (
+			[[f"Forged {n}", 1, "1"] for n in range(51)],
+			[["Forged " * 30, 1, "1"]],
+		):
+			with self.subTest(len(lines)):
+				answer = self.send(PLACE, {**body, "agreed": {**body["agreed"], "lines": lines}})
+				self.assertEqual(answer["state"], "changed")
+				self.assertEqual(len(answer["notices"]), 1)
+				self.assertRegex(answer["notices"][0], "^The total is now ")
 
 	# covers: AC-5
 	def test_numbers_and_the_example_follow_the_shops_country(self):
@@ -1468,6 +1514,26 @@ class IntegrationTestOrderAccess(StoreCheckoutTestCase):
 		self.use_series(self.other_series())
 		add_order_series()
 		self.assertEqual(chosen(), "SHOP-")
+
+	# covers: AC-22
+	def test_the_upgrade_leaves_a_shops_own_web_series_alone(self):
+		used = frappe.db.get_single_value("Books Defaults", "online_order_number_series")
+		web = frappe.get_doc("Books Number Series", "WEB-").as_dict()
+
+		def restore():
+			frappe.db.delete("Books Number Series", {"name": ["in", ["WEB-", "WEB2-"]]})
+			frappe.db.delete("Series", {"name": "WEB2-"})
+			frappe.get_doc(web).db_insert()
+			self.use_series(used)
+			self.commit()
+
+		self.addCleanup(restore)
+		self.use_series(None)
+		frappe.db.set_value("Books Number Series", "WEB-", "reference_type", "SalesInvoice")
+		add_order_series()
+		self.assertEqual(frappe.db.get_value("Books Number Series", "WEB-", "reference_type"), "SalesInvoice")
+		answer = self.place(("Hammer", 1), buyer={"phone": "0712000223"})
+		self.assertEqual((answer["state"], answer.get("number")), ("placed", "WEB2-0001"))
 
 
 class IntegrationTestCheckoutWhileLocked(SubscriptionTestMixin, StoreCheckoutTestCase):

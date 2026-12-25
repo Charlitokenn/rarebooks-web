@@ -53,8 +53,9 @@ def bootstrap():
 	store_default_events()
 
 
-def insert_standard_series(doctype):
-	prefix, reference_type, _field = NUMBER_SERIES[doctype]
+def insert_standard_series(doctype, prefix=None):
+	standard_prefix, reference_type, _field = NUMBER_SERIES[doctype]
+	prefix = prefix or standard_prefix
 	start = SERIES_STARTS.get(doctype, DEFAULT_SERIES_START)
 	_insert_if_missing(
 		"Books Number Series", prefix, {"start": start, "pad_zeros": 4, "reference_type": reference_type}

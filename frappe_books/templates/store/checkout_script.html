@@ -187,6 +187,9 @@ Nothing the buyer types is ever saved in the browser. -#}
 
 		/* What was ordered leaves the cart, whole lines; what was left out of the order stays (AC-14). */
 		function openOrder({ items, url }) {
+			/* This page stays on screen until the next one arrives, and must not send another order (AC-13). */
+			placing = fields.disabled = true;
+			setBusy(true);
 			try {
 				const rest = readLines().filter(({ item }) => !items.includes(item));
 				const prices = seenText(readSeen(rest));

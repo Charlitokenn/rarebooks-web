@@ -399,6 +399,35 @@ test('pressing Place order twice quickly sends one try', async ({ page }) => {
   expect(tries).toHaveLength(1);
 });
 
+// covers: AC-13
+test('Place order stays off while the thank you page loads', async ({
+  page,
+}) => {
+  await openFilled(page, [VICE, 1]);
+  let tries = 0;
+  page.on('request', (request) => {
+    if (request.url().includes('checkout.place_order')) tries += 1;
+  });
+  await page.route('**/order/**', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    await route.continue();
+  });
+  // Pressed from inside the page, since Playwright waits for a page that is leaving. Another tab's change
+  // must not bring the button back either.
+  await placeButton(page).evaluate(
+    (button: HTMLButtonElement, [cart, key]) => {
+      setInterval(() => {
+        button.click();
+        if (!localStorage.getItem(key))
+          dispatchEvent(new StorageEvent('storage', { key: cart }));
+      }, 100);
+    },
+    [CART, KEY]
+  );
+  await expect(thankYou(page)).toBeVisible();
+  expect(tries).toBe(1);
+});
+
 // covers: AC-6, AC-14
 test('an item ordered in a lower quantity leaves the cart whole', async ({
   page,
