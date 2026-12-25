@@ -61,8 +61,8 @@ def public_settings() -> dict:
 		for row in _enabled_rows("pickup_points", ["name", "label", "address", "opening_hours"])
 	]
 	settings["payment_options"] = [
-		{"label": row.label, "instructions": row.instructions}
-		for row in _enabled_rows("payment_options", ["label", "instructions"])
+		{"key": row.name, "label": row.label, "instructions": row.instructions}
+		for row in _enabled_rows("payment_options", ["name", "label", "instructions"])
 	]
 	settings["store_url"] = store_url()
 	settings["currency"] = company_currency()

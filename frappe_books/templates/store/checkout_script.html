@@ -1,0 +1,259 @@
+{#- The checkout's part of the store's one script, inside its function and on `/checkout` only (spec 0044 AC-23).
+Nothing the buyer types is ever saved in the browser. -#}
+	function setUpCheckout() {
+		const ORDER_KEY = 'books_store_order_key_v1';
+		const REVIEW_TIMEOUT = 10000;
+		const PLACE_TIMEOUT = 30000;
+		const { msgFailed, msgBusy, msgWait, msgLost, msgRefused, msgExists } = checkout.dataset;
+		const notices = find('[data-notices]');
+		const fields = find('[data-fields]');
+		const delivery = find('[data-delivery]');
+		const payment = find('[data-payment]');
+		const options = find('[data-payment-options]');
+		const loading = find('[data-loading]');
+		const summary = find('[data-summary]');
+		const off = find('[data-off]');
+		const placeButton = find('[data-place]');
+		const retry = find('[data-retry]');
+		const shopLink = find('[data-shop-link]');
+		const exists = find('[data-exists]');
+		/* What the last review said, sent back with the order. */
+		let lines, fulfil, agreed;
+		let request, placing, stale;
+		/* What was typed at each try whose answer never came. */
+		const lost = [];
+
+		/* Only the browser's refusal to store; anything else is a fault of this script and stays one. */
+		function onRefused(error) {
+			if (!(error instanceof DOMException)) throw error;
+			placing = false;
+			loading.hidden = fields.hidden = placeButton.hidden = true;
+			summary.textContent = '';
+			checkout.removeAttribute('aria-busy');
+			sayBlocked();
+		}
+
+		function orderKey() {
+			const { key } = read(ORDER_KEY);
+			return typeof key === 'string' && /^[0-9a-f]{32}$/.test(key) ? key : null;
+		}
+
+		/* Saved before the first try, so a try that is lost and made again is known as the same order. */
+		function makeOrderKey() {
+			const bytes = crypto.getRandomValues(new Uint8Array(16));
+			const key = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+			localStorage.setItem(ORDER_KEY, JSON.stringify({ v: 1, key }));
+			return key;
+		}
+
+		function setBusy(busy) {
+			if (busy) checkout.setAttribute('aria-busy', 'true');
+			else checkout.removeAttribute('aria-busy');
+			placeButton.disabled = busy || !agreed;
+		}
+
+		function tell(message, withShop) {
+			say(message);
+			if (shopLink) shopLink.hidden = !withShop;
+		}
+
+		const review = () => ask().catch(onRefused);
+
+		async function ask() {
+			/* A try in the air is never overtaken: the cart is looked at again once it is over. */
+			if (placing) return (stale = true);
+			if (request) request.abort();
+			agreed = null;
+			setBusy(true);
+			if (!retry.hidden) tell('');
+			retry.hidden = true;
+			loading.hidden = !!summary.firstElementChild;
+			const asked = readLines();
+			const { mode, point } = read(FULFIL_KEY);
+			const mine = (request = new AbortController());
+			const { status, answer } = await post(
+				'checkout.review',
+				{ lines: asked, fulfil: mode ? { v: 1, mode, point } : null, request_key: orderKey() },
+				mine,
+				REVIEW_TIMEOUT
+			);
+			if (request !== mine) return;
+			request = null;
+			loading.hidden = true;
+			if (answer && answer.state === 'closed') return location.reload();
+			if (answer && answer.state === 'exists') return showExisting(answer);
+			if (!isReview(answer)) return showFailed(status === 429);
+			lines = asked;
+			exists.hidden = true;
+			checkout.hidden = false;
+			showReview(answer);
+		}
+
+		const isReview = (answer) =>
+			!!answer && typeof answer.html === 'string' && typeof answer.payment_html === 'string' &&
+			Array.isArray(answer.notices) && !!answer.agreed;
+
+		function showReview(answer) {
+			notices.textContent = '';
+			answer.notices.forEach((notice) => addNotice(notices, notice));
+			summary.innerHTML = answer.html;
+			showPayment(answer.payment_html);
+			({ fulfil } = answer);
+			agreed = answer.can_order ? answer.agreed : null;
+			delivery.hidden = !fulfil || fulfil.mode !== 'delivery';
+			find('[data-reason]').textContent = answer.reason || '';
+			off.hidden = answer.can_order;
+			fields.hidden = placeButton.hidden = !answer.can_order;
+			setBusy(false);
+		}
+
+		/* The buyer's own pick stays while it is offered. */
+		function showPayment(html) {
+			const picked = options.querySelector(':checked');
+			options.innerHTML = html;
+			payment.hidden = !options.firstElementChild;
+			const same = picked && [...options.querySelectorAll('input')].find(({ value }) => value === picked.value);
+			if (same) same.checked = true;
+		}
+
+		function showFailed(isBusy) {
+			checkout.removeAttribute('aria-busy');
+			summary.textContent = '';
+			retry.hidden = false;
+			tell(isBusy ? msgBusy : msgFailed, isBusy);
+		}
+
+		function typedValues() {
+			const value = (name) => checkout.elements[name].value;
+			const picked = options.querySelector(':checked');
+			return {
+				buyer: Object.fromEntries(
+					['name', 'phone', 'second_phone', 'area', 'directions', 'note'].map((name) => [name, value(name)])
+				),
+				payment: picked ? picked.value : '',
+				website: value('website'),
+			};
+		}
+
+		async function place() {
+			if (placing || request || !agreed) return;
+			clearErrors();
+			tell('');
+			const typed = typedValues();
+			const key = orderKey() || makeOrderKey();
+			placing = true;
+			stale = false;
+			setBusy(true);
+			fields.disabled = true;
+			const { status, answer } = await post(
+				'checkout.place_order',
+				{ lines, fulfil, agreed, request_key: key, ...typed },
+				new AbortController(),
+				PLACE_TIMEOUT
+			);
+			placing = false;
+			fields.disabled = false;
+			setBusy(false);
+			showResult(status, answer, JSON.stringify(typed));
+			if (stale && exists.hidden) review();
+		}
+
+		function showResult(status, answer, typed) {
+			const state = answer && answer.state;
+			if (state === 'placed') return showPlaced(answer, typed);
+			if (state === 'closed') return location.reload();
+			if (state === 'invalid') return showErrors(answer);
+			if (state === 'changed') {
+				showReview(answer);
+				return notices.focus();
+			}
+			placeButton.focus({ preventScroll: true });
+			if (state === 'refused') return tell(answer.message, true);
+			if (status === 429) return tell(msgWait, true);
+			if (status >= 400 && status < 500) return tell(msgRefused, true);
+			/* No answer, or half of one: the order may be saved. */
+			lost.push(typed);
+			tell(msgLost);
+		}
+
+		function showPlaced(answer, typed) {
+			stale = false;
+			if (answer.existing && lost.some((earlier) => earlier !== typed)) return showExisting(answer, true);
+			openOrder(answer);
+		}
+
+		/* What was ordered leaves the cart, whole lines; what was left out of the order stays (AC-14). */
+		function openOrder({ items, url }) {
+			try {
+				const rest = readLines().filter(({ item }) => !items.includes(item));
+				const prices = seenText(readSeen(rest));
+				saveLines(rest);
+				localStorage.setItem(SEEN_KEY, prices);
+				localStorage.removeItem(ORDER_KEY);
+			} catch (error) {
+				if (!(error instanceof DOMException)) throw error;
+			}
+			location.replace(url);
+		}
+
+		function showExisting(answer, wasEdited = false) {
+			notices.textContent = '';
+			checkout.hidden = true;
+			setBusy(false);
+			const title = find('[data-exists-title]');
+			title.textContent = msgExists.replace('{0}', () => answer.number);
+			find('[data-exists-edited]').hidden = !wasEdited;
+			find('[data-see-order]').onclick = () => openOrder(answer);
+			exists.hidden = false;
+			title.focus();
+		}
+
+		const controlsOf = (name) =>
+			name === 'payment' ? [payment, options.querySelector('input')] : [checkout.elements[name], checkout.elements[name]];
+
+		function showErrors({ errors, payment_html: html }) {
+			showPayment(html);
+			for (const [name, message] of Object.entries(errors)) {
+				const [control] = controlsOf(name);
+				const note = document.getElementById(`${name}-error`);
+				note.textContent = message;
+				note.hidden = false;
+				control.setAttribute('aria-invalid', 'true');
+			}
+			const first = checkout.querySelector('[aria-invalid]');
+			(first === payment ? controlsOf('payment')[1] || placeButton : first).focus();
+			/* With no way left to pay, the review says why there is nothing to press. */
+			if (payment.hidden) review();
+		}
+
+		function clearErrors() {
+			checkout.querySelectorAll('[aria-invalid]').forEach((control) => control.removeAttribute('aria-invalid'));
+			checkout.querySelectorAll('.field-error').forEach((note) => {
+				note.textContent = '';
+				note.hidden = true;
+			});
+		}
+
+		checkout.addEventListener('submit', (event) => event.preventDefault());
+		placeButton.addEventListener('click', () => place().catch(onRefused));
+		retry.addEventListener('click', review);
+		find('[data-new-order]').addEventListener('click', () => {
+			try {
+				localStorage.removeItem(ORDER_KEY);
+			} catch (error) {
+				return onRefused(error);
+			}
+			lost.length = 0;
+			exists.hidden = true;
+			checkout.hidden = false;
+			review();
+		});
+		addEventListener('storage', ({ key }) => {
+			if (key !== null && key !== KEY && key !== FULFIL_KEY) return;
+			showCount();
+			review();
+		});
+		addEventListener('pageshow', (event) => event.persisted && review());
+		review();
+	}
+

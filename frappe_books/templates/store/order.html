@@ -1,0 +1,30 @@
+{#- The thank you page. Whoever has its address can read it, so it never says who the buyer is or where they live
+(spec 0044 AC-15). -#}
+{% extends "templates/store/base.html" %}
+{% from "templates/store/icons.html" import whatsapp %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}{% autoescape true %}
+<div class="section-head"><h1>{{ _("Thank you") }}</h1></div>
+<div class="cart-grid placed">
+<div>
+<p class="order-number">{{ _("Order {0}").format(number) }}</p>
+<p class="order-state">{{ state.message }}</p>
+{% if state.pay %}
+<div class="pay">
+<h2>{{ state.pay.label }}</h2>
+{% if state.pay.instructions %}<p class="prose">{{ state.pay.instructions }}</p>{% endif %}
+<p class="price">{{ state.pay.total }}</p>
+<p>{{ state.pay.reference }}</p>
+</div>
+{% endif %}
+{% if state.kept %}<p>{{ state.kept }}</p>{% endif %}
+{% if message_url %}<p class="order"><a class="button" href="{{ message_url }}" rel="noopener">{{ whatsapp()|safe }}{{ _("Message the shop") }}</a></p>{% endif %}
+{% if not pickup %}<p>{{ _("We deliver to the address you gave us.") }}</p>{% endif %}
+<p class="hint">{{ _("Your phone number ends in {0}.").format(phone_end) }}</p>
+<a class="back" href="/">{{ _("Back to the store") }}</a>
+</div>
+<section class="totals" aria-label="{{ _('Your order') }}">
+{% include "templates/store/order_lines.html" %}
+</section>
+</div>
+{% endautoescape %}{% endblock %}

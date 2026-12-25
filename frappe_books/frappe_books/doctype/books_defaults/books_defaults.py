@@ -46,6 +46,7 @@ class BooksDefaults(Document):
 		held_button_colour: DF.Color | None
 		expense_number_series: DF.Link | None
 		journal_entry_number_series: DF.Link | None
+		online_order_number_series: DF.Link | None
 		journal_entry_print_template: DF.Link | None
 		pay_button_colour: DF.Color | None
 		payment_number_series: DF.Link | None

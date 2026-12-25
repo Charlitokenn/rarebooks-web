@@ -1,0 +1,406 @@
+{
+ "actions": [],
+ "creation": "2026-12-25 12:00:00.000000",
+ "description": "An order a buyer placed in the online store (spec 0044). Made only by the store's checkout.",
+ "doctype": "DocType",
+ "editable_grid": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "number_series",
+  "date",
+  "status",
+  "column_break_status",
+  "is_paid",
+  "hold_until",
+  "token",
+  "request_key",
+  "buyer_section",
+  "party",
+  "buyer_name",
+  "column_break_buyer",
+  "phone",
+  "second_phone",
+  "note",
+  "fulfilment_section",
+  "fulfilment",
+  "location",
+  "column_break_fulfilment",
+  "delivery_area",
+  "delivery_directions",
+  "pickup_label",
+  "pickup_address",
+  "pickup_hours",
+  "payment_section",
+  "payment_label",
+  "pay_on_delivery",
+  "column_break_payment",
+  "payment_method",
+  "payment_instructions",
+  "items_section",
+  "items",
+  "totals_section",
+  "currency",
+  "delivery_fee_item",
+  "delivery_tax",
+  "column_break_totals",
+  "subtotal",
+  "delivery_fee",
+  "delivery_tax_amount",
+  "tax_total",
+  "grand_total"
+ ],
+ "fields": [
+  {
+   "fieldname": "number_series",
+   "fieldtype": "Link",
+   "label": "Number Series",
+   "options": "Books Number Series",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "date",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Date",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "default": "Open",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Open\nFulfilled\nCancelled\nExpired",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_status",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "is_paid",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Paid",
+   "read_only": 1
+  },
+  {
+   "fieldname": "hold_until",
+   "fieldtype": "Datetime",
+   "label": "Items Held Until",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "token",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Token",
+   "length": 32,
+   "no_copy": 1,
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "request_key",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Request Key",
+   "length": 32,
+   "no_copy": 1,
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "buyer_section",
+   "fieldtype": "Section Break",
+   "label": "Buyer"
+  },
+  {
+   "fieldname": "party",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Books Party",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "buyer_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Name",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_buyer",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "phone",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Phone",
+   "length": 20,
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "second_phone",
+   "fieldtype": "Data",
+   "label": "Second Phone",
+   "length": 20,
+   "read_only": 1
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Order Note",
+   "read_only": 1
+  },
+  {
+   "fieldname": "fulfilment_section",
+   "fieldtype": "Section Break",
+   "label": "Delivery or Pickup"
+  },
+  {
+   "fieldname": "fulfilment",
+   "fieldtype": "Select",
+   "label": "Delivery or Pickup",
+   "options": "Delivery\nPickup",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "location",
+   "fieldtype": "Link",
+   "label": "Location",
+   "options": "Books Location",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_fulfilment",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "delivery_area",
+   "fieldtype": "Data",
+   "label": "Area or Street",
+   "length": 200,
+   "read_only": 1
+  },
+  {
+   "fieldname": "delivery_directions",
+   "fieldtype": "Small Text",
+   "label": "Directions or Landmark",
+   "read_only": 1
+  },
+  {
+   "fieldname": "pickup_label",
+   "fieldtype": "Data",
+   "label": "Pickup Point",
+   "read_only": 1
+  },
+  {
+   "fieldname": "pickup_address",
+   "fieldtype": "Small Text",
+   "label": "Pickup Address",
+   "read_only": 1
+  },
+  {
+   "fieldname": "pickup_hours",
+   "fieldtype": "Data",
+   "label": "Pickup Hours",
+   "length": 200,
+   "read_only": 1
+  },
+  {
+   "fieldname": "payment_section",
+   "fieldtype": "Section Break",
+   "label": "Payment"
+  },
+  {
+   "fieldname": "payment_label",
+   "fieldtype": "Data",
+   "label": "Buyer Pays By",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "pay_on_delivery",
+   "fieldtype": "Check",
+   "label": "Pays on Delivery or Pickup",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_payment",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "payment_method",
+   "fieldtype": "Link",
+   "label": "Payment Method",
+   "options": "Books Payment Method",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "payment_instructions",
+   "fieldtype": "Small Text",
+   "label": "Payment Instructions",
+   "read_only": 1
+  },
+  {
+   "fieldname": "items_section",
+   "fieldtype": "Section Break",
+   "label": "Items"
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "label": "Items",
+   "options": "Books Online Order Item",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "totals_section",
+   "fieldtype": "Section Break",
+   "label": "Totals"
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "delivery_fee_item",
+   "fieldtype": "Link",
+   "label": "Delivery Fee Item",
+   "options": "Books Item",
+   "read_only": 1
+  },
+  {
+   "fieldname": "delivery_tax",
+   "fieldtype": "Link",
+   "label": "Delivery Fee Tax",
+   "options": "Books Tax",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_totals",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "subtotal",
+   "fieldtype": "Currency",
+   "label": "Subtotal",
+   "options": "currency",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "delivery_fee",
+   "fieldtype": "Currency",
+   "label": "Delivery Fee",
+   "options": "currency",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "delivery_tax_amount",
+   "fieldtype": "Currency",
+   "label": "Tax on Delivery Fee",
+   "options": "currency",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "tax_total",
+   "fieldtype": "Currency",
+   "label": "Tax",
+   "options": "currency",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "grand_total",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Total",
+   "options": "currency",
+   "read_only": 1,
+   "reqd": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "in_create": 1,
+ "links": [],
+ "modified": "2026-12-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Frappe Books",
+ "name": "Books Online Order",
+ "naming_rule": "By script",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "delete": 1,
+   "role": "System Manager"
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "delete": 1,
+   "role": "Books Manager"
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Books User"
+  }
+ ],
+ "row_format": "Dynamic",
+ "search_fields": "buyer_name,phone",
+ "sort_field": "date",
+ "sort_order": "DESC",
+ "states": [
+  {
+   "color": "Blue",
+   "title": "Open"
+  },
+  {
+   "color": "Green",
+   "title": "Fulfilled"
+  },
+  {
+   "color": "Red",
+   "title": "Cancelled"
+  },
+  {
+   "color": "Gray",
+   "title": "Expired"
+  }
+ ],
+ "track_changes": 1
+}

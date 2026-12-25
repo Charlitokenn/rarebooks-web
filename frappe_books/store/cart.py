@@ -1,7 +1,7 @@
 """The buyer's cart, priced and checked live (spec 0043).
 
-The cart itself is kept in the buyer's browser, so nothing in it is trusted. `quote` is the store's only method a
-guest can call: it reads, never writes, and answers with the cart already drawn. Checkout (spec 0044) calls
+The cart itself is kept in the buyer's browser, so nothing in it is trusted. `quote` can be called by a guest: it
+reads, never writes, and answers with the cart already drawn. Checkout (`checkout.py`, spec 0044) calls
 `build_cart` too, so what a buyer sees is what they are asked to pay.
 """
 
@@ -45,13 +45,9 @@ def quote(lines: list, fulfil: dict | None = None, seen: dict | None = None) -> 
 	"""
 	# English only for now, as the store's pages are (spec 0041 AC-17).
 	frappe.local.lang = "en"
-	state = pages.root_state()
-	if state == pages.DEFAULT:
-		raise frappe.DoesNotExistError
-	if state == pages.CLOSED:
-		return {"state": pages.CLOSED}
-	if len(lines) > MAX_CART_LINES:
-		frappe.throw(_("Your cart has too many lines."))
+	if closed := closed_answer():
+		return closed
+	check_line_count(lines)
 
 	cart = build_cart(clean_lines(lines), fulfil)
 	currency = cart["settings"]["currency"]
@@ -59,7 +55,7 @@ def quote(lines: list, fulfil: dict | None = None, seen: dict | None = None) -> 
 	return {
 		"state": pages.OPEN,
 		"html": _draw(cart, changes) if cart["lines"] else "",
-		"notices": [str(notice) for notice in _notices(cart, changes)],
+		"notices": said([*cart_notices(cart), *changes.values()]),
 		"dropped": cart["dropped"],
 		"fulfil": cart["fulfil"],
 		"seen": _seen_prices(cart["lines"], seen or {}),
@@ -67,6 +63,19 @@ def quote(lines: list, fulfil: dict | None = None, seen: dict | None = None) -> 
 		"count": sum(line["asked"] for line in cart["lines"]),
 		"can_checkout": cart["can_checkout"],
 	}
+
+
+def closed_answer() -> dict | None:
+	"""What a store that is not open answers a guest's call with; one that never opened isn't there at all."""
+	state = pages.root_state()
+	if state == pages.DEFAULT:
+		raise frappe.DoesNotExistError
+	return {"state": pages.CLOSED} if state == pages.CLOSED else None
+
+
+def check_line_count(lines: list) -> None:
+	if len(lines) > MAX_CART_LINES:
+		frappe.throw(_("Your cart has too many lines."))
 
 
 def clean_lines(lines: list) -> list[dict]:
@@ -262,27 +271,37 @@ def _price_changes(lines: list[dict], seen: dict, currency: str) -> dict[str, st
 	return changes
 
 
-def _notices(cart: dict, changes: dict[str, str]) -> list[str]:
-	"""What the buyer must be told, as escaped HTML."""
+def cart_notices(cart: dict) -> list[str]:
+	"""What this look at the cart had to change of what the buyer asked for."""
 	notices = [
 		_("{0} is no longer available and was removed from your cart.").format(item)
 		for item in cart["dropped"]
 	]
 	if cart["choice_dropped"]:
 		notices.append(_("Your earlier choice is no longer offered. Choose delivery or pickup again."))
-	notices += [
+	return notices + [
 		_("Only {0} left, so we lowered your quantity of {1} to {0}.").format(line["qty"], line["item"])
 		for line in cart["lines"]
 		if line["qty"] < line["asked"]
 	]
-	return [escape(notice) for notice in (*notices, *changes.values())]
+
+
+def said(notices: list[str]) -> list[str]:
+	"""Notices as the escaped HTML the browser's script reads."""
+	return [str(escape(notice)) for notice in notices]
+
+
+def chosen_choice(cart: dict) -> dict | None:
+	"""The way to get the order that is in effect, as `_choices` describes it."""
+	fulfil = cart["fulfil"]
+	return next((c for c in cart["choices"] if fulfil and _choice_key(c) == _read_choice(fulfil)), None)
 
 
 def _draw(cart: dict, changes: dict[str, str]) -> str:
 	"""The lines, the choices and the totals."""
-	settings, totals, fulfil = cart["settings"], cart["totals"], cart["fulfil"]
+	settings, totals = cart["settings"], cart["totals"]
 	store = pages.store_identity(settings)
-	chosen = next((c for c in cart["choices"] if fulfil and _choice_key(c) == _read_choice(fulfil)), None)
+	chosen = chosen_choice(cart)
 	point = chosen["name"] if chosen and chosen["mode"] == PICKUP else None
 
 	def money(amount: Decimal) -> str:
@@ -293,7 +312,7 @@ def _draw(cart: dict, changes: dict[str, str]) -> str:
 			"lines": [_line_view(line, cart, store, point, changes, money) for line in cart["lines"]],
 			"choices": [{**choice, "checked": choice is chosen} for choice in cart["choices"]],
 			"subtotal": money(totals["subtotal"]),
-			"delivery": _delivery_text(cart, chosen, money),
+			"delivery": delivery_text(cart, chosen, money),
 			"tax": money(totals["tax"]) if totals["tax"] > 0 else None,
 			"total_label": _("Total") if chosen else _("Total before delivery"),
 			"total": money(totals["total"]),
@@ -329,7 +348,7 @@ def _line_view(line: dict, cart: dict, store: dict, point: str | None, changes: 
 	}
 
 
-def _delivery_text(cart: dict, chosen: dict | None, money) -> str | None:
+def delivery_text(cart: dict, chosen: dict | None, money) -> str | None:
 	"""The delivery row of the totals; None leaves it out."""
 	if not chosen:
 		return _("Choose delivery or pickup") if cart["choices"] else None

@@ -1,4 +1,4 @@
-"""Serves the online store at the site's root address (specs 0041 to 0043).
+"""Serves the online store at the site's root address (specs 0041 to 0044).
 
 Frappe asks each `page_renderer` before it looks for a page of its own. While the shop never opened a store this
 one claims nothing, so every address answers exactly as it did before the store existed (AC-2).
@@ -9,15 +9,16 @@ from frappe.website.page_renderers.base_renderer import BaseRenderer
 from werkzeug.wrappers import Response
 
 from frappe_books.request_path import decoded, raw_segments
-from frappe_books.store import pages
+from frappe_books.store import orders, pages
 
 METHODS = ("GET", "HEAD")
-# The first path segment of every store page besides the home at `/`. Nothing is at `/checkout` until spec 0044,
-# but the cart links it, and Frappe would remember its own 404 for that address (spec 0043 AC-14).
-SECTIONS = ("group", "item", "search", "policies", "cart", "checkout")
+# The first path segment of every store page besides the home at `/`.
+SECTIONS = ("group", "item", "search", "policies", "cart", "checkout", "order")
 MESSAGE_PAGE = "message"
 # The staff bar depends on who is signed in, so no shared cache may keep a page (AC-19).
 HEADERS = {"Cache-Control": "private, no-cache", "Vary": "Cookie"}
+# The address of an order's page is its key, so it is kept nowhere and told to no other site (spec 0044 AC-15).
+ORDER_HEADERS = {**HEADERS, "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer"}
 
 
 class StorePage(BaseRenderer):
@@ -40,7 +41,7 @@ class StorePage(BaseRenderer):
 		if context is None:
 			# Never Frappe's own 404, which it remembers by address: the page would stay missing once the group
 			# has items again.
-			return respond("not_found", pages.not_found_page(is_item_path()), 404)
+			return respond("not_found", pages.not_found_page(is_under("item")), 404)
 		return respond(template, context)
 
 
@@ -51,8 +52,8 @@ def is_store_path() -> bool:
 	return decoded(segments[0]) in SECTIONS
 
 
-def is_item_path() -> bool:
-	return [decoded(segment) for segment in raw_segments()[:1]] == ["item"]
+def is_under(section: str) -> bool:
+	return [decoded(segment) for segment in raw_segments()[:1]] == [section]
 
 
 def open_page() -> tuple[str, dict | None]:
@@ -65,6 +66,10 @@ def open_page() -> tuple[str, dict | None]:
 			return "listing", pages.search_page(args.get("q"), args.get("page"))
 		case [section] if decoded(section) == "cart":
 			return "cart", pages.cart_page()
+		case [section] if decoded(section) == "checkout":
+			return "checkout", pages.checkout_page()
+		case [section, segment] if decoded(section) == "order":
+			return "order", orders.order_page(decoded(segment))
 		case [section, segment] if decoded(section) == "group":
 			return "listing", pages.group_page(segment, decoded(segment), args.get("page"))
 		case [section, segment] if decoded(section) == "item":
@@ -77,4 +82,6 @@ def open_page() -> tuple[str, dict | None]:
 def respond(template: str, context: dict, status: int = 200) -> Response:
 	html = frappe.get_template(f"templates/store/{template}.html").render(context)
 	# Its own response, since Frappe's guesses the type from a dot in the path, as in a group named `x.png`.
-	return Response(html, status=status, mimetype="text/html", headers=HEADERS)
+	return Response(
+		html, status=status, mimetype="text/html", headers=ORDER_HEADERS if is_under("order") else HEADERS
+	)

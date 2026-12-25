@@ -30,6 +30,7 @@ class BooksNumberSeries(Document):
 			"PurchaseReceipt",
 			"PricingRule",
 			"Expense",
+			"OnlineOrder",
 		]
 		start: DF.Int
 	# end: auto-generated types

@@ -1,0 +1,73 @@
+{#- The checkout form. Only the buyer's browser knows the cart, so `checkout_script.html` asks the server for the
+summary and the ways to pay (spec 0044 AC-2, AC-3). It holds no English, so its messages are in `data-msg-`
+attributes here. No button submits the form, so Enter never puts what the buyer typed in an address. -#}
+{% extends "templates/store/base.html" %}
+{% from "templates/store/icons.html" import whatsapp %}
+{% macro field(name, label, type="text", autocomplete="off", inputmode="") %}{% autoescape true %}
+<p class="field">
+<label for="{{ name }}">{{ label }}</label>
+{% if type == "textarea" %}<textarea id="{{ name }}" name="{{ name }}" rows="3" autocomplete="{{ autocomplete }}" aria-describedby="{{ name }}-error" data-field></textarea>
+{% else %}<input id="{{ name }}" name="{{ name }}" type="{{ type }}"{% if inputmode %} inputmode="{{ inputmode }}"{% endif %} autocomplete="{{ autocomplete }}" aria-describedby="{{ name }}-error" data-field>{% endif %}
+<span class="field-error" id="{{ name }}-error" hidden></span>
+</p>
+{% endautoescape %}{% endmacro %}
+{% block head %}<meta name="robots" content="noindex">
+<noscript><style>.checkout { display: none; }</style></noscript>{% endblock %}
+{% block content %}{% autoescape true %}
+<div class="section-head"><h1>{{ _("Checkout") }}</h1></div>
+<div class="notices" tabindex="-1" data-notices></div>
+<form class="cart-grid checkout" method="post" novalidate data-checkout-form data-msg-failed="{{ _("We couldn't load prices. Check your connection.") }}" data-msg-busy="{{ _('Too many tries. Wait a minute and try again.') }}" data-msg-wait="{{ _('Too many tries. Wait a while and try again.') }}" data-msg-lost="{{ _("We couldn't tell if your order went through. Press Place order again. You won't order twice.") }}" data-msg-refused="{{ _("We couldn't place your order. Message the shop.") }}" data-msg-blocked="{{ _('Your browser blocked the cart.') }}" data-msg-exists="{{ _('You already placed order {0}.') }}">
+<fieldset class="plain" data-fields>
+<section>
+<h2>{{ _("Your details") }}</h2>
+{{ field("name", _("Name"), autocomplete="name")|safe }}
+{{ field("phone", _("Phone"), type="tel", autocomplete="tel")|safe }}
+{{ field("second_phone", _("Second phone (optional)"), type="tel")|safe }}
+<div hidden aria-hidden="true"><label>Website <input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
+</section>
+<section data-delivery hidden>
+<h2>{{ _("Delivery") }}</h2>
+{{ field("area", _("Area or street"), autocomplete="street-address")|safe }}
+{{ field("directions", _("Directions or landmark (optional)"), type="textarea")|safe }}
+</section>
+<fieldset class="choices" role="radiogroup" aria-describedby="payment-error" data-payment hidden>
+<legend>{{ _("How do you want to pay?") }}</legend>
+<span class="field-error" id="payment-error" hidden></span>
+<div data-payment-options></div>
+</fieldset>
+<section>
+{{ field("note", _("Order note (optional)"), type="textarea")|safe }}
+</section>
+</fieldset>
+<div class="checkout-side">
+<p class="message" data-loading hidden>{{ _("Loading your cart…") }}</p>
+<div data-summary></div>
+<div data-off hidden>
+<p class="message" data-reason></p>
+<a class="button" href="/cart">{{ _("Back to your cart") }}</a>
+</div>
+<button class="button place" type="button" disabled data-place>{{ _("Place order") }}</button>
+<p class="note" role="status" data-message></p>
+<button class="button button-quiet" type="button" data-retry hidden>{{ _("Try again") }}</button>
+{% if store.whatsapp_url %}<p class="order" data-shop-link hidden><a class="button button-quiet" href="{{ store.whatsapp_url }}" rel="noopener">{{ whatsapp()|safe }}{{ _("WhatsApp") }}</a></p>{% endif %}
+{% if order_url %}<p class="order" data-order-link hidden><a class="button" href="{{ order_url }}" rel="noopener">{{ whatsapp()|safe }}{{ _("Order on WhatsApp") }}</a></p>{% endif %}
+<p class="hint">{{ _("We use your details only to handle this order.") }}{% if has_privacy_policy %} <a class="inline-link" href="/policies/privacy">{{ _("Privacy") }}</a>{% endif %}</p>
+</div>
+</form>
+<section data-exists hidden>
+<h2 tabindex="-1" data-exists-title></h2>
+<p data-exists-edited hidden>{{ _("Your last changes are not in it. Message the shop to change it.") }}</p>
+<div class="actions">
+<button class="button" type="button" data-see-order>{{ _("See your order") }}</button>
+<button class="button button-quiet" type="button" data-new-order>{{ _("Start a new order") }}</button>
+{% if store.whatsapp_url %}<a class="button button-quiet" href="{{ store.whatsapp_url }}" rel="noopener">{{ whatsapp()|safe }}{{ _("WhatsApp") }}</a>{% endif %}
+</div>
+</section>
+<noscript>
+<p class="message">{{ _("Turn on JavaScript to place your order.") }}</p>
+<div class="actions">
+{% if store.whatsapp_url %}<a class="button" href="{{ store.whatsapp_url }}" rel="noopener">{{ whatsapp()|safe }}{{ _("WhatsApp") }}</a>{% endif %}
+<a class="button button-quiet" href="/">{{ _("Back to the store") }}</a>
+</div>
+</noscript>
+{% endautoescape %}{% endblock %}

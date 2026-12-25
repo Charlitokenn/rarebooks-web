@@ -10,6 +10,8 @@ from decimal import Decimal
 
 import frappe
 import redis
+from frappe.query_builder.functions import Sum
+from frappe.utils import now_datetime
 
 from frappe_books.accounting.money import as_decimal
 from frappe_books.store.settings import store_prices
@@ -108,23 +110,54 @@ def build_catalogue() -> list[dict]:
 
 
 def available_quantities(items: list[str], location: str | None = None) -> dict[str, Decimal]:
-	"""Map each item to its stock over every location, or at one; an item with no stock entry is left out.
+	"""Map each item to what the store can still sell of it, over every location or at one, after the holds of
+	online orders. An item with no stock entry and no hold is left out.
 
-	The only place the store works out what can be sold, so spec 0044 takes held orders off here.
+	The only place the store works out what can be sold. At one location it is never more than the whole shop
+	has left, so what a delivery order holds elsewhere is not sold again through a pickup point (0044 AC-9).
 	"""
 	if not items:
 		return {}
-	filters = {"item": ["in", items]}
-	if location:
-		filters["location"] = location
 	rows = frappe.get_all(
 		"Books Stock Ledger Entry",
-		filters=filters,
-		fields=["item", {"SUM": "quantity", "as": "quantity"}],
-		group_by="item",
+		filters={"item": ["in", items]},
+		fields=["item", "location", {"SUM": "quantity", "as": "quantity"}],
+		group_by="item, location",
 		order_by="item",
 	)
-	return {row.item: as_decimal(row.quantity) for row in rows}
+	changes = [((row.item, row.location), as_decimal(row.quantity)) for row in rows]
+	changes += [(key, -quantity) for key, quantity in held_quantities(items).items()]
+	total, here = {}, {}
+	for (item, where), quantity in changes:
+		total[item] = total.get(item, Decimal(0)) + quantity
+		if where == location:
+			here[item] = here.get(item, Decimal(0)) + quantity
+	if not location:
+		return total
+	return {item: min(here.get(item, Decimal(0)), left) for item, left in total.items()}
+
+
+def held_quantities(items: list[str]) -> dict[tuple[str, str | None], Decimal]:
+	"""Map each item and location to what online orders keep aside there (0044 AC-9).
+
+	An open order holds until its time is up, and for as long as it is open once it is paid. It is worked out
+	on every read, so a hold ends by itself. It binds the online store only: the counter never reads it.
+	"""
+	if not items:
+		return {}
+	order = frappe.qb.DocType("Books Online Order")
+	row = frappe.qb.DocType("Books Online Order Item")
+	held = (
+		frappe.qb.from_(row)
+		.inner_join(order)
+		.on(row.parent == order.name)
+		.select(row.item, order.location, Sum(row.quantity))
+		.where(row.item.isin(items))
+		.where(order.status == "Open")
+		.where((order.is_paid == 1) | (order.hold_until > now_datetime()))
+		.groupby(row.item, order.location)
+	)
+	return {(item, location): as_decimal(quantity) for item, location, quantity in held.run()}
 
 
 def inventory_on() -> bool:

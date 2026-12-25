@@ -20,7 +20,11 @@ NUMBER_SERIES = {
 	"Books Sales Invoice": ("SINV-", "SalesInvoice", "sales_invoice_number_series"),
 	"Books Stock Movement": ("SMOV-", "StockMovement", "stock_movement_number_series"),
 	"Books Sales Quote": ("SQUOT-", "SalesQuote", "sales_quote_number_series"),
+	"Books Online Order": ("WEB-", "OnlineOrder", "online_order_number_series"),
 }
+DEFAULT_SERIES_START = 1001
+# The standard series that don't start there (spec 0044 AC-22).
+SERIES_STARTS = {"Books Online Order": 1}
 # Named doctype: (item flag, item series field)
 ITEM_SERIES = {
 	"Books Batch": ("has_batch", "batch_series"),

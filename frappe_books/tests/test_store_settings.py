@@ -113,8 +113,10 @@ class IntegrationTestStoreSettings(IntegrationTestCase):
 		settings = public_settings()
 		self.assertEqual(set(settings), PUBLIC_KEYS)
 		self.assertEqual(settings["store_name"], "Kilima Hardware")
+		key = frappe.get_doc("Books Store Settings").payment_options[0].name
 		self.assertEqual(
-			settings["payment_options"], [{"label": "Lipa Namba", "instructions": "Lipa Namba 123456"}]
+			settings["payment_options"],
+			[{"key": key, "label": "Lipa Namba", "instructions": "Lipa Namba 123456"}],
 		)
 		self.assertTrue(settings["offer_pickup"])
 		self.assertFalse(settings["offer_delivery"])

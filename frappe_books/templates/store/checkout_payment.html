@@ -1,0 +1,9 @@
+{#- The `payment_html` of a checkout answer. The script keeps the buyer's own pick when it is still offered. -#}
+{% autoescape true %}
+{% for option in options %}
+<label class="choice">
+<input type="radio" name="payment" value="{{ option.key }}"{% if options|length == 1 %} checked{% endif %}>
+<span class="choice-text"><strong>{{ option.label }}</strong></span>
+</label>
+{% endfor %}
+{% endautoescape %}

@@ -1,4 +1,4 @@
-"""What each online store page shows, as plain values for the templates (specs 0041 to 0043).
+"""What each online store page shows, as plain values for the templates (specs 0041 to 0044).
 
 Pages are drawn for guests, so nothing here checks permissions: settings come only from `public_settings()` and
 items only from the catalogue (AC-20), plus one item's stock and store description on its own page. A page
@@ -48,7 +48,7 @@ def root_state() -> str:
 
 
 def preview_on() -> bool:
-	"""The bench flag that keeps the store hidden from real shops until checkout exists (spec 0044)."""
+	"""The bench flag that keeps the store hidden from real shops until staff can work its orders (spec 0045)."""
 	return bool(cint(frappe.conf.get("books_store_preview")))
 
 
@@ -115,7 +115,7 @@ def policy_page(kind: str) -> dict | None:
 		**page,
 		"heading": policy["label"],
 		"text": policy["text"],
-		"title": _title(policy["label"], page),
+		"title": page_title(policy["label"], page),
 	}
 
 
@@ -135,7 +135,7 @@ def item_page(name: str) -> dict | None:
 	more = [other for other in rows if other["item_group"] == group and other["name"] != row["name"]]
 	return {
 		**page,
-		"title": _title(row["name"], page),
+		"title": page_title(row["name"], page),
 		"item": item_card(row, store),
 		"stock_line": stock_line,
 		"limit": limit,
@@ -147,10 +147,10 @@ def item_page(name: str) -> dict | None:
 		"back_label": group or _("More items"),
 		"more_heading": _("More from {0}").format(group) if group else _("More items"),
 		"more": [item_card(other, store) for other in more[:MORE_FROM_COUNT]],
-		"ask_url": _whatsapp_link(
+		"ask_url": whatsapp_link(
 			store["whatsapp_url"], _("Hello, I have a question about {0}: {1}").format(row["name"], page_url)
 		),
-		"order_url": _whatsapp_link(
+		"order_url": whatsapp_link(
 			store["whatsapp_url"], _("Hello, I would like to order {0}: {1}").format(row["name"], page_url)
 		),
 	}
@@ -161,8 +161,20 @@ def cart_page() -> dict:
 	page = shell()
 	return {
 		**page,
-		"title": _title(_("Cart"), page),
-		"order_url": _whatsapp_link(page["store"]["whatsapp_url"], _("Hello, I would like to order.")),
+		"title": page_title(_("Cart"), page),
+		"order_url": whatsapp_link(page["store"]["whatsapp_url"], _("Hello, I would like to order.")),
+	}
+
+
+def checkout_page() -> dict:
+	"""The checkout form before its summary, which only the buyer's cart can fill (0044 AC-2)."""
+	page = shell()
+	return {
+		**page,
+		"title": page_title(_("Checkout"), page),
+		"is_checkout": True,
+		"has_privacy_policy": any(policy["kind"] == "privacy" for policy in page["store"]["policies"]),
+		"order_url": whatsapp_link(page["store"]["whatsapp_url"], _("Hello, I would like to order.")),
 	}
 
 
@@ -182,12 +194,12 @@ def not_found_page(is_item: bool = False) -> dict:
 	if is_item:
 		return {
 			**page,
-			"title": _title(_("Not available"), page),
+			"title": page_title(_("Not available"), page),
 			"heading": _("This item is not available."),
 		}
 	return {
 		**page,
-		"title": _title(_("Page not found"), page),
+		"title": page_title(_("Page not found"), page),
 		"heading": _("Page not found"),
 		"message": _("This page is not in the store."),
 	}
@@ -261,7 +273,7 @@ def whole_units(quantity: Decimal) -> int:
 
 
 def ask_price_url(item: str, whatsapp_url: str | None) -> str | None:
-	return _whatsapp_link(whatsapp_url, _("Hello, what is the price of {0}?").format(item))
+	return whatsapp_link(whatsapp_url, _("Hello, what is the price of {0}?").format(item))
 
 
 def item_path(item: str) -> str:
@@ -278,7 +290,7 @@ def _whole_stock(item: str) -> int:
 	return whole_units(available_quantities([item]).get(item, Decimal(0)))
 
 
-def _whatsapp_link(whatsapp_url: str | None, text: str) -> str | None:
+def whatsapp_link(whatsapp_url: str | None, text: str) -> str | None:
 	return f"{whatsapp_url}?text={quote(text, safe='')}" if whatsapp_url else None
 
 
@@ -307,7 +319,7 @@ def _listing(
 	start = (number - 1) * PAGE_SIZE
 	return {
 		**page,
-		"title": _title(heading, page),
+		"title": page_title(heading, page),
 		"heading": heading,
 		"cards": [item_card(row, page["store"]) for row in rows[start : start + PAGE_SIZE]],
 		"page_number": number,
@@ -324,7 +336,7 @@ def _page_number(value: str | None) -> int | None:
 	return int(value) if re.fullmatch(r"[0-9]{1,9}", value) else None
 
 
-def _title(heading: str, page: dict) -> str:
+def page_title(heading: str, page: dict) -> str:
 	return f"{heading} · {page['store']['name']}"
 
 

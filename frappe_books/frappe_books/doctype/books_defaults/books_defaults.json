@@ -22,6 +22,7 @@
   "purchase_receipt_number_series",
   "sales_quote_number_series",
   "expense_number_series",
+  "online_order_number_series",
   "terms_section_break_16",
   "sales_invoice_terms",
   "purchase_invoice_terms",
@@ -142,6 +143,12 @@
    "fieldname": "expense_number_series",
    "fieldtype": "Link",
    "label": "Expense Number Series",
+   "options": "Books Number Series"
+  },
+  {
+   "fieldname": "online_order_number_series",
+   "fieldtype": "Link",
+   "label": "Online Order Number Series",
    "options": "Books Number Series"
   },
   {
@@ -302,7 +309,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-11-30 18:00:00.000000",
+ "modified": "2026-12-25 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe Books",
  "name": "Books Defaults",

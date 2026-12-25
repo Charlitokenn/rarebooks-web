@@ -1,6 +1,6 @@
 {#- The store's only script, on every page but the closed one (spec 0042 AC-7, AC-9, AC-13, AC-17). It holds no
 English and no database value: both reach it through `data-` attributes. Its three keys and their shapes are a
-contract with checkout (spec 0044). On the cart page, and only there, it calls the server (spec 0043 AC-19). -#}
+contract with checkout (spec 0044). Only the cart and the checkout call the server (specs 0043 AC-19, 0044 AC-23). -#}
 <script>
 (() => {
 	const KEY = 'books_store_cart_v1';
@@ -12,6 +12,7 @@ contract with checkout (spec 0044). On the cart page, and only there, it calls t
 	const buyBox = find('[data-buy-box]');
 	const share = find('[data-share]');
 	const cart = find('[data-cart]');
+	const checkout = find('[data-checkout-form]');
 
 	const isLine = (line) =>
 		!!line && typeof line.item === 'string' && line.item !== '' &&
@@ -60,7 +61,34 @@ contract with checkout (spec 0044). On the cart page, and only there, it calls t
 	function sayBlocked() {
 		const order = find('[data-order-link]');
 		if (order) order.hidden = false;
-		say((buyBox || cart).dataset.msgBlocked);
+		say((buyBox || cart || checkout).dataset.msgBlocked);
+	}
+
+	/* The server's text is escaped HTML: read it as such, then show it as text. A notice already there is not
+	added again. */
+	function addNotice(notices, html) {
+		const text = new DOMParser().parseFromString(html, 'text/html').body.textContent;
+		if ([...notices.children].some((notice) => notice.textContent === text)) return;
+		notices.appendChild(document.createElement('p')).textContent = text;
+	}
+
+	/* Calls the store's own server, without cookies. With no `answer` it is not known what the server did. */
+	async function post(method, body, controller, timeout) {
+		const late = setTimeout(() => controller.abort(), timeout);
+		let status, answer;
+		try {
+			const response = await fetch(`/api/method/frappe_books.store.${method}`, {
+				method: 'POST',
+				credentials: 'omit',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(body),
+				signal: controller.signal,
+			});
+			status = response.status;
+			if (response.ok) answer = (await response.json()).message;
+		} catch (error) {}
+		clearTimeout(late);
+		return { status, answer };
 	}
 
 	function showCount() {
@@ -218,24 +246,8 @@ contract with checkout (spec 0044). On the cart page, and only there, it calls t
 			const sent = snapshot();
 			const { mode, point } = read(FULFIL_KEY);
 			const mine = (request = new AbortController());
-			const late = setTimeout(() => mine.abort(), QUOTE_TIMEOUT);
-			let status, answer;
-			try {
-				const response = await fetch('/api/method/frappe_books.store.cart.quote', {
-					method: 'POST',
-					credentials: 'omit',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({
-						lines,
-						fulfil: mode ? { v: 1, mode, point } : null,
-						seen: Object.fromEntries(seen),
-					}),
-					signal: mine.signal,
-				});
-				status = response.status;
-				if (response.ok) answer = (await response.json()).message;
-			} catch (error) {}
-			clearTimeout(late);
+			const body = { lines, fulfil: mode ? { v: 1, mode, point } : null, seen: Object.fromEntries(seen) };
+			const { status, answer } = await post('cart.quote', body, mine, QUOTE_TIMEOUT);
 			if (request !== mine) return;
 			request = null;
 			/* The buyer or another tab changed the cart meanwhile. */
@@ -254,7 +266,8 @@ contract with checkout (spec 0044). On the cart page, and only there, it calls t
 
 		function showAnswer(answer) {
 			clearTrouble();
-			answer.notices.forEach(addNotice);
+			/* Every answer of a page view repeats what still holds. */
+			answer.notices.forEach((notice) => addNotice(notices, notice));
 			if (answer.count) {
 				swap(answer.html);
 				cart.removeAttribute('aria-busy');
@@ -269,14 +282,6 @@ contract with checkout (spec 0044). On the cart page, and only there, it calls t
 			else localStorage.removeItem(FULFIL_KEY);
 			if (!seenSaved) save(SEEN_KEY, seenText(Object.entries(answer.seen)));
 			seenSaved = true;
-		}
-
-		/* The server's text is escaped HTML: read it as such, then show it as text. Every answer of a page
-		view repeats what still holds, so a notice already there is not added again. */
-		function addNotice(html) {
-			const text = new DOMParser().parseFromString(html, 'text/html').body.textContent;
-			if ([...notices.children].some((notice) => notice.textContent === text)) return;
-			notices.appendChild(document.createElement('p')).textContent = text;
 		}
 
 		const controlId = (control) => {
@@ -408,11 +413,13 @@ contract with checkout (spec 0044). On the cart page, and only there, it calls t
 		addEventListener('pageshow', (event) => event.persisted && start());
 	}
 
+{% if is_checkout %}{% include "templates/store/checkout_script.html" %}{% endif %}
 	if (buyBox) setUpBuyBox();
 	if (share) setUpShare();
 	showCount();
 	if (cart) setUpCart();
-	/* A page the Back button brings back keeps its old count. */
+{% if is_checkout %}	setUpCheckout();
+{% endif %}	/* A page the Back button brings back keeps its old count. */
 	addEventListener('pageshow', (event) => event.persisted && showCount());
 })();
 </script>

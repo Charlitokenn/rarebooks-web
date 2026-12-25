@@ -112,6 +112,7 @@ _LOCATED_HEADERS = (
 	"Books Purchase Invoice",
 	"Books Expense",
 	"Books Payment",
+	"Books Online Order",
 )
 _LOCATED_ROWS = ("Books Journal Entry", "Books Shipment", "Books Purchase Receipt", "Books Stock Movement")
 permission_query_conditions = {

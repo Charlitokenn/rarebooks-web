@@ -1,0 +1,7 @@
+{#- The `html` of a checkout answer (spec 0044 AC-3). -#}
+{% autoescape true %}
+<section class="totals" aria-label="{{ _('Your order') }}">
+{% set pickup = chosen if chosen and chosen.mode == "pickup" else none %}
+{% include "templates/store/order_lines.html" %}
+</section>
+{% endautoescape %}

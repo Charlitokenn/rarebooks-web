@@ -348,7 +348,7 @@ class IntegrationTestStoreItemPage(StoreSiteTestCase):
 		for part in (" src=", "XMLHttpRequest", "sendBeacon", "posthog"):
 			self.assertNotIn(part, script)
 		self.assertEqual(
-			re.findall(r"fetch\(\S*", script), ["fetch('/api/method/frappe_books.store.cart.quote',"]
+			re.findall(r"fetch\(\S*", script), ["fetch(`/api/method/frappe_books.store.${method}`,"]
 		)
 
 

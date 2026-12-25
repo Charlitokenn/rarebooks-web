@@ -6,6 +6,7 @@
 	--control: #7d8492;
 	--muted: #5a6170;
 	--ink: #15181e;
+	--error: #b42318;
 	--on-brand: #ffffff;
 	--radius: 10px;
 	--gutter: 16px;
@@ -154,6 +155,43 @@ h1, h2 { line-height: 1.2; text-wrap: balance; }
 .totals .total dd { white-space: nowrap; }
 .totals .button { width: 100%; margin-top: 16px; }
 .hint { margin-top: 8px; color: var(--muted); font-size: 14px; }
+.plain { min-width: 0; padding: 0; border: 0; }
+.plain h2 { margin-bottom: 12px; font-size: 18px; }
+.plain section + section { margin-top: 28px; }
+.plain .choices { margin-block: 28px; }
+.field { margin-bottom: 16px; }
+.field label { display: block; margin-bottom: 4px; font-weight: 600; }
+.field input, .field textarea {
+	display: block;
+	width: 100%;
+	min-height: 48px;
+	padding: 10px 14px;
+	border: 1px solid var(--control);
+	border-radius: var(--radius);
+	background: var(--canvas);
+	color: var(--ink);
+	font: inherit;
+	resize: vertical;
+}
+/* The words say what is wrong, so the thicker line only helps to find the field. */
+.field [aria-invalid] { border: 2px solid var(--error); }
+.field-error { display: block; margin-top: 4px; color: var(--error); font-size: 14px; font-weight: 600; }
+.choices .field-error { margin: 0 0 8px; }
+.checkout-side { align-self: start; min-width: 0; }
+.place { width: 100%; margin-top: 16px; }
+.inline-link { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; text-underline-offset: 3px; }
+.order-lines { margin-bottom: 12px; padding: 0 0 12px; border-bottom: 1px solid var(--control); list-style: none; }
+.order-lines li { display: flex; justify-content: space-between; gap: 16px; padding-block: 6px; }
+.order-lines small { display: block; color: var(--muted); font-size: 14px; }
+.order-lines .amount { flex: none; font-variant-numeric: tabular-nums; }
+.order-pickup { margin-bottom: 12px; }
+.order-pickup .prose { color: var(--muted); font-size: 14px; }
+.placed p { margin-bottom: 8px; }
+.order-number { font-size: 18px; font-weight: 700; }
+.pay { margin-block: 16px; padding: 16px; border: 1px solid var(--control); border-radius: var(--radius); }
+.pay h2 { margin-bottom: 4px; font-size: 18px; }
+.pay .price { margin-top: 8px; font-size: 22px; }
+
 .stored { margin-bottom: 16px; padding: 0; list-style: none; }
 .order { margin-top: 12px; }
 

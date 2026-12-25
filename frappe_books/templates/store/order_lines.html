@@ -1,0 +1,21 @@
+{#- What is on an order and what it costs, for the checkout summary and the thank you page. -#}
+{% autoescape true %}
+<ul class="order-lines">
+{% for line in lines %}
+<li><span>{{ line.qty }} × {{ line.name }}{% if line.price %}<small>{{ line.price }}</small>{% endif %}</span><span class="amount">{{ line.amount }}</span></li>
+{% endfor %}
+</ul>
+{% if pickup %}
+<div class="order-pickup">
+<strong>{{ pickup.label }}</strong>
+{% if pickup.address %}<p class="prose">{{ pickup.address }}</p>{% endif %}
+{% if pickup.opening_hours %}<p class="prose">{{ pickup.opening_hours }}</p>{% endif %}
+</div>
+{% endif %}
+<dl>
+<div><dt>{{ _("Subtotal") }}</dt><dd>{{ subtotal }}</dd></div>
+{% if delivery %}<div><dt>{{ _("Delivery") }}</dt><dd>{{ delivery }}</dd></div>{% endif %}
+{% if tax %}<div><dt>{{ _("Tax") }}</dt><dd>{{ tax }}</dd></div>{% endif %}
+<div class="total"><dt>{{ total_label or _("Total") }}</dt><dd>{{ total }}</dd></div>
+</dl>
+{% endautoescape %}

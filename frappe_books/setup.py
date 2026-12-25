@@ -5,11 +5,10 @@ from frappe.permissions import add_permission, update_permission_property
 
 from frappe_books.notifications.sending import store_default_events
 from frappe_books.printing import default_print_format, set_default_print_format
-from frappe_books.series import NUMBER_SERIES
+from frappe_books.series import DEFAULT_SERIES_START, NUMBER_SERIES, SERIES_STARTS
 from frappe_books.setup_service import complete_frappe_setup
 from frappe_books.subscription import start_trial
 
-DEFAULT_SERIES_START = 1001
 DEFAULT_PRINT_FORMATS = {
 	"Books Sales Quote": "Business - Quote",
 	"Books Sales Invoice": "Business - Sales Invoice",
@@ -40,9 +39,8 @@ CORE_PERMISSIONS = {
 
 def bootstrap():
 	"""Seed the records every Books site needs. Runs after install and before tests."""
-	for prefix, reference_type, _field in NUMBER_SERIES.values():
-		values = {"start": DEFAULT_SERIES_START, "pad_zeros": 4, "reference_type": reference_type}
-		_insert_if_missing("Books Number Series", prefix, values)
+	for doctype in NUMBER_SERIES:
+		insert_standard_series(doctype)
 	for name, is_whole in DEFAULT_UOMS.items():
 		_insert_if_missing("Books Uom", name, {"is_whole": is_whole})
 	_insert_if_missing("Books Location", "Stores", {})
@@ -53,6 +51,14 @@ def bootstrap():
 	start_trial()
 	# Patches don't run on a new site, so its push event switches are stored on here (spec 0026 AC-8).
 	store_default_events()
+
+
+def insert_standard_series(doctype):
+	prefix, reference_type, _field = NUMBER_SERIES[doctype]
+	start = SERIES_STARTS.get(doctype, DEFAULT_SERIES_START)
+	_insert_if_missing(
+		"Books Number Series", prefix, {"start": start, "pad_zeros": 4, "reference_type": reference_type}
+	)
 
 
 def before_tests():
