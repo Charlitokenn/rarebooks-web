@@ -820,7 +820,7 @@ spec [0046](../specs/0046-store-ad-pixels/index.md) · code in `frappe_books/sto
 - [ ] Verify it: `/check verify tiktok and meta pixels on the store`
 - [x] Test it: `/test tiktok and meta pixels on the store`
 - [x] Review it (fresh model): `/check review tiktok and meta pixels on the store`
-- [ ] Document it: `/document tiktok and meta pixels on the store`
+- [x] Document it: `/document tiktok and meta pixels on the store`
 
 ### 47. Store search engines and link sharing · needs a decision
 Make store and item pages findable and nice to share: page titles and descriptions, the item image and price in the preview when a link is shared on WhatsApp, Instagram or Facebook, product structured data, and a sitemap per store.
