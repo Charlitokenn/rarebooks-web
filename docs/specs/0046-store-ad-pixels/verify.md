@@ -11,7 +11,7 @@ Before you start: open the store on a site that sells in TZS, with delivery, pay
 - [ ] Save with an id and no rate → it saves and warns by name about the networks that may not take TZS; a rate below 0 is refused; on a USD site the rate is hidden → AC-3
 - [ ] Look at the network requests on home, a group, an item, the cart, checkout, an order, search and a policy page → pixels load only on the first four; checkout asks for none until an order is placed; the others never do → AC-4 (which pages source)
 - [ ] Browse the store signed in as staff → no pixel loads → AC-4 (visitor source)
-- [ ] Turn ad tracking off with the store open in a second tab, then add to cart there → nothing is sent; the same with Global Privacy Control on, and with storage blocked → AC-5
+- [ ] Turn ad tracking off with the store open in a second tab, then press "One more" and Add to cart there → nothing is sent, TikTok's own `Click` included, until it is turned on again; the same with Global Privacy Control on, and with storage blocked → AC-5
 - [ ] Open an item on a slow connection → the page draws first and the networks' files come after it has loaded → AC-6
 - [ ] View an item, add 2, open the cart, press Checkout → one page view per page, then ViewContent, AddToCart and InitiateCheckout, once each → AC-7
 - [ ] Add 3 of the item when only 1 more fits → AddToCart says 1, with the price of 1; press again → nothing is sent → AC-7 (quantity and value sources)
@@ -22,7 +22,7 @@ Before you start: open the store on a site that sells in TZS, with delivery, pay
 - [ ] Lose the answer to Place order and press it again, or reload and press "See your order" → still one Purchase; an order over 24 hours old or cancelled sends none → AC-10 (age source)
 - [ ] Block both networks, then make them hang → the order page opens at once, then within 2 seconds, with "Opening your order…" and no form fields meanwhile → AC-11
 - [ ] Hang a network's first file, then only its second one, and order → the Purchase goes out from the next store page, once; 25 hours later it is dropped → AC-12
-- [ ] Open the privacy page with one id, then both, and with no privacy text written → the notice names just those networks, and the button turns tracking off and on → AC-13 (network names source)
+- [ ] Open the privacy page with one id, then both, and with no privacy text written → the notice names just those networks, says that buttons and links you press are recorded, and the button turns tracking off and on → AC-13 (network names source)
 - [ ] Look at the footer and the checkout with an id set, then without → "This store uses ad pixels." and the privacy links show only with one → AC-14
 - [ ] Remove a pixel → the notice changes and the shop's own privacy text does not → AC-15
 - [ ] Use a made up id and order → the store, cart and checkout work as before → AC-16

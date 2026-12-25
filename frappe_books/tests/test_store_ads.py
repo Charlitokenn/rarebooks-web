@@ -364,6 +364,7 @@ class IntegrationTestAdPages(StoreCheckoutTestCase):
 				self.pixels(privacy_policy=None, **values)
 				html = self.page("/policies/privacy")
 				self.assertIn(f"This store uses ad pixels from {names}. They record", html)
+				self.assertIn("the buttons and links you press", html)
 				self.assertNotIn('<p class="prose"></p>', html)
 				self.assertRegex(html, r"<button[^>]*data-ad-switch hidden></button>")
 				self.assertRegex(self.page("/checkout"), r'order\. <a [^>]*href="/policies/privacy"')

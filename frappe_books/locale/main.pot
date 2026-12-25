@@ -11761,7 +11761,7 @@ msgstr ""
 
 #: frappe_books/templates/store/ads_notice.html:5
 #, python-brace-format
-msgid "This store uses ad pixels from {0}. They record the pages and items you look at, what you add to your cart and the total of your order, and they can save cookies on your device. We don't send them your name, phone number or address."
+msgid "This store uses ad pixels from {0}. They record the pages and items you look at, the buttons and links you press, what you add to your cart and the total of your order, and they can save cookies on your device. We don't send them your name, phone number or address."
 msgstr ""
 
 #: frappe_books/templates/store/footer.html:32

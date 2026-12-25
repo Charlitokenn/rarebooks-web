@@ -11688,8 +11688,8 @@ msgstr "Duka hili halipokei oda kwa sasa."
 
 #: frappe_books/templates/store/ads_notice.html:5
 #, python-brace-format
-msgid "This store uses ad pixels from {0}. They record the pages and items you look at, what you add to your cart and the total of your order, and they can save cookies on your device. We don't send them your name, phone number or address."
-msgstr "Duka hili linatumia pixel za matangazo za {0}. Zinarekodi kurasa na bidhaa unazotazama, unachoweka kwenye kikapu na jumla ya oda yako, na zinaweza kuhifadhi vidakuzi kwenye kifaa chako. Hatuzitumii jina lako, namba yako ya simu wala anwani yako."
+msgid "This store uses ad pixels from {0}. They record the pages and items you look at, the buttons and links you press, what you add to your cart and the total of your order, and they can save cookies on your device. We don't send them your name, phone number or address."
+msgstr "Duka hili linatumia pixel za matangazo za {0}. Zinarekodi kurasa na bidhaa unazotazama, vitufe na viungo unavyobonyeza, unachoweka kwenye kikapu na jumla ya oda yako, na zinaweza kuhifadhi vidakuzi kwenye kifaa chako. Hatuzitumii jina lako, namba yako ya simu wala anwani yako."
 
 #: frappe_books/templates/store/footer.html:32
 msgid "This store uses ad pixels."

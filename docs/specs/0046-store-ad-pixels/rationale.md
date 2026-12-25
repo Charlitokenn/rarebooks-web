@@ -7,7 +7,7 @@ Shops bring buyers to their store from TikTok, Instagram and Facebook ads. Witho
 Several forces pull against each other:
 - **The store is private by design.** Specs 0041 to 0044 allow one inline script, no outside file and no analytics. This feature has to change that without losing what the rules protect.
 - **The thank you page's address is a key.** Anyone with `/order/<token>` can read the order, and pixels send the page's address. The usual place to report a purchase is the one place it must not happen.
-- **The checkout form holds a name, phone and address.** Both networks offer automatic matching, which reads form fields and is switched on in the shop's own ad account. Meta documents a line that stops button and page data, but neither network documents page code that stops automatic matching.
+- **The checkout form holds a name, phone and address.** Both networks offer automatic matching, which reads form fields and is switched on in the shop's own ad account. Meta documents a line that stops button and page data, but neither network documents page code that stops automatic matching. TikTok's file also reports clicks and page titles by itself, seen when its real file was run on the store on 2026-12-25; no page code to turn that off was found.
 - **Most shops sell in Tanzanian shillings.** TikTok's list of supported currencies doesn't have TZS. Meta's list doesn't either, though it doesn't say whether it covers pixels. Meta marks value and currency as required for Purchase.
 - **Buyers are on cheap phones and mobile data.** Leaving for the thank you page can cut off a request, and feature 48 needs pixels out of the first paint.
 - **Personal data.** Tanzania's Personal Data Protection Act 2022 expects informed consent and easy withdrawal. No rule written for pixels or cookies was found.
@@ -68,6 +68,8 @@ The engineer chose notice plus opt out over a banner. A banner would be the stro
 
 Purchase waits at most 2 seconds, then is remembered for 24 hours. Repeating an event is worse than losing one here: neither network's pages that were read say that two browser events with one id count once, so the store guards against repeats itself and sends the id as a second line of defence (basis: idempotency keys; Meta Pixel reference).
 
+TikTok's own click and page title reports were found after the build. They hold no buyer details, because the pages that load a pixel show none and link to no order. So the choice was to accept them, name the presses in the notice, and make sure the opt out stops them, through the two consent calls TikTok documents (basis: data minimisation; TikTok consent mode page). Holding consent off between events would hide them too, but TikTok doesn't describe that use and an event could be lost.
+
 For currency, a wrong number is worse than none, so with no rate the value is left out. The rate is typed by the shop because an outside rate service adds a failure for little gain in ad reports.
 
 ## References
@@ -86,6 +88,7 @@ For currency, a wrong number is worse than none, so with no rate the value is le
 - TikTok, About Parameters (currency list): https://ads.tiktok.com/help/article/about-parameters
 - TikTok, Standard Events: https://ads.tiktok.com/help/article/standard-events-parameters
 - TikTok, Advanced Matching for Web: https://ads.tiktok.com/help/article/advanced-matching-web
+- TikTok, Pixel Consent Mode: https://ads.tiktok.com/help/article/about-tiktok-pixel-consent-mode
 - Meta Pixel reference (events, required values, `eventID`): https://developers.facebook.com/docs/meta-pixel/reference
 - Meta Pixel advanced (`autoConfig`): https://developers.facebook.com/docs/meta-pixel/advanced
 - Meta Pixel advanced matching: https://developers.facebook.com/docs/meta-pixel/advanced/advanced-matching
