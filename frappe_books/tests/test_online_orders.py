@@ -30,7 +30,7 @@ from frappe_books.tests.accounting import (
 	make_party,
 	unique_name,
 )
-from frappe_books.tests.store_site import CLIENT, SETTINGS
+from frappe_books.tests.store_site import CLIENT, SETTINGS, fetch
 from frappe_books.tests.subscription import (
 	SubscriptionTestMixin,
 	exc_type,
@@ -376,24 +376,29 @@ class IntegrationTestFulfil(OnlineOrderTestCase):
 	# covers: AC-10
 	def test_nothing_changes_the_price_the_buyer_agreed_to(self):
 		self.change_single(INVENTORY, enable_point_of_sale=1)
+		self.change_single(ACCOUNTING, enable_pricing_rule=1, discount_account=self.expense)
 		item = self.item("Hammer", stock=9, rate=1000, tax=self.tax(18))
 		gift = self.item("Gift", stock=9, rate=10)
-		order = self.order(self.place(("Hammer", 2)))
+		self.item("Nails", rate=100)
+		order = self.order(self.place(("Hammer", 2), ("Nails", 1)))
 		item.db_set({"rate": 1500, "tax": None})
-		for values in (
-			{
-				"discount_type": "Price Discount",
-				"price_discount_type": "percentage",
-				"discount_percentage": 50,
-			},
-			{"discount_type": "Product Discount", "free_item": gift.name, "free_item_quantity": 1},
+		for name, values in (
+			(
+				"Hammer",
+				{
+					"discount_type": "Price Discount",
+					"price_discount_type": "percentage",
+					"discount_percentage": 50,
+				},
+			),
+			("Nails", {"discount_type": "Product Discount", "free_item": gift.name, "free_item_quantity": 1}),
 		):
 			frappe.get_doc(
 				{
 					"doctype": "Books Pricing Rule",
 					"title": unique_name("Rule"),
 					"is_enabled": 1,
-					"applied_items": [{"item": "Hammer"}],
+					"applied_items": [{"item": name, "unit": "Unit"}],
 					"priority": "1",
 					"rounding_method": "ceil",
 					"min_quantity": 1,
@@ -403,10 +408,72 @@ class IntegrationTestFulfil(OnlineOrderTestCase):
 		frappe.db.set_value("Books Party", order.party, "currency", foreign_currency())
 		self.act("fulfil", order.name, money="not_yet")
 		invoice = self.invoice_of(order)
-		self.assertEqual(as_decimal(invoice.grand_total), 2360)
+		self.assertEqual(as_decimal(invoice.grand_total), 2460)
 		self.assertEqual((invoice.currency, invoice.exchange_rate), (order.currency, 1))
-		self.assertEqual([(row.item, as_decimal(row.rate)) for row in invoice.items], [("Hammer", 1000)])
+		self.assertEqual(
+			[(row.item, as_decimal(row.rate), row.item_discount_percent) for row in invoice.items],
+			[("Hammer", 1000, 0), ("Nails", 100, 0)],
+		)
 		self.assertFalse(invoice.price_list)
+
+		# The same rules do change a sale made by hand, so they were live, and this user is held to POS rates.
+		party = make_party(self.receivable).name
+		by_hand = [
+			make_invoice(INVOICE, party, self.receivable, name, self.income).items
+			for name in ("Hammer", "Nails")
+		]
+		self.assertEqual(by_hand[0][0].item_discount_percent, 50)
+		self.assertEqual([row.item for row in by_hand[1]], ["Nails", gift.name])
+		self.assertFalse(frappe.has_permission("Books Pos Settings", "write", user=BOOKS_USER))
+
+	# covers: AC-10
+	def test_the_customer_earns_loyalty_points(self):
+		self.item("Hammer", stock=5, rate=1000)
+		order = self.order(self.place(("Hammer", 2)))
+		program = frappe.get_doc(
+			{
+				"doctype": "Books Loyalty Program",
+				"name": unique_name("Rewards"),
+				"from_date": add_days(nowdate(), -1),
+				"to_date": add_days(nowdate(), 30),
+				"conversion_factor": 0.5,
+				"expense_account": self.expense,
+				"collection_rules": [{"tier_name": "Base", "collection_factor": 1, "minimum_total_spent": 0}],
+			}
+		).insert()
+		self.addCleanup(frappe.db.delete, "Books Collection Rules Items", {"parent": program.name})
+		self.keep(program)
+		frappe.db.set_value("Books Party", order.party, "loyalty_program", program.name)
+		self.act("fulfil", order.name, money="not_yet")
+		self.assertEqual(self.invoice_of(order).loyalty_program, program.name)
+		self.assertEqual(frappe.db.get_value("Books Party", order.party, "loyalty_points"), 2000)
+
+	# covers: AC-4, AC-7, AC-9
+	def test_an_expired_order_is_fulfilled_in_one_step(self):
+		self.item("Hammer", stock=2)
+		order = self.order(self.place(("Hammer", 2)))
+		self.end_hold(order)
+		fulfilment.expire_orders()
+		answer = self.act("order_details", order.name)
+		self.assertEqual(
+			(answer["status"], answer["actions"]),
+			("Expired", ["mark_paid", "fulfil", "keep_longer", "change_customer", "cancel"]),
+		)
+		self.act("fulfil", order.name, money="now", payment=self.pay())
+		self.assertEqual((order.reload().status, order.is_paid), ("Fulfilled", 1))
+		self.assertEqual(frappe.db.count(INVOICE, {"online_order": order.name}), 1)
+		self.assertEqual(self.invoice_of(order).status, "Paid")
+		self.assertEqual(available_quantities(["Hammer"]), {"Hammer": 0})
+
+	# covers: AC-7, AC-9, AC-12
+	def test_an_item_whose_stock_is_not_tracked_is_never_short(self):
+		self.item("Advice", rate=500)
+		order = self.order(self.place(("Advice", 3)))
+		self.end_hold(order)
+		self.assertEqual(self.act("order_details", order.name)["shortages"], [])
+		self.act("keep_longer", order.name)
+		self.act("fulfil", order.name, money="not_yet")
+		self.assertFalse(frappe.db.exists(SHIPMENT, {"back_reference": self.invoice_of(order).name}))
 
 	# covers: AC-11
 	def test_a_changed_tax_rate_stops_the_sale(self):
@@ -430,6 +497,12 @@ class IntegrationTestFulfil(OnlineOrderTestCase):
 		before = self.traces()
 		self.act("fulfil", order.name, status=417, money="paid")
 		self.assertEqual(self.traces(), before)
+
+		unpaid = self.order(self.place(("Hammer", 1), buyer={"phone": "0712000333"}))
+		before = self.traces()
+		self.act("fulfil", unpaid.name, status=417, money="now", payment=self.pay())
+		self.assertEqual(self.traces(), before)
+		self.assertFalse([field for field in fulfilment.PAYMENT_FIELDS if unpaid.reload().get(field)])
 
 
 class IntegrationTestExactlyOnce(OnlineOrderTestCase):
@@ -632,6 +705,24 @@ class IntegrationTestOrderMarks(OnlineOrderTestCase):
 		self.act("mark_paid", order.name, **self.pay())
 		self.assertEqual(order.reload().status, "Open")
 		self.assertEqual(available_quantities(["Hammer"]), {"Hammer": 0})
+
+	# covers: AC-7
+	def test_each_short_item_is_named_and_never_below_zero(self):
+		self.item("Hammer", stock=5)
+		self.item("Saw", stock=5)
+		order = self.order(self.place(("Hammer", 1), ("Saw", 2)))
+		self.end_hold(order)
+		# The counter sold more than there was of one, and all but one of the other.
+		frappe.db.set_value(LEDGER, {"item": "Hammer"}, "quantity", -2)
+		frappe.db.set_value(LEDGER, {"item": "Saw"}, "quantity", 1)
+		message = "Not enough stock to bring this order back: {0}, {1} left of {2}."
+		self.refused(
+			"keep_longer",
+			order.name,
+			"\n".join([message.format("Hammer", 0, 1), message.format("Saw", 1, 2)]),
+		)
+		frappe.db.set_single_value(ACCOUNTING, "enable_inventory", 0)
+		self.act("keep_longer", order.name)
 
 	# covers: AC-7
 	def test_a_lapsed_delivery_order_comes_back_on_stock_elsewhere(self):
@@ -846,6 +937,29 @@ class IntegrationTestUndoneSales(OnlineOrderTestCase):
 		self.assertEqual((moved.currency, moved.exchange_rate), (foreign, 2500))
 
 	# covers: AC-22
+	def test_a_purchase_return_and_amendment_keep_currency_and_rate(self):
+		self.item("Advice")
+		foreign = foreign_currency()
+		payable = make_account("Order Payable", root_type="Liability", account_type="Payable").name
+		supplier = make_party(payable, role="Supplier", currency=foreign).name
+		purchase = "Books Purchase Invoice"
+		with patch("frappe_books.accounting.invoice.get_exchange_rate", return_value=2500):
+			bill = make_invoice(purchase, supplier, payable, "Advice", self.expense).submit()
+		self.assertEqual((bill.currency, bill.exchange_rate), (foreign, 2500))
+
+		# Neither the supplier's currency nor the rate of today is asked for again.
+		frappe.db.set_value("Books Party", supplier, "currency", None)
+		with patch("frappe_books.accounting.invoice.get_exchange_rate", return_value=9):
+			returned = map_return(purchase, bill.name).insert()
+			self.assertEqual((returned.currency, returned.exchange_rate), (foreign, 2500))
+			returned.delete()
+			bill.cancel()
+			amended = frappe.copy_doc(bill)
+			amended.update({"amended_from": bill.name, "docstatus": 0})
+			amended.insert()
+		self.assertEqual((amended.currency, amended.exchange_rate), (foreign, 2500))
+
+	# covers: AC-22
 	def test_an_ordinary_invoice_still_cancels_lists_its_links_and_deletes(self):
 		self.item("Hammer", stock=5)
 		party = make_party(self.receivable).name
@@ -926,6 +1040,25 @@ class IntegrationTestExpiryAndMany(OnlineOrderTestCase):
 		)
 		self.refused("cancel_orders", None, "Pick a reason.", names=names, reason="Sale cancelled")
 
+	# covers: AC-13, AC-16
+	def test_many_share_one_note_and_a_hundred_is_the_most(self):
+		self.item("Hammer", stock=9)
+		first, second = self.orders_for(2)
+		names = [first.name, second.name, *(f"X{n}" for n in range(98))]
+		self.refused("cancel_orders", None, "Write a note that says why.", names=names, reason="Other")
+		answer = self.act("cancel_orders", names=names, reason="Other", note=" Closed for a week ")
+		self.assertEqual((len(answer["cancelled"]), len(answer["skipped"])), (2, 98))
+		for order in (first, second):
+			order.reload()
+			self.assertEqual((order.cancel_reason, order.cancel_note), ("Other", "Closed for a week"))
+		self.assertEqual(available_quantities(["Hammer"]), {"Hammer": 9})
+
+	# covers: AC-17
+	def test_expiry_runs_every_hour(self):
+		self.assertIn(
+			"frappe_books.store.fulfilment.expire_orders", frappe.get_hooks("scheduler_events")["hourly"]
+		)
+
 
 class IntegrationTestOrderRights(SubscriptionTestMixin, OnlineOrderTestCase):
 	def every_action(self, order):
@@ -991,3 +1124,44 @@ class IntegrationTestOrderRights(SubscriptionTestMixin, OnlineOrderTestCase):
 			self.end_hold(order)
 			fulfilment.expire_orders()
 		self.assertEqual(order.reload().status, "Expired")
+
+	# covers: AC-6, AC-16, AC-21
+	def test_a_locked_site_refuses_not_paid_and_cancelling_many(self):
+		self.item("Hammer", stock=5)
+		paid = self.paid_order(("Hammer", 1))
+		unpaid = self.order(self.place(("Hammer", 1), buyer={"phone": "0712000333"}))
+		self.addCleanup(self.commit)
+		self.addCleanup(unlock_site)
+		with managed_site():
+			lock_site()
+			self.commit()
+			before = self.traces()
+			for action, values in (
+				("mark_unpaid", {"name": paid.name}),
+				("cancel_orders", {"names": [unpaid.name], "reason": "Not paid"}),
+			):
+				response = self.post_to(METHOD + action, values, {"Cookie": f"sid={self.sid}"})
+				self.assertEqual(exc_type(response), "SiteLockedError", (action, response.json))
+			frappe.db.rollback()
+			self.assertEqual(self.traces(), before)
+
+	# covers: AC-21
+	def test_a_guest_and_an_opened_address_do_nothing(self):
+		self.item("Hammer", stock=5)
+		order = self.order(self.place(("Hammer", 1)))
+		self.commit()
+		before = self.traces()
+		for action, values in (
+			*self.every_action(order),
+			("cancel_orders", {"names": [order.name], "reason": "Not paid"}),
+		):
+			response = self.post_to(METHOD + action, {"name": order.name, **values})
+			self.assertEqual(response.status_code, 403, action)
+			self.assertNotIn(NAME, response.get_data(as_text=True))
+		for query in (
+			f"fulfil?name={order.name}&money=not_yet",
+			f"cancel_order?name={order.name}&reason=Not paid&was_paid=0",
+		):
+			self.assertEqual(fetch(METHOD + query, self.sid).status_code, 403, query)
+		frappe.db.rollback()
+		self.assertEqual(self.traces(), before)

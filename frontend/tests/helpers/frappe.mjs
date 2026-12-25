@@ -52,6 +52,7 @@ await build({
       export * as supportChat from './src/utils/supportChat';
       export * as analytics from './src/utils/analytics';
       export * as pushNotifications from './src/utils/pushNotifications';
+      export * as onlineOrders from './src/utils/onlineOrders';
       export { deskTheme, getColorScheme } from './src/utils/theme';
       export { default as ListView } from './src/pages/ListView/ListView.vue';
       export { default as List } from './src/pages/ListView/List.vue';
@@ -244,6 +245,7 @@ export const {
   supportChat,
   analytics,
   pushNotifications,
+  onlineOrders,
   deskTheme,
   getColorScheme,
   List,

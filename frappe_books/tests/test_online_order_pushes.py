@@ -143,3 +143,28 @@ class IntegrationTestOnlineOrderPushes(OnlineOrderTestCase):
 		sid = login_sid(MANAGER)
 		other = self.order(self.place(("Hammer", 1)))
 		self.act("mark_paid", other.name, sid=sid, **self.pay())
+
+	# covers: AC-18, AC-19, AC-26
+	def test_each_push_is_in_the_readers_language(self):
+		alpha, _beta = self.two_points()
+		self.move_stock("Hammer", 9)
+		order = self.order(self.place(("Hammer", 1), fulfil=alpha))
+		frappe.db.set_value("User", MANAGER, "language", "sw")
+		self.addCleanup(self.commit)
+		self.addCleanup(frappe.db.set_value, "User", MANAGER, "language", None)
+		self.commit()
+		placed = self.sent("send_order_placed", order=order.name)
+		self.assertEqual(placed[MANAGER]["title"], f"Oda mpya ya mtandaoni {order.name}")
+		self.assertRegex(placed[MANAGER]["body"], r"^\S+ 1,000, kuchukua Alpha$")
+		self.assertEqual(placed[BOOKS_USER]["title"], f"New online order {order.name}")
+		paid = self.sent("send_order_paid", order=order.name, marked_by=BOOKS_USER)[MANAGER]
+		self.assertEqual(paid["title"], "Malipo yamepokelewa")
+		self.assertRegex(paid["body"], rf"^Oda {order.name}: \S+ 1,000$")
+
+	# covers: AC-19
+	def test_the_payment_switch_turns_off_only_the_payment_push(self):
+		order = self.order(self.place(("Hammer", 1)))
+		self.change_single(SETTINGS, payment_received=0)
+		self.commit()
+		self.assertEqual(self.sent("send_order_paid", order=order.name, marked_by=BOOKS_USER), {})
+		self.assertIn(MANAGER, self.sent("send_order_placed", order=order.name))

@@ -8,9 +8,12 @@ import {
   getFilterFields,
   getModel,
   getSchema,
+  getSearchFields,
   getSearchFilters,
   getSidebarConfig,
+  onlineOrders,
   stubFrappe,
+  toast,
 } from './helpers/frappe.mjs';
 import { loadFrappeModels } from './helpers/models.mjs';
 
@@ -71,6 +74,7 @@ test('the list opens on open orders and a search can look past that', () => {
     ['phone', 'like', '%0713%'],
   ]);
   assert.deepEqual(getSearchFilters('  ', ['name']), []);
+  assert.deepEqual(getSearchFields('OnlineOrder'), ['buyer_name', 'phone']);
 });
 
 // covers: AC-1, AC-20
@@ -86,6 +90,29 @@ test('the sidebar shows Online Orders once the store was opened', () => {
     assert.ok(!sales().includes('online-orders'));
   } finally {
     window.frappe.boot.books.store_opened = true;
+  }
+});
+
+// covers: AC-1, AC-21
+test('the sidebar hides Online Orders from a user who may not read them', () => {
+  const kept = fyo.store.permissions;
+  const shows = (canRead) => {
+    fyo.store.permissions = {
+      doctypes: {
+        OnlineOrder: 'Books Online Order',
+        SalesQuote: 'Books Sales Quote',
+      },
+      user: { can_read: canRead },
+    };
+    return getSidebarConfig()
+      .flatMap(({ items }) => items ?? [])
+      .some(({ name }) => name === 'online-orders');
+  };
+  try {
+    assert.equal(shows(['Books Sales Quote', 'Books Online Order']), true);
+    assert.equal(shows(['Books Sales Quote']), false);
+  } finally {
+    fyo.store.permissions = kept;
   }
 });
 
@@ -181,4 +208,165 @@ test('no more than 100 orders can be picked', () => {
   List.methods.updateSelection.call(list, names);
   assert.deepEqual(list.selectedItems, names.slice(0, 100));
   assert.ok(emitted.some(([event]) => event === 'too-many-selected'));
+});
+
+// covers: AC-5
+test('a payment is sent as the days staff picked, or says what is missing', () => {
+  const { getEmptyPayment, getPaymentValues } = onlineOrders;
+  assert.equal(
+    getPaymentValues(getEmptyPayment(null)),
+    'Pick a payment method.'
+  );
+  assert.equal(
+    getPaymentValues({ ...getEmptyPayment('M-Pesa'), paid_on: null }),
+    'Pick the date the buyer paid.'
+  );
+  // The browser's own calendar day, never moved by a time zone.
+  assert.deepEqual(
+    getPaymentValues({
+      payment_method: 'M-Pesa',
+      paid_on: new Date(2026, 11, 5),
+      reference: '  QX12 ',
+      clearance_date: new Date(2026, 11, 31, 23, 59),
+    }),
+    {
+      payment_method: 'M-Pesa',
+      paid_on: '2026-12-05',
+      reference: 'QX12',
+      clearance_date: '2026-12-31',
+    }
+  );
+  const cash = getPaymentValues({
+    ...getEmptyPayment('Cash'),
+    reference: '   ',
+  });
+  assert.equal(cash.reference, null);
+  assert.equal(cash.clearance_date, null);
+});
+
+// covers: AC-5
+test("a payment starts on the site's today, not the browser's", (context) => {
+  // 20:00 UTC is already the next day in the site's zone, Asia/Kolkata.
+  context.mock.timers.enable({
+    apis: ['Date'],
+    now: new Date('2026-12-24T20:00:00Z'),
+  });
+  const { getEmptyPayment, getPaymentValues } = onlineOrders;
+  const values = getPaymentValues(getEmptyPayment('Cash'));
+  assert.equal(values.paid_on, '2026-12-25');
+});
+
+// covers: AC-13
+test('a cancel needs a reason, and Other needs a note', () => {
+  const { getCancelProblem, getEmptyCancel } = onlineOrders;
+  assert.equal(getCancelProblem(getEmptyCancel()), 'Pick a reason.');
+  assert.equal(getCancelProblem({ reason: 'Not paid', note: '' }), '');
+  for (const note of ['', '  ']) {
+    assert.equal(
+      getCancelProblem({ reason: 'Other', note }),
+      'Write a note that says why.'
+    );
+  }
+  assert.equal(getCancelProblem({ reason: 'Other', note: 'Closed' }), '');
+});
+
+// covers: AC-12
+test('a shortage names the place that has enough only when there is one', () => {
+  const { getShortageText } = onlineOrders;
+  const shortage = {
+    item: 'Hammer',
+    here: '0',
+    needed: '2',
+    location: 'Town',
+    elsewhere: null,
+  };
+  assert.equal(getShortageText(shortage), 'Hammer: 0 of 2 at Town.');
+  assert.equal(
+    getShortageText({ ...shortage, elsewhere: 'Warehouse' }),
+    'Hammer: 0 of 2 at Town. Warehouse has enough.'
+  );
+});
+
+/** An open order on the screen, whose next read of the server's fields gives `fresh`. */
+function shownOrder(fresh = {}) {
+  const order = orderOf({ status: 'Open', is_paid: 0 });
+  order._notInserted = false;
+  order.details = details();
+  order.refresh = async () => Object.assign(order, fresh);
+  return order;
+}
+
+/** Answers `order_details`, and gives `answer` to the action itself. */
+const answerActionWith = (answer) =>
+  stubFrappe(({ path }) =>
+    path.endsWith('order_details') ? { message: details() } : answer()
+  );
+const refusal = () => ({
+  status: 417,
+  body: {
+    exc_type: 'ValidationError',
+    _server_messages: JSON.stringify([
+      JSON.stringify({ message: 'Pick a customer.' }),
+    ]),
+  },
+});
+
+// covers: AC-15
+test('a refused action keeps its dialog only while the order is as shown', async () => {
+  const { tryOrderAction } = onlineOrders;
+  answerActionWith(refusal);
+  assert.deepEqual(await tryOrderAction(shownOrder(), 'change_customer'), {
+    message: 'Pick a customer.',
+    hasChanged: false,
+  });
+  for (const fresh of [{ status: 'Cancelled' }, { is_paid: 1 }]) {
+    const failure = await tryOrderAction(shownOrder(fresh), 'change_customer');
+    assert.equal(failure.hasChanged, true, JSON.stringify(fresh));
+  }
+});
+
+// covers: AC-15
+test('an action nobody answered says it may have worked, and closes its dialog', async () => {
+  const { tryOrderAction } = onlineOrders;
+  const noAnswer =
+    'No answer came back, so it may have worked. Check it before you try again.';
+  stubFrappe(() => {
+    throw new TypeError('Failed to fetch');
+  });
+  assert.deepEqual(await tryOrderAction(shownOrder(), 'fulfil'), {
+    message: noAnswer,
+    hasChanged: true,
+  });
+  // A gateway's own page is no answer from Books either.
+  answerActionWith(() => ({ status: 504, body: {} }));
+  const failure = await tryOrderAction(shownOrder(), 'fulfil');
+  assert.equal(failure.message, noAnswer);
+});
+
+// covers: AC-8, AC-15
+test('keep longer runs at once and says so, and never while another action runs', async (context) => {
+  const { runOrderAction } = onlineOrders;
+  const said = [];
+  context.mock.method(toast, 'success', (message) => said.push(message));
+  const requests = answerActionWith(() => ({ message: details() }));
+
+  const busy = shownOrder();
+  busy.isActing = true;
+  await runOrderAction(busy, 'keep_longer');
+  await runOrderAction(busy, 'fulfil');
+  assert.equal(busy.openDialog, null);
+  assert.deepEqual(requests, []);
+
+  const order = shownOrder({ hold_until: later });
+  await runOrderAction(order, 'fulfil');
+  assert.equal(order.openDialog, 'fulfil');
+  assert.deepEqual(requests, []);
+
+  await runOrderAction(order, 'keep_longer');
+  assert.deepEqual(
+    requests.map(({ path }) => path.split('.').at(-1)),
+    ['keep_longer', 'order_details']
+  );
+  assert.equal(said.length, 1);
+  assert.match(said[0], /^Kept until \S/);
 });
