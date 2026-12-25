@@ -791,14 +791,14 @@ spec [0044](../specs/0044-store-checkout/index.md) · code in `frappe_books/stor
 ### 45. Online orders in Books · in-progress
 Where staff see and work online orders in `/books`: a list of new orders, mark one paid, fulfil it (it becomes the sale in the ledger and stock), or cancel it. Staff get a push notification for each new order. An unpaid order that is never fulfilled releases its held items after a time the shop sets.
 **Done when:** a new online order shows in Books and pushes to shop staff within a minute; marking paid and fulfilling post the sale and move stock exactly once; cancelling or expiry releases the hold; each action checks the caller's role on the server; the order screens work on a phone.
-spec [0045](../specs/0045-online-orders-in-books/index.md)
+spec [0045](../specs/0045-online-orders-in-books/index.md) · code in `frappe_books/store/fulfilment.py`, `frontend/models/baseModels/OnlineOrder/`, `frontend/src/components/OnlineOrder/`
 - [x] Design it (spec): `/architect online orders in books`
-- [ ] Build it: `/develop online orders in books`
-  - [ ] The thin thread: list, order screen, mark as paid and fulfil for one prepaid pickup order, posted once at the agreed total (AC-1 to AC-5, AC-9 to AC-11, AC-15, AC-21)
-  - [ ] Fulfil in full: unpaid and delivery orders, where to ship from, short stock, clashes and lost answers (AC-9, AC-12, AC-15)
-  - [ ] The other actions: not paid, keep longer, after the hold, customer, cancel one or many, contact, history, undone sales, delete, and expiry (AC-6 to AC-8, AC-13, AC-14, AC-16, AC-17, AC-22 to AC-25)
-  - [ ] Pushes for new and paid orders, with the new switch (AC-18, AC-19)
-  - [ ] Phone, Kiswahili, and going live without the preview flag (AC-20, AC-26)
+- [x] Build it: `/develop online orders in books`
+  - [x] The thin thread: list, order screen, mark as paid and fulfil for one prepaid pickup order, posted once at the agreed total (AC-1 to AC-5, AC-9 to AC-11, AC-15, AC-21)
+  - [x] Fulfil in full: unpaid and delivery orders, where to ship from, short stock, clashes and lost answers (AC-9, AC-12, AC-15)
+  - [x] The other actions: not paid, keep longer, after the hold, customer, cancel one or many, contact, history, undone sales, delete, and expiry (AC-6 to AC-8, AC-13, AC-14, AC-16, AC-17, AC-22 to AC-25)
+  - [x] Pushes for new and paid orders, with the new switch (AC-18, AC-19)
+  - [x] Phone, Kiswahili, and going live without the preview flag (AC-20, AC-26)
 - [ ] Verify it: `/check verify online orders in books`
 - [ ] Test it: `/test online orders in books`
 - [ ] Review it (fresh model): `/check review online orders in books`

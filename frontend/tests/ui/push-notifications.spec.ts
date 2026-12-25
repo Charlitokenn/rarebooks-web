@@ -275,14 +275,23 @@ test('the Notifications tab switches an event off for the shop (AC-8)', async ({
   await expect(
     settings.getByRole('tab', { name: 'Notifications' })
   ).toHaveAttribute('aria-selected', 'true');
-  for (const name of ['Payment received', 'Low stock', 'Subscription']) {
-    await expect(settings.getByRole('switch', { name })).toBeChecked();
+  for (const name of [
+    'Payment received',
+    'New online order',
+    'Low stock',
+    'Subscription',
+  ]) {
+    await expect(
+      settings.getByRole('switch', { name, exact: true })
+    ).toBeChecked();
   }
 
   const saved = page.waitForResponse((response) =>
     response.url().includes('/api/v2/document/Books%20Notification%20Settings')
   );
-  await settings.getByRole('switch', { name: 'Low stock' }).click();
+  await settings
+    .getByRole('switch', { name: 'Low stock', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   expect((await saved).ok()).toBe(true);
   await page.getByRole('button', { name: 'No', exact: true }).click();
@@ -291,7 +300,9 @@ test('the Notifications tab switches an event off for the shop (AC-8)', async ({
     '/api/v2/document/Books Notification Settings/Books Notification Settings'
   );
   expect((await response.json()).data.low_stock).toBe(0);
-  await settings.getByRole('switch', { name: 'Low stock' }).click();
+  await settings
+    .getByRole('switch', { name: 'Low stock', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('button', { name: 'No', exact: true }).click();
 });

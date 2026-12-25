@@ -239,14 +239,14 @@ Internal functions:
 Tracer Bullet: one prepaid pickup order goes from the list to a posted sale before anything is thickened. The flag goes last.
 
 1. [x] **Thin thread, server**: the fields and migration, the shared shop lock, `order_details`, `mark_paid` and `fulfil` for a prepaid pickup order with its flag, invoice, shipment, payment, total check and rights; satisfies **AC-5**, **AC-9**, **AC-10**, **AC-11**, **AC-15**, **AC-21**
-2. [ ] **Thin thread, screen**: the `OnlineOrder` model, list, sidebar entry, pills, read only form, and the two dialogs; satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**
-3. [ ] **Fulfil in full**: unpaid orders, delivery with its fee, the location pick, shortages, clashes and lost answers; satisfies **AC-9**, **AC-12**, **AC-15**
-4. [ ] **The other actions**: not paid, keep longer, coming back after the hold, change customer, cancel, contact buttons; satisfies **AC-6**, **AC-7**, **AC-8**, **AC-13**, **AC-14**, **AC-23**, **AC-25**
-5. [ ] **Undone sales and delete**: the invoice cancel hook, amend, the guard on `online_order`, the link cleared on delete; satisfies **AC-22**, **AC-24**
-6. [ ] **Expiry and many at once**: the hourly job and Select mode; satisfies **AC-16**, **AC-17**
-7. [ ] **Pushes**: the new order push, its switch and patch, the payment push; satisfies **AC-18**, **AC-19**
-8. [ ] **Phone and Kiswahili**: footer, sheets, translations and the Playwright specs; satisfies **AC-26**
-9. [ ] **Go live**: remove the flag from `pages.py`, `boot.py`, `onlineStore.ts`, the router, sidebar, Item model, `api.ts`, CI, test helpers and READMEs; `store_opened`, the cache clear on first opening, and the deploy check below; satisfies **AC-20**
+2. [x] **Thin thread, screen**: the `OnlineOrder` model, list, sidebar entry, pills, read only form, and the two dialogs; satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**
+3. [x] **Fulfil in full**: unpaid orders, delivery with its fee, the location pick, shortages, clashes and lost answers; satisfies **AC-9**, **AC-12**, **AC-15**
+4. [x] **The other actions**: not paid, keep longer, coming back after the hold, change customer, cancel, contact buttons; satisfies **AC-6**, **AC-7**, **AC-8**, **AC-13**, **AC-14**, **AC-23**, **AC-25**
+5. [x] **Undone sales and delete**: the invoice cancel hook, amend, the guard on `online_order`, the link cleared on delete; satisfies **AC-22**, **AC-24**
+6. [x] **Expiry and many at once**: the hourly job and Select mode; satisfies **AC-16**, **AC-17**
+7. [x] **Pushes**: the new order push, its switch and patch, the payment push; satisfies **AC-18**, **AC-19**
+8. [x] **Phone and Kiswahili**: footer, sheets, translations and the Playwright specs; satisfies **AC-26**
+9. [x] **Go live**: remove the flag from `pages.py`, `boot.py`, `onlineStore.ts`, the router, sidebar, Item model, `api.ts`, CI, test helpers and READMEs; `store_opened`, the cache clear on first opening, and the deploy check below; satisfies **AC-20**
 
 **Before you deploy**: list the stores this changes, and ask those owners. A store with `store_enabled` 1 goes public. One with only `store_ever_opened` 1 starts showing its closed page at the root address. Run this in each bench folder. It prints every site's name, with the fields that are on below it:
 
