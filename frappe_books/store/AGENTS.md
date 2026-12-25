@@ -1,8 +1,8 @@
-# store (online store, specs 0040 to 0045)
+# store (online store, specs 0040 to 0046)
 
 ## Overview
 
-The server side of each shop's public online store: whether it is open, what a guest may read, what an item costs there, the public copies of its pictures, and publishing items in bulk. It also takes a guest's order at checkout and keeps its stock aside, and holds the actions staff work orders with in /books. The home, group, search, item, cart, checkout, order and policy pages are served at the root address once the shop has turned its store on for the first time; no bench flag is involved. Governing specs: [docs/specs/0040-online-store-settings/index.md](../../docs/specs/0040-online-store-settings/index.md), [0041](../../docs/specs/0041-store-home-item-listing/index.md), [0042](../../docs/specs/0042-store-item-page/index.md), [0043](../../docs/specs/0043-store-cart/index.md), [0044](../../docs/specs/0044-store-checkout/index.md) and [0045](../../docs/specs/0045-online-orders-in-books/index.md).
+The server side of each shop's public online store: whether it is open, what a guest may read, what an item costs there, the public copies of its pictures, and publishing items in bulk. It also takes a guest's order at checkout and keeps its stock aside, holds the actions staff work orders with in /books, and builds what the shop's TikTok and Meta pixels are told. The home, group, search, item, cart, checkout, order and policy pages are served at the root address once the shop has turned its store on for the first time; no bench flag is involved. Governing specs: [docs/specs/0040-online-store-settings/index.md](../../docs/specs/0040-online-store-settings/index.md), [0041](../../docs/specs/0041-store-home-item-listing/index.md), [0042](../../docs/specs/0042-store-item-page/index.md), [0043](../../docs/specs/0043-store-cart/index.md), [0044](../../docs/specs/0044-store-checkout/index.md), [0045](../../docs/specs/0045-online-orders-in-books/index.md) and [0046](../../docs/specs/0046-store-ad-pixels/index.md).
 
 ## Key files
 
@@ -20,6 +20,8 @@ The server side of each shop's public online store: whether it is open, what a g
 | `orders.py` | Reading an order for its buyer: by request key, and by token for the thank you page |
 | `totals.py` | `store_totals`: line amounts, delivery fee, tax and total, as Decimals |
 | `../templates/store/` | The page templates and `style.css`, standing alone from Frappe's `web.html`; `cart_script.html` is the store's only script, and includes `checkout_script.html` on `/checkout` |
+| `ads.py` | The TikTok and Meta pixels (spec 0046): reading a pasted id, which pages may load one, the events and amounts for each network, and `quietly`, which turns an ad error into no ads |
+| `../templates/store/ads_script.html`, `ads_notice.html` | The ad part of `cart_script.html`, included only on a page with ad settings or the notice, and the notice with its opt out on `/policies/privacy` |
 | `images.py` | Public copies of private images (`public_url`, `is_usable`), cleaning up after a rollback (`discard_orphans`), and the `File` `on_trash` hook that takes a deleted copy offline (`on_file_trash`) |
 | `items.py` | `set_published`: bulk publish from the Item list |
 | `../frappe_books/doctype/books_store_settings/` | The settings single and every rule on its fields, with the rows Books Store Payment Option and Books Store Pickup Point |
@@ -52,8 +54,12 @@ bench --site <site> run-tests --app frappe_books --module frappe_books.tests.tes
 - Buyer details never reach a log or the thank you page: `place_order` catches every error itself and logs only its type and line numbers. An order is found by its random token or request key, never by its number (spec 0044 AC-15, AC-20).
 - A new item field the pages depend on goes in `catalogue.ITEM_FIELDS`, and any other save that changes the list calls `clear_catalogue()`, which waits for the commit (spec 0041 AC-19).
 - Templates turn autoescape on and never use `|safe` on data. A setting that goes into CSS or a link is checked again in `pages.store_identity` (spec 0041 AC-18).
-- Store pages are in English only, with strings still in `_()`, and carry no Frappe assets and no script but `cart_script.html`. That script holds no English and no data: both reach it through `data-` attributes. Its only network requests are POSTs without cookies: to `quote` on `/cart`, and to `review` and `place_order` on `/checkout` (spec 0041 AC-17, spec 0042 AC-17, spec 0043 AC-19, spec 0044 AC-23).
+- Store pages are in English only, with strings still in `_()`, and carry no Frappe assets and no script but `cart_script.html`. That script holds no English and no data: both reach it through `data-` attributes. Its only requests to the shop are POSTs without cookies: to `quote` on `/cart`, and to `review` and `place_order` on `/checkout`. While a pixel is set, its ad part also adds the two networks' own files, late (spec 0041 AC-17, spec 0042 AC-17, spec 0043 AC-19, spec 0044 AC-23, spec 0046 AC-6, AC-18).
 - The cart lives in the buyer's `localStorage` under `books_store_cart_v1`, item names and whole quantities only. `books_store_seen_v1` holds the prices they last saw, and `books_store_fulfil_v1` their delivery or pickup choice. `books_store_order_key_v1` holds the key that makes a repeated try the same order; it is removed only once the order is placed or the buyer starts a new one (spec 0044 AC-13). Cart and checkout share these shapes, and nothing in them is trusted: check price and stock again on the server. What the buyer types is never saved in the browser.
+- A page may load a pixel only through `pages.with_ads`: home, group, item and cart, and `/checkout` once an order is placed and the form is out of the page. Never the order or search page, since a pixel sends the page's address, and never for a signed in user, since the store shares its address with /books (spec 0046 AC-4, AC-10).
+- TikTok's file also reports by itself the text and link address of what a buyer presses. So no page that may load a pixel links to an order or shows what a buyer typed about themselves (spec 0046 AC-7).
+- Build anything for the networks on the server, through `ads.quietly`, and in `place_order` only after the retry loop, so an ad error can never undo or hold up an order (spec 0046 AC-16). Read ids through `ads.checked_ids`, never the raw setting (AC-17). The id patterns are written again in `StoreSettings.ts`: change both sides together.
+- `books_store_no_ads_v1` in `localStorage` holds the buyer's choice to turn ad tracking off, and `books_store_purchase_v1` a Purchase not yet told to every network. Check `allowed()` before you load or send anything, and pass a changed choice on to a file already in the page (spec 0046 AC-5, AC-12).
 - The only stock number a guest may get is the buy limit from `pages.item_limit`, never a count above 5 (spec 0042 AC-5, spec 0043 AC-7).
 - `MAX_LINE_QTY` (`pages.py`) and `MAX_CART_LINES` (`cart.py`) are written again in `cart_script.html`: change both sides together.
 - `store_totals` repeats the tax rule of `../accounting/invoice.py`, which reads whole documents and so can't serve a guest. A change to one goes in both; a test keeps them in step (spec 0043 AC-12, AC-20).
@@ -61,6 +67,7 @@ bench --site <site> run-tests --app frappe_books --module frappe_books.tests.tes
 
 ## Gotchas
 
+- Neither ad network's currency list has TZS. For a currency a network doesn't take, amounts go to it in US dollars at the shop's own `usd_rate`, and with no rate the event carries no amount. Add a currency to `ads.py` only once the network's Test events tool shows it is taken (spec 0046 AC-9).
 - Answer a missing store page with the store's own 404 page, never Frappe's: Frappe remembers a 404 by address, so the page would stay missing.
 - Frappe keeps a file's bytes while any File row has the same content hash, and the private original always does. So a rolled back or deleted public copy needs `discard_orphans` or `on_file_trash` to leave the disk. A rollback to a savepoint runs no callbacks: call `discard_orphans()` yourself, as `items.py` does.
 - Frappe adds a second File row for a logo or banner copy (an Attach Image field), but not for `store_image` (a Data field).

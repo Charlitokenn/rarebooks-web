@@ -230,7 +230,7 @@ Tracer Bullet: one network goes from the settings screen to its Test events tool
 
 - [ ] Record here from build step 1: does Meta take TZS on a pixel event, and on which domain do `_fbp`, `_fbc` and `_ttp` land?
 - [ ] Spec 0039 AC-3 falls back to the `_fbc` cookie at sign up. If shops share it with rarebooks.cc, a click on a shop's ad could be credited to a RareBooks sign up: drop that fallback, or list the shops' parent domain as a public suffix.
-- [ ] Amend on build: 0040 AC-5 (two keys) and AC-11 (no pixel sentence); 0041 AC-19, AC-21; 0042 AC-17; 0043 AC-18, AC-19, AC-22; 0044 AC-3, AC-13, AC-14, AC-23. Fix the note in `default_privacy_policy()` and the script rules in `frappe_books/store/AGENTS.md`.
+- [x] Amend on build (done 2026-12-25): 0040 AC-5 (two keys) and AC-11 (no pixel sentence); 0041 AC-13, AC-19, AC-21; 0042 AC-17; 0043 AC-18, AC-19, AC-22; 0044 AC-2, AC-3, AC-13, AC-14, AC-23. Fix the note in `default_privacy_policy()` and the script rules in `frappe_books/store/AGENTS.md`.
 - [ ] Spec 0047: TikTok's `Metadata` call also reads description tags and structured data, so whatever 0047 adds to a page goes to TikTok too. Keep it to what is already public.
 - [ ] Spec 0047: use the item `name` as the product id in structured data, the same id the pixels send.
 - [ ] Spec 0048: measure the load target with both pixels on.

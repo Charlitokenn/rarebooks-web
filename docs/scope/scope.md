@@ -818,7 +818,7 @@ spec [0046](../specs/0046-store-ad-pixels/index.md) · code in `frappe_books/sto
   - [x] Purchase once per order, the 2 second limit and the late send (AC-10 to AC-12, AC-16)
   - [ ] Script rules, Kiswahili settings and the staging proof (AC-18, AC-19)
 - [ ] Verify it: `/check verify tiktok and meta pixels on the store`
-- [ ] Test it: `/test tiktok and meta pixels on the store`
+- [x] Test it: `/test tiktok and meta pixels on the store`
 - [x] Review it (fresh model): `/check review tiktok and meta pixels on the store`
 - [ ] Document it: `/document tiktok and meta pixels on the store`
 
