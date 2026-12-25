@@ -801,7 +801,7 @@ spec [0045](../specs/0045-online-orders-in-books/index.md) · code in `frappe_bo
   - [x] Phone, Kiswahili, and going live without the preview flag (AC-20, AC-26)
 - [x] Verify it: `/check verify online orders in books`
 - [x] Test it: `/test online orders in books`
-- [ ] Review it (fresh model): `/check review online orders in books`
+- [x] Review it (fresh model): `/check review online orders in books`
 - [ ] Document it: `/document online orders in books`
 
 ## Slice 26: Store reach
