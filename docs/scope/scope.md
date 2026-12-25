@@ -786,7 +786,7 @@ spec [0044](../specs/0044-store-checkout/index.md) · code in `frappe_books/stor
 - [x] Verify it: `/check verify store checkout`
 - [x] Test it: `/test store checkout`
 - [x] Review it (fresh model): `/check review store checkout`
-- [ ] Document it: `/document store checkout`
+- [x] Document it: `/document store checkout`
 
 ### 45. Online orders in Books · needs a decision
 Where staff see and work online orders in `/books`: a list of new orders, mark one paid, fulfil it (it becomes the sale in the ledger and stock), or cancel it. Staff get a push notification for each new order. An unpaid order that is never fulfilled releases its held items after a time the shop sets.
