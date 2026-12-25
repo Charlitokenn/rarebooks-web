@@ -15,7 +15,7 @@ The Books user interface: a Vue 3 + frappe-ui 1.0.0 single page app that renders
 | `src/utils/analytics.ts` | PostHog product analytics: `startAnalytics` from the `books.analytics` boot block, `track`, `trackPageview` (route template), `captureError` and `scrubEvent`; the only module that imports `posthog-js`, and only with a dynamic import after start up (spec 0027) |
 | `src/utils/docs.ts` | Every help link: the RareBooks docs address `DOCS_BASE_URL`, the screen to page map `docsPathMap`, `docsUrl`/`openDocs`, and `holdDocsPath` for overlays (spec 0015) |
 | `src/utils/locations.ts` | Location tracking on the client: `locationTrackingOn`, the limited user check, the location filter options and the dashboard location pick (spec 0029) |
-| `src/utils/onlineStore.ts` | `storePreviewOn`: whether the Online Store screen, its sidebar entry and publishing show, from the `books_store_preview` flag in the boot, until spec 0044 (spec 0041) |
+| `src/utils/onlineStore.ts` | `storePreviewOn`: whether the Online Store screen, its sidebar entry and publishing show, from the `books_store_preview` flag in the boot, until spec 0045 (specs 0041 and 0044) |
 | `models/index.ts` | `frappeModels`: one model per schema name, extending `FrappeDoc` ([models/README.md](models/README.md)) |
 | `fyo/` | Shared primitives: the `fyo` singleton, translation, formatting, money, observer events ([fyo/README.md](fyo/README.md)) |
 | `src/web/main.ts`, `src/initFyo.ts`, `src/router.ts` | Startup and routes ([src/README.md](src/README.md)) |
