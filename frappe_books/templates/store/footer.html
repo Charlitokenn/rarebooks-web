@@ -29,6 +29,7 @@
 {% for policy in store.policies %}<li><a href="{{ policy.url }}">{{ policy.label }}</a></li>
 {% endfor %}
 </ul>
+{% if store.ad_networks %}<p class="hint"><a class="inline-link" href="/policies/privacy">{{ _("This store uses ad pixels.") }}</a></p>{% endif %}
 </section>
 {% endif %}
 </div></footer>

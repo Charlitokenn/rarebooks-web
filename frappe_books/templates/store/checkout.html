@@ -16,7 +16,7 @@ attributes here. No button submits the form, so Enter never puts what the buyer 
 {% block content %}{% autoescape true %}
 <div class="section-head"><h1>{{ _("Checkout") }}</h1></div>
 <div class="notices" tabindex="-1" data-notices></div>
-<form class="cart-grid checkout" method="post" novalidate data-checkout-form data-msg-failed="{{ _("We couldn't load prices. Check your connection.") }}" data-msg-busy="{{ _('Too many tries. Wait a minute and try again.') }}" data-msg-wait="{{ _('Too many tries. Wait a while and try again.') }}" data-msg-lost="{{ _("We couldn't tell if your order went through. Press Place order again. You won't order twice.") }}" data-msg-refused="{{ _("We couldn't place your order. Message the shop.") }}" data-msg-blocked="{{ _('Your browser blocked the cart.') }}" data-msg-exists="{{ _('You already placed order {0}.') }}">
+<form class="cart-grid checkout" method="post" novalidate data-checkout-form data-msg-failed="{{ _("We couldn't load prices. Check your connection.") }}" data-msg-busy="{{ _('Too many tries. Wait a minute and try again.') }}" data-msg-wait="{{ _('Too many tries. Wait a while and try again.') }}" data-msg-lost="{{ _("We couldn't tell if your order went through. Press Place order again. You won't order twice.") }}" data-msg-refused="{{ _("We couldn't place your order. Message the shop.") }}" data-msg-blocked="{{ _('Your browser blocked the cart.') }}" data-msg-exists="{{ _('You already placed order {0}.') }}" data-msg-opening="{{ _('Opening your order…') }}">
 <fieldset class="plain" data-fields>
 <section>
 <h2>{{ _("Your details") }}</h2>

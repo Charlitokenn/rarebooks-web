@@ -813,9 +813,9 @@ spec [0046](../specs/0046-store-ad-pixels/index.md) · code in `frappe_books/sto
 - [x] Design it (spec): `/architect tiktok and meta pixels on the store`
 - [ ] Build it: `/develop tiktok and meta pixels on the store`
   - [ ] The thin thread: a pixel id in the settings, late loading, page view and ViewContent seen in each network's Test events tool, and whether Meta takes TZS (AC-1, AC-4, AC-6 to AC-8, AC-16)
-  - [ ] The buyer's notice and the way to turn tracking off (AC-5, AC-13 to AC-15)
-  - [ ] Settings in full and the shopping events: pasted code, the dollar rate, AddToCart and InitiateCheckout (AC-2 to AC-4, AC-7 to AC-9, AC-17)
-  - [ ] Purchase once per order, the 2 second limit and the late send (AC-10 to AC-12, AC-16)
+  - [x] The buyer's notice and the way to turn tracking off (AC-5, AC-13 to AC-15)
+  - [x] Settings in full and the shopping events: pasted code, the dollar rate, AddToCart and InitiateCheckout (AC-2 to AC-4, AC-7 to AC-9, AC-17)
+  - [x] Purchase once per order, the 2 second limit and the late send (AC-10 to AC-12, AC-16)
   - [ ] Script rules, Kiswahili settings and the staging proof (AC-18, AC-19)
 - [ ] Verify it: `/check verify tiktok and meta pixels on the store`
 - [ ] Test it: `/test tiktok and meta pixels on the store`

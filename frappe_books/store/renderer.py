@@ -19,6 +19,8 @@ MESSAGE_PAGE = "message"
 HEADERS = {"Cache-Control": "private, no-cache", "Vary": "Cookie"}
 # The address of an order's page is its key, so it is kept nowhere and told to no other site (spec 0044 AC-15).
 ORDER_HEADERS = {**HEADERS, "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer"}
+# The address holds what the buyer typed, which the next page's pixel must not read (spec 0046 AC-4).
+SEARCH_HEADERS = {**HEADERS, "Referrer-Policy": "origin"}
 
 
 class StorePage(BaseRenderer):
@@ -82,6 +84,9 @@ def open_page() -> tuple[str, dict | None]:
 def respond(template: str, context: dict, status: int = 200) -> Response:
 	html = frappe.get_template(f"templates/store/{template}.html").render(context)
 	# Its own response, since Frappe's guesses the type from a dot in the path, as in a group named `x.png`.
-	return Response(
-		html, status=status, mimetype="text/html", headers=ORDER_HEADERS if is_under("order") else HEADERS
-	)
+	headers = HEADERS
+	if is_under("order"):
+		headers = ORDER_HEADERS
+	elif is_under("search"):
+		headers = SEARCH_HEADERS
+	return Response(html, status=status, mimetype="text/html", headers=headers)

@@ -70,9 +70,17 @@ def close_store():
 	settings.save()
 
 
+def set_pixels(tiktok=None, meta=None, usd_rate=0):
+	"""The ad pixels of the store (spec 0046); none without arguments."""
+	settings = frappe.get_doc(SETTINGS)
+	settings.update({"tiktok_pixel_id": tiktok, "meta_pixel_id": meta, "usd_rate": usd_rate})
+	settings.save()
+
+
 def put_store_away():
 	"""The store off, its items unpublished and never opened, so `/` is Frappe's again."""
 	close_store()
+	set_pixels()
 	remove_orders()
 	frappe.db.set_value("Books Item", {"item_group": ["in", [GROUP, ITEM_GROUP]]}, "show_in_store", 0)
 	frappe.db.set_single_value(SETTINGS, "store_ever_opened", 0)

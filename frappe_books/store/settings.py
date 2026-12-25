@@ -35,6 +35,8 @@ PUBLIC_FIELDS = (
 	"return_policy",
 	"privacy_policy",
 	"store_tagline",
+	"tiktok_pixel_id",
+	"meta_pixel_id",
 )
 PUBLIC_CHECKS = ("offer_delivery", "offer_pickup", "pay_on_delivery")
 
@@ -105,8 +107,8 @@ def price_lists_on() -> bool:
 
 def default_privacy_policy() -> str:
 	"""The privacy text a new store starts with, in the site's language (AC-11): buyers read it, so the
-	language of the Manager who opens the screen never picks it. Spec 0046 adds the pixel sentence when it
-	adds pixels.
+	language of the Manager who opens the screen never picks it. Ad pixels are not named here: the privacy page
+	draws that notice live (spec 0046 AC-15).
 	"""
 	return _(
 		"We collect your name, phone number and delivery address to handle your order, "

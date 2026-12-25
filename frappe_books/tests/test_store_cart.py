@@ -150,7 +150,8 @@ class IntegrationTestStoreCartQuote(StoreCartTestCase):
 		self.commit()
 		answer = self.quote(("Hammer", 2))
 		self.assertEqual(
-			set(answer), {"state", "html", "notices", "dropped", "fulfil", "seen", "count", "can_checkout"}
+			set(answer),
+			{"state", "html", "notices", "dropped", "fulfil", "seen", "count", "can_checkout", "ads"},
 		)
 		self.assertEqual((answer["state"], answer["count"], answer["notices"]), ("open", 2, []))
 		self.assertEqual(Decimal(answer["seen"]["Hammer"]), 1500)

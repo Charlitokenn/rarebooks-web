@@ -5,6 +5,7 @@ items only from the catalogue (AC-20), plus one item's stock and store descripti
 function returns None when the address has no page.
 """
 
+import json
 import re
 from decimal import ROUND_FLOOR, Decimal
 from urllib.parse import quote, urlencode
@@ -14,6 +15,7 @@ from frappe import _
 from frappe.utils import cint, fmt_money, get_url
 
 from frappe_books.permissions import has_app_permission
+from frappe_books.store import ads
 from frappe_books.store.catalogue import available_quantities, get_catalogue, inventory_on
 from frappe_books.store.settings import DEFAULT_BRAND_COLOR, DOCTYPE, public_settings, store_is_open
 
@@ -79,7 +81,7 @@ def home_page() -> dict:
 	]
 	if ungrouped:
 		sections.append(_section(_("More items"), group_path(None), ungrouped, page))
-	return {**page, "is_home": True, "sections": sections}
+	return with_ads({**page, "is_home": True, "sections": sections}, ads.SHOP)
 
 
 def group_page(segment: str, name: str, page_arg: str | None) -> dict | None:
@@ -88,7 +90,8 @@ def group_page(segment: str, name: str, page_arg: str | None) -> dict | None:
 	rows = [row for row in get_catalogue() if row["item_group"] == group]
 	if not rows:
 		return None
-	return _listing(group or _("More items"), rows, page_arg, group_path(group))
+	page = _listing(group or _("More items"), rows, page_arg, group_path(group))
+	return with_ads(page, ads.SHOP) if page else None
 
 
 def search_page(query: str | None, page_arg: str | None) -> dict | None:
@@ -115,6 +118,7 @@ def policy_page(kind: str) -> dict | None:
 		**page,
 		"heading": policy["label"],
 		"text": policy["text"],
+		"ad_notice": kind == "privacy" and page["store"]["ad_networks"],
 		"title": page_title(policy["label"], page),
 	}
 
@@ -133,7 +137,7 @@ def item_page(name: str) -> dict | None:
 	page_url = f"{store['url']}{item_path(row['name'])}"
 	description = frappe.db.get_value("Books Item", row["name"], "store_description")
 	more = [other for other in rows if other["item_group"] == group and other["name"] != row["name"]]
-	return {
+	shown = {
 		**page,
 		"title": page_title(row["name"], page),
 		"item": item_card(row, store),
@@ -154,28 +158,41 @@ def item_page(name: str) -> dict | None:
 			store["whatsapp_url"], _("Hello, I would like to order {0}: {1}").format(row["name"], page_url)
 		),
 	}
+	events = store["pixels"] and ads.quietly(ads.item_events, row["name"], row["price"], store["currency"])
+	return with_ads(shown, ads.SHOP, item=json.dumps(events) if events else None)
 
 
 def cart_page() -> dict:
 	"""The cart before its lines, which only the buyer's browser knows (0043 AC-2)."""
 	page = shell()
-	return {
+	shown = {
 		**page,
 		"title": page_title(_("Cart"), page),
 		"order_url": whatsapp_link(page["store"]["whatsapp_url"], _("Hello, I would like to order.")),
 	}
+	return with_ads(shown, ads.SHOP)
 
 
 def checkout_page() -> dict:
 	"""The checkout form before its summary, which only the buyer's cart can fill (0044 AC-2)."""
 	page = shell()
-	return {
+	shown = {
 		**page,
 		"title": page_title(_("Checkout"), page),
 		"is_checkout": True,
 		"has_privacy_policy": any(policy["kind"] == "privacy" for policy in page["store"]["policies"]),
 		"order_url": whatsapp_link(page["store"]["whatsapp_url"], _("Hello, I would like to order.")),
 	}
+	return with_ads(shown, ads.CHECKOUT)
+
+
+def with_ads(page: dict, kind: str, **more) -> dict:
+	"""`page` with its ad settings, for the few pages that may load a pixel (spec 0046 AC-4).
+
+	Never for a page whose address holds an order's token or what the buyer searched for: a pixel sends the address.
+	"""
+	settings = ads.page_ads(kind, page["store"]["pixels"])
+	return {**page, "ads": settings and {**settings, **more}}
 
 
 def item_limit(row: dict, n: int | None, inventory_on: bool) -> tuple[str | None, int]:
@@ -212,10 +229,12 @@ def store_identity(settings: dict) -> dict:
 	checked again here, and one that fails is left out (AC-18).
 	"""
 	name = (settings["store_name"] or "").strip() or _company_name() or _("Online Store")
+	pixels = ads.checked_ids(settings)
 	policies = [
 		{"kind": kind, "label": label, "text": text, "url": f"/policies/{kind}"}
 		for kind, label in _policy_labels().items()
-		if (text := (settings[POLICY_FIELDS[kind]] or "").strip())
+		# With a pixel set the privacy page always exists, for the notice drawn on it (spec 0046 AC-13).
+		if (text := (settings[POLICY_FIELDS[kind]] or "").strip()) or (kind == "privacy" and pixels)
 	]
 	whatsapp = _phone_digits(settings["whatsapp_number"]).removeprefix("+")
 	email = (settings["email"] or "").strip()
@@ -239,6 +258,8 @@ def store_identity(settings: dict) -> dict:
 			if (url := _https_url(settings[field]))
 		],
 		"policies": policies,
+		"pixels": pixels,
+		"ad_networks": ads.names_of(pixels),
 	}
 
 

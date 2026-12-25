@@ -73,6 +73,47 @@ function socialValidation(site: string) {
   };
 }
 
+/**
+ * Mirrors of the server's `store/ads.py` (spec 0046 AC-2): a pixel's id, or
+ * the network's whole code with one id in it.
+ */
+const AD_PIXELS = {
+  tiktok_pixel_id: {
+    plain: /^(?=[0-9]*[A-Za-z])[A-Za-z0-9]{10,40}$/,
+    snippets: [/ttq\s*\.\s*load\s*\(\s*(['"])(?<id>[^'"]*)\1/g],
+  },
+  meta_pixel_id: {
+    plain: /^[0-9]{10,20}$/,
+    snippets: [
+      /fbq\s*\(\s*(['"])init\1\s*,\s*(['"])(?<id>[^'"]*)\2/g,
+      /facebook\.com\/tr\?id=(?<id>[^&'"\s<>]*)/g,
+    ],
+  },
+};
+
+function validateAdPixel(
+  fieldname: keyof typeof AD_PIXELS,
+  label: () => string
+) {
+  const { plain, snippets } = AD_PIXELS[fieldname];
+  return (value: DocValue) => {
+    const pasted = String(value ?? '').trim();
+    if (!pasted || plain.test(pasted)) {
+      return;
+    }
+    const found = new Set(
+      snippets.flatMap((snippet) =>
+        [...pasted.matchAll(snippet)].map((match) => match.groups?.id ?? '')
+      )
+    );
+    if (found.size !== 1 || !plain.test([...found][0])) {
+      throw new ValidationError(
+        t`We couldn't find a pixel ID in ${label()}. Copy the ID from Events Manager in your ad account.`
+      );
+    }
+  };
+}
+
 /** Stock is tracked, so delivery and pickup name the location that holds it (spec 0040 AC-17). */
 function inventoryOn(): boolean {
   return !!fyo.singles.AccountingSettings?.enable_inventory;
@@ -179,6 +220,9 @@ export class StoreSettings extends FrappeDoc {
   declare delivery_policy?: string;
   declare return_policy?: string;
   declare privacy_policy?: string;
+  declare tiktok_pixel_id?: string;
+  declare meta_pixel_id?: string;
+  declare usd_rate?: number;
 
   validations: ValidationMap = {
     whatsapp_number: validateWhatsapp,
@@ -186,6 +230,11 @@ export class StoreSettings extends FrappeDoc {
     instagram_url: socialValidation('instagram.com'),
     tiktok_url: socialValidation('tiktok.com'),
     facebook_url: socialValidation('facebook.com'),
+    tiktok_pixel_id: validateAdPixel(
+      'tiktok_pixel_id',
+      () => t`TikTok Pixel ID`
+    ),
+    meta_pixel_id: validateAdPixel('meta_pixel_id', () => t`Meta Pixel ID`),
   };
 
   /**
@@ -237,5 +286,7 @@ export class StoreSettings extends FrappeDoc {
     delivery_location: () => !inventoryOn(),
     // The store shows item rates while price lists are off (AC-16).
     price_list: () => !this.fyo.singles.AccountingSettings?.enable_price_list,
+    // A shop that sells in dollars needs no rate (spec 0046 AC-3).
+    usd_rate: () => this.fyo.singles.SystemSettings?.currency === 'USD',
   };
 }

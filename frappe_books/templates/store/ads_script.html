@@ -1,0 +1,313 @@
+{#- The ad pixels' part of the store's one script, there only on a page that may load a pixel or that shows the
+notice about them (spec 0046 AC-18). It holds no English and no id: both reach it through `data-` attributes.
+Nothing in it may stop a buyer, so the rest of the script calls `ads` and never waits for more than it promises. -#}
+	function setUpAds() {
+		const OFF_KEY = 'books_store_no_ads_v1';
+		const PURCHASE_KEY = 'books_store_purchase_v1';
+		const DAY = 24 * 60 * 60 * 1000;
+		/* How long an order's page waits at most, and what one request gets to leave a page (AC-7, AC-11). */
+		const PURCHASE_LIMIT = 2000;
+		const LEAVE_TIME = 500;
+		const page = find('[data-ads]');
+		const ids = page ? { tiktok: page.dataset.adsTiktok, meta: page.dataset.adsMeta } : {};
+		const isShop = !!page && page.dataset.ads === 'shop';
+		const sleep = (time) => new Promise((done) => setTimeout(done, time));
+
+		/* Each network's own base code without its script tag, which is ours, so we know when the file came. */
+		const networks = {
+			tiktok: {
+				file: (id) => `https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=${id}&lib=ttq`,
+				prepare(id) {
+					window.TiktokAnalyticsObject = 'ttq';
+					const ttq = (window.ttq = window.ttq || []);
+					ttq.methods = [
+						'page', 'track', 'identify', 'instances', 'debug', 'on', 'off', 'once', 'ready', 'alias', 'group',
+						'enableCookie', 'disableCookie', 'holdConsent', 'revokeConsent', 'grantConsent',
+					];
+					ttq.setAndDefer = (target, method) => {
+						target[method] = (...args) => target.push([method, ...args]);
+					};
+					ttq.methods.forEach((method) => ttq.setAndDefer(ttq, method));
+					ttq.instance = (name) => {
+						const instance = ttq._i[name] || [];
+						ttq.methods.forEach((method) => ttq.setAndDefer(instance, method));
+						return instance;
+					};
+					ttq._i = { [id]: [] };
+					ttq._i[id]._u = 'https://analytics.tiktok.com/i18n/pixel/events.js';
+					ttq._t = { [id]: Date.now() };
+					ttq._o = { [id]: {} };
+				},
+				tell(name, data, id) {
+					if (name === 'PageView') window.ttq.page();
+					else if (id) window.ttq.track(name, data, { event_id: id });
+					else window.ttq.track(name, data);
+				},
+			},
+			meta: {
+				file: () => 'https://connect.facebook.net/en_US/fbevents.js',
+				prepare(id) {
+					if (!window.fbq) {
+						const fbq = (window.fbq = function () {
+							if (fbq.callMethod) fbq.callMethod.apply(fbq, arguments);
+							else fbq.queue.push(arguments);
+						});
+						if (!window._fbq) window._fbq = fbq;
+						fbq.push = fbq;
+						fbq.loaded = true;
+						fbq.version = '2.0';
+						fbq.queue = [];
+					}
+					/* No button clicks and no page data, only the events below. */
+					window.fbq('set', 'autoConfig', false, id);
+					window.fbq('init', id);
+				},
+				tell(name, data, id) {
+					if (name === 'PageView') window.fbq('track', name);
+					else if (id) window.fbq('track', name, data, { eventID: id });
+					else window.fbq('track', name, data);
+				},
+			},
+		};
+		const set = Object.keys(networks).filter((network) => ids[network]);
+
+		/* A choice that could not be kept can't be honoured, so such a browser gets no pixel (AC-5). */
+		const canKeep = (() => {
+			try {
+				read(OFF_KEY);
+				localStorage.setItem(`${OFF_KEY}_try`, '1');
+				localStorage.removeItem(`${OFF_KEY}_try`);
+				return true;
+			} catch (error) {
+				return false;
+			}
+		})();
+		const isSignalled = navigator.globalPrivacyControl === true;
+
+		/* Asked again before every event, so turning it off in one tab stops the others. */
+		function allowed() {
+			if (!canKeep || navigator.globalPrivacyControl === true) return false;
+			try {
+				return !read(OFF_KEY).off;
+			} catch (error) {
+				return false;
+			}
+		}
+
+		let begin;
+		const begun = new Promise((done) => (begin = done));
+		const files = {};
+
+		/* Whether the network's file came. Asked for once, and only after `begin`; what waits for it keeps its order. */
+		const loaded = (network) => (files[network] = files[network] || begun.then(() => load(network)));
+
+		function load(network) {
+			return new Promise((done) => {
+				try {
+					if (!allowed()) return done(false);
+					networks[network].prepare(ids[network]);
+					const tag = document.createElement('script');
+					tag.async = true;
+					tag.onload = () => done(true);
+					tag.onerror = () => done(false);
+					tag.src = networks[network].file(encodeURIComponent(ids[network]));
+					document.head.appendChild(tag);
+				} catch (error) {
+					done(false);
+				}
+			});
+		}
+
+		function tell(network, name, data, id) {
+			try {
+				networks[network].tell(name, data, id);
+			} catch (error) {}
+		}
+
+		/* Ends once every network was told and had time to send it, or can't be told. Never fails. */
+		function send(name, events) {
+			if (!allowed()) return Promise.resolve();
+			return Promise.all(
+				set
+					.filter((network) => name === 'PageView' || (events && events[network]))
+					.map(async (network) => {
+						if (!(await loaded(network)) || !allowed()) return;
+						tell(network, name, events && events[network]);
+						await sleep(LEAVE_TIME);
+					})
+			);
+		}
+
+		function itemEvents() {
+			try {
+				return JSON.parse(page.dataset.adsItem);
+			} catch (error) {
+				return null;
+			}
+		}
+
+		/* The item page's own event for another quantity. Whole ten thousandths, so half a cent rounds up. */
+		function times(event, quantity) {
+			const [line] = event.contents;
+			const price = line.price === undefined ? line.item_price : line.price;
+			const more = { ...event, contents: [{ ...line, quantity }] };
+			if (price !== undefined) more.value = Math.round((Math.round(price * 10000) * quantity) / 100) / 100;
+			return more;
+		}
+
+		/* Told by the item page once the cart was saved, with how many were really added. */
+		function added(quantity) {
+			try {
+				const events = quantity > 0 && itemEvents();
+				if (!events) return;
+				const more = Object.entries(events).map(([network, event]) => [network, times(event, quantity)]);
+				send('AddToCart', Object.fromEntries(more));
+				begin();
+			} catch (error) {}
+		}
+
+		let quoted, opening;
+
+		/* A plain press waits a moment for the event to leave; one that opens a new tab leaves this page alone. */
+		function onCheckout(event) {
+			const link = event.target.closest('[data-checkout]');
+			if (!link || event.button > 1) return;
+			const isPlain =
+				!event.button && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+			if (opening) return isPlain && event.preventDefault();
+			if (!quoted || !allowed()) return;
+			const sent = send('InitiateCheckout', quoted);
+			begin();
+			if (!isPlain) return;
+			event.preventDefault();
+			opening = true;
+			Promise.race([sent, sleep(LEAVE_TIME)]).then(() => location.assign(link.href));
+		}
+
+		/* The last purchase, kept until every network was told (AC-10, AC-12). */
+		function kept() {
+			const sale = read(PURCHASE_KEY);
+			return typeof sale.id === 'string' && Number.isFinite(sale.at) && Array.isArray(sale.left) && sale.events
+				? sale
+				: null;
+		}
+
+		const keep = (sale) => localStorage.setItem(PURCHASE_KEY, JSON.stringify(sale));
+
+		/* The network is struck off first, so it is never told twice: a purchase counted double would be worse than
+		one that is lost. */
+		async function tellPurchase(network, id, isOver) {
+			if (!(await loaded(network)) || isOver()) return;
+			try {
+				const sale = allowed() && kept();
+				if (!sale || sale.id !== id || !sale.left.includes(network)) return;
+				keep({ ...sale, left: sale.left.filter((each) => each !== network) });
+				tell(network, 'Purchase', sale.events[network], id);
+			} catch (error) {
+				return;
+			}
+			await sleep(LEAVE_TIME);
+		}
+
+		/* Tells the networks about an order from the checkout, after `clearPage` took the buyer's details off it.
+		Answers with what to wait for, or null when there is nothing to send. */
+		function purchase(order, clearPage) {
+			let isOver = false;
+			const limit = sleep(PURCHASE_LIMIT).then(() => (isOver = true));
+			try {
+				if (!order || !allowed()) return null;
+				const last = kept();
+				const sale =
+					last && last.id === order.id
+						? last
+						: {
+								v: 1,
+								id: order.id,
+								at: Date.now(),
+								left: set.filter((network) => order.events[network]),
+								events: order.events,
+						  };
+				const left = sale.left.filter((network) => set.includes(network));
+				if (!left.length) return null;
+				clearPage();
+				if (sale !== last) keep(sale);
+				begin();
+				return Promise.race([
+					limit,
+					Promise.all(left.map((network) => tellPurchase(network, sale.id, () => isOver))),
+				]);
+			} catch (error) {
+				return null;
+			}
+		}
+
+		/* A purchase the checkout could not tell in time goes out from the next page (AC-12). */
+		function sendKept() {
+			const sale = kept();
+			if (!sale) return;
+			const age = Date.now() - sale.at;
+			if (!allowed() || age > DAY) return localStorage.removeItem(PURCHASE_KEY);
+			const left = sale.left.filter((network) => set.includes(network));
+			if (left.length < sale.left.length) keep({ ...sale, left });
+			left.forEach((network) => tellPurchase(network, sale.id, () => false));
+		}
+
+		/* Late and only when the browser has nothing better to do, so a pixel never slows the first paint (AC-6). */
+		function beginLater() {
+			const soon = () =>
+				window.requestIdleCallback ? requestIdleCallback(begin, { timeout: 2000 }) : setTimeout(begin, 2000);
+			if (document.readyState === 'complete') soon();
+			else addEventListener('load', soon);
+		}
+
+		function setUpNotice(notice) {
+			const { msgTurnOff, msgTurnOn, msgOff, msgSignal, msgStorage } = notice.dataset;
+			const button = notice.querySelector('[data-ad-switch]');
+			const status = notice.querySelector('[data-ad-status]');
+			const show = () => {
+				const isOff = !allowed();
+				button.textContent = isOff ? msgTurnOn : msgTurnOff;
+				status.textContent = isOff ? msgOff : '';
+			};
+			if (isSignalled || !canKeep) {
+				status.textContent = isSignalled ? msgSignal : msgStorage;
+				return;
+			}
+			button.addEventListener('click', () => {
+				try {
+					if (allowed()) {
+						localStorage.setItem(OFF_KEY, JSON.stringify({ v: 1, off: true }));
+						localStorage.removeItem(PURCHASE_KEY);
+					} else {
+						localStorage.removeItem(OFF_KEY);
+					}
+					show();
+				} catch (error) {
+					button.hidden = true;
+					status.textContent = msgStorage;
+				}
+			});
+			addEventListener('storage', show);
+			show();
+			button.hidden = false;
+		}
+
+		const notice = find('[data-ad-notice]');
+		if (notice) setUpNotice(notice);
+		if (isShop) {
+			send('PageView');
+			if (page.dataset.adsItem) send('ViewContent', itemEvents());
+			try {
+				sendKept();
+			} catch (error) {}
+			if (allowed()) beginLater();
+		}
+		if (isShop && cart) {
+			cart.addEventListener('click', onCheckout);
+			cart.addEventListener('auxclick', onCheckout);
+			/* The Back button brings the page back as it was left, in the middle of opening the checkout. */
+			addEventListener('pageshow', (event) => event.persisted && (opening = false));
+		}
+		return { added, purchase, quoted: (events) => (quoted = events) };
+	}
+

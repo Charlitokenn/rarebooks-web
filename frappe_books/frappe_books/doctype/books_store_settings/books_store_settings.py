@@ -9,8 +9,9 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, cstr, flt, validate_email_address
 
+from frappe_books.accounting.money import company_currency
 from frappe_books.permissions import check_preview_permission
-from frappe_books.store import catalogue, images
+from frappe_books.store import ads, catalogue, images
 from frappe_books.store import settings as store_settings
 
 HOLD_HOURS = (1, 336)
@@ -93,6 +94,7 @@ class BooksStoreSettings(Document):
 		self.validate_delivery_fee_item()
 		self.validate_price_list()
 		self.validate_contact()
+		self.validate_ad_tracking()
 		for fieldname, limit in TEXT_LENGTHS.items():
 			check_length(self, fieldname, limit)
 		if self.store_enabled:
@@ -235,6 +237,34 @@ class BooksStoreSettings(Document):
 					)
 				)
 			self.set(fieldname, url)
+
+	def validate_ad_tracking(self):
+		"""Only a pixel's id is stored, never the code it was pasted in (spec 0046 AC-2). With a network that doesn't
+		take the shop's currency, a missing dollar rate only warns (AC-3)."""
+		for key, network in ads.NETWORKS.items():
+			if self.kept_while_turning_off(network.field):
+				continue
+			pixel = ads.read_id(key, self.get(network.field))
+			if pixel is None:
+				frappe.throw(
+					_(
+						"We couldn't find a pixel ID in {0}. Copy the ID from Events Manager in your ad account."
+					).format(self.label(network.field))
+				)
+			self.set(network.field, pixel or None)
+		if flt(self.usd_rate) < 0:
+			frappe.throw(_("{0} can't be below 0.").format(self.label("usd_rate")))
+		if flt(self.usd_rate):
+			return
+		currency = company_currency() if ads.checked_ids(self) else None
+		unsure = [key for key in ads.checked_ids(self) if not ads.takes_currency(key, currency)]
+		if unsure:
+			frappe.msgprint(
+				_("{0} may not take {1}. Fill in {2} so your ad reports show amounts.").format(
+					ads.names_of(unsure), currency, self.label("usd_rate")
+				),
+				indicator="orange",
+			)
 
 	def set_public_images(self):
 		"""`logo` and `banner` hold a public copy's URL, made when the value changes (AC-9)."""

@@ -78,6 +78,7 @@ test('the Online Store screen groups its fields into its sections', () => {
       'Payments',
       'Contact',
       'Policies',
+      'Ad tracking',
     ]
   );
   assert.ok(
@@ -131,6 +132,49 @@ test('locations are asked for only while inventory is on', async () => {
     assert.equal(point.hidden.location(), false);
     assert.deepEqual(StorePickupPoint.hiddenTableFields(), []);
   });
+});
+
+// covers: spec 0046 AC-2 (the same cases as `frappe_books/tests/test_store_ads.py`)
+test('a pixel field takes an ID or the whole code with one ID in it', () => {
+  const { validations } = newFrappeDoc('StoreSettings');
+  const tiktok = 'CABCDEFGHIJ123456789';
+  const meta = '123456789012345';
+  for (const [fieldname, value, ok] of [
+    ['tiktok_pixel_id', '', true],
+    ['tiktok_pixel_id', ` ${tiktok}\n`, true],
+    ['tiktok_pixel_id', `<script>ttq.load('${tiktok}');</script>`, true],
+    ['tiktok_pixel_id', meta, false],
+    ['tiktok_pixel_id', `ttq.load('${tiktok}'); ttq.load('X${tiktok}')`, false],
+    ['meta_pixel_id', meta, true],
+    [
+      'meta_pixel_id',
+      `fbq('init', '${meta}'); src="https://www.facebook.com/tr?id=${meta}&ev=PageView"`,
+      true,
+    ],
+    ['meta_pixel_id', "fbq('init', 'YOUR_PIXEL_ID')", false],
+    ['meta_pixel_id', tiktok, false],
+  ]) {
+    const check = () => validations[fieldname](value);
+    if (ok) assert.doesNotThrow(check, value);
+    else assert.throws(check, /We couldn't find a pixel ID in/, value);
+  }
+});
+
+// covers: spec 0046 AC-3
+test('a shop that sells in dollars is not asked for a dollar rate', () => {
+  const settings = newFrappeDoc('StoreSettings');
+  const system = fyo.singles.SystemSettings;
+  try {
+    for (const [currency, hidden] of [
+      ['USD', true],
+      ['TZS', false],
+    ]) {
+      fyo.singles.SystemSettings = { currency };
+      assert.equal(settings.hidden.usd_rate(), hidden, currency);
+    }
+  } finally {
+    fyo.singles.SystemSettings = system;
+  }
 });
 
 // covers: AC-2

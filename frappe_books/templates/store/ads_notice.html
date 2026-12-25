@@ -1,0 +1,9 @@
+{#- What the pixels do, naming the ones that are set, and the button that turns them off (spec 0046 AC-13). Without
+JavaScript no pixel can load, so the button waits for `ads_script.html` to show it. -#}
+{% autoescape true %}
+<section class="ad-notice" data-ad-notice data-msg-turn-off="{{ _('Turn off ad tracking') }}" data-msg-turn-on="{{ _('Turn on ad tracking') }}" data-msg-off="{{ _('Ad tracking is off on this device.') }}" data-msg-signal="{{ _('Your browser asks sites not to track you, so ad tracking is off.') }}" data-msg-storage="{{ _("Your browser doesn't save choices, so ad tracking is off.") }}">
+<p class="prose">{{ _("This store uses ad pixels from {0}. They record the pages and items you look at, what you add to your cart and the total of your order, and they can save cookies on your device. We don't send them your name, phone number or address.").format(ad_notice) }}</p>
+<p class="note" role="status" data-ad-status></p>
+<button class="button button-quiet" type="button" data-ad-switch hidden></button>
+</section>
+{% endautoescape %}

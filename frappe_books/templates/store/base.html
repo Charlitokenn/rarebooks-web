@@ -24,6 +24,9 @@ does not reach a block or an include, so every store template turns escaping on 
 {% block content %}{% endblock %}
 </main>
 {% include "templates/store/footer.html" %}
+{# Values for the pixels reach the script only through these, like everything else it reads (spec 0046 AC-17).
+Escaped here, since the wrapper above does not reach into this block. #}
+{% autoescape true %}{% if ads %}<div hidden data-ads="{{ ads.kind }}"{% if ads.tiktok %} data-ads-tiktok="{{ ads.tiktok }}"{% endif %}{% if ads.meta %} data-ads-meta="{{ ads.meta }}"{% endif %}{% if ads.item %} data-ads-item="{{ ads.item }}"{% endif %}></div>{% endif %}{% endautoescape %}
 {% include "templates/store/cart_script.html" %}
 {% endblock %}
 </body>

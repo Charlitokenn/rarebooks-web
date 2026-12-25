@@ -1,7 +1,7 @@
 # 0046. TikTok and Meta pixels on the store
 
 **Date**: 2026-12-25
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

@@ -38,6 +38,8 @@ PUBLIC_KEYS = {
 	"store_tagline",
 	"store_url",
 	"currency",
+	"tiktok_pixel_id",
+	"meta_pixel_id",
 }
 
 
@@ -66,6 +68,8 @@ def store_settings(**values):
 	settings.delivery_fee_item = None
 	settings.price_list = None
 	settings.hold_hours = 48
+	settings.tiktok_pixel_id = settings.meta_pixel_id = None
+	settings.usd_rate = 0
 	settings.update(values)
 	return settings
 

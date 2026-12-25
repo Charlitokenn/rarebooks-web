@@ -2,5 +2,6 @@
 {% block content %}{% autoescape true %}
 <a class="back" href="/">{{ _("Back to the store") }}</a>
 <div class="section-head"><h1>{{ heading }}</h1></div>
-<p class="prose">{{ text }}</p>
+{% if text %}<p class="prose">{{ text }}</p>{% endif %}
+{% if ad_notice %}{% include "templates/store/ads_notice.html" %}{% endif %}
 {% endautoescape %}{% endblock %}

@@ -40,7 +40,11 @@
   "policies_section",
   "delivery_policy",
   "return_policy",
-  "privacy_policy"
+  "privacy_policy",
+  "ads_section",
+  "tiktok_pixel_id",
+  "meta_pixel_id",
+  "usd_rate"
  ],
  "fields": [
   {
@@ -279,12 +283,35 @@
    "fieldname": "privacy_policy",
    "fieldtype": "Small Text",
    "label": "Privacy Policy"
+  },
+  {
+   "fieldname": "ads_section",
+   "fieldtype": "Section Break",
+   "label": "Ad tracking"
+  },
+  {
+   "fieldname": "tiktok_pixel_id",
+   "fieldtype": "Data",
+   "label": "TikTok Pixel ID",
+   "placeholder": "Paste the ID or the whole pixel code"
+  },
+  {
+   "fieldname": "meta_pixel_id",
+   "fieldtype": "Data",
+   "label": "Meta Pixel ID",
+   "placeholder": "Paste the ID or the whole pixel code"
+  },
+  {
+   "description": "How much of your currency is 1 US dollar, for example 2,600. Used only in ad reports, when a network doesn't take your currency.",
+   "fieldname": "usd_rate",
+   "fieldtype": "Float",
+   "label": "Rate for 1 US Dollar"
   }
  ],
  "grid_page_length": 50,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-24 13:00:00.000000",
+ "modified": "2026-12-25 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe Books",
  "name": "Books Store Settings",

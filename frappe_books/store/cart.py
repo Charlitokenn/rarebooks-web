@@ -13,7 +13,7 @@ from frappe import _
 from frappe.rate_limiter import rate_limit
 from markupsafe import escape
 
-from frappe_books.store import pages
+from frappe_books.store import ads, pages
 from frappe_books.store.catalogue import LISTED, available_quantities, inventory_on
 from frappe_books.store.pages import MAX_LINE_QTY
 from frappe_books.store.settings import DOCTYPE, public_settings, store_prices
@@ -62,7 +62,14 @@ def quote(lines: list, fulfil: dict | None = None, seen: dict | None = None) -> 
 		# The buyer's own quantities, so the header says the same here as on every other page.
 		"count": sum(line["asked"] for line in cart["lines"]),
 		"can_checkout": cart["can_checkout"],
+		"ads": ads.quietly(_ad_events, cart),
 	}
+
+
+def _ad_events(cart: dict) -> dict | None:
+	"""InitiateCheckout, for the page to send when the buyer goes on to checkout (spec 0046 AC-7)."""
+	lines = [(line["item"], line["qty"], line["price"]) for line in cart["lines"] if line["orderable"]]
+	return ads.cart_events(lines, cart["totals"]["total"], cart["settings"]["currency"])
 
 
 def closed_answer() -> dict | None:

@@ -449,7 +449,7 @@ class IntegrationTestPlaceOrder(StoreCheckoutTestCase):
 		self.item("Saw", rate="2500.50", stock=5)
 		ledger = frappe.db.count("Books Stock Ledger Entry"), frappe.db.count("Books Ledger Entry")
 		answer = self.place(("Hammer", 2), ("Saw", 1), fulfil=alpha)
-		self.assertEqual(set(answer), {"state", "existing", "number", "url", "items"})
+		self.assertEqual(set(answer), {"state", "existing", "number", "url", "items", "ads"})
 		self.assertEqual((answer["existing"], answer["items"]), (False, ["Hammer", "Saw"]))
 		self.assertRegex(answer["number"], r"^WEB-\d{4}$")
 		order = self.order(answer)
@@ -522,7 +522,7 @@ class IntegrationTestPlaceOrder(StoreCheckoutTestCase):
 		self.assertEqual(self.orders(), count)
 		reviewed = self.review(("Hammer", 1), key=body["request_key"])
 		self.assertEqual(
-			reviewed, {"state": "exists", **{key: first[key] for key in ("number", "url", "items")}}
+			reviewed, {"state": "exists", **{key: first[key] for key in ("number", "url", "items", "ads")}}
 		)
 		self.assertEqual(self.review(("Hammer", 1), key="nonsense")["state"], "open")
 

@@ -18,8 +18,8 @@ from frappe.rate_limiter import rate_limit
 from frappe.utils import add_to_date, cint, now_datetime
 
 from frappe_books import notifications
+from frappe_books.store import ads, orders, pages
 from frappe_books.store import cart as store_cart
-from frappe_books.store import orders, pages
 from frappe_books.store.buyer import customer_for, read_buyer
 from frappe_books.store.cart import DELIVERY, PICKUP, TOO_MANY, build_cart
 from frappe_books.store.catalogue import inventory_on
@@ -50,7 +50,7 @@ def review(lines: list, fulfil: dict | None = None, request_key: str | None = No
 	if closed := store_cart.closed_answer():
 		return closed
 	if placed := orders.placed_with(request_key):
-		return {"state": "exists", **placed}
+		return {"state": "exists", **placed, "ads": ads.quietly(ads.purchase, placed["number"])}
 	store_cart.check_line_count(lines)
 	cart = build_cart(store_cart.clean_lines(lines), fulfil)
 	left_out = [
@@ -131,6 +131,9 @@ def place_order(
 		# may hold the buyer's details.
 		with suppress(Exception):
 			frappe.log_error(title="Books store checkout", message=problem)
+	if answer["state"] == "placed":
+		# The order is saved, and nothing that goes wrong here can reach the code that undoes it (spec 0046 AC-16).
+		answer["ads"] = ads.quietly(ads.purchase, answer["number"])
 	# What Frappe wanted to say, a taken customer name for one, is not for the buyer.
 	frappe.clear_messages()
 	return answer

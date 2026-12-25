@@ -4,7 +4,7 @@ Nothing the buyer types is ever saved in the browser. -#}
 		const ORDER_KEY = 'books_store_order_key_v1';
 		const REVIEW_TIMEOUT = 10000;
 		const PLACE_TIMEOUT = 30000;
-		const { msgFailed, msgBusy, msgWait, msgLost, msgRefused, msgExists } = checkout.dataset;
+		const { msgFailed, msgBusy, msgWait, msgLost, msgRefused, msgExists, msgOpening } = checkout.dataset;
 		const notices = find('[data-notices]');
 		const fields = find('[data-fields]');
 		const delivery = find('[data-delivery]');
@@ -19,7 +19,7 @@ Nothing the buyer types is ever saved in the browser. -#}
 		const exists = find('[data-exists]');
 		/* What the last review said, sent back with the order. */
 		let lines, fulfil, agreed;
-		let request, placing, stale;
+		let request, placing, stale, opening;
 		/* What was typed at each try whose answer never came. */
 		const lost = [];
 
@@ -185,11 +185,36 @@ Nothing the buyer types is ever saved in the browser. -#}
 			openOrder(answer);
 		}
 
-		/* What was ordered leaves the cart, whole lines; what was left out of the order stays (AC-14). */
-		function openOrder({ items, url }) {
+		/* Every placed order leaves this page here, once. With a pixel to tell, the next page waits up to 2 seconds
+		(spec 0046 AC-10, AC-11). */
+		function openOrder({ items, url, ads: sale }) {
+			if (opening) return;
 			/* This page stays on screen until the next one arrives, and must not send another order (AC-13). */
-			placing = fields.disabled = true;
+			opening = placing = fields.disabled = true;
 			setBusy(true);
+			/* A review still in the air would come back to a page that is gone. */
+			if (request) request.abort();
+			request = null;
+			const wait = ads && ads.purchase(sale, showOpening);
+			const leave = () => leaveFor(url, items);
+			if (wait) wait.then(leave, leave);
+			else leave();
+		}
+
+		/* No field the buyer typed in and no order number may share the page with a pixel, which reads forms when the
+		shop's ad account tells it to. */
+		function showOpening() {
+			const line = document.createElement('p');
+			line.className = 'message';
+			line.setAttribute('role', 'status');
+			checkout.replaceWith(line);
+			exists.remove();
+			notices.remove();
+			line.textContent = msgOpening;
+		}
+
+		/* What was ordered leaves the cart, whole lines; what was left out of the order stays (AC-14). */
+		function leaveFor(url, items) {
 			try {
 				const rest = readLines().filter(({ item }) => !items.includes(item));
 				const prices = seenText(readSeen(rest));
@@ -199,6 +224,7 @@ Nothing the buyer types is ever saved in the browser. -#}
 			} catch (error) {
 				if (!(error instanceof DOMException)) throw error;
 			}
+			opening = false;
 			location.replace(url);
 		}
 

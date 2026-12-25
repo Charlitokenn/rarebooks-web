@@ -33,6 +33,9 @@ async function readyStore(page: Page) {
     offer_delivery: 0,
     delivery_fee: 0,
     delivery_fee_item: null,
+    tiktok_pixel_id: null,
+    meta_pixel_id: null,
+    usd_rate: 0,
     offer_pickup: 1,
     pickup_points: [
       {
@@ -191,6 +194,39 @@ test('a manager sets the fee, contact links and policies, and copies the store a
   await expect(page.getByLabel('Instagram')).toHaveValue(
     'https://instagram.com/kilima'
   );
+});
+
+// covers: spec 0046 AC-1, AC-2, AC-3
+test('a manager pastes the pixel code of an ad network and its ID is kept', async ({
+  page,
+}) => {
+  await readyStore(page);
+  const tiktok = page.getByLabel('TikTok Pixel ID');
+  const refused = page.getByText(
+    /We couldn't find a pixel ID in TikTok Pixel ID/
+  );
+  await tiktok.fill('my pixel');
+  await tiktok.blur();
+  await expect(refused.first()).toBeVisible();
+
+  await tiktok.fill(
+    `<script>ttq.load('CABCDEFGHIJ123456789');\n ttq.page();</script>`
+  );
+  await page.getByLabel('Meta Pixel ID').fill('123456789012345');
+  await page.getByLabel('Rate for 1 US Dollar').fill('2600');
+  await page.getByLabel('Rate for 1 US Dollar').blur();
+  await save(page);
+  await expect(tiktok).toHaveValue('CABCDEFGHIJ123456789');
+  await page.reload();
+  await waitForBooks(page);
+  await expect(tiktok).toHaveValue('CABCDEFGHIJ123456789');
+  await expect(page.getByLabel('Meta Pixel ID')).toHaveValue('123456789012345');
+
+  await updateSingle(page, SETTINGS, {
+    tiktok_pixel_id: null,
+    meta_pixel_id: null,
+    usd_rate: 0,
+  });
 });
 
 // covers: AC-19

@@ -1,6 +1,8 @@
 {#- The store's only script, on every page but the closed one (spec 0042 AC-7, AC-9, AC-13, AC-17). It holds no
 English and no database value: both reach it through `data-` attributes. Its three keys and their shapes are a
-contract with checkout (spec 0044). Only the cart and the checkout call the server (specs 0043 AC-19, 0044 AC-23). -#}
+contract with checkout (spec 0044). Only the cart and the checkout call the server (specs 0043 AC-19, 0044 AC-23).
+The ad part is there only when the page may load a pixel or tells about them, and all else works without it
+(spec 0046 AC-18). -#}
 <script>
 (() => {
 	const KEY = 'books_store_cart_v1';
@@ -13,6 +15,8 @@ contract with checkout (spec 0044). Only the cart and the checkout call the serv
 	const share = find('[data-share]');
 	const cart = find('[data-cart]');
 	const checkout = find('[data-checkout-form]');
+	/* What tells the ad networks; stays empty on a page with no pixel. */
+	let ads = null;
 
 	const isLine = (line) =>
 		!!line && typeof line.item === 'string' && line.item !== '' &&
@@ -124,13 +128,15 @@ contract with checkout (spec 0044). Only the cart and the checkout call the serv
 				line = { item, qty: 0 };
 				lines.push(line);
 			}
-			const wanted = line.qty + added;
+			const before = line.qty;
+			const wanted = before + added;
 			/* Stock may have dropped since: a line already past the limit stays as it is. */
 			line.qty = Math.max(line.qty, Math.min(wanted, limit));
 			/* The price first, so a cart that was saved never lacks it. */
 			const others = readSeen(lines).filter(([name]) => name !== item);
 			localStorage.setItem(SEEN_KEY, seenText([...others, [item, price]]));
 			saveLines(lines);
+			if (ads) ads.added(line.qty - before);
 			return wanted > limit ? msgMost : msgAdded;
 		}
 
@@ -266,6 +272,7 @@ contract with checkout (spec 0044). Only the cart and the checkout call the serv
 
 		function showAnswer(answer) {
 			clearTrouble();
+			if (ads) ads.quoted(answer.ads);
 			/* Every answer of a page view repeats what still holds. */
 			answer.notices.forEach((notice) => addNotice(notices, notice));
 			if (answer.count) {
@@ -414,6 +421,11 @@ contract with checkout (spec 0044). Only the cart and the checkout call the serv
 	}
 
 {% if is_checkout %}{% include "templates/store/checkout_script.html" %}{% endif %}
+{% if ads or ad_notice %}{% include "templates/store/ads_script.html" %}
+	try {
+		ads = setUpAds();
+	} catch (error) {}
+{% endif %}
 	if (buyBox) setUpBuyBox();
 	if (share) setUpShare();
 	showCount();
