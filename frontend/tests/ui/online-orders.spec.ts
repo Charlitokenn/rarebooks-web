@@ -406,3 +406,55 @@ test('short stock shows on the order and in the fulfil dialog, which stays open'
   );
   expect((await valuesOf('on_delivery')).status).toBe('Open');
 });
+
+// covers: AC-26
+test('the list, an order and its dialogs are in Kiswahili on a phone', async ({
+  page,
+}) => {
+  const setLanguage = (language: string) =>
+    page.evaluate(async (language) => {
+      const result = await fetch('/api/resource/User/Administrator', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Frappe-CSRF-Token': (window as any).csrf_token,
+        },
+        body: JSON.stringify({ language }),
+      });
+      return result.ok;
+    }, language);
+  await page.setViewportSize({ width: 375, height: 740 });
+  expect(await setLanguage('sw')).toBe(true);
+  try {
+    await page.goto('/books/list/OnlineOrder');
+    await expect(page.getByText('Inasubiri malipo')).toBeVisible();
+    await expect(
+      page.getByRole('searchbox', { name: 'Tafuta oda zote' })
+    ).toBeVisible();
+
+    await page.goto(`/books/edit/OnlineOrder/${orders.on_delivery}`);
+    await button(page, 'Kamilisha').click();
+    await expect(dialog(page)).toContainText('Je, umepokea pesa?');
+    await dialog(page).getByRole('radio', { name: 'Ndiyo, sasa' }).click();
+    for (const text of ['Safirisha kutoka', 'Imelipwa tarehe', 'Mteja']) {
+      await expect(dialog(page)).toContainText(text);
+    }
+    await expectNoSidewaysScroll(page);
+    await inDialog(page, 'Kamilisha').click();
+    await expect(page.getByRole('region', { name: 'Historia' })).toContainText(
+      'Imewekwa kuwa imelipwa'
+    );
+  } finally {
+    await setLanguage('en');
+  }
+});
+
+// covers: AC-1
+test('a shop with no orders is told so', async ({ page }) => {
+  await benchExecute(`${HELPERS}.remove_orders`);
+  await page.route('**/api/v2/document/Books%20Online%20Order?**', (route) =>
+    route.fulfill({ json: { data: [], has_next_page: false } })
+  );
+  await page.goto('/books/list/OnlineOrder');
+  await expect(page.getByText('No online orders yet.')).toBeVisible();
+});

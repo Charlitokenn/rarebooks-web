@@ -54,6 +54,7 @@ await build({
       export * as pushNotifications from './src/utils/pushNotifications';
       export { deskTheme, getColorScheme } from './src/utils/theme';
       export { default as ListView } from './src/pages/ListView/ListView.vue';
+      export { default as List } from './src/pages/ListView/List.vue';
       export { default as POS } from './src/pages/POS/POS.vue';
       export { default as router } from 'src/router';
       export { getSearchFilters, ListFilters } from './src/utils/listFilters';
@@ -105,7 +106,9 @@ await build({
         }));
         // Components under test keep their script; the rest are stubs.
         builder.onLoad(
-          { filter: /(ListView\/ListView|pages\/POS\/POS)\.vue$/ },
+          {
+            filter: /(ListView\/List|ListView\/ListView|pages\/POS\/POS)\.vue$/,
+          },
           async (args) => ({
             contents: (await readFile(args.path, 'utf8')).match(
               /<script[^>]*>([\s\S]*?)<\/script>/
@@ -243,6 +246,7 @@ export const {
   pushNotifications,
   deskTheme,
   getColorScheme,
+  List,
   ListView,
   POS,
   router,

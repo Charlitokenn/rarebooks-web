@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  List,
   ListFilters,
   fyo,
   getActionsForDoc,
@@ -162,4 +163,22 @@ test('an action with no answer reads the order again and leaves no old button', 
   assert.equal(order.details, null);
   assert.equal(order.detailsFailed, true);
   assert.equal(order.isActing, false);
+});
+
+// covers: AC-16
+test('no more than 100 orders can be picked', () => {
+  const emitted = [];
+  const list = {
+    maxSelected: 100,
+    selectedItems: [],
+    $emit: (...args) => emitted.push(args),
+  };
+  const names = Array.from({ length: 101 }, (_, index) => `WEB-${index}`);
+  List.methods.updateSelection.call(list, names.slice(0, 100));
+  assert.equal(list.selectedItems.length, 100);
+  assert.ok(!emitted.some(([event]) => event === 'too-many-selected'));
+
+  List.methods.updateSelection.call(list, names);
+  assert.deepEqual(list.selectedItems, names.slice(0, 100));
+  assert.ok(emitted.some(([event]) => event === 'too-many-selected'));
 });
