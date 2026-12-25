@@ -39,6 +39,7 @@ import {
   getCancelProblem,
   getEmptyCancel,
   getFailureText,
+  hasServerAnswer,
 } from 'src/utils/onlineOrders';
 import { showDialog, showToast } from 'src/utils/interactive';
 import { ref, watch } from 'vue';
@@ -91,7 +92,19 @@ async function confirm() {
       showToast({ type: 'success', message });
     }
   } catch (failure) {
-    error.value = getFailureText(failure);
+    if (hasServerAnswer(failure)) {
+      error.value = getFailureText(failure);
+      return;
+    }
+
+    // It may have worked, so the list is read again before a second try (AC-15).
+    open.value = false;
+    emit('done');
+    await showDialog({
+      title: t`Online Orders`,
+      type: 'warning',
+      detail: getFailureText(failure),
+    });
   } finally {
     isBusy.value = false;
   }

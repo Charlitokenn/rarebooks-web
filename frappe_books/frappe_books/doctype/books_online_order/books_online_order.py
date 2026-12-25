@@ -4,6 +4,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.translate import print_language
 
 from frappe_books.series import SeriesNamingMixin
 from frappe_books.store.catalogue import clear_catalogue
@@ -28,6 +29,12 @@ class BooksOnlineOrder(SeriesNamingMixin, Document):
 	def on_change(self):
 		# Runs on every insert, save, `db_set` and delete, so a hold made or freed shows in the listing (AC-9).
 		clear_catalogue()
+
+	def save_version(self):
+		"""Keep the history in English. Frappe stores a Select as the one who saves reads it, and the history looks
+		for `Fulfilled`, not `Imekamilishwa`; it is translated when it is read (spec 0045 AC-25)."""
+		with print_language("en"):
+			super().save_version()
 
 	def on_trash(self):
 		if self.status == "Fulfilled":

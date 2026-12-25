@@ -11,11 +11,12 @@ from unittest.mock import patch
 from urllib.parse import unquote
 
 import frappe
+from frappe import _
 from frappe.desk.form import linked_with
 from frappe.utils import add_days, get_datetime, getdate, now_datetime, nowdate
 
 from frappe_books.accounting.invoice import get_payments_to_cancel
-from frappe_books.accounting.money import as_decimal
+from frappe_books.accounting.money import as_decimal, company_currency
 from frappe_books.accounting.returns import map_return
 from frappe_books.linked_entries import get_linked_entries
 from frappe_books.store import fulfilment
@@ -157,6 +158,14 @@ class OnlineOrderTestCase(StoreCheckoutTestCase):
 			return response.json["message"]
 		messages = [json.loads(m)["message"] for m in json.loads(response.json.get("_server_messages", "[]"))]
 		return messages[-1] if messages else response.json
+
+	def speak(self, language):
+		"""The Books User works in `language` from now on."""
+		self.addCleanup(self.commit)
+		self.addCleanup(frappe.clear_cache, user=BOOKS_USER)
+		self.addCleanup(frappe.db.set_value, "User", BOOKS_USER, "language", None)
+		frappe.db.set_value("User", BOOKS_USER, "language", language)
+		frappe.clear_cache(user=BOOKS_USER)
 
 	def refused(self, action, name, message, **values):
 		before = self.traces()
@@ -819,6 +828,38 @@ class IntegrationTestOrderMarks(OnlineOrderTestCase):
 		self.assertIn("This order was cancelled.", html)
 		self.assertNotIn("Secret reason", html)
 
+	# covers: AC-25, AC-26
+	def test_history_reads_in_the_readers_language_whoever_acted(self):
+		self.item("Hammer", stock=5)
+		sold, dropped, lapsed = (
+			self.order(self.place(("Hammer", 1), buyer={"phone": f"07120005{n:02}"})) for n in range(3)
+		)
+		self.end_hold(lapsed)
+		self.speak("sw")
+		self.act("fulfil", sold.name, money="not_yet")
+		self.act("cancel_order", dropped.name, reason="Buyer asked", was_paid=False)
+		# The job runs in the site's language.
+		with patch.object(frappe.local, "lang", "sw"):
+			fulfilment.expire_orders()
+			self.assertEqual(frappe.local.lang, "sw")
+
+		def read():
+			return [
+				self.act("order_details", order.name)["history"][0]["text"]
+				for order in (sold, dropped, lapsed)
+			]
+
+		self.assertEqual(
+			read(),
+			[
+				_("Fulfilled", lang="sw"),
+				_("Cancelled: {0}", lang="sw").format(_("Buyer asked", lang="sw")),
+				_("Expired", lang="sw"),
+			],
+		)
+		self.speak("en")
+		self.assertEqual(read(), ["Fulfilled", "Cancelled: Buyer asked", "Expired"])
+
 	# covers: AC-14
 	def test_the_message_to_the_buyer_follows_the_state(self):
 		self.item("Hammer", stock=5, rate=1000)
@@ -953,11 +994,29 @@ class IntegrationTestUndoneSales(OnlineOrderTestCase):
 			returned = map_return(purchase, bill.name).insert()
 			self.assertEqual((returned.currency, returned.exchange_rate), (foreign, 2500))
 			returned.delete()
+			returned = map_return(purchase, bill.name)
+			returned.exchange_rate = 2600
+			# A return is always worth what the bill was.
+			self.assertEqual(returned.insert().exchange_rate, 2500)
+			returned.delete()
 			bill.cancel()
 			amended = frappe.copy_doc(bill)
 			amended.update({"amended_from": bill.name, "docstatus": 0})
 			amended.insert()
-		self.assertEqual((amended.currency, amended.exchange_rate), (foreign, 2500))
+			self.assertEqual((amended.currency, amended.exchange_rate), (foreign, 2500))
+
+			# A wrong rate is put right by typing another on the amendment; an emptied one is the bill's again.
+			for typed, expected in ((2600, 2600), (None, 2500)):
+				amended.exchange_rate = typed
+				amended.save()
+				self.assertEqual((amended.currency, amended.exchange_rate), (foreign, expected))
+				self.assertEqual(
+					as_decimal(amended.base_grand_total), as_decimal(amended.grand_total) * expected
+				)
+			# A rate typed for another currency says nothing about this one.
+			amended.update({"currency": company_currency(), "exchange_rate": 1})
+			amended.save()
+			self.assertEqual((amended.currency, amended.exchange_rate), (foreign, 2500))
 
 	# covers: AC-22
 	def test_an_ordinary_invoice_still_cancels_lists_its_links_and_deletes(self):

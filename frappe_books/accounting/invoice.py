@@ -453,17 +453,20 @@ def _populate_currency(invoice, party_currency):
 	"""Bill in the party's currency; the company currency needs no exchange rate.
 
 	An online order's invoice is in the order's currency at rate 1 (spec 0045 AC-10). A return or an amendment
-	keeps the currency and rate of the invoice it comes from while its party is the same (spec 0045 AC-22).
+	keeps the currency and rate of the invoice it comes from while its party is the same, but a rate typed on an
+	amendment stays, since amending is how a wrong one is put right (spec 0045 AC-22).
 	"""
 	if invoice.flags.from_online_order:
 		invoice.exchange_rate = 1
 		return
+	company = company_currency()
 	source = _source_invoice(invoice)
 	if source and source.party == invoice.party:
+		may_differ = not invoice.get("return_against") and source.currency != company
+		if not (may_differ and invoice.currency == source.currency and invoice.exchange_rate):
+			invoice.exchange_rate = source.exchange_rate
 		invoice.currency = source.currency
-		invoice.exchange_rate = source.exchange_rate
 		return
-	company = company_currency()
 	invoice.currency = party_currency or company
 	if source and source.currency != invoice.currency and invoice.exchange_rate == source.exchange_rate:
 		# The rate copied with the invoice belongs to the currency it was in.

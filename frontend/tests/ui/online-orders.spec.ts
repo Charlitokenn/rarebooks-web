@@ -372,6 +372,29 @@ test('an answer that never comes back shows the order as it is now', async ({
   );
 });
 
+// covers: AC-15, AC-16
+test('cancelling many with no answer reads the list again', async ({
+  page,
+}) => {
+  await page.goto('/books/list/OnlineOrder');
+  await waitForBooks(page);
+  await button(page, 'Select').click();
+  await page.getByText(orders.waiting, { exact: true }).click();
+  await page.route(method('cancel_orders'), async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  await button(page, 'Cancel orders').click();
+  await pickReason(page, 'Not paid');
+  await inDialog(page, 'Cancel orders').click();
+  await expect(dialog(page)).toContainText('No answer came back');
+  await expect(inDialog(page, 'Cancel orders')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByText(orders.waiting, { exact: true })).toHaveCount(0);
+  await expect(button(page, 'Select')).toBeVisible();
+  expect((await valuesOf('waiting')).status).toBe('Cancelled');
+});
+
 // covers: AC-12
 test('short stock shows on the order and in the fulfil dialog, which stays open', async ({
   page,

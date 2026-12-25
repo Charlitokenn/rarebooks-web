@@ -149,9 +149,13 @@ function getState(order: OnlineOrder): string {
   return [order.status, !!order.is_paid].join();
 }
 
+/** Only Frappe's own answers name a type; a gateway's page or a lost connection has none. */
+export function hasServerAnswer(error: unknown): boolean {
+  return !!(error as { excType?: string }).excType;
+}
+
 export function getFailureText(error: unknown): string {
-  // Only Frappe's own answers name a type; a gateway's page or a lost connection has none.
-  if (!(error as { excType?: string }).excType) {
+  if (!hasServerAnswer(error)) {
     return t`No answer came back, so it may have worked. Check it before you try again.`;
   }
 
