@@ -280,7 +280,7 @@ done
 
 ## Follow-up
 
-- [ ] Amend spec 0044: other callers of the shop lock (Key invariants), the new state transitions, and the delete rule. Amend specs 0041 to 0043 where they say spec 0044 removes `books_store_preview`.
+- [x] Amend spec 0044: other callers of the shop lock (Key invariants), the new state transitions, and the delete rule. Amend specs 0041 to 0043 where they say spec 0044 removes `books_store_preview`. Done 2026-12-25.
 - [ ] Glossary: Online order and Hold, with keep longer, hold ended and expired.
 - [ ] /sync: `fulfilment.py`, the lock order, the invoice flag and the new push in the store, notifications and frontend context docs.
 - [ ] Spec 0046: Purchase fires when an order is placed, not when it is paid or fulfilled.

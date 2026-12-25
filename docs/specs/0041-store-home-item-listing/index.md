@@ -3,13 +3,13 @@
 **Date**: 2026-12-14
 **Status**: Accepted
 
-Amended by: spec [0042](../0042-store-item-page/index.md) (2026-12-24: the `/item/` route, the one inline cart script, the cart count in the header, live stock and the low stock line on the item page, and names read from the raw path). The text below already reflects it.
+Amended by: spec [0042](../0042-store-item-page/index.md) (2026-12-24: the `/item/` route, the one inline cart script, the cart count in the header, live stock and the low stock line on the item page, and names read from the raw path), and spec [0045](../0045-online-orders-in-books/index.md) (2026-12-25: `books_store_preview` is gone, and the shop's own switch decides when the store shows, 0045 AC-20). The text below already reflects them.
 
 Decision history (context, options and reasoning) lives in [rationale.md](rationale.md).
 
 ## Summary
 
-This spec makes the shop's root address (`https://<subdomain>.rarebooks.cc/`, or the site URL on a self hosted site) show the shop's online store to anyone, with no account, while `/books`, sign in and the API work as today. The pages are plain HTML built on the server (no app download in the browser), so they open fast on cheap phones and can later be shared and found. Home shows the shop's header and banner, each item group with up to 8 items and a "See all" link, a search box and a footer; group and search pages page through 24 items at a time. Until checkout exists (feature 44) the whole store stays behind a bench flag, so real shops never see half a store.
+This spec makes the shop's root address (`https://<subdomain>.rarebooks.cc/`, or the site URL on a self hosted site) show the shop's online store to anyone, with no account, while `/books`, sign in and the API work as today. The pages are plain HTML built on the server (no app download in the browser), so they open fast on cheap phones and can later be shared and found. Home shows the shop's header and banner, each item group with up to 8 items and a "See all" link, a search box and a footer; group and search pages page through 24 items at a time. The store shows once the shop has turned it on for the first time.
 
 **Item name** (corrected 2026-12-24, agreed by the engineer while building): the item's identity and the text buyers see are the Books Item `name` (labelled Item Name, always set and unique). `item_code` is a separate optional field with no uniqueness check, and the store never reads it. Where this spec says "item code", read the Item Name.
 
@@ -24,7 +24,7 @@ This spec makes the shop's root address (`https://<subdomain>.rarebooks.cc/`, or
 - As staff, I want to check the store as buyers see it, with a quick way back to /books.
 
 **Acceptance criteria**:
-- **AC-1**: Root state. Every store route resolves one state, computed by `frappe_books.store.pages.root_state()`, in this order: `default` when `cint(frappe.conf.get("books_store_preview"))` is 0, or Books Store Settings `store_ever_opened` is 0 (read with `frappe.db.get_single_value`, since it is not a public key); `open` when `store_is_open()` (spec 0040 AC-4) is true; otherwise `closed`. A site whose store single was never saved is `default`, never an error.
+- **AC-1**: Root state. Every store route resolves one state, computed by `frappe_books.store.pages.root_state()`, in this order: `default` when Books Store Settings `store_ever_opened` is 0 (`store_opened()`, read with `frappe.db.get_single_value`, since it is not a public key); `open` when `store_is_open()` (spec 0040 AC-4) is true; otherwise `closed`. A site whose store single was never saved is `default`, never an error.
 - **AC-2**: In state `default` the store does not claim any path: the store page renderer's `can_render()` returns false, so `/`, `/group/...`, `/item/...`, `/search` and `/policies/...` get exactly the answer Frappe gives today (for `/`, Frappe's own home page; for the others, its own 404). A test written before the change records today's answers for `/` (status and `Location`) for a Guest and a signed in Books Manager on the test site, and must still pass after.
 - **AC-3**: `store_ever_opened` is a new hidden, read only Check on Books Store Settings, default 0. The controller sets it to 1 in `validate` on any save where `store_enabled` is 1, and never clears it (turning the store off, a client sending 0, or a lock leaves it 1). No data patch: no site has a saved store before this ships.
 - **AC-4**: In state `closed`, `/` and every other store route (`/group/...`, `/item/...`, `/search`, `/policies/...`) answer HTTP 200 with the same plain closed page: the store name (or Books Print Settings `company_name` when `store_name` is empty), the logo when set, the line "This store is closed right now." and the WhatsApp contact when `whatsapp_number` is set. The page carries `<meta name="robots" content="noindex">`. A store turned off and a store on a locked site show identical pages; nothing tells a buyer the shop is locked or owes a payment.
@@ -90,11 +90,11 @@ One migration: the new field (a DocType JSON change, applied by `bench migrate`)
 **State transitions** (root state, AC-1; computed per request, never stored):
 
 ```
-default ──(flag on and store saved on once)──▶ open ◀──(turned on / lock lifts)──▶ closed
+default ──(store saved on once)──▶ open ◀──(turned on / lock lifts)──▶ closed
                                                       ──(turned off / site locked)──▶
 ```
 
-`default` is reached again only by turning the bench flag off; `store_ever_opened` never goes back to 0.
+`default` is never reached again after that, since `store_ever_opened` never goes back to 0.
 
 **API surface** (server rendered pages; no JSON method is added):
 
@@ -118,7 +118,7 @@ Routing: `StorePage` is added to the existing `page_renderer` list in `hooks.py`
 
 | Action | Value produced / displayed | Source |
 |---|---|---|
-| Any route | State | `root_state()`: `cint(frappe.conf.get("books_store_preview"))`, `store_ever_opened` via `frappe.db.get_single_value`, `store_is_open()` |
+| Any route | State | `root_state()`: `store_ever_opened` via `frappe.db.get_single_value`, `store_is_open()` |
 | Header, footer, policies | Name, tagline, logo, banner, colour, contacts, social, policies, currency | `public_settings()` (spec 0040 AC-5), with the AC-18 checks when drawn; colour default `#1f2937` |
 | Closed page | Name when `store_name` is empty | Books Print Settings `company_name` |
 | Card | Name, group, unit, image | Books Item `name`, `item_group`, `unit`, `store_image` |
@@ -144,11 +144,11 @@ Routing: `StorePage` is added to the existing `page_renderer` list in `hooks.py`
 **Security model**: All store routes are public (Guest). They only read. Reads bypass permissions on purpose, so the field list is the security boundary: the catalogue query names its fields, and settings come only through `public_settings()` (its key set pinned in a test by spec 0040) plus `store_ever_opened`. Escaping and the draw time checks (AC-18) cover values typed by staff or written to the database directly. No new whitelisted method, so no new way to write. Store pages have no rate limit of their own: a request reads one cached catalogue and filters it in Python, search runs no database query, an item page adds one indexed stock sum and one description read (spec 0042), and a cache miss rebuilds once under a lock. No personal data is collected or sent; no compliance scope.
 
 **Configuration required**:
-- `books_store_preview` (site config, set with `bench --site <site> set-config books_store_preview 1 --parse`): turns the store on for test sites until feature 44 ships. Not a secret. Read through `frappe.conf`, so a change can take up to a minute to reach every worker. Run `bench --site <site> clear-cache` after changing it: Frappe keeps each user's boot, and remembers a 404 by its address with no expiry, so a store page opened before the flag was on would stay missing. Spec 0040's Online Store screen, its sidebar entry and publishing in /books follow the same flag, sent as `boot.books.store_preview`.
+- None. A `books_store_preview` value left in a site's config does nothing (spec 0045 AC-20). The first time a store is opened, the site's cache is cleared after the save is committed, because Frappe keeps each user's boot and remembers a 404 by its address with no expiry.
 
 **Critical test scenarios**:
-- Happy path: flag on, store saved on, two groups and an ungrouped item; `/` lists the groups by name with More items last, a priced tracked item with stock shows its price and unit, one at 0 stock shows Sold out at the end of its group; a Books Manager at `/` gets the store with the staff bar; verifies **AC-5**, **AC-7**, **AC-8**, **AC-9**, **AC-10**, **AC-15**
-- Default: with the flag off, and with the flag on but never opened, `/` for Guest and Books Manager matches the answers recorded before the change, and `/group/x` gets Frappe's own 404; verifies **AC-1**, **AC-2**
+- Happy path: store saved on, two groups and an ungrouped item; `/` lists the groups by name with More items last, a priced tracked item with stock shows its price and unit, one at 0 stock shows Sold out at the end of its group; a Books Manager at `/` gets the store with the staff bar; verifies **AC-5**, **AC-7**, **AC-8**, **AC-9**, **AC-10**, **AC-15**
+- Default: with the store never opened, `/` for Guest and Books Manager matches the answers recorded before the change, and `/group/x` gets Frappe's own 404; verifies **AC-1**, **AC-2**
 - Closed: store turned off, and store on with the site really locked, give identical 200 closed pages with noindex on `/`, `/search?q=ab`, `/policies/privacy`, with no write error; verifies **AC-4**, **AC-21**
 - Leak: an unpublished item, a published item set to `item_usage` Purchases with `db_set`, a cost and a price list name never appear in the HTML; `<script>` in an item name is escaped; a `brand_color` of `red;}body{display:none` written with `db_set` falls back to the default; verifies **AC-6**, **AC-7**, **AC-18**, **AC-20**
 - Paging and search: 30 items in a group give pages 1 and 2; `page=3`, `page=0`, `page=x`, `page=+2` and `page=٢` are 404; `q=a` and no `q` show the hint; `q` of 70 characters is cut; a group named `a/b?c` round trips; verifies **AC-11**
@@ -180,7 +180,6 @@ Tracer Bullet: one listed item travels from Books to the root address first, the
 - Cards show the Item Name (`name`) staff type, so a shop that names items with codes (for example `HT-0042`) shows codes to buyers until a display name exists.
 - Renaming an item group breaks old `/group/...` links (they answer 404).
 - Store pages are English only for now, even on Swahili sites.
-- The bench flag means shops can't use the store until feature 44 ships.
 - No rate limit of its own; a flood of requests is absorbed by the cache, not refused.
 
 **Neutral**:
@@ -189,8 +188,8 @@ Tracer Bullet: one listed item travels from Books to the root address first, the
 
 ## Follow-up
 
-- [x] The Online Store sidebar entry, its screen, and publishing on Items (form field, list column and bulk actions) show only when `books_store_preview` is on, until spec 0044 removes the flag. The server still accepts these saves; the flag hides unfinished work and is not a permission.
-- [ ] Spec 0044 removes `books_store_preview` (with `store_preview` in the boot and `storePreviewOn()` in the frontend), subtracts holds in `available_quantities()`, and clears the catalogue when a hold changes.
+- [x] The Online Store sidebar entry, its screen, and publishing on Items (form field, list column and bulk actions) showed only while `books_store_preview` was on. Spec 0045 removed the flag, so they now show to everyone with the rights.
+- [x] Spec 0044 subtracts holds in `available_quantities()` and clears the catalogue when a hold changes. Spec 0045 removes `books_store_preview` (with `store_preview` in the boot and `storePreviewOn()` in the frontend).
 - [x] Spec 0042 builds `/item/<name>`, which the cards already link to, adds `/item/` to the renderer and to `redirect_to_primary`, and keeps the closed page rule.
 - [ ] Spec 0043 turns the header's cart spot into a link to the cart.
 - [ ] Spec 0047 adds the description, Open Graph tags, structured data, robots rules and a sitemap; until then pages carry only `<title>` and the closed page's noindex.

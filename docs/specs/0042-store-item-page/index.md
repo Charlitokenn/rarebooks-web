@@ -3,6 +3,8 @@
 **Date**: 2026-12-14
 **Status**: Accepted
 
+Amended by: spec [0045](../0045-online-orders-in-books/index.md) (2026-12-25: `books_store_preview` is gone, 0045 AC-20). The text below already reflects it.
+
 Decision history (context, options and reasoning) lives in [rationale.md](rationale.md).
 
 ## Summary
@@ -145,10 +147,10 @@ Constants in `frappe_books/store/pages.py`: `LOW_STOCK_LINE = 5`, `MAX_LINE_QTY 
 
 **Security model**: The route is public (Guest) and read only. Reads bypass permissions on purpose, so the explicit reads are the boundary: the catalogue row (spec 0041 AC-7 fields), `public_settings()`, `store_description` and `enable_inventory` by `frappe.db`, and one stock sum. `store_description` is level 1, so only Managers and System Managers decide what buyers read, and the internal `description` stays private. The cart lives only in the buyer's browser and holds no personal data. No new whitelisted method, so no new way to write. No rate limit of its own (as in spec 0041); the one extra query per view is an indexed grouped sum for one item. No compliance scope.
 
-**Configuration required**: none new. The page stays behind spec 0041's `books_store_preview` flag until spec 0044 removes it.
+**Configuration required**: none new. The page shows once the shop has opened its store (spec 0041 AC-1).
 
 **Critical test scenarios**:
-- Happy path: flag on, store open, a tracked item with 12 in stock and a store description; `/item/<code>` shows name, price with unit, "In stock", `max="20"`, the escaped description and up to 4 group cards; Add to cart with 3 writes `{"v":1,"lines":[{"item":"<code>","qty":3}]}` and the header count shows 3 on the home page; verifies **AC-1**, **AC-3**, **AC-4**, **AC-5**, **AC-6**, **AC-7**, **AC-9**, **AC-14**
+- Happy path: store open, a tracked item with 12 in stock and a store description; `/item/<code>` shows name, price with unit, "In stock", `max="20"`, the escaped description and up to 4 group cards; Add to cart with 3 writes `{"v":1,"lines":[{"item":"<code>","qty":3}]}` and the header count shows 3 on the home page; verifies **AC-1**, **AC-3**, **AC-4**, **AC-5**, **AC-6**, **AC-7**, **AC-9**, **AC-14**
 - Low and sold out: 3 in stock shows "Only 3 left" and `max="3"`; adding 2 and then 2 again stops at 3 with "You have the most you can add."; 0.5 in stock shows Sold out with no Add to cart while the catalogue still says available; inventory off shows no stock line and `max="20"`; verifies **AC-5**, **AC-7**
 - Not found: unpublished, deleted, Purchases only (via `db_set`), a batch tracked item, wrong letter case, `/item`, `/item/` and `/item/x/y` all answer 404 with the store not found page, its title and noindex; in `closed` `/item/x` gives the 200 closed page; in `default` Frappe's 404; verifies **AC-1**, **AC-2**
 - Odd codes: published items coded `a/b`, `100%`, `x?y` and `x.png` open by their encoded links with `Content-Type: text/html`; a tracked item with no ledger rows shows Sold out without an error; verifies **AC-1**, **AC-5**

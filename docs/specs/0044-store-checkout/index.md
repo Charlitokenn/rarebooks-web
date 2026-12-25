@@ -3,11 +3,13 @@
 **Date**: 2026-12-24
 **Status**: Accepted
 
+Amended by: spec [0045](../0045-online-orders-in-books/index.md) (2026-12-25: staff actions share the shop lock, the state transitions, the delete rule, and `books_store_preview` is gone). The text below already reflects it.
+
 Decision history (context, options and reasoning) lives in [rationale.md](rationale.md).
 
 ## Summary
 
-This spec lets a guest turn their store cart into an online order. One page at `/checkout` asks for a name, a phone number, the delivery place when needed and a way to pay, then shows the final total beside Place order. The server checks everything again, saves a new Books Online Order, keeps its stock aside from other online buyers for the shop's hold time, links the buyer to a Customer, and opens a private thank you page that says how to pay. The store stays hidden behind its preview flag until spec 0045 gives staff a place to work these orders.
+This spec lets a guest turn their store cart into an online order. One page at `/checkout` asks for a name, a phone number, the delivery place when needed and a way to pay, then shows the final total beside Place order. The server checks everything again, saves a new Books Online Order, keeps its stock aside from other online buyers for the shop's hold time, links the buyer to a Customer, and opens a private thank you page that says how to pay. Staff work these orders in `/books` (spec 0045).
 
 ## Requirements
 
@@ -83,11 +85,11 @@ This spec lets a guest turn their store cart into an online order. One page at `
   - Any other error is rolled back, logged by the AC-20 rule, and `refused` with "We couldn't place your order. Message the shop."
   - Every answer but `placed` rolls back first, so a customer is never saved without their order.
 - **AC-20**: Safety. Both methods are guest POSTs sent with `credentials: "omit"`, with typed arguments. A wrong type is Frappe's 417, more than 50 lines is 417, and bad lines are dropped by `clean_lines`. Text is escaped by `{% autoescape true %}`: a name, note or item of `<script>` never runs, in the store or in Books. Payment methods, locations, the fee item, tax names and rates, and stock counts above 5 never reach the browser. Buyer details never reach a log: `place_order` catches every error itself, empties `frappe.local.form_dict` (Frappe saves it with each Error Log), and logs only the error's type and its file and line numbers, never its text or local values. It also calls `frappe.clear_messages()`, or Frappe would send the error's text to the browser in `_server_messages`. `public_settings()["payment_options"]` rows gain `key` (the row's name) and nothing else.
-- **AC-21**: Staff access. Books User, Books Manager and System Manager can read Books Online Order; Books Cashier can't. Nobody can create or write one through the API or Desk (spec 0045 adds its actions). Books Manager and System Manager can delete an order, except a Fulfilled one ("A fulfilled online order can't be deleted."). Deleting an order leaves no buyer details behind. Frappe removes the Version rows itself (a background job after the commit), but saves a full copy in Deleted Document, written from `doc.as_json()` after `on_trash` with no hook of its own. By then Frappe has set `doc.flags.in_delete`, so the controller's `as_json` checks that flag and returns only the DocType and the order number. While location tracking is on, limited users see only orders at their locations, by the spec 0029 header rule; an order with no location (inventory off) shows only to staff with no location limit. `track_changes` is on.
+- **AC-21**: Staff access. Books User, Books Manager and System Manager can read Books Online Order; Books Cashier can't. Nobody can create or write one through the API or Desk (spec 0045 adds its actions). Books Manager and System Manager can delete an order, except a Fulfilled one ("A fulfilled online order can't be deleted."). An order whose sale was undone is Cancelled, so it can be deleted too, which also clears the `online_order` link on its cancelled invoice (spec 0045 AC-24). Deleting an order leaves no buyer details behind. Frappe removes the Version rows itself (a background job after the commit), but saves a full copy in Deleted Document, written from `doc.as_json()` after `on_trash` with no hook of its own. By then Frappe has set `doc.flags.in_delete`, so the controller's `as_json` checks that flag and returns only the DocType and the order number. While location tracking is on, limited users see only orders at their locations, by the spec 0029 header rule; an order with no location (inventory off) shows only to staff with no location limit. `track_changes` is on.
 - **AC-22**: Numbers. Orders are named by a Books number series with prefix `WEB-`, 4 digits, starting at 1 (`WEB-0001`). It can be changed in Books Defaults (`online_order_number_series`). New and existing sites get it. An existing site that already uses `WEB-` for another kind of document gets `WEB2-` instead, or the next free number.
 - **AC-23**: Script. The store keeps one inline `<script>` tag. The checkout part is included in it only on `/checkout`, where the only requests are the POSTs to `review` and `place_order`. Text from the server that isn't a fragment goes in with `textContent`. Nothing the buyer types is saved in the browser. No analytics.
 - **AC-24**: Phone first. At 375 px there is no sideways scroll, every control is at least 44 by 44 px, and inputs use the right keyboard and autofill (`name`, `tel`, `street-address`) at 16 px so phones don't zoom. The look is the store's own.
-- **AC-25**: The store stays hidden. `books_store_preview` is kept. Spec 0045 removes it, once staff can see and work orders.
+- **AC-25**: No longer applies. It kept the store hidden behind `books_store_preview` until staff could work orders. Spec 0045 AC-20 removed the flag, and `root_state()` alone decides (AC-1).
 
 ## Decision
 
@@ -157,7 +159,7 @@ Other changes: Books Number Series `reference_type` gains `OnlineOrder`; `NUMBER
 
 Relationships: Books Party 1 to N orders; order 1 to N rows; Books Item 1 to N rows; Books Location 1 to N orders (optional). Frappe's link checks stop deleting an item, customer or location an order points to.
 
-**State transitions**: this spec only creates Open. Open → Fulfilled, Open → Cancelled, Open → Expired and `is_paid` belong to spec 0045. Until its job sets Expired, an Open unpaid order past `hold_until` is treated as expired wherever it is read.
+**State transitions**: this spec only creates Open. Every other change belongs to spec 0045: Open → Fulfilled, Cancelled or Expired; Expired → Open, Fulfilled or Cancelled; Fulfilled → Cancelled, only when its invoice is cancelled; and `is_paid`. Cancelled is final. Until spec 0045's hourly job sets Expired, an Open unpaid order past `hold_until` is treated as expired wherever it is read.
 
 **API surface**:
 
@@ -211,7 +213,7 @@ Failures in steps 2 to 6 follow AC-19.
 
 **Key invariants**:
 - The lock is the first query of a fresh transaction. MariaDB fixes what a transaction sees at its first plain read, so a read before the lock would miss the order just saved by the request it waited for.
-- Only `place_order` takes this lock, for at most 5 seconds of waiting, and it takes no item lock.
+- `place_order` and the staff actions that can hold stock again (`mark_paid`, `keep_longer` and `fulfil`, spec 0045) take this lock, through `store.locks.lock_shop()`, for at most 5 seconds of waiting. `place_order` takes no item lock. The staff actions take their locks in the order shop, order row, items. The counter never waits for the shop lock.
 - What is stored equals what the buyer last saw: `agreed` matched, and `grand_total` = `subtotal` + `delivery_fee` + `tax_total`.
 - Stock and holds are read from the database under the lock, never from a cache. Only the listing is cached, and `clear_catalogue()` clears it after the commit.
 - Availability is worked out only in `available_quantities()`, and holds only in `held_quantities()`.
@@ -219,9 +221,9 @@ Failures in steps 2 to 6 follow AC-19.
 - Every insert, change of `status`, `is_paid` or `hold_until`, and deletion of an order calls `clear_catalogue()` from the controller.
 - Buyer details never appear in a log, an error message, a URL or an analytics event.
 
-**Security model**: Guests can create an order only through `place_order`, and read one only with its token (128 random bits). The order page is written as if the link will be forwarded. Staff read by role and location (AC-21). `payment_method` and `location` are ordinary fields to staff and never reach a guest. The IP limit trusts `X-Forwarded-For`, as the cart's does, so it only slows abuse; the phone cap and hold time bound what one number can do, not a script that invents numbers. Such a script could keep the shop's whole online stock on hold and renew it. Counter sales would still work. This is accepted for now; spec 0045 adds a bulk cancel. The orders hold personal data (name, phones, address, note): nothing is removed on a timer, and a Manager can delete an order that never became a sale when a buyer asks. Its Customer record is deleted separately.
+**Security model**: Guests can create an order only through `place_order`, and read one only with its token (128 random bits). The order page is written as if the link will be forwarded. Staff read by role and location (AC-21). `payment_method` and `location` are ordinary fields to staff and never reach a guest. The IP limit trusts `X-Forwarded-For`, as the cart's does, so it only slows abuse; the phone cap and hold time bound what one number can do, not a script that invents numbers. Such a script could keep the shop's whole online stock on hold and renew it. Counter sales would still work. This is accepted; staff can cancel up to 100 unpaid orders at once (spec 0045 AC-16). The orders hold personal data (name, phones, address, note): nothing is removed on a timer, and a Manager can delete an order when a buyer asks, unless it is Fulfilled (AC-21). Its Customer record is deleted separately.
 
-**Configuration required**: none new. `books_store_preview` stays.
+**Configuration required**: none new.
 
 **Critical test scenarios**:
 - Happy path: a pickup order for 2 items, one taxed, placed from item page to thank you page; the order, rows, totals, hold and new Customer match, and the cart is empty; verifies **AC-1**, **AC-2**, **AC-3**, **AC-7**, **AC-11**, **AC-14**, **AC-15**, **AC-22**
@@ -238,7 +240,7 @@ Failures in steps 2 to 6 follow AC-19.
 - Permissions: a Cashier gets `PermissionError`, a User reads but can't write or delete, a Manager can't delete a Fulfilled order, a limited user sees only their location, and no order without one; after a delete, Deleted Document holds only the order number and no Version row is left; verifies **AC-21**
 - Private errors: an error forced in the customer insert leaves an Error Log and an answer with no name, phone, address or note anywhere, `_server_messages` included; verifies **AC-19**, **AC-20**
 - Browser: 375 px and desktop, no JavaScript, blocked storage, failed review, Enter pressed in a field before and after the script loads (no buyer detail in any URL), only the two POSTs, one script tag; verifies **AC-19**, **AC-23**, **AC-24**
-- Preview off: `/checkout`, `/order/<token>` and both methods answer as if the store didn't exist; verifies **AC-1**, **AC-25**
+- Never opened: `/checkout`, `/order/<token>` and both methods answer as if the store didn't exist; verifies **AC-1**
 
 ## Build plan
 
@@ -269,7 +271,6 @@ Tracer Bullet: one pickup order travels from the cart to a thank you page, with 
 - A buyer whose shop closes its store sees the closed page in place of their order.
 - Personal details of unfulfilled orders stay until a Manager deletes them.
 - Shop promotions made with pricing rules don't show online.
-- The feature is finished but unused until spec 0045 ships.
 
 **Neutral**:
 - Two DocTypes, one migration and one patch.
@@ -277,8 +278,8 @@ Tracer Bullet: one pickup order travels from the cart to a thank you page, with 
 
 ## Follow-up
 
-- [ ] Amend specs 0041 (AC-1, Configuration, Follow-up), 0042 and 0043 (Configuration): `books_store_preview` is removed by spec 0045, not this one. Amend 0043 AC-19 for the checkout requests.
-- [ ] Spec 0045: remove `books_store_preview`; cancel many orders at once, to free stock held by fake orders; the list, actions, push and the job that sets Expired; orders left short by a counter sale; paying or fulfilling a lapsed order (check stock again); the invoice keeps the order's rates and taxes, skips pricing rules, and matches `grand_total`.
+- [x] Amend specs 0041 (AC-1, Configuration, Follow-up), 0042 and 0043 (Configuration): `books_store_preview` is removed by spec 0045, not this one. Amend 0043 AC-19 for the checkout requests.
+- [x] Spec 0045: remove `books_store_preview`; cancel many orders at once, to free stock held by fake orders; the list, actions, push and the job that sets Expired; orders left short by a counter sale; paying or fulfilling a lapsed order (check stock again); the invoice keeps the order's rates and taxes, skips pricing rules, and matches `grand_total`.
 - [ ] Spec 0046: InitiateCheckout on `/checkout`, and Purchase once per order. The thank you page can be opened many times, so it needs its own mark.
 - [ ] Glossary: say that a hold is worked out from open orders and binds the online store only.
 - [ ] /sync: add `store/checkout.py`, the templates, the fourth browser key and the lock rule to `frappe_books/store/AGENTS.md`.
