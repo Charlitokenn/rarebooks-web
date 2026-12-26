@@ -852,7 +852,7 @@ spec [0048](../specs/0048-store-load-speed/index.md) · code in `frappe_books/st
 - [ ] Verify it: `/check verify store load speed on cheap phones`
 - [x] Test it: `/test store load speed on cheap phones`
 - [x] Review it (fresh model): `/check review store load speed on cheap phones`
-- [ ] Document it: `/document store load speed on cheap phones`
+- [x] Document it: `/document store load speed on cheap phones`
 
 ### 49. User docs for the online store · Beta
 Docs pages in `rarebooks-site` on turning the store on, publishing items, payment and delivery settings, working online orders, and adding the TikTok and Meta pixels.
