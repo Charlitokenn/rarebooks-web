@@ -187,6 +187,7 @@ Each filled address points to one public `File` attached to the same record, wit
 | First to load | which picture | worked out per page: `store.banner`, else the first card with a picture |
 | Copies | size and quality | the AC-5 table |
 | Copies | file name | a prefix plus 16 random characters: `share-`, `small-` and `medium-` for an item, `share-` for the shop share picture, `logo-` for the logo, `banner-` for the banner |
+| Clean copy | file name | `store-` plus 16 random characters, never the name of its source |
 | Clean copy | which way up | the EXIF orientation of the source |
 | AC-1, AC-2 | timings | Lighthouse and `curl` on staging |
 | AC-4 | bytes | the browser's own count for pictures; the HTML compressed with gzip when it came plain |
@@ -253,7 +254,7 @@ Tracer Bullet: one item goes from its photo to a light card on a real phone prof
 
 ## Follow-up
 
-- [ ] Amend on build: 0040 AC-5 (two keys) and AC-9 (cleaning, public sources); 0041 AC-7 (card picture, `fetchpriority`); 0042 AC-16 (`store_image_medium` in the item read); 0043 AC-4 (three fields in the live read); 0047 AC-11 to AC-15 (sets), and close its follow-up on hidden photo data. Then `frappe_books/store/AGENTS.md`.
+- [x] Amend on build (done 2026-12-26): 0040 AC-5 (two keys) and AC-9 (cleaning, public sources); 0041 AC-7 (card picture, `fetchpriority`) and AC-19 (the cache key); 0042 AC-3 and AC-16 (`store_image_medium` in the item read); 0043 AC-4 (three fields in the live read) and AC-11; 0047 AC-11 to AC-15 (sets), and close its follow-up on hidden photo data. Then `frappe_books/store/AGENTS.md`.
 - [ ] From AC-2: if the server is over 800 ms, decide on hosting region or a CDN.
 - [ ] From AC-19: if Frappe Cloud sends no cache time for `/files/`, ask whether it can be set for the store's copies.
 - [ ] Pictures already in a test or staging store keep their hidden data. Republishing doesn't clean them, since the stored copy is kept: remove the picture, save, and choose it again. No released shop has any.

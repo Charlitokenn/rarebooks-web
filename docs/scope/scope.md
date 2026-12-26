@@ -850,7 +850,7 @@ spec [0048](../specs/0048-store-load-speed/index.md) · code in `frappe_books/st
   - [x] Clean photos: hidden data removed from every picture the store shows (AC-15 to AC-17)
   - [ ] Guard and proof: the 300 KB browser test, and Lighthouse on staging with pixels off and on (AC-1 to AC-4, AC-18)
 - [ ] Verify it: `/check verify store load speed on cheap phones`
-- [ ] Test it: `/test store load speed on cheap phones`
+- [x] Test it: `/test store load speed on cheap phones`
 - [x] Review it (fresh model): `/check review store load speed on cheap phones`
 - [ ] Document it: `/document store load speed on cheap phones`
 
