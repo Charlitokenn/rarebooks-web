@@ -2,7 +2,7 @@
 {% autoescape true %}
 <li class="cart-line{% if not line.orderable %} is-left-out{% endif %}" data-item="{{ line.name }}" data-qty="{{ line.qty }}">
 <div class="picture">
-{% if line.image %}<img src="{{ line.image }}" alt="" width="400" height="400"{% if lazy %} loading="lazy"{% endif %}>{% else %}{{ box()|safe }}{% endif %}
+{% if line.picture %}<img src="{{ line.picture }}" alt="" width="400" height="400"{% if lazy %} loading="lazy"{% endif %}>{% else %}{{ box()|safe }}{% endif %}
 </div>
 <div class="cart-about">
 <a class="cart-name" href="{{ line.url }}" data-control="name">{{ line.name }}</a>

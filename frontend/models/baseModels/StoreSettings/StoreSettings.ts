@@ -180,6 +180,13 @@ export class StoreSettings extends FrappeDoc {
       'share_source',
       'share_width',
       'share_height',
+      'logo_small',
+      'logo_source',
+      'banner_small',
+      'banner_large',
+      'banner_source',
+      'banner_width',
+      'banner_height',
     ],
     fields: {
       payment_options: { edit: true },

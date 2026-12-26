@@ -112,7 +112,7 @@ class IntegrationTestStorePages(StoreSiteTestCase):
 			self.assertNotIn(hidden, html)
 		self.assertEqual(
 			set(catalogue.build_catalogue()[0]),
-			{"name", "item_group", "unit", "store_image", "track_item", "price", "sold_out"},
+			{"name", "item_group", "unit", "store_image", "image_small", "track_item", "price", "sold_out"},
 		)
 
 	# covers: AC-7
@@ -125,7 +125,7 @@ class IntegrationTestStorePages(StoreSiteTestCase):
 		self.assertIn(f'href="/item/{quote("Paint 50% a/b?", safe="")}"', self.html())
 		self.assertIn("<svg", self.card("Paint 50% a/b?"))
 		self.assertIn(
-			'<img src="/files/red%20paint%20%231.png" alt="Pictured" width="400" height="400">',
+			'<img src="/files/red%20paint%20%231.png" alt="Pictured" width="400" height="400" fetchpriority="high">',
 			self.card("Pictured"),
 		)
 		self.assertNotIn("<img", self.card("Elsewhere"))

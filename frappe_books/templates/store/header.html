@@ -2,7 +2,7 @@
 {% autoescape true %}
 <header class="head"><div class="wrap">
 <a class="brand" href="/">
-{% if store.logo %}<img class="logo" src="{{ store.logo }}" alt="" width="52" height="52">{% endif %}
+{% if store.logo_picture %}<img class="logo" src="{{ store.logo_picture }}" alt="" width="52" height="52">{% endif %}
 <span>
 {% if is_home %}<h1 class="brand-name">{{ store.name }}</h1>{% else %}<span class="brand-name">{{ store.name }}</span>{% endif %}
 {% if store.tagline %}<span class="tagline">{{ store.tagline }}</span>{% endif %}

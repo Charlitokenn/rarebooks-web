@@ -41,6 +41,8 @@ PUBLIC_KEYS = {
 	"tiktok_pixel_id",
 	"meta_pixel_id",
 	"share_image",
+	"logo_small",
+	"banner_copies",
 }
 
 

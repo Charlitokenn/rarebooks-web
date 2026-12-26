@@ -11,7 +11,7 @@ does not reach a block or an include, so every store template turns escaping on 
 {% include "templates/store/head_tags.html" %}
 {% block head %}{% endblock %}
 <meta name="theme-color" content="{{ store.brand_color }}">
-<link rel="icon" href="{{ store.logo or 'data:,' }}">
+<link rel="icon" href="{{ store.logo_picture or 'data:,' }}">
 <style>
 :root { --brand: {{ store.brand_color }}; }
 {% include "templates/store/style.css" %}

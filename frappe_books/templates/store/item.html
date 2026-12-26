@@ -4,7 +4,7 @@
 <a class="back" href="{{ back_url }}">← {{ back_label }}</a>
 <article class="product">
 <div class="picture">
-{% if item.image %}<img src="{{ item.image }}" alt="{{ item.name }}" width="400" height="400">{% else %}{{ box()|safe }}{% endif %}
+{% if main_picture %}<img src="{{ main_picture }}" alt="{{ item.name }}" width="400" height="400" fetchpriority="high">{% else %}{{ box()|safe }}{% endif %}
 </div>
 <div>
 <h1>{{ item.name }}</h1>

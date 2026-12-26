@@ -18,7 +18,7 @@ from frappe.utils.background_jobs import get_queue
 from PIL import Image, ImageFile
 from rq.timeouts import JobTimeoutException
 
-from frappe_books.store import images, sharing
+from frappe_books.store import images, pictures, sharing
 from frappe_books.store.items import set_published
 from frappe_books.store.pages import item_path
 from frappe_books.tests.store_site import SETTINGS, StoreSiteTestCase, fetch
@@ -79,6 +79,20 @@ def facts(html):
 	return {fact["@type"]: fact for fact in json.loads(found[0])} if found else None
 
 
+def emptied(doctype):
+	"""The fields the job writes, as a record that never had a copy has them."""
+	values = {}
+	for kind in sharing.SETS[doctype]:
+		values |= {**kind.empty, kind.marker: None}
+	return values
+
+
+def copies_of(row):
+	"""The addresses of every copy on a record, from `SharingTestCase.stored`."""
+	fields = [field for kinds in sharing.SETS.values() for kind in kinds for field in kind.copies]
+	return {row[field] for field in fields if row.get(field)}
+
+
 def on_disk(url):
 	return os.path.isfile(frappe.get_site_path("public", url.lstrip("/")))
 
@@ -95,7 +109,7 @@ class UnitTestSharePicture(UnitTestCase):
 		exif.get_ifd(GPS_TAG)[1] = "S"
 		content = photo((400, 200), exif=exif, comment=b"at home")
 		self.assertTrue(opened(content).getexif().get_ifd(GPS_TAG))
-		made, width, height = sharing.make_picture(content)
+		made, width, height = pictures.make_picture(content)
 		self.assertEqual((width, height), (200, 400))
 		small = opened(made)
 		self.assertEqual((small.format, small.size), ("JPEG", (200, 400)))
@@ -107,13 +121,13 @@ class UnitTestSharePicture(UnitTestCase):
 	def test_see_through_parts_are_white(self):
 		for mode, color in (("RGBA", (255, 0, 0, 0)), ("LA", (0, 0))):
 			with self.subTest(mode):
-				made, *_size = sharing.make_picture(photo(kind="PNG", mode=mode, color=color))
+				made, *_size = pictures.make_picture(photo(kind="PNG", mode=mode, color=color))
 				self.assertEqual(opened(made).getpixel((5, 5)), (255, 255, 255))
 		palette = Image.new("P", (20, 20), 0)
 		palette.putpalette([0, 0, 0, 255, 0, 0])
 		output = BytesIO()
 		palette.save(output, "PNG", transparency=0)
-		made, *_size = sharing.make_picture(output.getvalue())
+		made, *_size = pictures.make_picture(output.getvalue())
 		self.assertEqual(opened(made).getpixel((5, 5)), (255, 255, 255))
 
 	# covers: AC-10
@@ -129,7 +143,7 @@ class UnitTestSharePicture(UnitTestCase):
 				picture.paste(ink, (30, 0, 60, 30))
 				output = BytesIO()
 				picture.save(output, "PNG", **({} if clear is None else {"transparency": clear}))
-				made = opened(sharing.make_picture(output.getvalue())[0])
+				made = opened(pictures.make_picture(output.getvalue())[0])
 				ground = (0, 0, 0) if clear is None else (255, 255, 255)
 				for point, color in (((5, 15), ground), ((55, 15), expected)):
 					for got, wanted in zip(made.getpixel(point), color, strict=True):
@@ -139,24 +153,24 @@ class UnitTestSharePicture(UnitTestCase):
 	def test_it_is_fitted_whole_and_never_enlarged(self):
 		for size, expected in (((3000, 1500), (1200, 600)), ((16, 9), (16, 9)), ((900, 2400), (450, 1200))):
 			with self.subTest(size):
-				self.assertEqual(sharing.make_picture(photo(size))[1:], expected)
+				self.assertEqual(pictures.make_picture(photo(size))[1:], expected)
 
 	# covers: AC-10
 	def test_every_kind_the_store_takes_is_read(self):
 		for kind, mode in (("WEBP", "RGB"), ("PNG", "L"), ("JPEG", "CMYK"), ("GIF", "P")):
 			with self.subTest(kind=kind, mode=mode):
 				color = 3 if mode in ("L", "P") else None
-				made, *_size = sharing.make_picture(photo(kind=kind, mode=mode, color=color))
+				made, *_size = pictures.make_picture(photo(kind=kind, mode=mode, color=color))
 				self.assertEqual(opened(made).mode, "RGB")
 
 	# covers: AC-10
 	def test_a_heavy_photo_is_made_light_and_the_last_try_is_kept(self):
-		made, width, height = sharing.make_picture(noise((1600, 1600)))
+		made, width, height = pictures.make_picture(noise((1600, 1600)))
 		self.assertEqual((width, height), (800, 800))
 		self.assertGreater(len(made), 0)
 		smooth = BytesIO()
 		Image.radial_gradient("L").resize((2400, 2400)).convert("RGB").save(smooth, "JPEG", quality=95)
-		made, width, height = sharing.make_picture(smooth.getvalue())
+		made, width, height = pictures.make_picture(smooth.getvalue())
 		self.assertLessEqual(len(made), 300 * 1024)
 		self.assertEqual((width, height), (1200, 1200))
 
@@ -168,17 +182,17 @@ class UnitTestSharePicture(UnitTestCase):
 		for before in (True, False):
 			with patch.object(ImageFile, "LOAD_TRUNCATED_IMAGES", before):
 				for bad in (cut_off[: len(cut_off) // 2], svg, postscript, b"", b"not an image"):
-					with self.subTest(bad[:12], before=before), self.assertRaises(sharing.BadPicture):
-						sharing.make_picture(bad)
+					with self.subTest(bad[:12], before=before), self.assertRaises(pictures.BadPicture):
+						pictures.make_picture(bad)
 				self.assertEqual(ImageFile.LOAD_TRUNCATED_IMAGES, before)
-		with patch.object(sharing, "MAX_PIXELS", 99), self.assertRaises(sharing.BadPicture):
-			sharing.make_picture(photo((10, 10)))
+		with patch.object(pictures, "MAX_PIXELS", 99), self.assertRaises(pictures.BadPicture):
+			pictures.make_picture(photo((10, 10)))
 
 	# covers: AC-12
 	def test_a_timeout_or_no_memory_is_never_a_bad_picture(self):
 		for error in (JobTimeoutException, MemoryError):
-			with self.subTest(error), patch.object(sharing, "_on_white", side_effect=error):
-				self.assertRaises(error, sharing.make_picture, photo())
+			with self.subTest(error), patch.object(pictures, "_on_white", side_effect=error):
+				self.assertRaises(error, pictures.make_picture, photo())
 
 
 class UnitTestShareWords(UnitTestCase):
@@ -205,8 +219,7 @@ class SharingTestCase(SubscriptionTestMixin, StoreSiteTestCase):
 
 	def setUp(self):
 		super().setUp()
-		frappe.db.set_single_value(SETTINGS, {"logo": None, "banner": None, **sharing.NO_COPY})
-		frappe.db.set_single_value(SETTINGS, "share_source", None)
+		frappe.db.set_single_value(SETTINGS, {"logo": None, "banner": None, **emptied(SETTINGS)})
 		self.commit()
 		self.addCleanup(self._remove_files, frappe.get_all("File", pluck="name"))
 
@@ -233,9 +246,11 @@ class SharingTestCase(SubscriptionTestMixin, StoreSiteTestCase):
 
 	def stored(self, item=None):
 		if item:
-			return frappe.db.get_value(ITEM, item, ["store_image", *sharing.SHARE_FIELDS], as_dict=True)
+			return frappe.db.get_value(ITEM, item, ["store_image", *sharing.JOB_FIELDS[ITEM]], as_dict=True)
 		single = frappe.db.get_singles_dict(SETTINGS, cast=True)
-		return frappe._dict({field: single.get(field) for field in (*sharing.SHARE_FIELDS, "logo", "banner")})
+		return frappe._dict(
+			{field: single.get(field) for field in (*sharing.JOB_FIELDS[SETTINGS], "logo", "banner")}
+		)
 
 	def run_job(self, *items, settings=False):
 		sharing.update_share_images(list(items), settings)
@@ -243,6 +258,16 @@ class SharingTestCase(SubscriptionTestMixin, StoreSiteTestCase):
 	def waiting_jobs(self):
 		"""This site's part of the queue, which every site of the bench shares."""
 		return [job for job in get_queue("long").jobs if job.kwargs.get("site") == frappe.local.site]
+
+	def jobs_before(self):
+		"""The ids of the jobs already waiting, without a catch up job, which would take the place of a new one. Jobs
+		added after this are removed with the test."""
+		for job in self.waiting_jobs():
+			if job.kwargs.get("method") == sharing.CATCH_UP_JOB:
+				job.delete()
+		before = {job.id for job in self.waiting_jobs()}
+		self.addCleanup(lambda: [job.delete() for job in self.waiting_jobs() if job.id not in before])
+		return before
 
 	def set_images(self, **values):
 		settings = frappe.get_single(SETTINGS)
@@ -705,8 +730,7 @@ class IntegrationTestShareCopies(SharingTestCase):
 	# covers: AC-11
 	def test_a_flow_that_commits_each_row_queues_two_jobs_at_most(self):
 		names = [self.item_with_photo(f"Row {n}", show_in_store=0).name for n in range(5)]
-		before = {job.id for job in self.waiting_jobs()}
-		self.addCleanup(lambda: [job.delete() for job in self.waiting_jobs() if job.id not in before])
+		before = self.jobs_before()
 		for name in names:
 			doc = frappe.get_doc(ITEM, name)
 			doc.show_in_store = 1
@@ -722,7 +746,7 @@ class IntegrationTestShareCopies(SharingTestCase):
 	# covers: AC-13
 	def test_the_catch_up_job_takes_what_is_saved_while_it_runs(self):
 		first, second = self.item_with_photo("A one"), self.item_with_photo("B two", show_in_store=0)
-		make = sharing.make_picture
+		make = pictures.make_picture
 
 		def publish_meanwhile(content):
 			if not second.show_in_store:
@@ -731,7 +755,7 @@ class IntegrationTestShareCopies(SharingTestCase):
 				self.commit()
 			return make(content)
 
-		with patch.object(sharing, "make_picture", publish_meanwhile):
+		with patch.object(pictures, "make_picture", publish_meanwhile):
 			sharing.update_missing_share_images()
 		self.assertTrue(self.stored(first.name).share_image)
 		self.assertTrue(self.stored(second.name).share_image)
@@ -807,12 +831,12 @@ class IntegrationTestShareCopies(SharingTestCase):
 	# covers: AC-11
 	def test_photos_that_differ_only_in_metadata_keep_one_file(self):
 		color = tuple(random.randbytes(3))
-		doc = self.item_with_photo(content=photo(color=color, comment=b"one"))
+		doc = self.item_with_photo(content=photo(color=color, dpi=(72, 72)))
 		self.run_job(doc.name)
 		first = self.stored(doc.name)
 		files = frappe.db.count("File")
 		doc.reload()
-		doc.image = self.upload(photo(color=color, comment=b"two"))
+		doc.image = self.upload(photo(color=color, dpi=(96, 96)))
 		doc.save()
 		self.commit()
 		self.run_job(doc.name)
@@ -827,7 +851,7 @@ class IntegrationTestShareCopies(SharingTestCase):
 	def test_a_photo_changed_while_the_job_runs_is_left_to_the_next_job(self):
 		doc = self.item_with_photo()
 		newer = self.upload()
-		make = sharing.make_picture
+		make = pictures.make_picture
 
 		def change_meanwhile(content):
 			doc.reload()
@@ -836,7 +860,7 @@ class IntegrationTestShareCopies(SharingTestCase):
 			self.commit()
 			return make(content)
 
-		with patch.object(sharing, "make_picture", change_meanwhile):
+		with patch.object(pictures, "make_picture", change_meanwhile):
 			self.run_job(doc.name)
 		row = self.stored(doc.name)
 		self.assertIsNone(row.share_image)
@@ -846,30 +870,30 @@ class IntegrationTestShareCopies(SharingTestCase):
 
 	# covers: AC-11
 	def test_two_jobs_at_once_leave_one_copy(self):
-		doc = self.item_with_photo()
-		make = sharing.make_picture
+		doc = self.item_with_photo(content=photo((900, 800)))
+		make = pictures.make_picture
 
 		def other_job_first(content):
-			with patch.object(sharing, "make_picture", make):
+			with patch.object(pictures, "make_picture", make):
 				self.run_job(doc.name)
 			return make(content)
 
-		with patch.object(sharing, "make_picture", other_job_first):
+		with patch.object(pictures, "make_picture", other_job_first):
 			self.run_job(doc.name)
 		row = self.stored(doc.name)
-		self.assertEqual(sorted(file_urls(doc.name)), sorted([row.store_image, row.share_image]))
+		self.assertEqual(sorted(file_urls(doc.name)), sorted([row.store_image, *copies_of(row)]))
 
 	# covers: AC-11
 	def test_a_banner_changed_while_the_shops_job_runs_is_left_to_the_next_job(self):
 		self.set_images(logo=self.upload(photo((10, 10))))
 		newer = self.upload(photo((30, 10)))
-		make = sharing.make_picture
+		make = pictures.make_picture
 
 		def change_meanwhile(content):
 			self.set_images(banner=newer)
 			return make(content)
 
-		with patch.object(sharing, "make_picture", change_meanwhile):
+		with patch.object(pictures, "make_picture", change_meanwhile):
 			self.run_job(settings=True)
 		row = self.stored()
 		self.assertFalse(row.share_image or row.share_source)
@@ -881,18 +905,18 @@ class IntegrationTestShareCopies(SharingTestCase):
 	def test_two_jobs_at_once_leave_the_shop_one_copy(self):
 		self.set_images(logo=self.upload())
 		before = file_urls(SETTINGS)
-		make = sharing.make_picture
+		make = pictures.make_picture
 
 		def other_job_first(content):
-			with patch.object(sharing, "make_picture", make):
+			with patch.object(pictures, "make_picture", make):
 				self.run_job(settings=True)
 			return make(content)
 
-		with patch.object(sharing, "make_picture", other_job_first):
+		with patch.object(pictures, "make_picture", other_job_first):
 			self.run_job(settings=True)
 		row = self.stored()
 		self.assertTrue(on_disk(row.share_image))
-		self.assertEqual(sorted(file_urls(SETTINGS)), sorted([*before, row.share_image]))
+		self.assertEqual(sorted(file_urls(SETTINGS)), sorted([*before, *copies_of(row)]))
 
 	# covers: AC-11, AC-13
 	def test_a_copy_whose_file_is_gone_is_made_again(self):
@@ -966,7 +990,7 @@ class IntegrationTestShareCopies(SharingTestCase):
 		self.assertEqual((row.share_image, row.share_source, row.share_width), (None, doc.store_image, 0))
 		self.assertFalse(on_disk(old))
 		self.assertEqual(self.error_logs(), before + 1)
-		with patch.object(sharing, "make_picture") as make:
+		with patch.object(pictures, "make_picture") as make:
 			self.run_job(doc.name)
 			sharing.update_missing_share_images()
 			self.assertFalse(make.called)
@@ -1013,7 +1037,7 @@ class IntegrationTestShareCopies(SharingTestCase):
 		self.assertEqual(file_urls(first.name), [first.store_image])
 		self.assertTrue(self.stored(second.name).share_image)
 
-		with patch.object(sharing, "make_picture", side_effect=JobTimeoutException):
+		with patch.object(pictures, "make_picture", side_effect=JobTimeoutException):
 			self.assertRaises(JobTimeoutException, sharing.update_missing_share_images)
 		self.assertIsNone(self.stored(first.name).share_source)
 		with patch.object(images, "save_public", side_effect=frappe.QueryDeadlockError):
@@ -1031,13 +1055,15 @@ class IntegrationTestShareCopies(SharingTestCase):
 		self.assertIn(sharing.CATCH_UP_JOB, frappe.get_hooks("scheduler_events")["daily_long"])
 		with patch("frappe.enqueue") as enqueue:
 			frappe.get_attr("frappe_books.patches.make_store_share_images.execute")()
-		enqueue.assert_called_once_with(sharing.CATCH_UP_JOB, queue="long")
+		enqueue.assert_called_once_with(
+			sharing.CATCH_UP_JOB, queue="long", job_id=sharing.CATCH_UP_JOB, deduplicate=True
+		)
 
 	# covers: AC-12
 	def test_a_lock_that_arrives_while_a_job_runs_stops_it(self):
 		names = [self.item_with_photo(name).name for name in ("A one", "B two")]
 		self.addCleanup(unlock_site)
-		make = sharing.make_picture
+		make = pictures.make_picture
 
 		def lock_meanwhile(content):
 			# The control site's push is saved by another process, so this one keeps what it has read.
@@ -1051,11 +1077,11 @@ class IntegrationTestShareCopies(SharingTestCase):
 			with self.subTest(job), managed_site():
 				unlock_site()
 				self.commit()
-				with patch.object(sharing, "make_picture", lock_meanwhile):
+				with patch.object(pictures, "make_picture", lock_meanwhile):
 					job()
 				self.assertTrue(self.stored(names[0]).share_image)
 				self.assertIsNone(self.stored(names[1]).share_image)
-			frappe.db.set_value(ITEM, names[0], {**sharing.NO_COPY, "share_source": None})
+			frappe.db.set_value(ITEM, names[0], emptied(ITEM))
 			self.commit()
 
 	# covers: AC-12, AC-13
@@ -1102,7 +1128,7 @@ class IntegrationTestShareCopies(SharingTestCase):
 		self.assertEqual(self.stored(), kept_shop)
 
 		copy = frappe.copy_doc(frappe.get_doc(ITEM, doc.name), ignore_no_copy=False)
-		self.assertFalse(any(copy.get(field) for field in sharing.SHARE_FIELDS))
+		self.assertFalse(any(copy.get(field) for field in sharing.JOB_FIELDS[ITEM]))
 		sid = login_sid(MANAGER)
 		response = call("put", f"/api/resource/{ITEM}/{doc.name}", sid, sent)
 		self.assertEqual(response.status_code, 200)
@@ -1216,8 +1242,10 @@ class IntegrationTestShareCopyDeleting(SharingTestCase):
 
 	# covers: AC-15
 	def test_deleting_an_item_takes_its_copy_offline(self):
-		row = self.ready("Never sold hammer")
+		row = self.ready("Never sold hammer", content=photo((900, 800)))
+		self.assertEqual(len(copies_of(row)), 3)
 		frappe.delete_doc(ITEM, "Never sold hammer")
 		self.commit()
-		self.assertFalse(on_disk(row.share_image))
+		for copy in copies_of(row):
+			self.assertFalse(on_disk(copy))
 		self.assertFalse(on_disk(row.store_image))

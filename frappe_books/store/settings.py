@@ -66,8 +66,10 @@ def public_settings() -> dict:
 		{"key": row.name, "label": row.label, "instructions": row.instructions}
 		for row in _enabled_rows("payment_options", ["name", "label", "instructions"])
 	]
-	# Never the four stored fields themselves, only the picture a shared link may show now (spec 0047 AC-9).
+	# Never the stored fields themselves, only the copies that may be shown now (spec 0047 AC-9, 0048 AC-14).
 	settings["share_image"] = share_picture(stored, share_source(stored))
+	settings["logo_small"] = current_copy(stored, "logo_small", "logo_source", stored.get("logo"))
+	settings["banner_copies"] = banner_copies(stored)
 	settings["store_url"] = store_url()
 	settings["currency"] = company_currency()
 	return settings
@@ -78,14 +80,33 @@ def share_source(stored) -> str | None:
 	return stored.get("banner") or stored.get("logo") or None
 
 
+def current_copy(stored, copy: str, marker: str, source: str | None) -> str | None:
+	"""The address in the field `copy`, or None unless it was made from `source`, the picture shown now, which
+	`marker` says (spec 0048 AC-10)."""
+	return (stored.get(copy) or None) if source and stored.get(marker) == source else None
+
+
 def share_picture(stored, source: str | None) -> dict | None:
 	"""The share copy kept on an item or the settings, or None unless it was made from `source` (0047 AC-9)."""
-	if not source or not stored.get("share_image") or stored.get("share_source") != source:
+	url = current_copy(stored, "share_image", "share_source", source)
+	if not url:
+		return None
+	return {"url": url, "width": cint(stored.get("share_width")), "height": cint(stored.get("share_height"))}
+
+
+def banner_copies(stored) -> dict | None:
+	"""The banner's two copies with the size of the large one, or None unless they are of today's banner."""
+	small, large = (
+		current_copy(stored, field, "banner_source", stored.get("banner"))
+		for field in ("banner_small", "banner_large")
+	)
+	if not (small and large):
 		return None
 	return {
-		"url": stored.get("share_image"),
-		"width": cint(stored.get("share_width")),
-		"height": cint(stored.get("share_height")),
+		"small": small,
+		"large": large,
+		"width": cint(stored.get("banner_width")),
+		"height": cint(stored.get("banner_height")),
 	}
 
 

@@ -87,7 +87,7 @@ class IntegrationTestStoreItemPage(StoreSiteTestCase):
 		self.assertEqual(
 			pictures,
 			[
-				'<img src="/files/Hammer.png" alt="Hammer" width="400" height="400">',
+				'<img src="/files/Hammer.png" alt="Hammer" width="400" height="400" fetchpriority="high">',
 				'<img src="/files/Saw.png" alt="Saw" width="400" height="400" loading="lazy">',
 			],
 		)

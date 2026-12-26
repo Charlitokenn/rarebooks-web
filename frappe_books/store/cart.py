@@ -14,7 +14,13 @@ from frappe.rate_limiter import rate_limit
 from markupsafe import escape
 
 from frappe_books.store import ads, pages
-from frappe_books.store.catalogue import LISTED, available_quantities, inventory_on
+from frappe_books.store.catalogue import (
+	LISTED,
+	PICTURE_FIELDS,
+	available_quantities,
+	inventory_on,
+	small_picture,
+)
 from frappe_books.store.pages import MAX_LINE_QTY
 from frappe_books.store.settings import DOCTYPE, public_settings, store_prices
 from frappe_books.store.totals import store_totals
@@ -141,7 +147,7 @@ def _listed(names: list[str]) -> dict[str, dict]:
 	rows = frappe.get_all(
 		"Books Item",
 		filters={**LISTED, "name": ["in", names]},
-		fields=["name", "unit", "store_image", "track_item"],
+		fields=["name", "unit", "track_item", *PICTURE_FIELDS],
 	)
 	found = {row.name: row for row in rows}
 	return {name: found[name] for name in names if name in found}
@@ -184,6 +190,7 @@ def _priced_line(line: dict, row: dict, price: Decimal, n: int | None) -> dict:
 		"item": row.name,
 		"unit": row.unit or None,
 		"store_image": row.store_image or None,
+		"image_small": small_picture(row),
 		"asked": asked,
 		"qty": qty,
 		"price": price,

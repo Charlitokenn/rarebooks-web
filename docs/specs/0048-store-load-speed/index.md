@@ -1,7 +1,7 @@
 # 0048. Store load speed on cheap phones
 
 **Date**: 2026-12-26
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

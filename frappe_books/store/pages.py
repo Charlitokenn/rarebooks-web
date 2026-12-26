@@ -20,6 +20,7 @@ from frappe_books.store.catalogue import available_quantities, get_catalogue, in
 from frappe_books.store.settings import (
 	DEFAULT_BRAND_COLOR,
 	DOCTYPE,
+	current_copy,
 	public_settings,
 	share_picture,
 	store_is_open,
@@ -39,10 +40,11 @@ STOCK_PLACES = Decimal("0.000001")
 # The most of one item a buyer can order. `MAX_QTY` in `cart_script.html` is the same number.
 MAX_LINE_QTY = 20
 MORE_FROM_COUNT = 4
-# The item page's one read of its own item, besides live stock (0042 AC-16, 0047 AC-9).
+# The item page's one read of its own item, besides live stock (0042 AC-16, 0047 AC-9, 0048 AC-10).
 ITEM_PAGE_FIELDS = (
 	"store_description",
 	"store_image",
+	"store_image_medium",
 	"share_image",
 	"share_source",
 	"share_width",
@@ -93,6 +95,8 @@ def home_page() -> dict:
 	sections = [_section(name, group_path(name), groups[name], page) for name in sorted_groups(groups)]
 	if ungrouped:
 		sections.append(_section(_("More items"), group_path(None), ungrouped, page))
+	if not page["store"]["banner"]:
+		_load_first([card for section in sections for card in section["cards"]])
 	return with_ads({**page, "path": "/", "is_home": True, "sections": sections}, ads.SHOP)
 
 
@@ -151,12 +155,15 @@ def item_page(name: str) -> dict | None:
 	path = item_path(row["name"])
 	page_url = f"{store['url']}{path}"
 	stored = frappe.db.get_value("Books Item", row["name"], ITEM_PAGE_FIELDS, as_dict=True) or {}
+	medium = current_copy(stored, "store_image_medium", "share_source", stored.get("store_image"))
+	card = item_card(row, store)
 	more = [other for other in rows if other["item_group"] == group and other["name"] != row["name"]]
 	shown = {
 		**page,
 		"path": path,
 		"title": page_title(row["name"], page),
-		"item": item_card(row, store),
+		"item": card,
+		"main_picture": _image_url(medium) or card["image"],
 		"price": row["price"],
 		"share_image": _share_image(share_picture(stored, stored.get("store_image"))),
 		"stock_line": stock_line,
@@ -261,7 +268,10 @@ def store_identity(settings: dict) -> dict:
 		"url": (settings["store_url"] or get_url()).rstrip("/"),
 		"tagline": (settings["store_tagline"] or "").strip(),
 		"logo": _image_url(settings["logo"]),
+		# What the pages draw; the facts keep the full logo (0048 AC-10, AC-13).
+		"logo_picture": _image_url(settings["logo_small"]) or _image_url(settings["logo"]),
 		"banner": _image_url(settings["banner"]),
+		"banner_copies": _banner_copies(settings["banner_copies"]),
 		"share_image": _share_image(settings["share_image"]),
 		"brand_color": _brand_color(settings["brand_color"]),
 		"currency": settings["currency"],
@@ -284,10 +294,13 @@ def store_identity(settings: dict) -> dict:
 
 def item_card(row: dict, store: dict) -> dict:
 	"""The only facts about an item a buyer sees (AC-7)."""
+	image = _image_url(row["store_image"])
 	return {
 		"name": row["name"],
 		"url": item_path(row["name"]),
-		"image": _image_url(row["store_image"]),
+		"image": image,
+		# What a card or cart line draws; the facts keep the full size (0048 AC-13).
+		"picture": _image_url(row["image_small"]) or image,
 		"price": price_text(row["price"], row["unit"], store["currency"]),
 		"ask_url": ask_price_url(row["name"], store["whatsapp_url"]),
 		"sold_out": row["sold_out"],
@@ -362,16 +375,25 @@ def _listing(
 
 	page = shell()
 	start = (number - 1) * PAGE_SIZE
+	cards = [item_card(row, page["store"]) for row in rows[start : start + PAGE_SIZE]]
+	_load_first(cards)
 	return {
 		**page,
 		"title": page_title(heading, page),
 		"heading": heading,
-		"cards": [item_card(row, page["store"]) for row in rows[start : start + PAGE_SIZE]],
+		"cards": cards,
 		"page_number": number,
 		"last_page": last,
 		"previous_url": link(number - 1) if number > 1 else None,
 		"next_url": link(number + 1) if number < last else None,
 	}
+
+
+def _load_first(cards: list[dict]) -> None:
+	"""Mark the first card with a picture, which the browser then loads before anything else (0048 AC-12)."""
+	card = next((card for card in cards if card["picture"]), None)
+	if card:
+		card["load_first"] = True
 
 
 def _page_number(value: str | None) -> int | None:
@@ -408,6 +430,11 @@ def _image_url(value: str | None) -> str | None:
 def _share_image(picture: dict | None) -> dict | None:
 	url = _image_url(picture["url"]) if picture else None
 	return {**picture, "url": url} if url else None
+
+
+def _banner_copies(copies: dict | None) -> dict | None:
+	small, large = (_image_url(copies[key]) if copies else None for key in ("small", "large"))
+	return {**copies, "small": small, "large": large} if small and large else None
 
 
 def _https_url(value: str | None) -> str | None:

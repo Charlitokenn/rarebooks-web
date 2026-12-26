@@ -17,6 +17,13 @@
   "share_source",
   "share_width",
   "share_height",
+  "logo_small",
+  "logo_source",
+  "banner_small",
+  "banner_large",
+  "banner_source",
+  "banner_width",
+  "banner_height",
   "look_section",
   "logo",
   "banner",
@@ -140,6 +147,62 @@
    "fieldtype": "Int",
    "hidden": 1,
    "label": "Share Image Height",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "logo_small",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Small Logo",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "logo_source",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Small Logo Source",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "banner_small",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Small Banner",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "banner_large",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Large Banner",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "banner_source",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Banner Copies Source",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "banner_width",
+   "fieldtype": "Int",
+   "hidden": 1,
+   "label": "Large Banner Width",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "banner_height",
+   "fieldtype": "Int",
+   "hidden": 1,
+   "label": "Large Banner Height",
    "no_copy": 1,
    "read_only": 1
   },
@@ -347,7 +410,7 @@
  "grid_page_length": 50,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-26 10:00:00.000000",
+ "modified": "2026-12-26 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe Books",
  "name": "Books Store Settings",

@@ -1,6 +1,8 @@
 {% extends "templates/store/base.html" %}
 {% block content %}{% autoescape true %}
-{% if store.banner %}<img class="banner" src="{{ store.banner }}" alt="">{% endif %}
+{# A phone never takes the large copy, whatever its pixel density, as `srcset` widths would have it (0048 AC-11). #}
+{% if store.banner_copies %}<picture><source media="(min-width: 720px)" srcset="{{ store.banner_copies.large }}"><img class="banner" src="{{ store.banner_copies.small }}" alt="" width="{{ store.banner_copies.width }}" height="{{ store.banner_copies.height }}" fetchpriority="high"></picture>
+{% elif store.banner %}<img class="banner" src="{{ store.banner }}" alt="" fetchpriority="high">{% endif %}
 {% include "templates/store/search_box.html" %}
 {% for section in sections %}
 <section class="section">

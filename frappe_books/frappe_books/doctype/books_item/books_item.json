@@ -21,6 +21,8 @@
   "share_source",
   "share_width",
   "share_height",
+  "store_image_small",
+  "store_image_medium",
   "store_description",
   "details_section_break_7",
   "unit",
@@ -134,6 +136,22 @@
    "fieldtype": "Int",
    "hidden": 1,
    "label": "Share Image Height",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "store_image_small",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Small Store Image",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "store_image_medium",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Medium Store Image",
    "no_copy": 1,
    "read_only": 1
   },
@@ -292,7 +310,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-26 10:00:00.000000",
+ "modified": "2026-12-26 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe Books",
  "name": "Books Item",

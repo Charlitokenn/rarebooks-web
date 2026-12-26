@@ -19,21 +19,19 @@ MANAGER = "store-manager@example.com"
 BOOKS_USER = "store-user@example.com"
 ITEM_CONTROLLER = "frappe_books.frappe_books.doctype.books_item.books_item"
 
-PNG = b"\x89PNG\r\n\x1a\n"
 SVG = b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
 
 
 def picture(kind):
-	"""A real image of `kind`, in a colour of its own so no other File shares its bytes."""
+	"""A real image of `kind`, of its own so no other File shares its bytes."""
 	buffer = io.BytesIO()
-	color = tuple(os.urandom(3))
-	Image.new("RGB", (8, 8), color).save(buffer, kind)
+	Image.frombytes("RGB", (8, 8), os.urandom(192)).save(buffer, kind)
 	return buffer.getvalue()
 
 
 def private_file(content=None, file_name="logo.png", **values):
-	"""A private upload, with content of its own so no other File shares its bytes."""
-	content = content if content is not None else PNG + frappe.generate_hash(length=24).encode()
+	"""A private upload, with a picture of its own so no other File shares its bytes."""
+	content = content if content is not None else picture("PNG")
 	return frappe.get_doc(
 		{"doctype": "File", "file_name": file_name, "content": content, "is_private": 1, **values}
 	).insert(ignore_permissions=True)
@@ -96,7 +94,7 @@ class IntegrationTestStoreImages(IntegrationTestCase):
 
 	# covers: AC-9
 	def test_an_svg_or_a_too_large_image_refuses_the_save_and_leaves_no_copy(self):
-		for content, name in ((SVG, "logo.svg"), (PNG + b"0" * images.MAX_BYTES, "huge.png")):
+		for content, name in ((SVG, "logo.svg"), (picture("PNG") + b"0" * images.MAX_BYTES, "huge.png")):
 			before = public_files_for(DOCTYPE)
 			original = private_file(content, name)
 			with self.assertRaisesRegex(frappe.ValidationError, "could not be prepared for the online store"):
@@ -128,7 +126,8 @@ class IntegrationTestStoreImages(IntegrationTestCase):
 
 	# covers: AC-9
 	def test_an_image_of_exactly_5_mb_is_accepted(self):
-		content = PNG + b"1" * (images.MAX_BYTES - len(PNG))
+		content = picture("PNG")
+		content += b"1" * (images.MAX_BYTES - len(content))
 		settings = store_settings(banner=private_file(content, "large.png").file_url)
 		settings.save()
 		self.assertTrue(settings.banner.startswith("/files/"))
@@ -157,7 +156,7 @@ class IntegrationTestStoreImages(IntegrationTestCase):
 	# covers: AC-9
 	def test_a_public_image_is_kept_as_it_is_and_clearing_clears_the_field(self):
 		public = frappe.get_doc(
-			{"doctype": "File", "file_name": "open.png", "content": PNG + b"open", "is_private": 0}
+			{"doctype": "File", "file_name": "open.png", "content": picture("PNG"), "is_private": 0}
 		).insert(ignore_permissions=True)
 		settings = store_settings(logo=public.file_url)
 		settings.save()
@@ -388,7 +387,7 @@ class IntegrationTestStoreImages(IntegrationTestCase):
 
 	# covers: AC-8, AC-9
 	def test_a_failed_item_never_deletes_the_picture_another_published_item_uses(self):
-		content = PNG + frappe.generate_hash(length=24).encode()
+		content = picture("PNG")
 		shown = make_item(self.income, self.expense, image=private_file(content).file_url, show_in_store=1)
 		failing = make_item(self.income, self.expense, image=private_file(content).file_url)
 		with patch(f"{ITEM_CONTROLLER}.notifications.item_saved", side_effect=frappe.ValidationError("No")):
@@ -472,7 +471,7 @@ class IntegrationTestStoreLook(IntegrationTestCase):
 	# covers: AC-11
 	def test_a_print_logo_the_store_cannot_show_is_not_filled_in(self):
 		frappe.db.set_single_value(DOCTYPE, "prefilled", 0)
-		for content, name in ((SVG, "logo.svg"), (PNG + b"2" * images.MAX_BYTES, "huge.png")):
+		for content, name in ((SVG, "logo.svg"), (picture("PNG") + b"2" * images.MAX_BYTES, "huge.png")):
 			with (
 				self.subTest(name),
 				self.change_settings("Books Print Settings", {"logo": private_file(content, name).file_url}),

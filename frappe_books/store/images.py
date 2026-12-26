@@ -1,7 +1,8 @@
-"""Public copies of store images, so guests can load them (spec 0040 AC-9).
+"""Public copies of store images, so guests can load them (spec 0040 AC-9), without the data a phone hides in a
+photo, such as the place it was taken (spec 0048 AC-15).
 
 A logo, banner or item image is usually a private File. The store needs a URL a guest can load, so a save
-makes a public copy of the file and stores its URL, and leaves the private original untouched.
+makes a clean public copy of the file and stores its URL, and leaves the original untouched.
 
 Frappe keeps the bytes of a rolled back File when another File has the same content hash, and the
 private original always has; a rollback to a savepoint runs no callbacks at all. So every public path
@@ -13,6 +14,7 @@ import os
 import frappe
 from frappe import _
 
+from frappe_books.store import pictures
 from frappe_books.store.catalogue import clear_catalogue
 from frappe_books.subscription.lock import SiteLockedError
 
@@ -36,22 +38,11 @@ def failure_message() -> str:
 	return _("The image could not be prepared for the online store.")
 
 
-def image_kind(content: bytes) -> str | None:
-	"""The file extension for a JPEG, PNG or WebP, read from the content itself; None for anything else."""
-	if content.startswith(b"\xff\xd8\xff"):
-		return "jpg"
-	if content.startswith(b"\x89PNG\r\n\x1a\n"):
-		return "png"
-	if len(content) >= 12 and content[:4] == b"RIFF" and content[8:12] == b"WEBP":
-		return "webp"
-	return None
-
-
 def public_url(doc, url: str | None, label: str | None = None) -> str | None:
 	"""A URL guests can load for the image at `url`, attached to `doc`; None when there is no image.
 
-	A file that is already public is kept as it is. A private one is copied into a new public File. Any
-	failure refuses the save with one message, led by the field's `label` when given, and the save's own
+	A public file with nothing hidden in it is kept as it is. Any other is copied, clean, into a new public
+	File. Any failure refuses the save with one message, led by the field's `label` when given, and the save's own
 	rollback takes the copy with it.
 	"""
 	if not url:
@@ -59,9 +50,11 @@ def public_url(doc, url: str | None, label: str | None = None) -> str | None:
 	messages = list(frappe.message_log)
 	try:
 		source = _readable_file(url)
-		if not source.is_private:
+		original, clean, kind = _clean_image(source)
+		if clean == original and not source.is_private:
 			return source.file_url
-		return _copy(doc, source)
+		stem = os.path.splitext(source.file_name or "")[0] or "store-image"
+		return save_public(doc.doctype, doc.name, f"{stem}.{kind}", clean)
 	except ABORT_ERRORS:
 		raise
 	except Exception:
@@ -79,9 +72,7 @@ def is_usable(url: str | None) -> bool:
 		return False
 	messages = list(frappe.message_log)
 	try:
-		source = _readable_file(url)
-		if source.is_private:
-			_image_content(source)
+		_clean_image(_readable_file(url))
 	except Exception:
 		return False
 	finally:
@@ -97,24 +88,19 @@ def _readable_file(url: str):
 	raise StoreImageError(f"No readable File for {url}")
 
 
-def _image_content(source) -> tuple[bytes, str]:
-	"""The bytes and extension of a File the store can show; raises for anything else."""
+def _clean_image(source) -> tuple[bytes, bytes, str]:
+	"""The bytes of a File the store can show, the same without hidden data, and its extension; raises for
+	anything else."""
 	content = source.get_content()
 	# Text such as an SVG comes back as str, and is never a store image.
 	if not isinstance(content, bytes):
 		raise StoreImageError("Not a binary image")
-	kind = image_kind(content)
+	kind = pictures.image_kind(content)
 	if not kind:
 		raise StoreImageError("Not a JPEG, PNG or WebP")
 	if len(content) > MAX_BYTES:
 		raise StoreImageError("Larger than the store limit")
-	return content, kind
-
-
-def _copy(doc, source) -> str:
-	content, kind = _image_content(source)
-	stem = os.path.splitext(source.file_name or "")[0] or "store-image"
-	return save_public(doc.doctype, doc.name, f"{stem}.{kind}", content)
+	return content, pictures.clean(content), kind
 
 
 def save_public(doctype: str, name: str, file_name: str, content: bytes) -> str:

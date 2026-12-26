@@ -14,9 +14,10 @@ from frappe.query_builder.functions import Sum
 from frappe.utils import cint, now_datetime
 
 from frappe_books.accounting.money import as_decimal
-from frappe_books.store.settings import store_prices
+from frappe_books.store.settings import current_copy, store_prices
 
-CACHE_KEY = "books_store:catalogue"
+# Its number goes up when the rows change shape, so rows kept by older code are never read (spec 0048).
+CACHE_KEY = "books_store:catalogue_2"
 VERSION_KEY = "books_store:catalogue_version"
 LOCK_KEY = "books_store:catalogue_lock"
 CACHE_SECONDS = 60
@@ -32,6 +33,8 @@ LISTED = {
 	"has_batch": 0,
 	"has_serial_number": 0,
 }
+# The item's picture for cards and cart lines, with what tells whether its small copy is current (0048 AC-10).
+PICTURE_FIELDS = ("store_image", "share_source", "store_image_small")
 # A change to one of these on an item changes what the store lists (AC-19).
 ITEM_FIELDS = (
 	"show_in_store",
@@ -97,7 +100,7 @@ def build_catalogue() -> list[dict]:
 	items = frappe.get_all(
 		"Books Item",
 		filters=LISTED,
-		fields=["name", "item_group", "unit", "store_image", "track_item"],
+		fields=["name", "item_group", "unit", "track_item", *PICTURE_FIELDS],
 	)
 	prices = store_prices([item.name for item in items])
 	tracked = [item.name for item in items if item.track_item] if inventory_on() else []
@@ -109,6 +112,7 @@ def build_catalogue() -> list[dict]:
 			"item_group": item.item_group or None,
 			"unit": item.unit or None,
 			"store_image": item.store_image or None,
+			"image_small": small_picture(item),
 			"track_item": bool(item.track_item),
 			"price": prices.get(item.name, Decimal(0)),
 			"sold_out": item.name in sold_out,
@@ -117,6 +121,11 @@ def build_catalogue() -> list[dict]:
 	]
 	# One order for every page: what can be bought first, then by name (AC-10).
 	return sorted(rows, key=lambda row: (row["sold_out"], row["name"].casefold(), row["name"]))
+
+
+def small_picture(item) -> str | None:
+	"""The small copy of the item's picture, from a row with `PICTURE_FIELDS`; None unless it is current."""
+	return current_copy(item, "store_image_small", "share_source", item.store_image)
 
 
 def available_quantities(items: list[str], location: str | None = None) -> dict[str, Decimal]:

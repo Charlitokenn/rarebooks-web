@@ -2,7 +2,7 @@
 {% from "templates/store/icons.html" import whatsapp %}
 {% block body %}{% autoescape true %}
 <main class="wrap closed">
-{% if store.logo %}<img class="logo" src="{{ store.logo }}" alt="" width="88" height="88">{% endif %}
+{% if store.logo_picture %}<img class="logo" src="{{ store.logo_picture }}" alt="" width="88" height="88">{% endif %}
 <h1>{{ store.name }}</h1>
 <p>{{ _("This store is closed right now.") }}</p>
 {% if store.whatsapp_url %}<a class="button" href="{{ store.whatsapp_url }}" rel="noopener">{{ whatsapp()|safe }}{{ _("WhatsApp") }}</a>{% endif %}

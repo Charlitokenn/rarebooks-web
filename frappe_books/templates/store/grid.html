@@ -1,5 +1,5 @@
 {#- `cards`, and `eager` when they are the first on the page: its first row loads at once, the rest as the
-buyer scrolls (AC-7). A row is at most 4 cards. -#}
+buyer scrolls (AC-7), but for the one picture the page loads first (0048 AC-12). A row is at most 4 cards. -#}
 <ul class="grid">
 {% for card in cards %}
 {% set lazy = not eager or loop.index > 4 %}
