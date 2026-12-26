@@ -32,7 +32,10 @@ export async function closeStore() {
 export async function expectStorePage(page: Page, { scripts = 1 } = {}) {
   await expectNoSidewaysScroll(page);
   await expectTouchTargets(page);
-  await expect(page.locator('script')).toHaveCount(scripts);
+  // The page's facts for search engines are data, not a script that runs (spec 0047).
+  await expect(
+    page.locator('script:not([type="application/ld+json"])')
+  ).toHaveCount(scripts);
   await expect(page.locator('script[src]')).toHaveCount(0);
   expect(await page.content()).not.toContain('/assets/');
 }

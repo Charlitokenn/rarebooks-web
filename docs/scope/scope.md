@@ -825,13 +825,13 @@ spec [0046](../specs/0046-store-ad-pixels/index.md) · code in `frappe_books/sto
 ### 47. Store search engines and link sharing · in-progress
 Make store and item pages findable and nice to share: page titles and descriptions, the item image and price in the preview when a link is shared on WhatsApp, Instagram or Facebook, product structured data, and a sitemap per store.
 **Done when:** a shared item link previews its image, name and price; each store serves its own sitemap of published items only; a turned off store and unpublished items are not indexed.
-spec [0047](../specs/0047-store-search-and-sharing/index.md)
+spec [0047](../specs/0047-store-search-and-sharing/index.md) · code in `frappe_books/store/` (`sharing.py`), `frappe_books/templates/store/` (`head_tags.html`), the `share_*` fields on Books Item and Books Store Settings
 - [x] Design it (spec): `/architect store search engines and link sharing`
 - [ ] Build it: `/develop store search engines and link sharing`
   - [ ] The thin thread: one item's small share picture and preview tags, seen in WhatsApp from a public staging store (AC-7, AC-10, AC-11, AC-14, AC-19)
-  - [ ] Words and pictures on every page, the closed one included (AC-7 to AC-9, AC-11)
-  - [ ] Finding: what search engines may list, canonical addresses, the sitemap and robots.txt (AC-1 to AC-6)
-  - [ ] Product, trail and shop facts for search engines (AC-16 to AC-18)
+  - [x] Words and pictures on every page, the closed one included (AC-7 to AC-9, AC-11)
+  - [x] Finding: what search engines may list, canonical addresses, the sitemap and robots.txt (AC-1 to AC-6)
+  - [x] Product, trail and shop facts for search engines (AC-16 to AC-18)
   - [ ] Upkeep and proof: bad pictures, old items, deleting, and the real preview and Google tools (AC-12, AC-13, AC-15, AC-19)
 - [ ] Verify it: `/check verify store search engines and link sharing`
 - [ ] Test it: `/test store search engines and link sharing`
