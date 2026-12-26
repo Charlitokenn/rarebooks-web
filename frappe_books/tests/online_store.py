@@ -2,6 +2,7 @@
 
 import io
 import random
+from unittest.mock import patch
 
 import frappe
 from frappe.utils import cint
@@ -339,15 +340,17 @@ def put_photo_store_away():
 	attached = {"attached_to_doctype": "Books Item", "attached_to_name": ["in", names or [""]]}
 	files = frappe.get_all("File", attached, pluck="name")
 	files += frappe.get_all("File", {"file_name": ["like", f"{SPEED_FILES}%"]}, pluck="name")
-	for file in files:
-		# A deleted store picture takes its copies' rows with it.
-		if frappe.db.exists("File", file):
-			frappe.delete_doc("File", file, force=True)
-	for name in names:
-		frappe.delete_doc("Books Item", name, force=True)
-	for group in groups:
-		if frappe.db.exists("Books Item Group", group):
-			frappe.delete_doc("Books Item Group", group, force=True)
+	# As in Frappe's own tests, each delete tidies its links now, or with no queue worker 179 jobs would pile up.
+	with patch.object(frappe, "in_test", True):
+		for file in files:
+			# A deleted store picture takes its copies' rows with it.
+			if frappe.db.exists("File", file):
+				frappe.delete_doc("File", file, force=True)
+		for name in names:
+			frappe.delete_doc("Books Item", name, force=True)
+		for group in groups:
+			if frappe.db.exists("Books Item Group", group):
+				frappe.delete_doc("Books Item Group", group, force=True)
 
 
 def _photo_file(seed, size):
