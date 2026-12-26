@@ -59,7 +59,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 44 | Store checkout | Slice 25 | done |
 | 45 | Online orders in Books | Slice 25 | done |
 | 46 | TikTok and Meta pixels on the store | Slice 26 | in-progress |
-| 47 | Store search engines and link sharing | Slice 26 | planned |
+| 47 | Store search engines and link sharing | Slice 26 | in-progress |
 | 48 | Store load speed on cheap phones | Slice 26 | planned |
 | 49 | User docs for the online store | Slice 26 | planned |
 
@@ -822,10 +822,21 @@ spec [0046](../specs/0046-store-ad-pixels/index.md) · code in `frappe_books/sto
 - [x] Review it (fresh model): `/check review tiktok and meta pixels on the store`
 - [x] Document it: `/document tiktok and meta pixels on the store`
 
-### 47. Store search engines and link sharing · needs a decision
+### 47. Store search engines and link sharing · in-progress
 Make store and item pages findable and nice to share: page titles and descriptions, the item image and price in the preview when a link is shared on WhatsApp, Instagram or Facebook, product structured data, and a sitemap per store.
 **Done when:** a shared item link previews its image, name and price; each store serves its own sitemap of published items only; a turned off store and unpublished items are not indexed.
-- [ ] Design it (spec): `/architect store search engines and link sharing`
+spec [0047](../specs/0047-store-search-and-sharing/index.md)
+- [x] Design it (spec): `/architect store search engines and link sharing`
+- [ ] Build it: `/develop store search engines and link sharing`
+  - [ ] The thin thread: one item's small share picture and preview tags, seen in WhatsApp from a public staging store (AC-7, AC-10, AC-11, AC-14, AC-19)
+  - [ ] Words and pictures on every page, the closed one included (AC-7 to AC-9, AC-11)
+  - [ ] Finding: what search engines may list, canonical addresses, the sitemap and robots.txt (AC-1 to AC-6)
+  - [ ] Product, trail and shop facts for search engines (AC-16 to AC-18)
+  - [ ] Upkeep and proof: bad pictures, old items, deleting, and the real preview and Google tools (AC-12, AC-13, AC-15, AC-19)
+- [ ] Verify it: `/check verify store search engines and link sharing`
+- [ ] Test it: `/test store search engines and link sharing`
+- [ ] Review it (fresh model): `/check review store search engines and link sharing`
+- [ ] Document it: `/document store search engines and link sharing`
 
 ### 48. Store load speed on cheap phones · needs a decision
 Buyers arrive from ads on mobile data, so the store must open fast on a low end phone on a slow connection.
@@ -843,6 +854,7 @@ Docs pages in `rarebooks-site` on turning the store on, publishing items, paymen
 - Online store: delivery fees by area, buyer accounts with past orders, SMS or email confirmations to the buyer, a choice of store themes, the buyer facing store in Swahili, server side Purchase events for the shop's own pixels, and a review of whether the store stays in every plan once usage is known (from the slice 25 scope)
 - Tell visitors about the online store on the marketing homepage and pricing page (from the slice 25 scope)
 - Online store: a buyer facing display name on Books Item, if shops' item codes read like codes (from spec 0041)
+- Online store: show the owner in Books how a shared link will look, a Google verification field for self hosted shops, redirects from an item's old name, and cleaning the metadata (such as the place) out of full size public photos (from spec 0047)
 - Online store: more than one image per item, ordering in other units from `uom_conversions`, and decimal quantities for units that are not whole (from spec 0042)
 
 - A control site action to record a refund and end the plan, so a refunded site can't stay active (from spec 0036)
