@@ -60,7 +60,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 45 | Online orders in Books | Slice 25 | done |
 | 46 | TikTok and Meta pixels on the store | Slice 26 | in-progress |
 | 47 | Store search engines and link sharing | Slice 26 | in-progress |
-| 48 | Store load speed on cheap phones | Slice 26 | planned |
+| 48 | Store load speed on cheap phones | Slice 26 | in-progress |
 | 49 | User docs for the online store | Slice 26 | planned |
 
 ## Already built
@@ -838,10 +838,21 @@ spec [0047](../specs/0047-store-search-and-sharing/index.md) · code in `frappe_
 - [x] Review it (fresh model): `/check review store search engines and link sharing`
 - [x] Document it: `/document store search engines and link sharing`
 
-### 48. Store load speed on cheap phones · needs a decision
+### 48. Store load speed on cheap phones · in-progress
 Buyers arrive from ads on mobile data, so the store must open fast on a low end phone on a slow connection.
 **Done when:** the store home and an item page meet a set load target on a slow mobile profile, item images are sized for the screen, and the pixels never block the first paint.
-- [ ] Design it (spec): `/architect store load speed on cheap phones`
+spec [0048](../specs/0048-store-load-speed/index.md)
+- [x] Design it (spec): `/architect store load speed on cheap phones`
+- [ ] Build it: `/develop store load speed on cheap phones`
+  - [ ] The thin thread: today's numbers on staging, then one item from its photo to a light card and item page (AC-2, AC-5, AC-6, AC-9, AC-10, AC-13, AC-19)
+  - [ ] Every page: cart lines, the logo, the banner, and what loads first (AC-5, AC-6, AC-10 to AC-14)
+  - [ ] Upkeep: older items, lost files, deleting and the patch (AC-7, AC-8)
+  - [ ] Clean photos: hidden data removed from every picture the store shows (AC-15 to AC-17)
+  - [ ] Guard and proof: the 300 KB browser test, and Lighthouse on staging with pixels off and on (AC-1 to AC-4, AC-18)
+- [ ] Verify it: `/check verify store load speed on cheap phones`
+- [ ] Test it: `/test store load speed on cheap phones`
+- [ ] Review it (fresh model): `/check review store load speed on cheap phones`
+- [ ] Document it: `/document store load speed on cheap phones`
 
 ### 49. User docs for the online store · Beta
 Docs pages in `rarebooks-site` on turning the store on, publishing items, payment and delivery settings, working online orders, and adding the TikTok and Meta pixels.
