@@ -10,7 +10,7 @@ from frappe.tests import IntegrationTestCase
 
 from frappe_books.store.pages import item_limit, item_path
 from frappe_books.tests.accounting import ensure_user, make_account, make_item
-from frappe_books.tests.store_site import SETTINGS, StoreSiteTestCase, fetch
+from frappe_books.tests.store_site import SETTINGS, StoreSiteTestCase, fetch, without_facts
 
 ATTACK = "<script>alert(1)</script>"
 ACCOUNTING = "Books Accounting Settings"
@@ -338,7 +338,7 @@ class IntegrationTestStoreItemPage(StoreSiteTestCase):
 				self.assertEqual(response.headers["Cache-Control"], "private, no-cache")
 				self.assertEqual(response.headers["Vary"], "Cookie")
 				html = response.get_data(as_text=True)
-				found = re.findall(r"<script.*?</script>", html, re.S)
+				found = re.findall(r"<script.*?</script>", without_facts(html), re.S)
 				self.assertEqual(len(found), 1)
 				scripts.update(found)
 				self.assertEqual(html.count("<span data-cart-count hidden></span>"), 1)

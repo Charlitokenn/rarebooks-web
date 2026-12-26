@@ -36,9 +36,21 @@ NO_STORE = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
 # The browser pages that move (AC-9). Everything else, `/api/`, `/assets/`, `/files/`, `/private/` and
 # `/socket.io/` included, is served on the temporary address as today.
 # `/search`, `/cart`, `/checkout`, `/group/`, `/item/`, `/policies/` and `/order/` are the online store's pages
-# (specs 0041 AC-16, 0042 AC-18, 0043 AC-1, 0044 AC-1).
+# (specs 0041 AC-16, 0042 AC-18, 0043 AC-1, 0044 AC-1). `/sitemap.xml` and `/robots.txt` tell search engines about
+# the final address only, store or not (spec 0047 AC-4).
 REDIRECT_PATHS = frozenset(
-	{"/", "/login", "/update-password", "/books", "/app", "/search", "/cart", "/checkout"}
+	{
+		"/",
+		"/login",
+		"/update-password",
+		"/books",
+		"/app",
+		"/search",
+		"/cart",
+		"/checkout",
+		"/sitemap.xml",
+		"/robots.txt",
+	}
 )
 REDIRECT_PREFIXES = (
 	"/books/",

@@ -30,8 +30,15 @@ def fetch(path, sid=None, method="get", headers=None, host=None):
 	return make_request(target=getattr(CLIENT, method), args=(path,), kwargs={"headers": all_headers})
 
 
+def without_facts(html):
+	"""The page without its one block of facts for search engines, which the browser never runs (spec 0047)."""
+	return re.sub(r'<script type="application/ld\+json">[^<]*</script>', "", html, count=1)
+
+
 def without_cart_script(html):
-	"""The page without the store's one script, so any other `<script` in it is a fault (spec 0042 AC-17)."""
+	"""The page without the store's one script and its one block of facts, which holds only data (spec 0047 AC-17),
+	so any other `<script` in it is a fault (spec 0042 AC-17)."""
+	html = without_facts(html)
 	return re.sub(r"<script>\n\(\(\) => \{\n\tconst KEY = .*?</script>", "", html, count=1, flags=re.S)
 
 

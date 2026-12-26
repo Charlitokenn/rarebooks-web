@@ -17,7 +17,13 @@ from frappe.utils import cint, fmt_money, get_url
 from frappe_books.permissions import has_app_permission
 from frappe_books.store import ads
 from frappe_books.store.catalogue import available_quantities, get_catalogue, inventory_on
-from frappe_books.store.settings import DEFAULT_BRAND_COLOR, DOCTYPE, public_settings, store_is_open
+from frappe_books.store.settings import (
+	DEFAULT_BRAND_COLOR,
+	DOCTYPE,
+	public_settings,
+	share_picture,
+	store_is_open,
+)
 
 DEFAULT = "default"
 OPEN = "open"
@@ -33,6 +39,15 @@ STOCK_PLACES = Decimal("0.000001")
 # The most of one item a buyer can order. `MAX_QTY` in `cart_script.html` is the same number.
 MAX_LINE_QTY = 20
 MORE_FROM_COUNT = 4
+# The item page's one read of its own item, besides live stock (0042 AC-16, 0047 AC-9).
+ITEM_PAGE_FIELDS = (
+	"store_description",
+	"store_image",
+	"share_image",
+	"share_source",
+	"share_width",
+	"share_height",
+)
 # The path of the items with no group. A real group with this name is linked, and read, with it encoded (AC-11).
 MORE_SEGMENT = "_more"
 ENCODED_MORE = "%5Fmore"
@@ -75,13 +90,10 @@ def home_page() -> dict:
 			ungrouped.append(row)
 
 	page = shell()
-	sections = [
-		_section(name, group_path(name), groups[name], page)
-		for name in sorted(groups, key=lambda name: (name.casefold(), name))
-	]
+	sections = [_section(name, group_path(name), groups[name], page) for name in sorted_groups(groups)]
 	if ungrouped:
 		sections.append(_section(_("More items"), group_path(None), ungrouped, page))
-	return with_ads({**page, "is_home": True, "sections": sections}, ads.SHOP)
+	return with_ads({**page, "path": "/", "is_home": True, "sections": sections}, ads.SHOP)
 
 
 def group_page(segment: str, name: str, page_arg: str | None) -> dict | None:
@@ -90,8 +102,9 @@ def group_page(segment: str, name: str, page_arg: str | None) -> dict | None:
 	rows = [row for row in get_catalogue() if row["item_group"] == group]
 	if not rows:
 		return None
-	page = _listing(group or _("More items"), rows, page_arg, group_path(group))
-	return with_ads(page, ads.SHOP) if page else None
+	path = group_path(group)
+	page = _listing(group or _("More items"), rows, page_arg, path)
+	return with_ads({**page, "path": path}, ads.SHOP) if page else None
 
 
 def search_page(query: str | None, page_arg: str | None) -> dict | None:
@@ -116,6 +129,7 @@ def policy_page(kind: str) -> dict | None:
 		return None
 	return {
 		**page,
+		"path": policy["url"],
 		"heading": policy["label"],
 		"text": policy["text"],
 		"ad_notice": kind == "privacy" and page["store"]["ad_networks"],
@@ -134,19 +148,23 @@ def item_page(name: str) -> dict | None:
 
 	page = shell()
 	store, group = page["store"], row["item_group"]
-	page_url = f"{store['url']}{item_path(row['name'])}"
-	description = frappe.db.get_value("Books Item", row["name"], "store_description")
+	path = item_path(row["name"])
+	page_url = f"{store['url']}{path}"
+	stored = frappe.db.get_value("Books Item", row["name"], ITEM_PAGE_FIELDS, as_dict=True) or {}
 	more = [other for other in rows if other["item_group"] == group and other["name"] != row["name"]]
 	shown = {
 		**page,
+		"path": path,
 		"title": page_title(row["name"], page),
 		"item": item_card(row, store),
+		"price": row["price"],
+		"share_image": _share_image(share_picture(stored, stored.get("store_image"))),
 		"stock_line": stock_line,
 		"limit": limit,
 		"can_add": limit > 0 and row["price"] > 0,
 		# What the buyer saw, kept in their browser so the cart can say when it changed (0043 AC-10).
 		"seen_price": str(row["price"]),
-		"description": (description or "").strip(),
+		"description": (stored.get("store_description") or "").strip(),
 		"back_url": group_path(group),
 		"back_label": group or _("More items"),
 		"more_heading": _("More from {0}").format(group) if group else _("More items"),
@@ -244,6 +262,7 @@ def store_identity(settings: dict) -> dict:
 		"tagline": (settings["store_tagline"] or "").strip(),
 		"logo": _image_url(settings["logo"]),
 		"banner": _image_url(settings["banner"]),
+		"share_image": _share_image(settings["share_image"]),
 		"brand_color": _brand_color(settings["brand_color"]),
 		"currency": settings["currency"],
 		"whatsapp_url": f"https://wa.me/{whatsapp}" if whatsapp else None,
@@ -305,6 +324,11 @@ def group_path(group: str | None) -> str:
 	if group is None:
 		return f"/group/{MORE_SEGMENT}"
 	return f"/group/{ENCODED_MORE if group == MORE_SEGMENT else quote(group, safe='')}"
+
+
+def sorted_groups(groups) -> list[str]:
+	"""The order the home page and the sitemap list groups in."""
+	return sorted(groups, key=lambda name: (name.casefold(), name))
 
 
 def _whole_stock(item: str) -> int:
@@ -379,6 +403,11 @@ def _brand_color(value: str | None) -> str:
 
 def _image_url(value: str | None) -> str | None:
 	return quote(value, safe="/") if value and value.startswith("/files/") else None
+
+
+def _share_image(picture: dict | None) -> dict | None:
+	url = _image_url(picture["url"]) if picture else None
+	return {**picture, "url": url} if url else None
 
 
 def _https_url(value: str | None) -> str | None:

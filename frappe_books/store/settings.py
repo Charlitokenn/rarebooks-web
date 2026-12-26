@@ -66,9 +66,27 @@ def public_settings() -> dict:
 		{"key": row.name, "label": row.label, "instructions": row.instructions}
 		for row in _enabled_rows("payment_options", ["name", "label", "instructions"])
 	]
+	# Never the four stored fields themselves, only the picture a shared link may show now (spec 0047 AC-9).
+	settings["share_image"] = share_picture(stored, share_source(stored))
 	settings["store_url"] = store_url()
 	settings["currency"] = company_currency()
 	return settings
+
+
+def share_source(stored) -> str | None:
+	"""The picture the shop's own share copy is made from (spec 0047 AC-10)."""
+	return stored.get("banner") or stored.get("logo") or None
+
+
+def share_picture(stored, source: str | None) -> dict | None:
+	"""The share copy kept on an item or the settings, or None unless it was made from `source` (0047 AC-9)."""
+	if not source or not stored.get("share_image") or stored.get("share_source") != source:
+		return None
+	return {
+		"url": stored.get("share_image"),
+		"width": cint(stored.get("share_width")),
+		"height": cint(stored.get("share_height")),
+	}
 
 
 def store_price(item: str) -> Decimal:

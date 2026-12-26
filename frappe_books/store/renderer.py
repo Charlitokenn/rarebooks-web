@@ -1,4 +1,5 @@
-"""Serves the online store at the site's root address (specs 0041 to 0044).
+"""Serves the online store at the site's root address (specs 0041 to 0044), with its own
+`/sitemap.xml` and `/robots.txt` for search engines (spec 0047).
 
 Frappe asks each `page_renderer` before it looks for a page of its own. While the shop never opened a store this
 one claims nothing, so every address answers exactly as it did before the store existed (AC-2).
@@ -9,11 +10,13 @@ from frappe.website.page_renderers.base_renderer import BaseRenderer
 from werkzeug.wrappers import Response
 
 from frappe_books.request_path import decoded, raw_segments
-from frappe_books.store import orders, pages
+from frappe_books.store import orders, pages, sharing
 
 METHODS = ("GET", "HEAD")
 # The first path segment of every store page besides the home at `/`.
 SECTIONS = ("group", "item", "search", "policies", "cart", "checkout", "order")
+SITEMAP = ["sitemap.xml"]
+ROBOTS = ["robots.txt"]
 MESSAGE_PAGE = "message"
 # The staff bar depends on who is signed in, so no shared cache may keep a page (AC-19).
 HEADERS = {"Cache-Control": "private, no-cache", "Vary": "Cookie"}
@@ -37,21 +40,31 @@ class StorePage(BaseRenderer):
 	def render(self) -> Response:
 		# English only for now, whatever the site, the user or the browser asks for (AC-17).
 		frappe.local.lang = "en"
+		# Before the closed page, which would answer them with HTML (spec 0047 AC-4).
+		if raw_segments() == SITEMAP:
+			return sitemap_file()
+		if raw_segments() == ROBOTS:
+			return text_file(sharing.robots_txt())
 		if pages.root_state() == pages.CLOSED:
-			return respond("closed", pages.closed_page())
+			return respond("closed", pages.closed_page(), kind=sharing.CLOSED_KIND)
 		template, context = open_page()
 		if context is None:
 			# Never Frappe's own 404, which it remembers by address: the page would stay missing once the group
 			# has items again.
-			return respond("not_found", pages.not_found_page(is_under("item")), 404)
-		return respond(template, context)
+			return respond("not_found", pages.not_found_page(is_under("item")), 404, kind="not_found")
+		return respond(template, context, kind=page_kind())
 
 
 def is_store_path() -> bool:
 	segments = raw_segments()
-	if not segments:
+	if not segments or segments in (SITEMAP, ROBOTS):
 		return True
 	return decoded(segments[0]) in SECTIONS
+
+
+def page_kind() -> str:
+	"""What `sharing.head` knows the page by: the first part of its address, or `home`."""
+	return next((decoded(segment) for segment in raw_segments()[:1]), "home")
 
 
 def is_under(section: str) -> bool:
@@ -81,7 +94,18 @@ def open_page() -> tuple[str, dict | None]:
 	return "not_found", None
 
 
-def respond(template: str, context: dict, status: int = 200) -> Response:
+def sitemap_file() -> Response:
+	if not sharing.is_findable():
+		return text_file("Not found", 404)
+	return Response(sharing.sitemap(), content_type="application/xml; charset=utf-8", headers=HEADERS)
+
+
+def text_file(text: str, status: int = 200) -> Response:
+	return Response(text, status=status, mimetype="text/plain", headers=HEADERS)
+
+
+def respond(template: str, context: dict, status: int = 200, *, kind: str) -> Response:
+	context = {**context, **sharing.head(kind, context)}
 	html = frappe.get_template(f"templates/store/{template}.html").render(context)
 	# Its own response, since Frappe's guesses the type from a dot in the path, as in a group named `x.png`.
 	headers = HEADERS

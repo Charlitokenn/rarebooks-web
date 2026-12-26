@@ -1,0 +1,27 @@
+{#- What search engines and chat apps read (spec 0047), from `sharing.head`. Drawn by base.html on every page, and a
+page without the values stays out of search. The facts are data the browser never runs, made safe in
+`sharing.json_ld`; the wrapper in base.html does not reach in here. -#}
+{% autoescape true -%}
+{% if noindex is not defined or noindex %}<meta name="robots" content="noindex">
+{% endif -%}
+{% if canonical %}<link rel="canonical" href="{{ canonical }}">
+{% endif -%}
+{% if preview -%}
+{% if preview.description %}<meta name="description" content="{{ preview.description }}">
+<meta property="og:description" content="{{ preview.description }}">
+{% endif -%}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ store.name }}">
+<meta property="og:title" content="{{ preview.title }}">
+{% if canonical %}<meta property="og:url" content="{{ canonical }}">
+{% endif -%}
+{% if preview.picture %}<meta property="og:image" content="{{ preview.picture.url }}">
+<meta property="og:image:width" content="{{ preview.picture.width }}">
+<meta property="og:image:height" content="{{ preview.picture.height }}">
+<meta property="og:image:alt" content="{{ preview.picture.alt }}">
+{% endif -%}
+<meta name="twitter:card" content="{{ 'summary_large_image' if preview.picture else 'summary' }}">
+{% endif -%}
+{% if facts %}<script type="application/ld+json">{{ facts }}</script>
+{% endif -%}
+{%- endautoescape %}

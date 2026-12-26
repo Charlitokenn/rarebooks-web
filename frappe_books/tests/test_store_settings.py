@@ -40,6 +40,7 @@ PUBLIC_KEYS = {
 	"currency",
 	"tiktok_pixel_id",
 	"meta_pixel_id",
+	"share_image",
 }
 
 

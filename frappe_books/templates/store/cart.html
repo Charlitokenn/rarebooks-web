@@ -2,7 +2,6 @@
 the rest (spec 0043 AC-2). It holds no English, so its messages are in `data-msg-` attributes here. -#}
 {% extends "templates/store/base.html" %}
 {% from "templates/store/icons.html" import whatsapp %}
-{% block head %}<meta name="robots" content="noindex">{% endblock %}
 {% block content %}{% autoescape true %}
 <div class="section-head"><h1 tabindex="-1" data-cart-title>{{ _("Your cart") }}</h1></div>
 <div class="notices" data-notices></div>

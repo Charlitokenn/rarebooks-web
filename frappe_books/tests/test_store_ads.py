@@ -16,7 +16,7 @@ from frappe.utils import add_to_date, now_datetime
 from frappe_books.store import ads
 from frappe_books.store.settings import public_settings
 from frappe_books.tests.accounting import ensure_user
-from frappe_books.tests.store_site import SETTINGS, fetch
+from frappe_books.tests.store_site import SETTINGS, fetch, without_facts
 from frappe_books.tests.subscription import login_sid, make_user
 from frappe_books.tests.test_store_checkout import ORDER, PLACE, PRIVATE, REVIEW, StoreCheckoutTestCase
 from frappe_books.tests.test_store_settings import BOOKS_USER, CASHIER, MANAGER, ready_settings
@@ -305,7 +305,7 @@ class IntegrationTestAdPages(StoreCheckoutTestCase):
 			with self.subTest(path):
 				html = self.page(path)
 				self.assertEqual(self.kind(html), (kind, TIKTOK, META) if kind else None)
-				scripts = re.findall(r"<script.*?</script>", html, re.S)
+				scripts = re.findall(r"<script.*?</script>", without_facts(html), re.S)
 				self.assertEqual(len(scripts), 1)
 				self.assertNotIn("<script src", html)
 				self.assertNotIn(TIKTOK, scripts[0])

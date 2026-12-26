@@ -33,7 +33,8 @@ website_route_rules = [
 page_renderer = [
 	"frappe_books.pwa.ServiceWorkerPage",
 	"frappe_books.pwa.ManifestPage",
-	# The online store at `/`, `/group/...`, `/search` and `/policies/...`, once a shop has opened one (spec 0041).
+	# The online store at `/`, `/group/...`, `/search` and `/policies/...`, once a shop has opened one (spec 0041),
+	# with its own `/sitemap.xml` and `/robots.txt` (spec 0047).
 	"frappe_books.store.renderer.StorePage",
 ]
 extend_bootinfo = "frappe_books.boot.extend_bootinfo"
@@ -83,7 +84,13 @@ doc_events = {
 	# Bulk import (spec 0025 AC-16): a control site import's private CSV goes once its Data Import finishes.
 	"Data Import": {"on_change": "frappe_books.subscription.delete_finished_import_file"},
 	# Deleting a store image's public copy takes it offline (spec 0040 AC-9).
-	"File": {"on_trash": "frappe_books.store.images.on_file_trash"},
+	# Its small share copy goes first, while the item still names the picture (spec 0047 AC-15).
+	"File": {
+		"on_trash": [
+			"frappe_books.store.sharing.on_file_trash",
+			"frappe_books.store.images.on_file_trash",
+		]
+	},
 	# Enabling or disabling a language clears every user's cached boot, so each picker is current (spec 0033 AC-3).
 	"Language": {"on_update": "frappe_books.language.on_language_update"},
 }
@@ -101,6 +108,8 @@ scheduler_events = {
 		"frappe_books.commerce.loyalty.expire_programs_and_points",
 		"frappe_books.notifications.delete_stale_devices",
 	],
+	# Not `daily`, which Frappe stops after 5 minutes (spec 0047 AC-13).
+	"daily_long": ["frappe_books.store.sharing.update_missing_share_images"],
 }
 
 # A user reads and deletes only their own push devices, whatever their role (spec 0026 AC-3).

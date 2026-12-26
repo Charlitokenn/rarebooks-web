@@ -13,6 +13,10 @@
   "price_list",
   "prefilled",
   "store_ever_opened",
+  "share_image",
+  "share_source",
+  "share_width",
+  "share_height",
   "look_section",
   "logo",
   "banner",
@@ -105,6 +109,38 @@
    "fieldtype": "Check",
    "hidden": 1,
    "label": "Store Ever Opened",
+   "read_only": 1
+  },
+  {
+   "fieldname": "share_image",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Share Image",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "share_source",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Share Image Source",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "share_width",
+   "fieldtype": "Int",
+   "hidden": 1,
+   "label": "Share Image Width",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "share_height",
+   "fieldtype": "Int",
+   "hidden": 1,
+   "label": "Share Image Height",
+   "no_copy": 1,
    "read_only": 1
   },
   {
@@ -311,7 +347,7 @@
  "grid_page_length": 50,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-25 15:00:00.000000",
+ "modified": "2026-12-26 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe Books",
  "name": "Books Store Settings",

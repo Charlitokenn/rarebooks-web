@@ -174,7 +174,13 @@ export class StoreSettings extends FrappeDoc {
   static override presentation = {
     label: 'Online Store',
     // Set by the server on the first save (AC-11).
-    omitFields: ['prefilled'],
+    omitFields: [
+      'prefilled',
+      'share_image',
+      'share_source',
+      'share_width',
+      'share_height',
+    ],
     fields: {
       payment_options: { edit: true },
       pickup_points: { edit: true },

@@ -1,7 +1,7 @@
 # 0047. Store search engines and link sharing
 
 **Date**: 2026-12-26
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

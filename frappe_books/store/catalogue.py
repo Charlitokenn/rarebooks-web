@@ -11,7 +11,7 @@ from decimal import Decimal
 import frappe
 import redis
 from frappe.query_builder.functions import Sum
-from frappe.utils import now_datetime
+from frappe.utils import cint, now_datetime
 
 from frappe_books.accounting.money import as_decimal
 from frappe_books.store.settings import store_prices
@@ -44,6 +44,16 @@ ITEM_FIELDS = (
 	"has_batch",
 	"has_serial_number",
 )
+
+
+def is_listed(item) -> bool:
+	"""Whether `LISTED` holds for one item, from a document or a row with its fields."""
+	return bool(
+		cint(item.show_in_store)
+		and item.item_usage in LISTED["item_usage"][1]
+		and not cint(item.has_batch)
+		and not cint(item.has_serial_number)
+	)
 
 
 def get_catalogue() -> list[dict]:

@@ -30,8 +30,15 @@ export class Item extends FrappeDoc {
     label: 'Item',
     nameField: { label: 'Item Name', placeholder: 'Item Name' },
     // The server owns these: the low stock mark (spec 0026 AC-6) and the
-    // store's public image copy (spec 0040 AC-9).
-    omitFields: ['low_stock_notified', 'store_image'],
+    // store's public image copies (spec 0040 AC-9, spec 0047 AC-14).
+    omitFields: [
+      'low_stock_notified',
+      'store_image',
+      'share_image',
+      'share_source',
+      'share_width',
+      'share_height',
+    ],
     quickEditFields: [
       'rate',
       'unit',

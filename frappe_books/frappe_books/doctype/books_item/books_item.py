@@ -16,7 +16,7 @@ from frappe_books.permissions import check_preview_permission
 from frappe_books.regional import validate_hsn_codes
 from frappe_books.series import INVALID_PREFIX_CHARACTERS, ITEM_SERIES, validate_prefix
 from frappe_books.settings import require_features
-from frappe_books.store import catalogue, images
+from frappe_books.store import catalogue, images, sharing
 
 # Item fields the Books app offers only while their feature is on.
 ITEM_FEATURES = {
@@ -101,6 +101,7 @@ class BooksItem(Document):
 		self.validate_store()
 		# Last, so a check above that refuses the save never leaves a public copy behind (AC-9).
 		self.set_store_image()
+		sharing.keep_stored_fields(self)
 
 	def on_update(self):
 		# A new level is checked at once, so one set above current stock alerts on this save (spec 0026 AC-6).
@@ -110,6 +111,7 @@ class BooksItem(Document):
 		published = cint(self.show_in_store) or (before and cint(before.show_in_store))
 		if published and any(self.has_value_changed(fieldname) for fieldname in catalogue.ITEM_FIELDS):
 			catalogue.clear_catalogue()
+		sharing.queue_for(self)
 
 	def after_rename(self, old, new, merge=False):
 		catalogue.clear_catalogue()

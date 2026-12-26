@@ -114,15 +114,20 @@ def _image_content(source) -> tuple[bytes, str]:
 def _copy(doc, source) -> str:
 	content, kind = _image_content(source)
 	stem = os.path.splitext(source.file_name or "")[0] or "store-image"
+	return save_public(doc.doctype, doc.name, f"{stem}.{kind}", content)
+
+
+def save_public(doctype: str, name: str, file_name: str, content: bytes) -> str:
+	"""The URL of a new public File holding `content`, attached to the record; a rollback takes it away."""
 	copy = frappe.get_doc(
 		{
 			"doctype": "File",
-			"file_name": f"{stem}.{kind}",
+			"file_name": file_name,
 			"content": content,
 			"is_private": 0,
 			# No field, so the copy never clashes with the private upload Frappe attached to it.
-			"attached_to_doctype": doc.doctype,
-			"attached_to_name": doc.name,
+			"attached_to_doctype": doctype,
+			"attached_to_name": name,
 		}
 	)
 	try:
@@ -167,11 +172,26 @@ def on_file_trash(file, method=None) -> None:
 	frappe.db.delete("File", {"file_url": file.file_url, "name": ("!=", file.name), **attached})
 	_clear_fields(file)
 
-	def delete_unused():
-		if not frappe.db.exists("File", {"file_url": file.file_url}):
-			_delete_public(file.file_url)
+	delete_unused(file.file_url)
 
-	frappe.db.after_commit.add(delete_unused)
+
+def delete_unused(url: str) -> None:
+	"""Once this transaction commits, delete the public bytes at `url` unless a File row still points to them."""
+
+	def delete():
+		if not frappe.db.exists("File", {"file_url": url}):
+			_delete_public(url)
+
+	frappe.db.after_commit.add(delete)
+
+
+def read_public(url: str | None) -> bytes | None:
+	"""The bytes of the site's own public file at `url`; None for any other address, which is never fetched."""
+	path = _public_path(url or "")
+	if not path:
+		return None
+	with open(path, "rb") as file:
+		return file.read()
 
 
 def _clear_fields(file) -> None:

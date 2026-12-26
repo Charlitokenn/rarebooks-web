@@ -11,7 +11,7 @@ from frappe.utils import cint, cstr, flt, validate_email_address
 
 from frappe_books.accounting.money import company_currency
 from frappe_books.permissions import check_preview_permission
-from frappe_books.store import ads, catalogue, images
+from frappe_books.store import ads, catalogue, images, sharing
 from frappe_books.store import settings as store_settings
 
 HOLD_HOURS = (1, 336)
@@ -101,9 +101,11 @@ class BooksStoreSettings(Document):
 			self.validate_turn_on()
 		# Last, so a check above that refuses the save never leaves a public copy behind (AC-9).
 		self.set_public_images()
+		sharing.keep_stored_fields(self)
 
 	def on_update(self):
 		catalogue.clear_catalogue()
+		sharing.queue_for(self)
 		if self.flags.first_opened:
 			# Each user's kept boot says the store never opened (spec 0045 AC-20).
 			frappe.db.after_commit.add(frappe.clear_cache)

@@ -11,8 +11,7 @@ attributes here. No button submits the form, so Enter never puts what the buyer 
 <span class="field-error" id="{{ name }}-error" hidden></span>
 </p>
 {% endautoescape %}{% endmacro %}
-{% block head %}<meta name="robots" content="noindex">
-<noscript><style>form.checkout { display: none; }</style></noscript>{% endblock %}
+{% block head %}<noscript><style>form.checkout { display: none; }</style></noscript>{% endblock %}
 {% block content %}{% autoescape true %}
 <div class="section-head"><h1>{{ _("Checkout") }}</h1></div>
 <div class="notices" tabindex="-1" data-notices></div>
