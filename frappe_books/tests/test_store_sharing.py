@@ -706,6 +706,21 @@ class IntegrationTestShareCopies(SharingTestCase):
 		sharing.update_missing_share_images()
 		self.assertTrue(self.stored(doc.name).share_image)
 
+	# covers: AC-11
+	def test_a_full_queue_is_logged_by_a_real_save(self):
+		doc = self.item("Hammer")
+		url = self.upload()
+		before = self.error_logs()
+		with patch("frappe.enqueue", side_effect=ConnectionError):
+			response = call(
+				"put", f"/api/resource/{ITEM}/{doc.name}", login_sid("Administrator"), {"image": url}
+			)
+		self.assertEqual(response.status_code, 200)
+		# Only what the request itself committed.
+		frappe.db.rollback()
+		self.assertTrue(self.stored(doc.name).store_image)
+		self.assertEqual(self.error_logs(), before + 1)
+
 	# covers: AC-9, AC-11
 	def test_a_new_photo_replaces_the_copy_and_the_old_bytes_go(self):
 		doc = self.item_with_photo()
