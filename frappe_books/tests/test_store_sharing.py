@@ -14,6 +14,7 @@ from xml.etree import ElementTree
 
 import frappe
 from frappe.tests import UnitTestCase
+from frappe.utils.background_jobs import get_queue
 from PIL import Image, ImageFile
 from rq.timeouts import JobTimeoutException
 
@@ -116,6 +117,25 @@ class UnitTestSharePicture(UnitTestCase):
 		self.assertEqual(opened(made).getpixel((5, 5)), (255, 255, 255))
 
 	# covers: AC-10
+	def test_one_see_through_colour_is_white_and_the_rest_stays(self):
+		for mode, clear, ink, expected in (
+			("L", 0, 90, (90, 90, 90)),
+			("RGB", (0, 0, 0), (90, 90, 90), (90, 90, 90)),
+			("I;16", 0, 90 * 257, (90, 90, 90)),
+			("I;16", None, 90 * 257, (90, 90, 90)),
+		):
+			with self.subTest(mode, clear=clear):
+				picture = Image.new(mode, (60, 30), clear or 0)
+				picture.paste(ink, (30, 0, 60, 30))
+				output = BytesIO()
+				picture.save(output, "PNG", **({} if clear is None else {"transparency": clear}))
+				made = opened(sharing.make_picture(output.getvalue())[0])
+				ground = (0, 0, 0) if clear is None else (255, 255, 255)
+				for point, color in (((5, 15), ground), ((55, 15), expected)):
+					for got, wanted in zip(made.getpixel(point), color, strict=True):
+						self.assertAlmostEqual(got, wanted, delta=3)
+
+	# covers: AC-10
 	def test_it_is_fitted_whole_and_never_enlarged(self):
 		for size, expected in (((3000, 1500), (1200, 600)), ((16, 9), (16, 9)), ((900, 2400), (450, 1200))):
 			with self.subTest(size):
@@ -200,6 +220,11 @@ class SharingTestCase(SubscriptionTestMixin, StoreSiteTestCase):
 				os.remove(path)
 		frappe.db.commit()
 
+	def commit(self):
+		super().commit()
+		# Each commit of a test stands for a request of its own.
+		frappe.local.flags.pop("books_store_share_queued", None)
+
 	def upload(self, content=None, file_name="photo.jpg", **values):
 		return private_file(content or photo(), file_name, **values).file_url
 
@@ -214,6 +239,10 @@ class SharingTestCase(SubscriptionTestMixin, StoreSiteTestCase):
 
 	def run_job(self, *items, settings=False):
 		sharing.update_share_images(list(items), settings)
+
+	def waiting_jobs(self):
+		"""This site's part of the queue, which every site of the bench shares."""
+		return [job for job in get_queue("long").jobs if job.kwargs.get("site") == frappe.local.site]
 
 	def set_images(self, **values):
 		settings = frappe.get_single(SETTINGS)
@@ -355,11 +384,10 @@ class IntegrationTestStoreFinding(SharingTestCase):
 			"/checkout",
 			"/order/none",
 			"/item/None",
-			"/nothing",
 			"/group/None",
 		)
 		blocked = re.findall(r"Disallow: (\S+)", sharing.ROBOTS_RULES)
-		for path in paths[:5] + paths[6:]:
+		for path in paths:
 			with self.subTest(path):
 				html = self.raw(path)
 				self.assertEqual(html.count(NOINDEX), 1)
@@ -675,6 +703,40 @@ class IntegrationTestShareCopies(SharingTestCase):
 			self.assertEqual(enqueue.call_count, 1)
 
 	# covers: AC-11
+	def test_a_flow_that_commits_each_row_queues_two_jobs_at_most(self):
+		names = [self.item_with_photo(f"Row {n}", show_in_store=0).name for n in range(5)]
+		before = {job.id for job in self.waiting_jobs()}
+		self.addCleanup(lambda: [job.delete() for job in self.waiting_jobs() if job.id not in before])
+		for name in names:
+			doc = frappe.get_doc(ITEM, name)
+			doc.show_in_store = 1
+			doc.save()
+			frappe.db.commit()
+		queued = [job.kwargs for job in self.waiting_jobs() if job.id not in before]
+		ours = [job["method"] for job in queued if job["method"] in (sharing.JOB, sharing.CATCH_UP_JOB)]
+		self.assertEqual(ours, [sharing.JOB, sharing.CATCH_UP_JOB])
+		self.assertEqual(queued[0]["kwargs"]["items"], names[:1])
+		sharing.update_missing_share_images()
+		self.assertTrue(all(self.stored(name).share_image for name in names))
+
+	# covers: AC-13
+	def test_the_catch_up_job_takes_what_is_saved_while_it_runs(self):
+		first, second = self.item_with_photo("A one"), self.item_with_photo("B two", show_in_store=0)
+		make = sharing.make_picture
+
+		def publish_meanwhile(content):
+			if not second.show_in_store:
+				second.show_in_store = 1
+				second.save()
+				self.commit()
+			return make(content)
+
+		with patch.object(sharing, "make_picture", publish_meanwhile):
+			sharing.update_missing_share_images()
+		self.assertTrue(self.stored(first.name).share_image)
+		self.assertTrue(self.stored(second.name).share_image)
+
+	# covers: AC-11
 	def test_only_a_record_out_of_step_is_queued(self):
 		doc = self.item_with_photo()
 		self.run_job(doc.name)
@@ -798,6 +860,58 @@ class IntegrationTestShareCopies(SharingTestCase):
 		self.assertEqual(sorted(file_urls(doc.name)), sorted([row.store_image, row.share_image]))
 
 	# covers: AC-11
+	def test_a_banner_changed_while_the_shops_job_runs_is_left_to_the_next_job(self):
+		self.set_images(logo=self.upload(photo((10, 10))))
+		newer = self.upload(photo((30, 10)))
+		make = sharing.make_picture
+
+		def change_meanwhile(content):
+			self.set_images(banner=newer)
+			return make(content)
+
+		with patch.object(sharing, "make_picture", change_meanwhile):
+			self.run_job(settings=True)
+		row = self.stored()
+		self.assertFalse(row.share_image or row.share_source)
+		self.run_job(settings=True)
+		row = self.stored()
+		self.assertEqual((row.share_source, row.share_width), (row.banner, 30))
+
+	# covers: AC-11
+	def test_two_jobs_at_once_leave_the_shop_one_copy(self):
+		self.set_images(logo=self.upload())
+		before = file_urls(SETTINGS)
+		make = sharing.make_picture
+
+		def other_job_first(content):
+			with patch.object(sharing, "make_picture", make):
+				self.run_job(settings=True)
+			return make(content)
+
+		with patch.object(sharing, "make_picture", other_job_first):
+			self.run_job(settings=True)
+		row = self.stored()
+		self.assertTrue(on_disk(row.share_image))
+		self.assertEqual(sorted(file_urls(SETTINGS)), sorted([*before, row.share_image]))
+
+	# covers: AC-11, AC-13
+	def test_a_copy_whose_file_is_gone_is_made_again(self):
+		content = photo()
+		names = [self.item_with_photo(name, content=content).name for name in ("A one", "B two")]
+		self.run_job(*names)
+		lost = self.stored(names[0]).share_image
+		self.assertEqual(self.stored(names[1]).share_image, lost)
+		# What is left when one job drops the shared bytes just before another commits its row for them.
+		os.remove(frappe.get_site_path("public", lost.lstrip("/")))
+		sharing.update_missing_share_images()
+		for name in names:
+			url = self.stored(name).share_image
+			self.assertNotEqual(url, lost)
+			self.assertTrue(on_disk(url))
+			self.assertEqual(file_urls(name).count(url), 1)
+		self.assertFalse(frappe.db.exists("File", {"file_url": lost}))
+
+	# covers: AC-11
 	def test_missing_and_unpublished_items_are_left_quietly(self):
 		before = self.error_logs()
 		doc = self.item_with_photo()
@@ -918,6 +1032,31 @@ class IntegrationTestShareCopies(SharingTestCase):
 		with patch("frappe.enqueue") as enqueue:
 			frappe.get_attr("frappe_books.patches.make_store_share_images.execute")()
 		enqueue.assert_called_once_with(sharing.CATCH_UP_JOB, queue="long")
+
+	# covers: AC-12
+	def test_a_lock_that_arrives_while_a_job_runs_stops_it(self):
+		names = [self.item_with_photo(name).name for name in ("A one", "B two")]
+		self.addCleanup(unlock_site)
+		make = sharing.make_picture
+
+		def lock_meanwhile(content):
+			# The control site's push is saved by another process, so this one keeps what it has read.
+			kept = dict(frappe.local.cache)
+			lock_site()
+			self.commit()
+			frappe.local.cache.update(kept)
+			return make(content)
+
+		for job in (lambda: self.run_job(*names), sharing.update_missing_share_images):
+			with self.subTest(job), managed_site():
+				unlock_site()
+				self.commit()
+				with patch.object(sharing, "make_picture", lock_meanwhile):
+					job()
+				self.assertTrue(self.stored(names[0]).share_image)
+				self.assertIsNone(self.stored(names[1]).share_image)
+			frappe.db.set_value(ITEM, names[0], {**sharing.NO_COPY, "share_source": None})
+			self.commit()
 
 	# covers: AC-12, AC-13
 	def test_a_locked_site_keeps_its_copies_as_they_are(self):

@@ -194,6 +194,11 @@ def read_public(url: str | None) -> bytes | None:
 		return file.read()
 
 
+def is_on_disk(url: str) -> bool:
+	path = _public_path(url)
+	return bool(path) and os.path.isfile(path)
+
+
 def _clear_fields(file) -> None:
 	"""Empty the fields that show the deleted copy, so the store has its placeholder, not a dead link."""
 	if file.attached_to_doctype == "Books Item":

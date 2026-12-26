@@ -282,8 +282,15 @@ def _collect(item: str | None) -> None:
 
 def _queue_collected() -> None:
 	wanted = frappe.local.flags.pop("books_store_share_images", None)
-	if wanted:
-		_queue(JOB, items=[item for item in wanted if item is not None], settings=None in wanted)
+	if not wanted:
+		return
+	if frappe.local.flags.books_store_share_queued:
+		# An import or a bulk edit commits each row, and a job for each would fill the queue. So one job finds
+		# the rest itself, and is not queued again while it waits or runs.
+		_queue(CATCH_UP_JOB, job_id=CATCH_UP_JOB, deduplicate=True)
+		return
+	frappe.local.flags.books_store_share_queued = True
+	_queue(JOB, items=[item for item in wanted if item is not None], settings=None in wanted)
 
 
 def queue_missing() -> None:
@@ -307,16 +314,29 @@ def update_share_images(items: list[str], settings: bool = False) -> None:
 	"""Job: make each record's copy match its picture (AC-11). A deadlock goes up to Frappe, which runs the job
 	again, and the records already done are left alone."""
 	for item in [*([None] if settings else []), *items]:
-		if clock.is_locked():
+		if _is_locked():
 			return
 		_update_or_log(item, (*STOP_ERRORS, frappe.QueryDeadlockError, frappe.QueryTimeoutError))
 
 
 def update_missing_share_images() -> None:
-	"""Daily job: every copy that is missing or old, for as long as the time allows (AC-13)."""
-	if clock.is_locked():
-		return
+	"""Daily job: every copy that is missing or old, for as long as the time allows (AC-13).
+
+	It looks again until it finds nothing new, since a save while it runs may count on it.
+	"""
 	stop_at = time.monotonic() + CATCH_UP_SECONDS
+	tried = set()
+	while left := [item for item in (None, *_items_to_update()) if item not in tried]:
+		for item in left:
+			if time.monotonic() > stop_at or _is_locked():
+				return
+			tried.add(item)
+			_update_or_log(item, STOP_ERRORS)
+		# A fresh transaction, to see what was saved meanwhile.
+		frappe.db.rollback()
+
+
+def _items_to_update() -> list[str]:
 	rows = frappe.get_all(
 		ITEM,
 		or_filters=[
@@ -327,10 +347,15 @@ def update_missing_share_images() -> None:
 		fields=["name", *ITEM_FIELDS],
 		order_by="name",
 	)
-	for item in [None, *(row.name for row in rows if _needs_work(_state(ITEM, row)))]:
-		if time.monotonic() > stop_at or clock.is_locked():
-			return
-		_update_or_log(item, STOP_ERRORS)
+	return [row.name for row in rows if _needs_work(_state(ITEM, row))]
+
+
+def _is_locked() -> bool:
+	"""`clock.is_locked()` keeps what it first read for the whole job, so a lock pushed meanwhile would not
+	stop it (AC-12)."""
+	if not clock.is_managed():
+		return False
+	return clock.SubscriptionClock(frappe.get_doc(clock.DOCTYPE), True, clock.utc_now()).locked
 
 
 def _update_or_log(item: str | None, stop: tuple) -> None:
@@ -415,7 +440,10 @@ def _state(doctype: str, stored) -> frappe._dict:
 
 
 def _needs_work(state: frappe._dict) -> bool:
-	return state.source != state.share_source and bool(state.shown or state.share_image)
+	if state.source != state.share_source:
+		return bool(state.shown or state.share_image)
+	# Records with equal copies share one file, and it can be lost when one drops it just as another takes it.
+	return bool(state.share_image) and not images.is_on_disk(state.share_image)
 
 
 def _store(item: str | None, values: dict) -> None:
@@ -491,8 +519,17 @@ def make_picture(content: bytes) -> tuple[bytes, int, int]:
 
 
 def _on_white(photo: Image.Image) -> Image.Image:
-	if photo.mode not in ("RGB", "L"):
-		photo = photo.convert("RGBA" if photo.has_transparency_data else "RGB")
+	if photo.mode.startswith("I;16"):
+		# 16 bits of grey, which Pillow would cut off at 255 rather than scale.
+		clear = photo.info.get("transparency")
+		photo = photo.point(lambda value: value * (1 / 256)).convert("L")
+		if clear is not None:
+			photo.info["transparency"] = clear >> 8
+	# A picture with no alpha of its own can still name one colour as see through.
+	if photo.has_transparency_data:
+		photo = photo.convert("RGBA")
+	elif photo.mode not in ("RGB", "L"):
+		photo = photo.convert("RGB")
 	# Made small first, since turning or pasting a full size photo takes far more memory.
 	side = ATTEMPTS[0][0]
 	photo.thumbnail((side, side), Image.Resampling.LANCZOS)
