@@ -841,13 +841,13 @@ spec [0047](../specs/0047-store-search-and-sharing/index.md) · code in `frappe_
 ### 48. Store load speed on cheap phones · in-progress
 Buyers arrive from ads on mobile data, so the store must open fast on a low end phone on a slow connection.
 **Done when:** the store home and an item page meet a set load target on a slow mobile profile, item images are sized for the screen, and the pixels never block the first paint.
-spec [0048](../specs/0048-store-load-speed/index.md)
+spec [0048](../specs/0048-store-load-speed/index.md) · code in `frappe_books/store/` (`pictures.py`, `sharing.py`), `frappe_books/templates/store/`, `frontend/tests/ui/online-store-speed.spec.ts`
 - [x] Design it (spec): `/architect store load speed on cheap phones`
 - [ ] Build it: `/develop store load speed on cheap phones`
   - [ ] The thin thread: today's numbers on staging, then one item from its photo to a light card and item page (AC-2, AC-5, AC-6, AC-9, AC-10, AC-13, AC-19)
-  - [ ] Every page: cart lines, the logo, the banner, and what loads first (AC-5, AC-6, AC-10 to AC-14)
-  - [ ] Upkeep: older items, lost files, deleting and the patch (AC-7, AC-8)
-  - [ ] Clean photos: hidden data removed from every picture the store shows (AC-15 to AC-17)
+  - [x] Every page: cart lines, the logo, the banner, and what loads first (AC-5, AC-6, AC-10 to AC-14)
+  - [x] Upkeep: older items, lost files, deleting and the patch (AC-7, AC-8)
+  - [x] Clean photos: hidden data removed from every picture the store shows (AC-15 to AC-17)
   - [ ] Guard and proof: the 300 KB browser test, and Lighthouse on staging with pixels off and on (AC-1 to AC-4, AC-18)
 - [ ] Verify it: `/check verify store load speed on cheap phones`
 - [ ] Test it: `/test store load speed on cheap phones`

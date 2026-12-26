@@ -1,12 +1,14 @@
 """For the online store page browser tests (specs 0041 to 0044): `bench execute` these to open, close or put away a store."""
 
 import io
+import random
 
 import frappe
 from frappe.utils import cint
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from frappe_books.inventory.valuation import insert_entry
+from frappe_books.store import images, sharing
 from frappe_books.store.catalogue import clear_catalogue
 from frappe_books.tests.accounting import make_account, make_item, make_tax
 from frappe_books.tests.test_store_settings import ready_settings
@@ -25,6 +27,9 @@ LONG_NAME = "Spirit level 60 cm with magnetic base, three vials and a verylongun
 
 
 ORDER = "Books Online Order"
+# The speed test's own groups and their items (spec 0048 AC-18).
+SPEED_GROUPS = {"Browser Speed Fabrics": 25, "Browser Speed Kitchen": 9, "Browser Speed Garden": 9}
+SPEED_FILES = "browser-speed-"
 
 
 def open_store():
@@ -285,3 +290,96 @@ def order_values(name):
 		["status", "is_paid", "cancel_reason", "cancel_note", "party", "hold_until"],
 		as_dict=True,
 	)
+
+
+def open_photo_store():
+	"""The open store with a detailed photo of its own on every item, a logo and a banner, and the small copies
+	made (spec 0048 AC-18). `put_photo_store_away` goes before `put_store_away`."""
+	open_store()
+	# Only the photos, so the first cards of the home page are the ones measured.
+	frappe.db.set_value("Books Item", {"item_group": ["in", [GROUP, ITEM_GROUP]]}, "show_in_store", 0)
+	income = make_account("Browser Speed Income", root_type="Income").name
+	expense = make_account("Browser Speed Expense", root_type="Expense").name
+	names = []
+	for group, count in SPEED_GROUPS.items():
+		if not frappe.db.exists("Books Item Group", group):
+			frappe.get_doc({"doctype": "Books Item Group", "name": group}).insert()
+		for number in range(1, count + 1):
+			name = f"{group.removeprefix('Browser ')} {number}"
+			if not frappe.db.exists("Books Item", name):
+				make_item(income, expense, name=name, rate=1000 * number, item_group=group)
+			doc = frappe.get_doc("Books Item", name)
+			doc.update({"image": _photo_file(len(names), (1600, 1200)), "show_in_store": 1})
+			doc.save()
+			names.append(name)
+	settings = frappe.get_doc(SETTINGS)
+	settings.logo = _photo_file(1000, (800, 800))
+	settings.banner = _photo_file(1001, (2400, 1000))
+	settings.save()
+	frappe.db.commit()  # nosemgrep
+	# There may be no queue worker, so the job runs here.
+	sharing.update_share_images(names, settings=True)
+	frappe.clear_cache()
+	copies = frappe.get_all("Books Item", {"name": ["in", names]}, pluck="store_image_small")
+	return {
+		"card_bytes": sum(len(images.read_public(url)) for url in copies) / len(copies),
+		"copies": len(set(copies)),
+	}
+
+
+def put_photo_store_away():
+	"""The speed test's items, groups and every file made for them."""
+	groups = list(SPEED_GROUPS)
+	names = frappe.get_all("Books Item", {"item_group": ["in", groups]}, pluck="name")
+	settings = frappe.get_doc(SETTINGS)
+	settings.update({"logo": None, "banner": None})
+	settings.save()
+	frappe.db.commit()  # nosemgrep
+	sharing.update_share_images([], settings=True)
+	attached = {"attached_to_doctype": "Books Item", "attached_to_name": ["in", names or [""]]}
+	files = frappe.get_all("File", attached, pluck="name")
+	files += frappe.get_all("File", {"file_name": ["like", f"{SPEED_FILES}%"]}, pluck="name")
+	for file in files:
+		# A deleted store picture takes its copies' rows with it.
+		if frappe.db.exists("File", file):
+			frappe.delete_doc("File", file, force=True)
+	for name in names:
+		frappe.delete_doc("Books Item", name, force=True)
+	for group in groups:
+		if frappe.db.exists("Books Item Group", group):
+			frappe.delete_doc("Books Item Group", group, force=True)
+
+
+def _photo_file(seed, size):
+	return (
+		frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": f"{SPEED_FILES}{seed}.jpg",
+				"content": detailed_photo(seed, size),
+				"is_private": 1,
+			}
+		)
+		.insert()
+		.file_url
+	)
+
+
+def detailed_photo(seed, size):
+	"""A JPEG as hard to make small as a real photo: soft light, sharp shapes and grain, the same for a seed."""
+	rng = random.Random(seed)
+	width, height = size
+	light = Image.frombytes("RGB", (4, 3), rng.randbytes(36)).resize(size, Image.Resampling.BICUBIC)
+	draw = ImageDraw.Draw(light)
+	for _ in range(45):
+		x, y, side = rng.randrange(width), rng.randrange(height), rng.randrange(width // 40, width // 7)
+		box = (x, y, x + side, y + rng.randrange(side // 2, side))
+		shape = draw.ellipse if rng.random() < 0.5 else draw.rectangle
+		shape(box, fill=tuple(rng.randbytes(3)), outline=tuple(rng.randbytes(3)), width=3)
+	part = (width // 6, height // 6)
+	grain = Image.frombytes("L", part, rng.randbytes(part[0] * part[1])).resize(size)
+	grain = grain.filter(ImageFilter.GaussianBlur(1)).point(lambda value: value // 8)
+	photo = ImageChops.add(light, Image.merge("RGB", (grain,) * 3), offset=-16)
+	output = io.BytesIO()
+	photo.save(output, "JPEG", quality=92)
+	return output.getvalue()
