@@ -836,7 +836,7 @@ spec [0047](../specs/0047-store-search-and-sharing/index.md) · code in `frappe_
 - [ ] Verify it: `/check verify store search engines and link sharing`
 - [x] Test it: `/test store search engines and link sharing`
 - [x] Review it (fresh model): `/check review store search engines and link sharing`
-- [ ] Document it: `/document store search engines and link sharing`
+- [x] Document it: `/document store search engines and link sharing`
 
 ### 48. Store load speed on cheap phones · needs a decision
 Buyers arrive from ads on mobile data, so the store must open fast on a low end phone on a slow connection.
