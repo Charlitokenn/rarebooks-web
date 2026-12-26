@@ -41,6 +41,10 @@ export const docsPathMap: Record<string, string | undefined> = {
   [ModelNameEnum.PricingRule]: '/masters/pricing-rule/',
   [ModelNameEnum.CouponCode]: '/masters/coupon-code/',
 
+  // Online store
+  [ModelNameEnum.StoreSettings]: '/online-store/set-up-your-store/',
+  [ModelNameEnum.OnlineOrder]: '/online-store/online-orders/',
+
   // Inventory
   [ModelNameEnum.StockMovement]: '/inventory/stock-movement/',
   [ModelNameEnum.Shipment]: '/inventory/shipment/',

@@ -81,6 +81,8 @@ test('each screen maps to the page the spec names for it', () => {
     POSProfile: '/transactions/point-of-sale/',
     PricingRule: '/masters/pricing-rule/',
     CouponCode: '/masters/coupon-code/',
+    StoreSettings: '/online-store/set-up-your-store/',
+    OnlineOrder: '/online-store/online-orders/',
     StockMovement: '/inventory/stock-movement/',
     Shipment: '/inventory/shipment/',
     PurchaseReceipt: '/inventory/purchase-receipt/',

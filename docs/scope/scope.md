@@ -61,7 +61,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 46 | TikTok and Meta pixels on the store | Slice 26 | in-progress |
 | 47 | Store search engines and link sharing | Slice 26 | in-progress |
 | 48 | Store load speed on cheap phones | Slice 26 | in-progress |
-| 49 | User docs for the online store | Slice 26 | planned |
+| 49 | User docs for the online store | Slice 26 | in-progress |
 
 ## Already built
 
@@ -854,10 +854,11 @@ spec [0048](../specs/0048-store-load-speed/index.md) · code in `frappe_books/st
 - [x] Review it (fresh model): `/check review store load speed on cheap phones`
 - [x] Document it: `/document store load speed on cheap phones`
 
-### 49. User docs for the online store · Beta
+### 49. User docs for the online store · in-progress · Beta
 Docs pages in `rarebooks-site` on turning the store on, publishing items, payment and delivery settings, working online orders, and adding the TikTok and Meta pixels.
 **Done when:** each page is in the docs sidebar, and the Books store screens link to their page.
-- [ ] Write them: `/develop user docs for the online store`
+code in `rarebooks-site` (`src/content/docs/online-store/`, `astro.config.mjs`, `scripts/docs-screenshots.mjs`) and `frontend/src/utils/docs.ts`
+- [x] Write them: `/develop user docs for the online store`
 
 ## Deferred
 
