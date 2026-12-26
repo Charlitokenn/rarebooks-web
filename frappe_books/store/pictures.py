@@ -41,7 +41,11 @@ def image_kind(content: bytes) -> str | None:
 
 @contextmanager
 def _opened(content: bytes):
-	"""The photo in `content`, not decoded yet; `BadPicture` for one that can't be read whole."""
+	"""The photo in `content`, not decoded yet; `BadPicture` for one that can't be read whole.
+
+	Only decode it inside: an error in making a copy may pass, so it must not count as a bad picture, which is
+	never tried again.
+	"""
 	try:
 		with _whole_files_only(), Image.open(BytesIO(content), formats=FORMATS) as photo:
 			if photo.width * photo.height > MAX_PIXELS:
@@ -86,7 +90,8 @@ def make_picture(content: bytes) -> tuple[bytes, int, int]:
 	"""A small JPEG of the whole picture with its width and height, upright, on white, and with none of the
 	photo's own data, which can say where it was taken."""
 	with _opened(content) as photo:
-		small = _on_white(photo)
+		photo.load()
+	small = _on_white(photo)
 
 	data = b""
 	for side, quality in SHARE_ATTEMPTS:
@@ -172,13 +177,15 @@ def make_copies(content: bytes, *copies: Copy) -> list[tuple[bytes, int, int]]:
 		upright = photo.size[::-1] if turn in SIDEWAYS else photo.size
 		# A JPEG can be read at a half, a quarter or an eighth of its size, which is far quicker.
 		photo.draft(None, _drafted_size(photo.size, upright, copies))
-		photo = _grey_in_8_bits(photo)
-		if photo.has_transparency_data:
-			photo = photo.convert("RGBA")
-		elif photo.mode not in ("RGB", "L", "CMYK"):
-			photo = photo.convert("RGB")
-		profile = photo.info.get("icc_profile")
-		return [_made(photo, upright, turn, profile, copy) for copy in copies]
+		photo.load()
+
+	photo = _grey_in_8_bits(photo)
+	if photo.has_transparency_data:
+		photo = photo.convert("RGBA")
+	elif photo.mode not in ("RGB", "L", "CMYK"):
+		photo = photo.convert("RGB")
+	profile = photo.info.get("icc_profile")
+	return [_made(photo, upright, turn, profile, copy) for copy in copies]
 
 
 def _drafted_size(

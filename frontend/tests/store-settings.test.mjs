@@ -85,10 +85,13 @@ test('the Online Store screen groups its fields into its sections', () => {
     !sections.get('General').includes('prefilled'),
     'prefilled stays hidden'
   );
-  // covers: spec 0047 AC-14
-  assert.ok(
-    ![...sections.values()].flat().some((name) => name.startsWith('share_')),
-    'the share copy stays hidden'
+  // covers: spec 0047 AC-14, spec 0048 AC-9
+  assert.deepEqual(
+    [...sections.values()]
+      .flat()
+      .filter((name) => /^(share|logo|banner)_/.test(name)),
+    [],
+    'the copies the server makes stay hidden'
   );
 });
 

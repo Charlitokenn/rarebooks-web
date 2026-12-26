@@ -53,8 +53,9 @@ def public_url(doc, url: str | None, label: str | None = None) -> str | None:
 		original, clean, kind = _clean_image(source)
 		if clean == original and not source.is_private:
 			return source.file_url
-		stem = os.path.splitext(source.file_name or "")[0] or "store-image"
-		return save_public(doc.doctype, doc.name, f"{stem}.{kind}", clean)
+		# Never the photo's own name: Frappe looks for `IMG #2.png` on disk but writes `IMG _2.png`, so it would
+		# write the copy over the photo, and a refused save would then delete it.
+		return save_public(doc.doctype, doc.name, f"store-{frappe.generate_hash(length=16)}.{kind}", clean)
 	except ABORT_ERRORS:
 		raise
 	except Exception:

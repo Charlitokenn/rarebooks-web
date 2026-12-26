@@ -527,7 +527,7 @@ def _update(kind: PictureSet, name: str) -> bool:
 	# A fresh transaction whose first read is the lock, so what it sees is what is stored now.
 	frappe.db.rollback()
 	now = _read(kind, name, for_update=True)
-	if not now or (now.source, now.marker, now.copies) != (seen.source, seen.marker, seen.copies):
+	if not now or any(now[key] != seen[key] for key in ("source", "shown", "marker", "copies")):
 		frappe.db.rollback()
 		return False
 

@@ -179,6 +179,7 @@ test('nothing is sent with no item selected, or while a publish is still running
 test("the item form never shows the server's public image copy", () => {
   const fieldnames = getSchema('Item').fields.map((f) => f.fieldname);
   assert.ok(fieldnames.includes('image'));
-  assert.ok(!fieldnames.includes('store_image'));
+  // covers: spec 0048 AC-9 (its small copies too)
+  assert.ok(!fieldnames.some((name) => name.startsWith('store_image')));
   assert.ok(!fieldnames.some((name) => name.startsWith('share_')));
 });

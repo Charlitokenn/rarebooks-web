@@ -503,6 +503,39 @@ class IntegrationTestSmallStoreCopies(PictureTestCase):
 			other = self.item_with_photo("Saw")
 			self.assertRaises(JobTimeoutException, self.run_job, other.name)
 
+	# covers: AC-6, AC-7
+	def test_a_passing_error_is_tried_the_next_day_and_a_bad_picture_is_not(self):
+		self.set_images(logo=self.upload(photo((90, 90))))
+		with patch.object(pictures.Image.Image, "resize", side_effect=OSError("encoder")):
+			self.run_job(settings=True)
+		row = self.stored()
+		self.assertFalse(row.logo_small or row.logo_source)
+		sharing.update_missing_share_images()
+		self.assertTrue(self.stored().logo_small)
+
+		content = noise((200, 200))
+		self.set_images(logo=self.upload(content[: len(content) // 2]))
+		self.run_job(settings=True)
+		row = self.stored()
+		self.assertFalse(row.logo_small)
+		self.assertEqual(row.logo_source, row.logo)
+
+	# covers: AC-7
+	def test_an_item_taken_off_the_store_meanwhile_gets_no_copies(self):
+		doc = self.item_with_photo()
+		make = pictures.make_picture
+
+		def unpublish_meanwhile(content):
+			doc.reload()
+			doc.show_in_store = 0
+			doc.save()
+			self.commit()
+			return make(content)
+
+		with patch.object(pictures, "make_picture", unpublish_meanwhile):
+			self.run_job(doc.name)
+		self.assertFalse(copies_of(self.stored(doc.name)))
+
 	# covers: AC-6
 	def test_one_failing_settings_set_leaves_the_other_two_done(self):
 		self.set_images(logo=self.upload(photo((90, 90))), banner=self.upload(photo((300, 100))))
@@ -792,6 +825,43 @@ class IntegrationTestCleanStorePhotos(PictureTestCase):
 		self.assertFalse(on_disk(url))
 		self.assertEqual(self.stored("Hammer").store_image, doc.store_image)
 		self.assertTrue(on_disk(doc.store_image))
+
+	# covers: AC-15
+	def test_the_shops_own_public_file_is_never_written_over(self):
+		# Frappe keeps these signs in a File's name but not in its address, so it doesn't see that the name is taken.
+		self.keep_exif()
+		for sign in "#%?\\":
+			with self.subTest(sign):
+				content = with_hidden("PNG")
+				url = self.public(content, f"IMG {sign}2.png")
+				self.commit()
+				doc = self.item(f"Sign {ord(sign)}", image=url)
+				self.assertNotEqual(doc.store_image, url)
+				self.assertEqual(images.read_public(url), content)
+				frappe.db.rollback()
+				self.assertEqual(images.read_public(url), content)
+
+	# covers: AC-15
+	def test_a_refused_save_leaves_the_shops_own_public_file(self):
+		self.keep_exif()
+		content = with_hidden("PNG")
+		url = self.public(content, "logo #2.png")
+		bad = self.public(photo(kind="GIF"), "bad.gif")
+		self.commit()
+		with self.assertRaises(images.StoreImageError):
+			self.set_images(logo=url, banner=bad)
+		frappe.db.rollback()
+		self.assertTrue(on_disk(url))
+		self.assertEqual(images.read_public(url), content)
+
+	# covers: AC-15
+	def test_two_private_photos_with_one_name_have_two_copies(self):
+		first, second = photo(), photo((30, 30))
+		urls = [
+			self.item(name, image=self.upload(content, "IMG #3.jpg")).store_image
+			for name, content in (("One", first), ("Two", second))
+		]
+		self.assertEqual([images.read_public(url) for url in urls], [first, second])
 
 	# covers: AC-15, AC-17
 	def test_a_public_file_the_store_cannot_clean_is_refused_and_never_filled_in(self):
