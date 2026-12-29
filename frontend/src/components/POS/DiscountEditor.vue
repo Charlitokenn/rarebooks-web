@@ -25,6 +25,9 @@
         @change="applyTyped"
       />
       <FrappeErrorMessage :message="error" />
+      <p v-if="maximum && !error" class="text-p-sm text-ink-gray-5">
+        {{ t`The maximum discount is ${maximum}%.` }}
+      </p>
     </div>
 
     <div
@@ -34,7 +37,7 @@
       :aria-label="t`Quick discounts`"
     >
       <FrappeButton
-        v-for="percent in [0, ...getQuickPercents()]"
+        v-for="percent in [0, ...getQuickPercents(maximum)]"
         :key="percent"
         class="min-w-14 flex-1"
         :size="isMobile ? 'lg' : 'md'"
@@ -81,6 +84,7 @@ import {
   TabButtons as FrappeTabButtons,
 } from 'frappe-ui';
 import { t } from 'fyo';
+import type { SalesInvoice } from 'models/invoices/SalesInvoice';
 import { Money } from 'pesa';
 import type { Field } from 'schemas/types';
 import Currency from 'src/components/Controls/Currency.vue';
@@ -88,8 +92,18 @@ import Float from 'src/components/Controls/Float.vue';
 import { fyo } from 'src/initFyo';
 import type { CostLine } from 'src/utils/pos';
 import { getDiscountError, getQuickPercents } from 'src/utils/posDiscounts';
+import type { POSPermissions } from 'src/utils/posSetup';
 import { isMobile } from 'src/utils/viewport';
-import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
+import {
+  computed,
+  inject,
+  nextTick,
+  onMounted,
+  ref,
+  shallowRef,
+  watch,
+  type Ref,
+} from 'vue';
 import type { Discount, DiscountType } from './types';
 
 /** Gives, changes or removes one discount, of a cart line or the whole sale (spec 0050 AC-2). */
@@ -105,6 +119,10 @@ const props = defineProps<{
   onlyRemove?: boolean;
 }>();
 const emit = defineEmits<{ change: [discount: Discount | null] }>();
+
+const permissions = inject('posPermissions') as Ref<POSPermissions>;
+const sale = inject('sinvDoc') as Ref<SalesInvoice>;
+const maximum = computed(() => permissions.value.maxDiscountPercent);
 
 const root = ref<HTMLElement>();
 const field = ref<{ focus: () => void }>();
@@ -153,7 +171,12 @@ function setType(value: DiscountType) {
 
 function applyTyped(value: number | Money | null) {
   const typed = toDiscount(value);
-  error.value = typed ? getDiscountError(typed, props.base) : '';
+  error.value = typed
+    ? getDiscountError(typed, props.base, {
+        maximum: maximum.value,
+        currency: sale.value.documentCurrency,
+      })
+    : '';
   if (error.value) {
     refused.value = value;
     return;

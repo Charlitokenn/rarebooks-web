@@ -18,6 +18,7 @@
   "can_change_rate",
   "hide_unavailable_items",
   "can_edit_discount",
+  "max_discount_percent",
   "ignore_pricing_rule",
   "colour_section_break_12",
   "save_button_colour",
@@ -99,6 +100,14 @@
   },
   {
    "default": "0",
+   "description": "The most a cashier can take off an item or a sale. 0 means no limit, whatever POS Settings says.",
+   "fieldname": "max_discount_percent",
+   "fieldtype": "Float",
+   "label": "Maximum Discount %",
+   "non_negative": 1
+  },
+  {
+   "default": "0",
    "fieldname": "ignore_pricing_rule",
    "fieldtype": "Check",
    "label": "Ignore Pricing Rule"
@@ -158,7 +167,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-30 12:00:00.000000",
+ "modified": "2026-12-29 23:50:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe Books",
  "name": "Books Pos Profile",

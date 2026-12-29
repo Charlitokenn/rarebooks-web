@@ -3,6 +3,7 @@ import type { SalesInvoiceItem } from 'models/invoices/InvoiceItem';
 import type { SalesInvoice } from 'models/invoices/SalesInvoice';
 import type { Money } from 'pesa';
 import type { Discount } from 'src/components/POS/types';
+import { DEFAULT_CURRENCY } from 'fyo/utils/consts';
 import { fyo } from 'src/initFyo';
 import { setPOSRowValue } from './posCart';
 import type { POSPermissions } from './posSetup';
@@ -177,20 +178,31 @@ export function getDiscountLabel(discount: Discount): string {
   return t`${fyo.format(discount.value, 'Currency')} off`;
 }
 
-/** The percents to offer in one tap. */
-export function getQuickPercents(): number[] {
-  return QUICK_PERCENTS;
+/** The percents to offer in one tap, up to the maximum; 0 is no maximum. */
+export function getQuickPercents(maximum = 0): number[] {
+  return QUICK_PERCENTS.filter((percent) => !maximum || percent <= maximum);
 }
 
-/** Why a typed discount can't be given off `base`, or nothing; the server checks it again at save. */
-export function getDiscountError(discount: Discount, base: Money): string {
+/**
+ * Why a typed discount can't be given off `base` under a `maximum` percent, 0
+ * for none, in a sale in `currency`. The server checks it again at save.
+ */
+export function getDiscountError(
+  discount: Discount,
+  base: Money,
+  { maximum = 0, currency = '' } = {}
+): string {
   if (discount.type === 'Percent') {
     if (discount.value < 0) {
       return t`Value cannot be negative.`;
     }
 
-    return discount.value > 100
-      ? t`Discount percent cannot be greater than 100.`
+    if (discount.value > 100) {
+      return t`Discount percent cannot be greater than 100.`;
+    }
+
+    return maximum && discount.value > maximum
+      ? t`The maximum discount is ${maximum}%.`
       : '';
   }
 
@@ -198,7 +210,24 @@ export function getDiscountError(discount: Discount, base: Money): string {
     return t`Value cannot be negative.`;
   }
 
-  return discount.value.gt(base)
-    ? t`The discount cannot be more than ${fyo.format(base, 'Currency')}.`
-    : '';
+  const highest = maximum
+    ? roundToCurrency(base.percent(maximum), currency)
+    : base;
+  if (discount.value.lte(highest)) {
+    return '';
+  }
+
+  const limit = t`The discount cannot be more than ${fyo.format(highest, 'Currency')}.`;
+  return maximum
+    ? `${t`The maximum discount is ${maximum}%.`} ${limit}`
+    : limit;
+}
+
+/** The amount in the currency's smallest unit, as the server rounds money. */
+function roundToCurrency(amount: Money, currency: string): Money {
+  const { maximumFractionDigits } = new Intl.NumberFormat('en', {
+    style: 'currency',
+    currency: currency || DEFAULT_CURRENCY,
+  }).resolvedOptions();
+  return amount.clip(maximumFractionDigits ?? 2);
 }

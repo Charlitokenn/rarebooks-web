@@ -69,6 +69,7 @@
           size="lg"
           variant="solid"
           :label="t`Done`"
+          @mousedown.prevent
           @click="finish"
         />
       </div>

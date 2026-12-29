@@ -428,6 +428,7 @@ export default defineComponent({
       permissions: {
         canChangeRate: false,
         canEditDiscount: false,
+        maxDiscountPercent: 0,
       } as POSPermissions,
       /** The profile this POS sells under; undefined until the user picks one (spec 0028 AC-3). */
       profileName: undefined as string | null | undefined,

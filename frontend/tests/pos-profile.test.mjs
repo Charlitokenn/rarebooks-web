@@ -15,6 +15,7 @@ const profile = {
   item_visibility: 'Non-Inventory Items',
   can_change_rate: 1,
   can_edit_discount: 0,
+  max_discount_percent: 0,
 };
 const requests = await loadFrappeModels(frappeModels, ({ path }) =>
   path.endsWith('/Books Pos Profile/Counter 1')
@@ -41,6 +42,7 @@ test('the POS profile form shows the fields and quick edit fields it showed', ()
     'can_change_rate',
     'hide_unavailable_items',
     'can_edit_discount',
+    'max_discount_percent',
     'ignore_pricing_rule',
     'users',
   ]);
@@ -50,11 +52,13 @@ test('the POS reads what its profile allows and lists, else POS Settings', async
   fyo.singles.POSSettings = {
     can_change_rate: false,
     can_edit_discount: true,
+    max_discount_percent: 15,
     item_visibility: 'Inventory Items',
   };
   assert.deepEqual(await posSetup.getPOSPermissions(), {
     canChangeRate: false,
     canEditDiscount: true,
+    maxDiscountPercent: 15,
   });
   assert.equal(await posSetup.getItemVisibility(), 'Inventory Items');
   assert.equal(requests.length, 0);
@@ -63,6 +67,8 @@ test('the POS reads what its profile allows and lists, else POS Settings', async
   assert.deepEqual(await posSetup.getPOSPermissions(), {
     canChangeRate: true,
     canEditDiscount: false,
+    // The profile's own 0 is no limit.
+    maxDiscountPercent: 0,
   });
   assert.equal(await posSetup.getItemVisibility(), 'Non-Inventory Items');
   assert.equal((await posSetup.getPOSProfile()).pos_ui, 'Modern');

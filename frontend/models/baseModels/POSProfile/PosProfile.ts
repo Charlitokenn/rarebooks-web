@@ -55,6 +55,7 @@ export class POSProfile extends FrappeDoc {
       'can_change_rate',
       'hide_unavailable_items',
       'can_edit_discount',
+      'max_discount_percent',
       'ignore_pricing_rule',
       'users',
     ],
@@ -75,6 +76,7 @@ export class POSProfile extends FrappeDoc {
   declare can_change_rate?: boolean;
   declare hide_unavailable_items?: boolean;
   declare can_edit_discount?: boolean;
+  declare max_discount_percent?: number;
   declare ignore_pricing_rule?: boolean;
 
   static filters: FiltersMap = {

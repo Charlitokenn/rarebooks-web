@@ -9,6 +9,8 @@ from contextlib import contextmanager
 import frappe
 from frappe import _
 
+from frappe_books.accounting.money import as_decimal
+
 SETTINGS = "Books Pos Settings"
 PROFILE = "Books Pos Profile"
 
@@ -108,6 +110,12 @@ def profile_value(profile: str | None, fieldname: str):
 	if frappe.get_meta(SETTINGS).has_field(fieldname):
 		return frappe.db.get_single_value(SETTINGS, fieldname)
 	return None
+
+
+def validate_max_discount(doc):
+	"""POS Settings and each profile limit cashier discounts to a percent; 0 is no limit (spec 0050 AC-17)."""
+	if not 0 <= as_decimal(doc.max_discount_percent) <= 100:
+		frappe.throw(_("Maximum Discount % must be between 0 and 100."))
 
 
 def counter_cash_account(profile: str | None) -> str:

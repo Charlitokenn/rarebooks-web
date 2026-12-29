@@ -23,6 +23,7 @@ export class POSSettings extends FrappeDoc {
   declare item_visibility?: string;
   declare can_change_rate?: boolean;
   declare can_edit_discount?: boolean;
+  declare max_discount_percent?: number;
   declare hide_unavailable_items?: boolean;
   declare ignore_pricing_rule?: boolean;
 

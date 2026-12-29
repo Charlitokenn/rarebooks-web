@@ -6,7 +6,11 @@ from frappe import _
 from frappe.model.document import Document
 
 from frappe_books.accounting.accounts import validate_changed_accounts
-from frappe_books.commerce.pos_profiles import clear_allowed_profiles, validate_frozen_counter
+from frappe_books.commerce.pos_profiles import (
+	clear_allowed_profiles,
+	validate_frozen_counter,
+	validate_max_discount,
+)
 from frappe_books.frappe_books.doctype.books_pos_settings.books_pos_settings import ACCOUNT_TYPES
 from frappe_books.printing import validate_print_format
 
@@ -33,6 +37,7 @@ class BooksPosProfile(Document):
 		ignore_pricing_rule: DF.Check
 		inventory: DF.Link
 		item_visibility: DF.Literal["Inventory Items", "Non-Inventory Items", "All Items"]
+		max_discount_percent: DF.Float
 		pay_button_colour: DF.Color | None
 		pos_customer: DF.Link | None
 		pos_print_template: DF.Link | None
@@ -48,6 +53,7 @@ class BooksPosProfile(Document):
 		validate_print_format(self.pos_print_template, "Books Sales Invoice")
 		# The profile's counter is checked like the POS Settings one (spec 0028 AC-1).
 		validate_changed_accounts(self, {"cash_account": ACCOUNT_TYPES["cash_account"]})
+		validate_max_discount(self)
 		self.validate_users()
 		validate_frozen_counter(self, self.name)
 

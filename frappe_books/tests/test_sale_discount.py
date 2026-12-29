@@ -33,7 +33,7 @@ class IntegrationTestSaleDiscount(IntegrationTestCase):
 		enable_features()
 		frappe.db.set_single_value("Books Accounting Settings", "enable_pricing_rule", 0)
 		start_pos_shift()
-		frappe.db.set_single_value("Books Pos Settings", "pos_profile", None)
+		frappe.db.set_single_value("Books Pos Settings", {"pos_profile": None, "max_discount_percent": 0})
 		self.receivable = make_account("Discount Receivable", account_type="Receivable")
 		self.income = make_account("Discount Income", root_type="Income", account_type="Income Account")
 		self.expense = make_account("Discount Expense", root_type="Expense", account_type="Expense Account")
@@ -341,6 +341,79 @@ class IntegrationTestSaleDiscount(IntegrationTestCase):
 		sale.save()
 		self.assertEqual(sale.grand_total, 100)
 
+	# covers: AC-17
+	def test_the_maximum_is_a_percent_from_0_to_100(self):
+		profile = self.pos_profile()
+		for doc in (frappe.get_single("Books Pos Settings"), profile):
+			for percent in (-1, 101):
+				doc.reload()
+				doc.max_discount_percent = percent
+				self.assertRaisesRegex(frappe.ValidationError, "between 0 and 100", doc.save)
+			for percent in (0, 12.5, 100):
+				doc.reload()
+				doc.max_discount_percent = percent
+				doc.save()
+
+	# covers: AC-18
+	def test_the_maximum_holds_a_line_and_a_sale(self):
+		frappe.db.set_single_value("Books Pos Settings", "max_discount_percent", 12.5)
+		# 12.5% of 333.33 is 41.66625, which rounds to 41.67.
+		for after_tax, amount in ((0, "41.67"), (1, "49.17")):
+			for given, is_allowed in (
+				({"percent": 12.5}, True),
+				({"percent": 12.51}, False),
+				({"amount": amount}, True),
+				({"amount": Decimal(amount) + Decimal("0.01")}, False),
+			):
+				with self.subTest(after_tax=after_tax, given=given):
+					values = {"tax": self.tax, "discount_after_tax": after_tax}
+					sale = self.sale([(333.33, 1)], **values, **discount(**given))
+					self.assert_saves(sale, is_allowed, r"The sale discount is above the maximum of 12\.5%\.")
+					line = self.sale([(333.33, 1)], **values)
+					line.items[0].update(line_discount(**given))
+					message = rf"The discount of {self.items[0]} is above the maximum of 12\.5%\."
+					self.assert_saves(line, is_allowed, message)
+
+	# covers: AC-17, AC-18
+	def test_the_profile_in_use_decides_the_maximum_0_included(self):
+		frappe.db.set_single_value("Books Pos Settings", "max_discount_percent", 5)
+		profile = self.pos_profile()
+		half = discount(percent=50)
+		self.assert_saves(self.sale([(100, 1)], **half), False, "above the maximum of 5%")
+		self.assert_saves(self.sale([(100, 1)], pos_profile=profile.name, **half), True)
+		profile.db_set("max_discount_percent", 20)
+		sale = self.sale([(100, 1)], pos_profile=profile.name, **half)
+		self.assert_saves(sale, False, "above the maximum of 20%")
+
+	# covers: AC-18
+	def test_rules_and_returns_are_exempt_from_the_maximum(self):
+		sale = self.sale([(100, 1)], **discount(percent=50)).insert()
+		sale.submit()
+		frappe.db.set_single_value("Books Pos Settings", "max_discount_percent", 5)
+		map_return("Books Sales Invoice", sale.name).insert().submit()
+
+		self.pricing_rule(discount_percentage=30)
+		ruled = self.sale([(100, 1)]).insert()
+		self.assertEqual(ruled.grand_total, 70)
+
+	def assert_saves(self, sale, is_allowed, message=""):
+		if is_allowed:
+			sale.insert()
+		else:
+			self.assertRaisesRegex(frappe.ValidationError, message, sale.insert)
+
+	def pos_profile(self):
+		location = frappe.get_doc({"doctype": "Books Location", "name": unique_name("Discount Shop")})
+		return frappe.get_doc(
+			{
+				"doctype": "Books Pos Profile",
+				"name": unique_name("Discount Profile"),
+				"inventory": location.insert().name,
+				"can_change_rate": 1,
+				"can_edit_discount": 1,
+			}
+		).insert()
+
 	# covers: AC-20
 	def test_a_quote_and_a_purchase_have_no_sale_discount(self):
 		for doctype in ("Books Sales Quote", "Books Purchase Invoice"):
@@ -390,6 +463,14 @@ def discount(percent=None, amount=None):
 	if amount is not None:
 		return {"sale_discount_type": "Amount", "sale_discount_amount": amount}
 	return {"sale_discount_type": "Percent", "sale_discount_percent": percent}
+
+
+def line_discount(percent=0, amount=None):
+	return {
+		"set_item_discount_amount": amount is not None,
+		"item_discount_amount": amount or 0,
+		"item_discount_percent": percent,
+	}
 
 
 def shares(invoice):

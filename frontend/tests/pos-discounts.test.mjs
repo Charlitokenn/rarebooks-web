@@ -137,7 +137,11 @@ test('loyalty also needs points to redeem on a sale, not a return', () => {
 });
 
 const tenPercent = { sale_discount_type: 'Percent', sale_discount_percent: 10 };
-const cashier = { canChangeRate: true, canEditDiscount: true };
+const cashier = {
+  canChangeRate: true,
+  canEditDiscount: true,
+  maxDiscountPercent: 0,
+};
 
 /** The only row of a sale with `values` on the row and `saleValues` on the sale. */
 function makeRow(values = {}, saleValues = {}) {
@@ -404,4 +408,29 @@ test('a discount the server would refuse gets a message at the field', () => {
   );
   assert.equal(percent(-1), 'Value cannot be negative.');
   assert.equal(amount(-1), 'Value cannot be negative.');
+});
+
+// covers: spec 0050 AC-19
+test('a maximum hides quick picks above it and refuses more at the field', () => {
+  const { getDiscountError, getQuickPercents } = posDiscounts;
+  assert.deepEqual(getQuickPercents(), [5, 10, 15, 20]);
+  assert.deepEqual(getQuickPercents(12.5), [5, 10]);
+  assert.deepEqual(getQuickPercents(3), []);
+
+  const refuse = (type, value, currency = 'USD') =>
+    getDiscountError(
+      { type, value: type === 'Amount' ? fyo.pesa(value) : value },
+      fyo.pesa(333.33),
+      { maximum: 12.5, currency }
+    );
+  assert.equal(refuse('Percent', 12.5), '');
+  assert.equal(refuse('Percent', 13), 'The maximum discount is 12.5%.');
+  assert.match(refuse('Percent', 101), /greater than 100/);
+  // 41.66625, rounded as the server rounds it.
+  assert.equal(refuse('Amount', 41.67), '');
+  assert.match(
+    refuse('Amount', 41.68),
+    /^The maximum discount is 12\.5%\. The discount cannot be more than .*41\.67\.$/
+  );
+  assert.equal(refuse('Amount', 42, 'JPY'), '');
 });

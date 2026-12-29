@@ -13,6 +13,7 @@
         :size="size"
         variant="solid"
         :label="t`Done`"
+        @mousedown.prevent
         @click="finish"
       />
     </template>
@@ -34,7 +35,10 @@ const emit = defineEmits<{ close: [] }>();
 
 const editor = ref<{ commit: () => boolean }>();
 
-/** A value the field refused keeps the sheet open under its message. */
+/**
+ * A value the field refused keeps the sheet open under its message. Done takes
+ * no focus on its press: the message leaving would move it from under the click.
+ */
 function finish() {
   if (editor.value?.commit() ?? true) {
     emit('close');

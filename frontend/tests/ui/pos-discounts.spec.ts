@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { serveFixture } from './helpers/fixture-server';
 
-// covers: spec 0050 AC-1, AC-2, AC-3, AC-4, AC-13, AC-14, AC-15, AC-25
+// covers: spec 0050 AC-1, AC-2, AC-3, AC-4, AC-13, AC-14, AC-15, AC-19, AC-25
 const url = serveFixture('pos');
 const tea = 'Organic Assam Tea';
 const phone = {
@@ -92,6 +92,29 @@ for (const layout of ['Classic', 'Modern']) {
       await expect(
         cart.getByRole('button', { name: /^Add discount/ })
       ).toBeVisible();
+    });
+
+    test('a maximum limits the quick picks and what can be typed', async ({
+      page,
+    }) => {
+      await page.evaluate(() => {
+        const { pos } = (window as any).posFixture;
+        pos.permissions = { ...pos.permissions, maxDiscountPercent: 10 };
+      });
+      const cart = page.getByRole('complementary', { name: 'Cart' });
+      await cart.getByRole('button', { name: 'Add sale discount' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Sale discount' });
+      await expect(dialog).toContainText('The maximum discount is 10%.');
+      await expect(dialog.getByRole('button', { name: '10%' })).toBeVisible();
+      await expect(dialog.getByRole('button', { name: '15%' })).toBeHidden();
+      await dialog.getByRole('radio', { name: 'Amount' }).click();
+      await dialog.getByRole('textbox').fill('49');
+      await dialog.getByRole('button', { name: 'Done' }).click();
+      await expect(dialog).toContainText(/cannot be more than .*48\.00\./);
+      await page.screenshot({ path: test.info().outputPath('maximum.png') });
+      await dialog.getByRole('textbox').fill('48');
+      await dialog.getByRole('button', { name: 'Done' }).click();
+      await expect(cart.getByLabel('Order totals')).toContainText('432.00');
     });
 
     test('the button hides with each switch off', async ({ page }) => {

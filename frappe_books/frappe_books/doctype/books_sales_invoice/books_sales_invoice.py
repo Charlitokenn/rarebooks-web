@@ -281,6 +281,7 @@ class BooksSalesInvoice(PostingInvoiceController):
 			self._validate_pos_discounts(rows)
 			if self.sale_discount_type:
 				frappe.throw(_("The POS profile does not allow a sale discount."))
+		self._validate_max_discount(rows, as_decimal(profile_value(profile, "max_discount_percent")))
 
 	def _validate_pos_rates(self, rows):
 		rates = pricing.standard_rates(self)
@@ -300,6 +301,31 @@ class BooksSalesInvoice(PostingInvoiceController):
 				frappe.throw(
 					_("The POS profile does not allow editing the discount of {0}.").format(row.item)
 				)
+
+	def _validate_max_discount(self, rows, maximum):
+		"""Hold the discounts a cashier gave to the maximum percent; a rule's are not theirs (spec 0050 AC-18)."""
+		if not maximum:
+			return
+		for row in rows:
+			if pricing.is_rule_priced(row, "discount"):
+				continue
+			is_amount = row.set_item_discount_amount
+			undiscounted = row.item_taxed_total if self.discount_after_tax else row.amount
+			if self._is_above(maximum, is_amount, sale_discount.line_discount(row), undiscounted):
+				frappe.throw(
+					_("The discount of {0} is above the maximum of {1}%.").format(
+						row.item, f"{float(maximum):g}"
+					)
+				)
+		is_amount = self.sale_discount_type == "Amount"
+		given = self.sale_discount_amount if is_amount else self.sale_discount_percent
+		if self._is_above(maximum, is_amount, given, sale_discount.base_before(self)):
+			frappe.throw(_("The sale discount is above the maximum of {0}%.").format(f"{float(maximum):g}"))
+
+	def _is_above(self, maximum, is_amount, given, base):
+		if is_amount:
+			maximum = rounded(as_decimal(base) * maximum / 100, self.currency)
+		return as_decimal(given) > maximum
 
 
 @frappe.whitelist(methods=["POST"])

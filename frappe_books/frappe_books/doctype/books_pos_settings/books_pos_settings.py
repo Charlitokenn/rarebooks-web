@@ -7,7 +7,7 @@ from frappe.model.document import Document
 
 from frappe_books.accounting.accounts import validate_changed_accounts
 from frappe_books.commerce.pos import open_shift_name
-from frappe_books.commerce.pos_profiles import profile_label, validate_frozen_counter
+from frappe_books.commerce.pos_profiles import profile_label, validate_frozen_counter, validate_max_discount
 
 ACCOUNT_TYPES = {
 	"cash_account": {"account_types": ("Cash",), "root_types": ("Asset",)},
@@ -35,6 +35,7 @@ class BooksPosSettings(Document):
 		inventory: DF.Link | None
 		item_code_digits: DF.Int
 		item_visibility: DF.Literal["Inventory Items", "Non-Inventory Items", "All Items"]
+		max_discount_percent: DF.Float
 		pos_profile: DF.Link | None
 		pos_ui: DF.Literal["Classic", "Modern"]
 		weight_enabled_barcode: DF.Check
@@ -45,6 +46,7 @@ class BooksPosSettings(Document):
 
 	def validate(self):
 		validate_changed_accounts(self, ACCOUNT_TYPES)
+		validate_max_discount(self)
 		# With no profile named, these are the default counter's location and account (spec 0028 AC-12).
 		before = self.get_doc_before_save()
 		if not self.pos_profile and not (before and before.pos_profile):

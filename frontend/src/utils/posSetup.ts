@@ -11,6 +11,8 @@ import { currentPOSProfile } from './posProfiles';
 export type POSPermissions = {
   canChangeRate: boolean;
   canEditDiscount: boolean;
+  /** The most a cashier can take off a line or a sale; 0 is no limit (spec 0050 AC-17). */
+  maxDiscountPercent: number;
 };
 
 /** The POS profile this POS sells under, else the one POS Settings names, if any. */
@@ -29,6 +31,7 @@ export async function getPOSPermissions(): Promise<POSPermissions> {
   return {
     canChangeRate: !!source?.can_change_rate,
     canEditDiscount: !!source?.can_edit_discount,
+    maxDiscountPercent: source?.max_discount_percent ?? 0,
   };
 }
 
