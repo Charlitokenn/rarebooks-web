@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { useBooksSession } from './helpers/session';
+import { openWithPOS, useBooksSession } from './helpers/session';
 
 useBooksSession();
 
@@ -19,6 +19,22 @@ test('sidebar items are links that open their page', async ({ page }) => {
   await quotes.click();
   await expect(page).toHaveURL(/\/books\/list\/SalesQuote$/);
   await expect(quotes).toHaveAttribute('aria-current', 'page');
+});
+
+test.describe('with POS on (spec 0049)', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  // covers: AC-6
+  test('the sidebar keeps Purchases, and POS after Reports', async ({
+    page,
+  }) => {
+    await openWithPOS(page, true);
+    const entries = sidebar(page).getByRole('link', {
+      name: /^(Sales|Purchases|Reports|POS)$/,
+    });
+    await expect(entries).toHaveText(['Sales', 'Purchases', 'Reports', 'POS']);
+    await expect(page.locator('[data-slot="mobile-nav"]')).toHaveCount(0);
+  });
 });
 
 test('a page without a sidebar entry highlights none', async ({ page }) => {

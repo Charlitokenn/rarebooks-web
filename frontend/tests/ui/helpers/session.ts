@@ -69,6 +69,37 @@ export async function withoutBootRights(
   });
 }
 
+/**
+ * Answers the POS setting with this value, and a save of it from then on. Only the
+ * screens follow it; the site keeps its own setting. The app's service worker hides
+ * loads under /books/ from here, so a test that uses this blocks service workers.
+ */
+export async function routePOSSetting(page: Page, enabled: boolean) {
+  const doctype = 'Books%20Inventory%20Settings';
+  let value = enabled ? 1 : 0;
+  await page.route(
+    (url) => url.pathname === `/api/v2/document/${doctype}/${doctype}`,
+    async (route) => {
+      const request = route.request();
+      if (request.method() === 'PUT') {
+        value = Number(request.postDataJSON().enable_point_of_sale);
+      }
+
+      const response = await route.fetch({ method: 'GET', postData: '' });
+      const json = await response.json();
+      json.data.enable_point_of_sale = value;
+      await route.fulfill({ response, json });
+    }
+  );
+}
+
+/** Opens Books again with POS on or off, as `routePOSSetting` answers it. */
+export async function openWithPOS(page: Page, enabled: boolean) {
+  await routePOSSetting(page, enabled);
+  await page.goto('/books');
+  await waitForBooks(page);
+}
+
 export async function waitForBooks(page: Page) {
   await page.locator('header').first().waitFor();
 }

@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { useBooksSession, waitForBooks } from './helpers/session';
+import {
+  openWithPOS,
+  routePOSSetting,
+  useBooksSession,
+  waitForBooks,
+  withBoot,
+} from './helpers/session';
 
 test.use({
   viewport: { width: 390, height: 844 },
@@ -17,20 +23,35 @@ const tab = (page: Page, name: string) =>
 const tabLabels = (page: Page) => tabs(page).getByRole('button');
 const litTabs = (page: Page) => tabs(page).locator('[data-state="active"]');
 
-/** Opens Books again with POS on or off. Only the screens follow it; the site keeps its own setting. */
-async function openWithPOS(page: Page, enabled: boolean) {
-  const doctype = 'Books%20Inventory%20Settings';
-  await page.route(
-    (url) => url.pathname === `/api/v2/document/${doctype}/${doctype}`,
-    async (route) => {
-      const response = await route.fetch();
-      const json = await response.json();
-      json.data.enable_point_of_sale = enabled ? 1 : 0;
-      await route.fulfill({ response, json });
-    }
+/** One counter with this open shift, or none, whatever the site has. */
+async function routeCounter(page: Page, shift: string | null) {
+  await page.route(/pos_profiles\.get_pos_profiles/, (route) =>
+    route.fulfill({
+      json: {
+        message: [{ name: null, inventory: 'Stores', open_shift: shift }],
+      },
+    })
   );
-  await page.goto('/books');
-  await waitForBooks(page);
+  await page.route(/books_pos_opening_shift\.get_open_shift/, (route) =>
+    route.fulfill({ json: { message: shift } })
+  );
+  await page.route(
+    (url) =>
+      url.pathname ===
+      `/api/v2/document/Books%20Pos%20Opening%20Shift/${shift}`,
+    (route) =>
+      route.fulfill({
+        json: {
+          data: {
+            name: shift,
+            docstatus: 1,
+            opening_date: '2026-10-01 08:00:00',
+            opening_cash: [],
+            opening_amounts: [],
+          },
+        },
+      })
+  );
 }
 
 test.describe('the third bottom tab (spec 0049)', () => {
@@ -79,17 +100,7 @@ test.describe('the third bottom tab (spec 0049)', () => {
   test('is POS with POS on, which opens full screen and goes back', async ({
     page,
   }) => {
-    // One counter with no open shift, whatever the site has.
-    await page.route(/pos_profiles\.get_pos_profiles/, (route) =>
-      route.fulfill({
-        json: {
-          message: [{ name: null, inventory: 'Stores', open_shift: null }],
-        },
-      })
-    );
-    await page.route(/books_pos_opening_shift\.get_open_shift/, (route) =>
-      route.fulfill({ json: { message: null } })
-    );
+    await routeCounter(page, null);
     await openWithPOS(page, true);
     await expect(tabLabels(page)).toHaveText([
       'Dashboard',
@@ -132,6 +143,84 @@ test.describe('the third bottom tab (spec 0049)', () => {
     await expect(tab(page, 'POS')).toBeVisible();
     await expect(litTabs(page)).toHaveCount(0);
   });
+
+  // covers: AC-7
+  test('leaving POS with an open shift goes to the sales invoices', async ({
+    page,
+  }) => {
+    await routeCounter(page, 'ZZT-SHIFT');
+    await openWithPOS(page, true);
+    await tab(page, 'POS').click();
+
+    const exit = page.getByRole('button', { name: 'Exit POS' });
+    await expect(exit).toBeVisible();
+    await expect(page).toHaveURL(/\/books\/pos$/);
+    await expect(tabs(page)).toHaveCount(0);
+
+    await exit.click();
+    await expect(page).toHaveURL(/\/books\/list\/SalesInvoice$/);
+    await expect(tab(page, 'Sales')).toHaveAttribute('data-state', 'active');
+    await expect(litTabs(page)).toHaveCount(1);
+  });
+
+  // covers: AC-3
+  test('is Purchases for a user who may not open a POS shift', async ({
+    page,
+  }) => {
+    await withBoot(page, ({ user }) => {
+      user.can_create = user.can_create.filter(
+        (name) => name !== 'Books Pos Opening Shift'
+      );
+    });
+    await openWithPOS(page, true);
+    await expect(tabLabels(page)).toHaveText([
+      'Dashboard',
+      'Sales',
+      'Purchases',
+      'Reports',
+      'Search',
+    ]);
+
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await expect(
+      navSheet(page).getByRole('button', { name: 'Purchases' })
+    ).toBeVisible();
+    await expect(navSheet(page).getByText('POS', { exact: true })).toHaveCount(
+      0
+    );
+  });
+
+  // covers: AC-8
+  for (const [from, to, enabled] of [
+    ['Purchases', 'POS', true],
+    ['POS', 'Purchases', false],
+  ] as const) {
+    test(`turns from ${from} to ${to} with the reload Settings offers`, async ({
+      page,
+    }) => {
+      await routePOSSetting(page, !enabled);
+      await page.goto('/books');
+      await waitForBooks(page);
+      await expect(tab(page, from)).toBeVisible();
+
+      await page.getByRole('button', { name: 'Menu' }).click();
+      await navSheet(page).getByRole('button', { name: 'Setup' }).click();
+      await navSheet(page).getByRole('link', { name: 'Settings' }).click();
+      await page.getByRole('radio', { name: 'Inventory' }).click();
+      const pos = page.getByRole('switch', { name: 'Enable Point of Sale' });
+      await expect(pos).toBeChecked({ checked: !enabled });
+      await pos.click();
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+
+      const reloaded = page.waitForEvent('load');
+      await page.getByRole('button', { name: 'Yes', exact: true }).click();
+      await reloaded;
+      await waitForBooks(page);
+      await expect(page).toHaveURL(/\/books\/settings/);
+      await expect(tab(page, to)).toBeVisible();
+      await expect(tab(page, from)).toHaveCount(0);
+    });
+  }
 });
 
 test('the menu opens a nav sheet that works as an accordion', async ({
