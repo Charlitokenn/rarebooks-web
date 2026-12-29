@@ -62,6 +62,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 47 | Store search engines and link sharing | Slice 26 | in-progress |
 | 48 | Store load speed on cheap phones | Slice 26 | in-progress |
 | 49 | User docs for the online store | Slice 26 | done |
+| 50 | POS tab on phones | Slice 27 | in-progress |
 
 ## Already built
 
@@ -859,6 +860,22 @@ Docs pages in `rarebooks-site` on turning the store on, publishing items, paymen
 **Done when:** each page is in the docs sidebar, and the Books store screens link to their page.
 code in `rarebooks-site` (`src/content/docs/online-store/`, `astro.config.mjs`, `scripts/docs-screenshots.mjs`) and `frontend/src/utils/docs.ts`
 - [x] Write them: `/develop user docs for the online store`
+
+## Slice 27: Phone navigation
+
+### 50. POS tab on phones · in-progress
+On a phone, shops that use POS get it in the bottom tabs, in place of Purchases, so a cashier starts selling with one tap. Shops without POS, and users who may not use it, keep Purchases.
+**Done when:** with POS on, the third bottom tab opens POS for each user the side menu offers it to; with POS off, or without the right, it is Purchases; the menu sheet and the desktop sidebar are unchanged; and the phone docs name the right tabs.
+spec [0049](../specs/0049-phone-pos-tab.md)
+- [x] Design it (spec): `/architect pos tab on phones`
+- [ ] Build it: `/develop pos tab on phones`
+  - [ ] The tab pick with its node tests (AC-1 to AC-5, AC-8)
+  - [ ] Browser tests with POS on and off, and a check on a real site at phone width (AC-1, AC-2, AC-5 to AC-8)
+  - [ ] The two docs pages in `rarebooks-site` (AC-1, AC-2)
+- [ ] Verify it: `/check verify pos tab on phones`
+- [ ] Test it: `/test pos tab on phones`
+- [ ] Review it (fresh model): `/check review pos tab on phones`
+- [ ] Document it: `/document pos tab on phones`
 
 ## Deferred
 
