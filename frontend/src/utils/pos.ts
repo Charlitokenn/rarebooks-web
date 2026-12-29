@@ -286,6 +286,8 @@ export function getTotalTaxedAmount(sinvDoc: SalesInvoice): Money {
 }
 
 export interface CostLine {
+  /** The invoice field it shows, if it shows one. */
+  fieldname?: string;
   label: string;
   value: Money;
   /** A discount or redemption that lowers the total. */
@@ -296,8 +298,9 @@ export interface CostLine {
 export function getCostLines(invoice: SalesInvoice): CostLine[] {
   const getLabel = (fieldname: string) =>
     getField(invoice.schemaName, fieldname)?.label ?? fieldname;
-  const changes = [
+  const lines: (Omit<CostLine, 'value'> & { value?: Money })[] = [
     {
+      fieldname: 'total_discount',
       label: getLabel('total_discount'),
       value: invoice.total_discount,
       isDiscount: true,
@@ -308,7 +311,10 @@ export function getCostLines(invoice: SalesInvoice): CostLine[] {
       value: invoice.loyalty_points_amount,
       isDiscount: true,
     },
-  ].filter((line): line is CostLine => !!line.value && !line.value.isZero());
+  ];
+  const changes = lines.filter(
+    (line): line is CostLine => !!line.value && !line.value.isZero()
+  );
 
   return [
     { label: getLabel('net_total'), value: invoice.net_total ?? fyo.pesa(0) },

@@ -1,4 +1,5 @@
 import { t } from 'fyo';
+import { ValidationError } from 'fyo/utils/errors';
 import { DateTime } from 'luxon';
 import {
   getPaymentMethodRequirements,
@@ -220,16 +221,39 @@ async function getPaymentMethods(): Promise<PaymentMethodOption[]> {
 
 /** The server pays the sale with its payments rows when it submits it. */
 async function submitSale(sale: SalesInvoice, tenders: Tender[]) {
+  const shown = {
+    total: sale.grand_total ?? fyo.pesa(0),
+    discountType: sale.sale_discount_type || null,
+  };
   await sale.set('payments', null);
   for (const tender of tenders) {
     await sale.append('payments', tender);
   }
 
+  await checkTotal(sale, shown);
   await validatePOSCheckout(sale);
   await sale.sync();
   await sale.submit();
   // How many tenders, never the amounts (spec 0027 AC-7).
   track('pos_sale_completed', { payment_method_count: tenders.length });
+}
+
+/** Stops a sale whose total or discount the server now works out otherwise than the cashier saw (spec 0050 AC-23). */
+async function checkTotal(
+  sale: SalesInvoice,
+  shown: { total: Money; discountType: string | null }
+) {
+  await sale.preview();
+  const total = sale.grand_total ?? fyo.pesa(0);
+  const discountType = sale.sale_discount_type || null;
+  if (total.eq(shown.total) && discountType === shown.discountType) {
+    return;
+  }
+
+  await sale.set('payments', null);
+  throw new ValidationError(
+    t`The total is now ${fyo.format(total, 'Currency')}. Check the payment and try again.`
+  );
 }
 
 /** Pays a sale submitted earlier and returns the payment names. */

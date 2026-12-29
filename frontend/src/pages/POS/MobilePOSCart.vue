@@ -73,20 +73,43 @@
         </FrappeListRow>
       </FrappeList>
 
+      <div
+        v-if="hasAddButton"
+        class="-mx-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-outline-gray-1 px-4 pt-3"
+      >
+        <SaleDiscountButton
+          :aria-describedby="blockedReason ? reasonId : undefined"
+          @click="$emit('saleDiscount')"
+        />
+        <p
+          v-if="blockedReason"
+          :id="reasonId"
+          class="text-p-sm text-ink-gray-5"
+        >
+          {{ blockedReason }}
+        </p>
+      </div>
       <dl
-        class="-mx-4 flex flex-col gap-2 border-t border-outline-gray-1 px-4 py-3 text-md tabular-nums"
+        class="-mx-4 flex flex-col gap-2 px-4 py-3 text-md tabular-nums"
+        :class="hasAddButton ? '' : 'border-t border-outline-gray-1'"
       >
         <div
           v-for="total in totals"
           :key="total.label"
-          class="flex justify-between gap-4"
+          class="flex items-center justify-between gap-4"
           :class="
             total.strong
               ? 'text-md-semibold text-ink-gray-8'
               : 'text-ink-gray-7'
           "
         >
-          <dt>{{ total.label }}</dt>
+          <dt>
+            <SaleDiscountButton
+              v-if="total.isSaleDiscount"
+              @click="$emit('saleDiscount')"
+            />
+            <template v-else>{{ total.label }}</template>
+          </dt>
           <dd dir="ltr">{{ fyo.format(total.value, 'Currency') }}</dd>
         </div>
       </dl>
@@ -126,6 +149,7 @@ import {
 import type { SalesInvoiceItem } from 'models/invoices/InvoiceItem';
 import type { SalesInvoice } from 'models/invoices/SalesInvoice';
 import LineDiscountButton from 'src/components/POS/LineDiscountButton.vue';
+import SaleDiscountButton from 'src/components/POS/SaleDiscountButton.vue';
 import MultiLabelLink from 'src/components/Controls/MultiLabelLink.vue';
 import NumberStepper from 'src/components/POS/NumberStepper.vue';
 import { POS_ITEM_TOAST_ID } from 'src/components/POS/types';
@@ -138,9 +162,12 @@ import {
   canDiscountRow,
   getDiscountLabel,
   getRowDiscount,
+  getSaleDiscount,
+  getSaleDiscountBlock,
+  isSaleDiscountOffered,
 } from 'src/utils/posDiscounts';
 import type { POSPermissions } from 'src/utils/posSetup';
-import { computed, inject, type Ref } from 'vue';
+import { computed, inject, useId, type Ref } from 'vue';
 
 /** The cart sheet: customer, lines with quantity steppers, totals, Hold and Pay; a submitted sale only pays. */
 defineProps<{ open: boolean; disablePay: boolean }>();
@@ -149,6 +176,7 @@ defineEmits<{
   'update:open': [open: boolean];
   setCustomer: [party: string];
   edit: [row: SalesInvoiceItem];
+  saleDiscount: [];
   hold: [];
   pay: [];
 }>();
@@ -156,14 +184,44 @@ defineEmits<{
 const sinvDoc = inject('sinvDoc') as Ref<SalesInvoice>;
 const permissions = inject('posPermissions') as Ref<POSPermissions>;
 
-const totals = computed<(CostLine & { strong?: boolean })[]>(() => [
-  ...getCostLines(sinvDoc.value),
+const reasonId = useId();
+const blockedReason = computed(() => getSaleDiscountBlock(sinvDoc.value));
+/** The discount on the sale, whose button stands in for the totals' Discount line. */
+const saleDiscount = computed(() =>
+  isSaleDiscountOffered(sinvDoc.value, permissions.value)
+    ? getSaleDiscount(sinvDoc.value)
+    : null
+);
+const hasAddButton = computed(
+  () =>
+    !saleDiscount.value &&
+    isSaleDiscountOffered(sinvDoc.value, permissions.value)
+);
+
+type Total = CostLine & { strong?: boolean; isSaleDiscount?: boolean };
+const totals = computed<Total[]>(() => [
+  ...getTotalLines(),
   {
     label: t`Grand Total`,
     value: sinvDoc.value.grand_total ?? fyo.pesa(0),
     strong: true,
   },
 ]);
+
+/** The sale discount's line stays while it is worked out, or comes to nothing, so it can be removed. */
+function getTotalLines(): Total[] {
+  const [netTotal, ...changes] = getCostLines(sinvDoc.value);
+  if (!saleDiscount.value) {
+    return [netTotal, ...changes];
+  }
+
+  const value = sinvDoc.value.total_discount ?? fyo.pesa(0);
+  return [
+    netTotal,
+    { label: t`Sale discount`, value, isSaleDiscount: true },
+    ...changes.filter((line) => line.fieldname !== 'total_discount'),
+  ];
+}
 
 const payLabel = computed(() => {
   const amount = fyo.format(sinvDoc.value.grand_total ?? 0, 'Currency');

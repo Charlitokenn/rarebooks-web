@@ -137,6 +137,7 @@
             @open-coupon-code="openCouponCode"
             @open-loyalty-program="openLoyaltyProgram"
             @open-price-list="toggleModal('PriceList', true)"
+            @open-sale-discount="openSaleDiscount"
           />
           <POSOrderSummary
             :sinv-doc="sinvDoc as SalesInvoice"
@@ -301,6 +302,10 @@ import {
 } from 'src/utils/pos';
 import { posCheckoutKey, usePOSCheckout } from 'src/utils/posCheckout';
 import {
+  posSaleDiscountKey,
+  usePOSSaleDiscount,
+} from 'src/utils/posSaleDiscount';
+import {
   canApplyCoupon,
   canRedeemLoyalty,
   isPriceListOffered,
@@ -374,6 +379,7 @@ export default defineComponent({
       appliedCoupons: computed(() => this.sinvDoc.coupons ?? []),
       posPermissions: computed(() => this.permissions),
       [posCheckoutKey]: this.posCheckout,
+      [posSaleDiscountKey]: this.saleDiscount,
     };
   },
   setup() {
@@ -391,6 +397,7 @@ export default defineComponent({
       shift: usePOSShift(),
       sinvDoc,
       posCheckout: usePOSCheckout(() => sinvDoc.value),
+      saleDiscount: usePOSSaleDiscount(() => sinvDoc.value),
     };
   },
   data() {
@@ -548,6 +555,7 @@ export default defineComponent({
   async activated() {
     // Before any await, so F1 during the load already opens the POS page (spec 0015 AC-7).
     docsPathRef.value = docsPathMap.POS ?? '';
+    this.saleDiscount.setOpen(true);
     toggleSidebar(false);
     this.setShortcuts();
     this.addQuickQtyListeners();
@@ -562,6 +570,8 @@ export default defineComponent({
   },
   deactivated() {
     docsPathRef.value = '';
+    // The Sales Invoice form may open the same sale, and never drops its discount (spec 0050 AC-24).
+    this.saleDiscount.setOpen(false);
     this.isMenuOpen = false;
     this.shortcuts?.delete(COMPONENT_NAME);
     toggleSidebar(true);
@@ -575,6 +585,10 @@ export default defineComponent({
       this.selectedRow = row;
       this.keyboardField = field;
       this.openKeyboardModal = !!field;
+    },
+    openSaleDiscount() {
+      this.discountRow = null;
+      this.toggleModal('Discount', true);
     },
     openLineDiscount(row: SalesInvoiceItem) {
       this.discountRow = row;
@@ -892,11 +906,13 @@ export default defineComponent({
     async selectedInvoiceName(invoice: { name: string; docstatus: number }) {
       const doc = await getFrappeDoc(ModelNameEnum.SalesInvoice, invoice.name);
       // A sale left with unsaved edits reopens as saved.
-      if (doc.dirty) {
-        await doc.load();
-      }
+      await this.saleDiscount.reload(async () => {
+        if (doc.dirty) {
+          await doc.load();
+        }
 
-      this.sinvDoc = doc as SalesInvoice;
+        this.sinvDoc = doc as SalesInvoice;
+      });
       this.toggleModal('SavedInvoice', false);
 
       if (invoice.docstatus === 1) {

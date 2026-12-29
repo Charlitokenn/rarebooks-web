@@ -1,6 +1,7 @@
 <template>
   <div ref="root" class="flex flex-col gap-4" @keydown.enter.prevent="commit">
     <FrappeTabButtons
+      v-if="!onlyRemove"
       fluid
       :size="isMobile ? 'md' : 'sm'"
       :aria-label="t`Discount type`"
@@ -9,7 +10,7 @@
       @update:model-value="(value) => setType(value as DiscountType)"
     />
 
-    <div class="flex flex-col gap-1.5">
+    <div v-if="!onlyRemove" class="flex flex-col gap-1.5">
       <component
         :is="type === 'Percent' ? Float : Currency"
         :key="type"
@@ -27,7 +28,7 @@
     </div>
 
     <div
-      v-if="type === 'Percent'"
+      v-if="type === 'Percent' && !onlyRemove"
       role="group"
       class="flex flex-wrap gap-1.5"
       :aria-label="t`Quick discounts`"
@@ -100,6 +101,8 @@ const props = defineProps<{
   amountLabel: string;
   /** What the server makes of the discount. */
   lines: (CostLine & { strong?: boolean })[];
+  /** Offers nothing but taking the discount off, while discounts aren't allowed. */
+  onlyRemove?: boolean;
 }>();
 const emit = defineEmits<{ change: [discount: Discount | null] }>();
 

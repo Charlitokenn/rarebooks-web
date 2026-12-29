@@ -63,6 +63,7 @@ await build({
       export { getActionsForDoc } from './src/utils/ui';
       export { usePOSCheckout } from './src/utils/posCheckout';
       export * as posDiscounts from './src/utils/posDiscounts';
+      export { usePOSSaleDiscount } from './src/utils/posSaleDiscount';
       export * as posCart from './src/utils/posCart';
       export * as posSetup from './src/utils/posSetup';
       export * as posShift from './src/utils/posShift';
@@ -206,6 +207,7 @@ export const {
   pos,
   usePOSCheckout,
   posDiscounts,
+  usePOSSaleDiscount,
   posCart,
   posSetup,
   posShift,

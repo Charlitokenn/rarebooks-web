@@ -200,7 +200,9 @@ function answer(path: string, body: Row, params: Row): unknown {
   }
 
   if (method === 'run_doc_method') {
-    return checkCoupons(body) ?? { docs: [preview(body.document)] };
+    return (
+      checkCoupons(body) ?? { docs: [preview(body.document, body.kwargs)] }
+    );
   }
 
   return { data: getDocuments(path, params) };
@@ -235,12 +237,14 @@ function getDocuments(path: string, params: Row): unknown {
  * cash; a closing shift expects what its shift opened with and shares the
  * counted cash among the cash methods.
  */
-function preview(document: Row): Row {
+function preview(document: Row, kwargs?: Row): Row {
   if (document.doctype === 'Books Sales Invoice') {
     const party = getRecord('Books Party', document.party);
     return {
       ...document,
-      ...(serverMaths.on ? getTotals(document) : {}),
+      ...(serverMaths.on
+        ? getTotals(document, !!kwargs?.drop_sale_discount)
+        : {}),
       make_auto_payment: document.make_auto_payment ?? 0,
       make_auto_stock_transfer: document.make_auto_stock_transfer ?? 0,
       loyalty_program: party?.loyalty_program ?? null,
@@ -288,13 +292,22 @@ function preview(document: Row): Row {
 }
 
 /**
- * Line discounts and totals as `calculate_invoice` works them out, untaxed.
+ * Discounts and totals as `calculate_invoice` works them out, untaxed. The
+ * FOSSCLUB coupon's rule takes 5% off each row.
  * Off by default, since most tests set the amounts they check themselves.
  */
 export const serverMaths = { on: false };
 
-function getTotals(document: Row): Row {
-  const rows = (document.items ?? []).map((row: Row) => {
+function getTotals(document: Row, dropSaleDiscount: boolean): Row {
+  const hasRule = (document.coupons ?? []).some(
+    (row: Row) => row.coupons === 'FOSSCLUB'
+  );
+  const rows = (document.items ?? []).map((sent: Row) => {
+    const row = { ...sent };
+    if (row.pricing_rule || hasRule) {
+      row.pricing_rule = hasRule ? 'FOSS Club' : null;
+      row.item_discount_percent = hasRule ? 5 : 0;
+    }
     const rate = Number(row.rate ?? getRecord('Books Item', row.item)?.rate);
     const amount = rate * Number(row.quantity);
     const discount = row.set_item_discount_amount
@@ -313,14 +326,37 @@ function getTotals(document: Row): Row {
   });
   const sum = (field: string): number =>
     rows.reduce((total: number, row: Row) => total + row[field], 0);
-  const grandTotal = sum('item_discounted_total');
+  const base = sum('item_discounted_total');
+  const sale = getSaleDiscount(document);
+  const isDropped =
+    dropSaleDiscount && (hasRule || !rows.length || sale.amount > base);
+  const saleDiscount = isDropped
+    ? 0
+    : (base * sale.percent) / 100 + Math.min(sale.amount, base);
+  const grandTotal = base - saleDiscount;
   return {
+    is_pricing_rule_applied: hasRule ? 1 : 0,
+    ...(isDropped
+      ? {
+          sale_discount_type: null,
+          sale_discount_percent: 0,
+          sale_discount_amount: 0,
+        }
+      : {}),
     items: rows,
     net_total: sum('amount'),
     total_discount: sum('amount') - grandTotal,
     grand_total: grandTotal,
     base_grand_total: grandTotal,
     outstanding_amount: grandTotal,
+  };
+}
+
+function getSaleDiscount(document: Row): { percent: number; amount: number } {
+  const type = document.sale_discount_type;
+  return {
+    percent: type === 'Percent' ? Number(document.sale_discount_percent) : 0,
+    amount: type === 'Amount' ? Number(document.sale_discount_amount) : 0,
   };
 }
 

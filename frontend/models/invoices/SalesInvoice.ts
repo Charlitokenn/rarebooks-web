@@ -7,6 +7,7 @@ import {
   RequiredMap,
 } from 'fyo/model/types';
 import { getDocStatusListColumn, getInvoiceActions } from 'models/helpers';
+import type { Money } from 'pesa';
 import { getInsufficientItems } from 'models/inventory/insufficientStock';
 import { ModelNameEnum } from 'models/types';
 import { locationTrackingOn } from 'src/utils/locations';
@@ -73,6 +74,14 @@ export class SalesInvoice extends Invoice {
   /** The customer's program and its points, as the server's preview fills them. */
   loyalty_program?: string;
   available_loyalty_points?: number;
+  /** The discount a POS cashier gave on the whole sale; the server splits it over the rows (spec 0050). */
+  sale_discount_type?: 'Percent' | 'Amount' | null;
+  sale_discount_percent?: number;
+  sale_discount_amount?: Money;
+  is_pricing_rule_applied?: boolean;
+
+  /** Never saved: the POS has the sale open, so its previews may take the sale discount off. */
+  isOpenInPOS = false;
 
   override hidden: HiddenMap = {
     ...this.hidden,
@@ -88,6 +97,12 @@ export class SalesInvoice extends Invoice {
     ...this.required,
     ...this.postingRequired,
   };
+
+  override async preview(kwargs?: Record<string, unknown>) {
+    await super.preview(
+      this.isOpenInPOS ? { ...kwargs, drop_sale_discount: true } : kwargs
+    );
+  }
 
   /** The server ships no short stock, so a Yes submits without the shipment. */
   override async getSubmitWarning(): Promise<SubmitWarning | undefined> {

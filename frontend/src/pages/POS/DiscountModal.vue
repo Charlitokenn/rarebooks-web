@@ -1,11 +1,12 @@
 <template>
   <Modal
     :open-modal="openModal"
-    :title="t`Discount`"
+    :title="row ? t`Discount` : t`Sale discount`"
     :subtitle="row?.item ?? ''"
     @closemodal="$emit('close')"
   >
     <LineDiscountEditor v-if="row" ref="editor" :row="row" />
+    <SaleDiscountEditor v-else ref="editor" />
     <template #actions="{ size }">
       <FrappeButton
         class="min-w-24"
@@ -23,10 +24,11 @@ import { Button as FrappeButton } from 'frappe-ui';
 import { t } from 'fyo';
 import type { SalesInvoiceItem } from 'models/invoices/InvoiceItem';
 import LineDiscountEditor from 'src/components/POS/LineDiscountEditor.vue';
+import SaleDiscountEditor from 'src/components/POS/SaleDiscountEditor.vue';
 import Modal from 'src/components/POS/POSDialog.vue';
 import { ref } from 'vue';
 
-/** The discount sheet: a dialog on the web, a bottom sheet on the phone. */
+/** The discount sheet of a cart line, or of the whole sale without one: a dialog on the web, a bottom sheet on the phone. */
 defineProps<{ openModal: boolean; row: SalesInvoiceItem | null }>();
 const emit = defineEmits<{ close: [] }>();
 

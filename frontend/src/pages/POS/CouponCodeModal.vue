@@ -98,7 +98,13 @@ import {
   ErrorMessage as FrappeErrorMessage,
   ScrollArea as FrappeScrollArea,
 } from 'frappe-ui';
+import type { Discount } from 'src/components/POS/types';
 import { getErrorMessage } from 'src/utils';
+import { getSaleDiscount } from 'src/utils/posDiscounts';
+import {
+  posSaleDiscountKey,
+  type POSSaleDiscount,
+} from 'src/utils/posSaleDiscount';
 import { isMobile } from 'src/utils/viewport';
 
 export default defineComponent({
@@ -120,6 +126,7 @@ export default defineComponent({
     return {
       isMobile,
       sinvDoc: inject('sinvDoc') as SalesInvoice,
+      saleDiscount: inject(posSaleDiscountKey) as POSSaleDiscount,
       appliedCoupons: inject('appliedCoupons') as AppliedCouponCode[],
     };
   },
@@ -128,6 +135,7 @@ export default defineComponent({
       errorMessage: '',
       couponCode: '',
       initialCouponCodes: [] as string[],
+      initialSaleDiscount: null as Discount | null,
     };
   },
   computed: {
@@ -149,6 +157,7 @@ export default defineComponent({
       this.errorMessage = '';
       this.initialCouponCodes =
         this.sinvDoc.coupons?.map((coupon) => coupon.coupons ?? '') ?? [];
+      this.initialSaleDiscount = getSaleDiscount(this.sinvDoc);
     },
   },
   methods: {
@@ -193,6 +202,11 @@ export default defineComponent({
 
       for (const coupons of this.initialCouponCodes) {
         await this.sinvDoc.append('coupons', { coupons });
+      }
+
+      // A coupon tried here took it off (spec 0050 AC-25).
+      if (this.initialSaleDiscount && !getSaleDiscount(this.sinvDoc)) {
+        await this.saleDiscount.set(this.initialSaleDiscount as Discount);
       }
 
       this.$emit('toggleModal', 'CouponCode');

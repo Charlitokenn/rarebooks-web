@@ -22,6 +22,12 @@
         ref="editor"
         :row="row"
       />
+      <p
+        v-else-if="isSaleDiscountInTheWay(row, permissions)"
+        class="text-p-base text-ink-gray-6"
+      >
+        {{ t`Remove the sale discount to discount one item.` }}
+      </p>
       <div v-if="row.batch" class="grid grid-cols-2 gap-3">
         <FormControl
           :df="{ fieldname: 'batch', fieldtype: 'Data', label: t`Batch` }"
@@ -88,7 +94,7 @@ import {
   POSRowField,
   setPOSRowValue,
 } from 'src/utils/posCart';
-import { canDiscountRow } from 'src/utils/posDiscounts';
+import { canDiscountRow, isSaleDiscountInTheWay } from 'src/utils/posDiscounts';
 import type { POSPermissions } from 'src/utils/posSetup';
 import { usePOSBatchQuantity } from 'src/utils/usePOSBatchQuantity';
 import { inject, ref, type Ref } from 'vue';

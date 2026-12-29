@@ -109,11 +109,17 @@
       @update:open="(open: boolean) => (sheet = open ? 'cart' : null)"
       @set-customer="(party: string) => $emit('setCustomer', party)"
       @edit="editRow"
+      @sale-discount="sheet = 'saleDiscount'"
       @hold="closeCart('hold')"
       @pay="closeCart('pay')"
     />
     <MobilePOSLineSheet
       :row="sheet === 'line' ? editingRow : null"
+      @close="sheet = 'cart'"
+    />
+    <DiscountModal
+      :open-modal="sheet === 'saleDiscount'"
+      :row="null"
       @close="sheet = 'cart'"
     />
   </div>
@@ -146,6 +152,7 @@ import {
   watch,
   type Ref,
 } from 'vue';
+import DiscountModal from './DiscountModal.vue';
 import MobilePOSCart from './MobilePOSCart.vue';
 import MobilePOSLineSheet from './MobilePOSLineSheet.vue';
 
@@ -166,7 +173,7 @@ const emit = defineEmits<{
 }>();
 
 const sinvDoc = inject('sinvDoc') as Ref<SalesInvoice>;
-const sheet = ref<'cart' | 'line' | null>(null);
+const sheet = ref<'cart' | 'line' | 'saleDiscount' | null>(null);
 const editingRow = shallowRef<SalesInvoiceItem | null>(null);
 const brokenImages = reactive(new Set<string>());
 

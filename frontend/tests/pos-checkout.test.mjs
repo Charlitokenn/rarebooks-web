@@ -17,6 +17,8 @@ const paymentMethods = [
 ];
 
 let isNextLookupDenied = false;
+/** What the server works out otherwise from the next preview on. */
+let nextPreviewChange = {};
 const requests = await loadFrappeModels(frappeModels, respond);
 fyo.singles.AccountingSettings = {};
 
@@ -42,7 +44,11 @@ function respond({ path, body }) {
   }
   if (path.endsWith('run_doc_method')) {
     const docstatus = body.method === 'submit' ? 1 : 0;
-    return { docs: [{ ...withServerDefaults(body.document), docstatus }] };
+    const change = nextPreviewChange;
+    nextPreviewChange = {};
+    return {
+      docs: [{ ...withServerDefaults(body.document), ...change, docstatus }],
+    };
   }
   return { data: [] };
 }
@@ -207,6 +213,39 @@ test('a draft sale is submitted with the tender as its payment row', async () =>
     '/api/method/frappe.client.get_list',
   ]);
   assert.equal(sale.isSubmitted, true);
+});
+
+// covers: spec 0050 AC-23
+test('a sale whose total or discount changed is not submitted, and keeps no payments', async () => {
+  for (const change of [
+    { grand_total: 550, outstanding_amount: 550 },
+    { sale_discount_type: null },
+  ]) {
+    const sale = makeSale({
+      sale_discount_type: 'Percent',
+      sale_discount_percent: 10,
+    });
+    const checkout = await startCheckout(sale);
+    nextPreviewChange = change;
+    requests.length = 0;
+
+    await assert.rejects(
+      checkout.checkout({ pay: true }),
+      /The total is now .*(500|550)\.00\. Check the payment and try again\./
+    );
+    assert.equal(sale.isSubmitted, false);
+    assert.equal(sale.notInserted, true);
+    assert.equal(sale.payments, null);
+    assert.deepEqual(
+      requests.map(({ body }) => body.method),
+      ['preview']
+    );
+
+    // The cashier saw the new total, so the next try goes through.
+    checkout.selectMethod('Cash');
+    await checkout.checkout({ pay: true });
+    assert.equal(sale.isSubmitted, true);
+  }
 });
 
 test('a draft sale submitted unpaid has no payment rows and names no payments', async () => {

@@ -71,7 +71,23 @@ export function canDiscountRow(
     !row.is_free_item &&
     !row.pricing_rule &&
     !sale?.isSubmitted &&
-    !sale?.isReturn
+    !sale?.isReturn &&
+    // Discounts of a sale and its lines never add up (spec 0050 AC-13).
+    !(sale as SalesInvoice | undefined)?.sale_discount_type
+  );
+}
+
+/** Whether only the sale discount keeps the cashier from discounting the row, which its sheet explains. */
+export function isSaleDiscountInTheWay(
+  row: SalesInvoiceItem,
+  permissions: POSPermissions
+): boolean {
+  const sale = row.parentdoc as SalesInvoice | undefined;
+  return (
+    areDiscountsAllowed(permissions) &&
+    !row.is_free_item &&
+    !sale?.isSubmitted &&
+    !!sale?.sale_discount_type
   );
 }
 
@@ -84,6 +100,53 @@ export function getRowDiscount(row: SalesInvoiceItem): Discount | null {
 
   const value = row.item_discount_percent;
   return value ? { type: 'Percent', value } : null;
+}
+
+/** The discount on the whole sale, or none. */
+export function getSaleDiscount(sale: SalesInvoice): Discount | null {
+  if (sale.sale_discount_type === 'Amount') {
+    const value = sale.sale_discount_amount;
+    return value && !value.isZero() ? { type: 'Amount', value } : null;
+  }
+
+  const value = sale.sale_discount_percent;
+  return sale.sale_discount_type === 'Percent' && value
+    ? { type: 'Percent', value }
+    : null;
+}
+
+/**
+ * Whether the cart shows the sale discount: on a POS sale with items, while
+ * discounts are allowed. A draft that has one shows it even when they aren't,
+ * so the cashier can take it off (spec 0050 AC-4).
+ */
+export function isSaleDiscountOffered(
+  sale: SalesInvoice,
+  permissions: POSPermissions
+): boolean {
+  return (
+    !!sale.is_pos &&
+    !!sale.items?.length &&
+    !sale.isSubmitted &&
+    !sale.isReturn &&
+    (areDiscountsAllowed(permissions) || !!getSaleDiscount(sale))
+  );
+}
+
+/** Why the sale can't be given a discount now, or nothing (spec 0050 AC-13). */
+export function getSaleDiscountBlock(sale: SalesInvoice): string {
+  if (getSaleDiscount(sale)) {
+    return '';
+  }
+
+  // First, since a rule fills the rows' discounts too.
+  if (sale.is_pricing_rule_applied) {
+    return t`A pricing rule or coupon already applies.`;
+  }
+
+  return (sale.items ?? []).some((row) => getRowDiscount(row))
+    ? t`Remove the item discounts first.`
+    : '';
 }
 
 /** Gives the cart row a discount in place of the one it has, or takes it off. */
