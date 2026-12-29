@@ -63,6 +63,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 48 | Store load speed on cheap phones | Slice 26 | in-progress |
 | 49 | User docs for the online store | Slice 26 | done |
 | 50 | POS tab on phones | Slice 27 | done |
+| 51 | POS discounts | Slice 28 | in-progress |
 
 ## Already built
 
@@ -877,8 +878,28 @@ spec [0049](../specs/0049-phone-pos-tab.md) · code in `frontend/src/mobile/tabG
 - [x] Review it (fresh model): `/check review pos tab on phones`
 - [x] Document it: `/document pos tab on phones`
 
+## Slice 28: POS discounts
+
+### 51. POS discounts · in-progress
+A discount button on each cart line and one discount sheet, the same on the phone and the web; a discount on the whole sale that the server splits across the items; and an optional maximum discount for cashiers.
+**Done when:** a cashier can give, change and remove a line or sale discount on the phone and the web; tax, receipts, returns and reports agree with it; it never combines with a pricing rule or coupon; and the server refuses anything above the maximum.
+spec [0050](../specs/0050-pos-discounts.md)
+- [x] Design it (spec): `/architect pos discounts`
+- [ ] Build it: `/develop pos discounts`
+  - [ ] The line button and the shared sheet on the phone and the web (AC-1 to AC-3)
+  - [ ] The sale discount on the server: the split, the checks and returns (AC-5 to AC-12, AC-20)
+  - [ ] The sale discount in the POS: the control, when it comes off, checkout and coupon Cancel (AC-4, AC-13 to AC-16, AC-22 to AC-25)
+  - [ ] The maximum discount (AC-17 to AC-19)
+  - [ ] Swahili, glossary, the docs in `rarebooks-site`, and a check on a real site (AC-21)
+- [ ] Verify it: `/check verify pos discounts`
+- [ ] Test it: `/test pos discounts`
+- [ ] Review it (fresh model): `/check review pos discounts`
+- [ ] Document it: `/document pos discounts`
+
 ## Deferred
 
+- POS: refresh the settings when the POS opens, so an installed phone app follows a change made on another device (from spec 0050)
+- POS discounts: a manager's approval above the maximum, an agreed final price the cashier types, and holding rate changes to the maximum too (from spec 0050)
 - Online store: mobile money paid straight into the shop's own provider account and confirmed automatically, and card payments (from the slice 25 scope)
 - Online store: delivery fees by area, buyer accounts with past orders, SMS or email confirmations to the buyer, a choice of store themes, the buyer facing store in Swahili, server side Purchase events for the shop's own pixels, and a review of whether the store stays in every plan once usage is known (from the slice 25 scope)
 - Tell visitors about the online store on the marketing homepage and pricing page (from the slice 25 scope)
