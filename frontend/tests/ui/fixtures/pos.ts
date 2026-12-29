@@ -13,7 +13,7 @@ import { Shortcuts } from 'src/utils/shortcuts';
 import { hasUnsavedWork } from 'src/utils/language';
 import { isMobile } from 'src/utils/viewport';
 import { newFrappeDoc } from 'src/frappe/documents';
-import { preparePOSData, shift } from './pos-data';
+import { preparePOSData, serverMaths, shift } from './pos-data';
 import 'src/styles/index.css';
 
 async function mount() {
@@ -129,6 +129,10 @@ async function mount() {
     },
     setLayout(modern: boolean) {
       pos.posProfile = { pos_ui: modern ? 'Modern' : 'Classic' };
+    },
+    /** Has previews work out line discounts and totals, as the server does. */
+    useServerMaths() {
+      serverMaths.on = true;
     },
     closeShift() {
       shift.open = false;

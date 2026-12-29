@@ -42,6 +42,13 @@
               <div class="mt-0.5 truncate text-md tabular-nums text-ink-gray-5">
                 {{ getRowMeta(row) }}
               </div>
+              <!-- Above the button that covers the row. -->
+              <LineDiscountButton
+                class="relative mt-1.5"
+                size="md"
+                :row="row"
+                @click="$emit('edit', row)"
+              />
             </div>
           </FrappeListCell>
           <FrappeListCell class="justify-end">
@@ -74,7 +81,9 @@
           :key="total.label"
           class="flex justify-between gap-4"
           :class="
-            total.strong ? 'text-md-semibold text-ink-gray-8' : 'text-ink-gray-7'
+            total.strong
+              ? 'text-md-semibold text-ink-gray-8'
+              : 'text-ink-gray-7'
           "
         >
           <dt>{{ total.label }}</dt>
@@ -116,6 +125,7 @@ import {
 } from 'frappe-ui/list';
 import type { SalesInvoiceItem } from 'models/invoices/InvoiceItem';
 import type { SalesInvoice } from 'models/invoices/SalesInvoice';
+import LineDiscountButton from 'src/components/POS/LineDiscountButton.vue';
 import MultiLabelLink from 'src/components/Controls/MultiLabelLink.vue';
 import NumberStepper from 'src/components/POS/NumberStepper.vue';
 import { POS_ITEM_TOAST_ID } from 'src/components/POS/types';
@@ -124,6 +134,12 @@ import MobileSheetFooter from 'src/mobile/MobileSheetFooter.vue';
 import { showToast } from 'src/utils/interactive';
 import { CostLine, getCostLines } from 'src/utils/pos';
 import { getCartRowQuantity, setCartQuantity } from 'src/utils/posCart';
+import {
+  canDiscountRow,
+  getDiscountLabel,
+  getRowDiscount,
+} from 'src/utils/posDiscounts';
+import type { POSPermissions } from 'src/utils/posSetup';
 import { computed, inject, type Ref } from 'vue';
 
 /** The cart sheet: customer, lines with quantity steppers, totals, Hold and Pay; a submitted sale only pays. */
@@ -138,6 +154,7 @@ defineEmits<{
 }>();
 
 const sinvDoc = inject('sinvDoc') as Ref<SalesInvoice>;
+const permissions = inject('posPermissions') as Ref<POSPermissions>;
 
 const totals = computed<(CostLine & { strong?: boolean })[]>(() => [
   ...getCostLines(sinvDoc.value),
@@ -155,7 +172,13 @@ const payLabel = computed(() => {
 
 function getRowMeta(row: SalesInvoiceItem): string {
   const rate = fyo.format(row.transfer_rate ?? 0, 'Currency');
-  return [rate, row.tax, row.pricing_rule].filter(Boolean).join(' · ');
+  // The discount button shows it where there is one.
+  const discount = getRowDiscount(row);
+  const given =
+    discount && !canDiscountRow(row, permissions.value)
+      ? getDiscountLabel(discount)
+      : '';
+  return [rate, row.tax, row.pricing_rule, given].filter(Boolean).join(' · ');
 }
 
 async function setQuantity(row: SalesInvoiceItem, quantity: number) {

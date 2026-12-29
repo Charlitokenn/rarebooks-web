@@ -240,6 +240,7 @@ function preview(document: Row): Row {
     const party = getRecord('Books Party', document.party);
     return {
       ...document,
+      ...(serverMaths.on ? getTotals(document) : {}),
       make_auto_payment: document.make_auto_payment ?? 0,
       make_auto_stock_transfer: document.make_auto_stock_transfer ?? 0,
       loyalty_program: party?.loyalty_program ?? null,
@@ -283,6 +284,43 @@ function preview(document: Row): Row {
       ...row,
       difference_amount: row.closing_amount - Number(row.expected_amount),
     })),
+  };
+}
+
+/**
+ * Line discounts and totals as `calculate_invoice` works them out, untaxed.
+ * Off by default, since most tests set the amounts they check themselves.
+ */
+export const serverMaths = { on: false };
+
+function getTotals(document: Row): Row {
+  const rows = (document.items ?? []).map((row: Row) => {
+    const rate = Number(row.rate ?? getRecord('Books Item', row.item)?.rate);
+    const amount = rate * Number(row.quantity);
+    const discount = row.set_item_discount_amount
+      ? Number(row.item_discount_amount)
+      : (amount * Number(row.item_discount_percent ?? 0)) / 100;
+    const total = amount - discount;
+    return {
+      ...row,
+      rate,
+      transfer_rate: rate,
+      transfer_quantity: row.quantity,
+      amount,
+      item_discounted_total: total,
+      item_taxed_total: total,
+    };
+  });
+  const sum = (field: string): number =>
+    rows.reduce((total: number, row: Row) => total + row[field], 0);
+  const grandTotal = sum('item_discounted_total');
+  return {
+    items: rows,
+    net_total: sum('amount'),
+    total_discount: sum('amount') - grandTotal,
+    grand_total: grandTotal,
+    base_grand_total: grandTotal,
+    outstanding_amount: grandTotal,
   };
 }
 

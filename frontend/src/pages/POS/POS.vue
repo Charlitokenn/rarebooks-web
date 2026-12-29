@@ -126,6 +126,7 @@
           :expanded-row="expandedRow"
           @expand="(name?: string) => (expandedRow = name)"
           @select="selectRow"
+          @discount="openLineDiscount"
         />
 
         <div
@@ -217,6 +218,11 @@
       @selected-return-invoice="selectedReturnInvoice"
       @toggle-modal="toggleModal('ReturnSalesInvoice', false)"
     />
+    <DiscountModal
+      :open-modal="openDiscountModal"
+      :row="discountRow as SalesInvoiceItem"
+      @close="toggleModal('Discount', false)"
+    />
     <KeyboardModal
       v-if="selectedRow && keyboardField"
       :modal-status="openKeyboardModal"
@@ -249,6 +255,7 @@ import POSPriceActions from 'src/components/POS/POSPriceActions.vue';
 import SelectedItemTable from 'src/components/POS/SelectedItemTable.vue';
 import PaymentModal from './PaymentModal.vue';
 import KeyboardModal from './KeyboardModal.vue';
+import DiscountModal from './DiscountModal.vue';
 import PriceListModal from './PriceListModal.vue';
 import CouponCodeModal from './CouponCodeModal.vue';
 import ItemEnquiryModal from './ItemEnquiryModal.vue';
@@ -306,8 +313,10 @@ import {
 } from 'src/utils/posCart';
 import {
   getItemVisibility,
+  getPOSPermissions,
   getPOSProfile,
   validateIsPosSettingsSet,
+  type POSPermissions,
 } from 'src/utils/posSetup';
 import { usePOSShift } from 'src/utils/posShift';
 import {
@@ -346,6 +355,7 @@ export default defineComponent({
     SelectedItemTable,
     PaymentModal,
     KeyboardModal,
+    DiscountModal,
     PriceListModal,
     CouponCodeModal,
     ItemEnquiryModal,
@@ -362,7 +372,7 @@ export default defineComponent({
       doc: computed(() => this.sinvDoc),
       sinvDoc: computed(() => this.sinvDoc),
       appliedCoupons: computed(() => this.sinvDoc.coupons ?? []),
-      isDiscountingEnabled: computed(() => this.isDiscountingEnabled),
+      posPermissions: computed(() => this.permissions),
       [posCheckoutKey]: this.posCheckout,
     };
   },
@@ -391,6 +401,7 @@ export default defineComponent({
 
       openPaymentModal: false,
       openKeyboardModal: false,
+      openDiscountModal: false,
       openPriceListModal: false,
       openItemEnquiryModal: false,
       openCouponCodeModal: false,
@@ -406,6 +417,11 @@ export default defineComponent({
       defaultCustomer: undefined as string | undefined,
 
       posProfile: null as POSProfile | null,
+      /** What the profile in use lets the cashier change; nothing until it loads. */
+      permissions: {
+        canChangeRate: false,
+        canEditDiscount: false,
+      } as POSPermissions,
       /** The profile this POS sells under; undefined until the user picks one (spec 0028 AC-3). */
       profileName: undefined as string | null | undefined,
       posProfiles: [] as AllowedPOSProfile[],
@@ -416,6 +432,7 @@ export default defineComponent({
       quickQtyBuffer: '' as string,
       selectedRow: null as SalesInvoiceItem | null,
       keyboardField: '',
+      discountRow: null as SalesInvoiceItem | null,
       selectedItemForBatch: '' as string,
       pendingBatchItem: null as {
         item: POSItem;
@@ -429,9 +446,6 @@ export default defineComponent({
     layout(): POSLayout {
       const posUI = this.posProfile?.pos_ui || fyo.singles.POSSettings?.pos_ui;
       return posUI === 'Classic' ? 'Classic' : 'Modern';
-    },
-    isDiscountingEnabled(): boolean {
-      return !!fyo.singles.AccountingSettings?.enable_discounting;
     },
     enableReturns(): boolean {
       return !!fyo.singles.AccountingSettings?.enable_invoice_returns;
@@ -562,6 +576,10 @@ export default defineComponent({
       this.keyboardField = field;
       this.openKeyboardModal = !!field;
     },
+    openLineDiscount(row: SalesInvoiceItem) {
+      this.discountRow = row;
+      this.toggleModal('Discount', true);
+    },
     addQuickQtyListeners() {
       window.addEventListener('keydown', this.onQuickQtyKeyDown);
       window.addEventListener('keyup', this.onQuickQtyKeyUp);
@@ -653,6 +671,7 @@ export default defineComponent({
 
       this.profileName = currentPOSProfile();
       this.posProfile = (await getPOSProfile()) ?? null;
+      this.permissions = await getPOSPermissions();
       return true;
     },
     /** Load the shift, a new sale and the items of the current profile. */

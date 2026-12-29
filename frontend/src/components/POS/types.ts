@@ -7,17 +7,21 @@ export type ItemQtyMap = {
 
 export type ItemGroupMap = Record<string, string>;
 
-export type DiscountType = 'percent' | 'amount';
+/** What a cashier types a discount as, by the server's `sale_discount_type` values. */
+export type DiscountType = 'Percent' | 'Amount';
+
+/** A discount a cashier gave: a percent, or an amount off the whole line or sale. */
+export type Discount =
+  { type: 'Percent'; value: number } | { type: 'Amount'; value: Money };
 
 export type ItemVisibility =
-  | 'Inventory Items'
-  | 'Non-Inventory Items'
-  | 'All Items';
+  'Inventory Items' | 'Non-Inventory Items' | 'All Items';
 
 export type POSLayout = 'Classic' | 'Modern';
 
 export const modalNames = [
   'Keyboard',
+  'Discount',
   'Payment',
   'ShiftClose',
   'LoyaltyProgram',
@@ -29,7 +33,7 @@ export const modalNames = [
   'BatchSelection',
 ] as const;
 
-export type ModalName = typeof modalNames[number];
+export type ModalName = (typeof modalNames)[number];
 
 /** Cart item errors share one toast, so repeated taps do not stack them. */
 export const POS_ITEM_TOAST_ID = 'pos-item-error';

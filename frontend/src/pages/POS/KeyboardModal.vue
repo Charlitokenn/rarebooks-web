@@ -149,11 +149,6 @@ export default defineComponent({
         return null;
       }
 
-      if (this.selectedItemField === 'item_discount_percent' && value > 100) {
-        this.validationError = this.t`Discount percent cannot be greater than 100.`;
-        return null;
-      }
-
       return value;
     },
     loadSelectedValue() {

@@ -1,8 +1,8 @@
 <template>
-  <FrappeListCell>
+  <FrappeListCell class="flex-col !items-start gap-1.5">
     <button
       type="button"
-      class="flex min-w-0 flex-1 flex-col gap-0.5 text-start"
+      class="flex w-full min-w-0 flex-col gap-0.5 text-start"
       :aria-expanded="isExpanded"
       @click="selectRow"
     >
@@ -20,6 +20,7 @@
         {{ rateLabel }}
       </span>
     </button>
+    <LineDiscountButton :row="row" size="xs" @click="$emit('discount', row)" />
   </FrappeListCell>
   <FrappeListCell>
     <div
@@ -145,41 +146,6 @@
       />
     </div>
 
-    <div v-if="isDiscountingEnabled" class="min-w-0">
-      <Currency
-        :df="{
-          fieldtype: 'Currency',
-          fieldname: 'discountAmount',
-          label: t`Discount Amount`,
-        }"
-        class="min-w-0"
-        size="medium"
-        :show-label="true"
-        :border="true"
-        :value="row.item_discount_amount"
-        :read-only="isFieldReadOnly('item_discount_amount')"
-        @click="openKeypad('item_discount_amount')"
-        @change="(value: Money) => editInline('item_discount_amount', value)"
-      />
-    </div>
-
-    <div v-if="isDiscountingEnabled" class="min-w-0">
-      <Float
-        :df="{
-          fieldtype: 'Float',
-          fieldname: 'itemDiscountPercent',
-          label: t`Discount Percent`,
-        }"
-        size="medium"
-        :show-label="true"
-        :border="true"
-        :value="row.item_discount_percent"
-        :read-only="isFieldReadOnly('item_discount_percent')"
-        @click="openKeypad('item_discount_percent')"
-        @change="(value: number) => editInline('item_discount_percent', value)"
-      />
-    </div>
-
     <div v-if="hasBatch" class="min-w-0">
       <Link
         :df="{
@@ -264,9 +230,15 @@ import {
   stepCartQuantity,
   validateSerialNumberCount,
 } from 'src/utils/posCart';
-import { getPOSPermissions, POSPermissions } from 'src/utils/posSetup';
+import {
+  canDiscountRow,
+  getDiscountLabel,
+  getRowDiscount,
+} from 'src/utils/posDiscounts';
+import type { POSPermissions } from 'src/utils/posSetup';
 import { usePOSBatchQuantity } from 'src/utils/usePOSBatchQuantity';
 import { defineComponent, inject, PropType } from 'vue';
+import LineDiscountButton from './LineDiscountButton.vue';
 import { POSLayout, POS_ITEM_TOAST_ID } from './types';
 
 /** A cart row: its fields edit inline in the Classic layout, with the keypad in Modern. */
@@ -278,6 +250,7 @@ export default defineComponent({
     Float,
     FrappeButton,
     FrappeListCell,
+    LineDiscountButton,
     Link,
     Text,
   },
@@ -289,20 +262,16 @@ export default defineComponent({
       default: undefined,
     },
   },
-  emits: ['select', 'expand'],
+  emits: ['select', 'expand', 'discount'],
   setup(props) {
     return {
-      isDiscountingEnabled: inject('isDiscountingEnabled') as boolean,
+      permissions: inject('posPermissions') as POSPermissions,
       batchQuantity: usePOSBatchQuantity(() => props.row),
     };
   },
   data() {
     return {
       isExpanded: false,
-      permissions: {
-        canChangeRate: false,
-        canEditDiscount: false,
-      } as POSPermissions,
       itemSettings: {
         hasBatch: false,
         hasSerialNumber: false,
@@ -335,7 +304,7 @@ export default defineComponent({
         value: unit,
       }));
     },
-    /** The rate per unit, its unit in Classic, and any item discount. */
+    /** The rate per unit, its unit in Classic, and a discount the cashier can't change. */
     rateLabel(): string {
       const rate = fyo.format(this.row.transfer_rate, 'Currency');
       const parts = [
@@ -343,8 +312,10 @@ export default defineComponent({
           ? t`${rate} per ${this.row.transfer_unit || this.row.unit || ''}`
           : t`${rate} each`,
       ];
-      if (this.row.item_discount_percent) {
-        parts.push(t`${this.row.item_discount_percent}% off`);
+      // The discount button shows it where there is one.
+      const discount = getRowDiscount(this.row);
+      if (discount && !canDiscountRow(this.row, this.permissions)) {
+        parts.push(getDiscountLabel(discount));
       }
 
       return parts.join(' · ');
@@ -374,9 +345,6 @@ export default defineComponent({
       },
       immediate: true,
     },
-  },
-  async mounted() {
-    this.permissions = await getPOSPermissions();
   },
   methods: {
     toggleExpand() {

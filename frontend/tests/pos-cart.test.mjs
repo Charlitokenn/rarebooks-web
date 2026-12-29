@@ -256,20 +256,24 @@ test('a cart row needs a serial number for each unit, blank lines aside', () => 
   posCart.validateSerialNumberCount(row);
 });
 
-test('a cart discount edit picks amount or percent discounts', async () => {
+// covers: spec 0050 AC-3
+test('a cart discount is a percent or an amount, and one clears the other', async () => {
   const [row] = makeSale([{ item: tea, quantity: 1 }]).items;
-  await posCart.setPOSRowValue(row, 'item_discount_amount', fyo.pesa(5));
-  assert.equal(row.set_item_discount_amount, true);
+  const getDiscount = () => [
+    !!row.set_item_discount_amount,
+    row.item_discount_percent ?? 0,
+    row.item_discount_amount.float,
+  ];
   await posCart.setPOSRowValue(row, 'item_discount_percent', 10);
-  assert.deepEqual(
-    [row.set_item_discount_amount, row.item_discount_percent],
-    [false, 10]
-  );
+  assert.deepEqual(getDiscount(), [false, 10, 0]);
+  await posCart.setPOSRowValue(row, 'item_discount_amount', fyo.pesa(5));
+  assert.deepEqual(getDiscount(), [true, 0, 5]);
+  await posCart.setPOSRowValue(row, 'item_discount_percent', 15);
+  assert.deepEqual(getDiscount(), [false, 15, 0]);
+
   await posCart.setPOSRowValue(row, 'transfer_rate', fyo.pesa(7));
-  assert.deepEqual(
-    [row.set_item_discount_amount, row.transfer_rate.float],
-    [false, 7]
-  );
+  assert.deepEqual(getDiscount(), [false, 15, 0]);
+  assert.equal(row.transfer_rate.float, 7);
 });
 
 function setUOMConversions(isEnabled) {

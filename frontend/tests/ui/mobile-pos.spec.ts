@@ -68,7 +68,9 @@ test('the cart stepper turns minus into remove at one', async ({ page }) => {
   await expect(quantity).toHaveValue('1.000');
   await page.screenshot({ path: test.info().outputPath('cart.png') });
 
-  await cart.getByRole('button', { name: 'Organic Assam Tea' }).click();
+  await cart
+    .getByRole('button', { name: 'Organic Assam Tea', exact: true })
+    .click();
   const line = page.getByRole('dialog', { name: 'Organic Assam Tea' });
   await expect(line.getByText('Rate', { exact: true })).toBeVisible();
   await expect(line.getByText('Discount %', { exact: true })).toBeVisible();
@@ -126,7 +128,7 @@ test('a cart line shows its batch and the batch stock at the POS location', asyn
   await page.getByRole('button', { name: /1 item/ }).click();
   await page
     .getByRole('dialog', { name: 'Cart', exact: true })
-    .getByRole('button', { name: 'Roasted Arabica Coffee Beans' })
+    .getByRole('button', { name: 'Roasted Arabica Coffee Beans', exact: true })
     .click();
   const line = page.getByRole('dialog', {
     name: 'Roasted Arabica Coffee Beans',

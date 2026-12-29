@@ -884,9 +884,10 @@ spec [0049](../specs/0049-phone-pos-tab.md) · code in `frontend/src/mobile/tabG
 A discount button on each cart line and one discount sheet, the same on the phone and the web; a discount on the whole sale that the server splits across the items; and an optional maximum discount for cashiers.
 **Done when:** a cashier can give, change and remove a line or sale discount on the phone and the web; tax, receipts, returns and reports agree with it; it never combines with a pricing rule or coupon; and the server refuses anything above the maximum.
 spec [0050](../specs/0050-pos-discounts.md)
+code in `frontend/src/components/POS/`, `frontend/src/pages/POS/`, `frontend/src/utils/posDiscounts.ts`
 - [x] Design it (spec): `/architect pos discounts`
 - [ ] Build it: `/develop pos discounts`
-  - [ ] The line button and the shared sheet on the phone and the web (AC-1 to AC-3)
+  - [x] The line button and the shared sheet on the phone and the web (AC-1 to AC-3)
   - [ ] The sale discount on the server: the split, the checks and returns (AC-5 to AC-12, AC-20)
   - [ ] The sale discount in the POS: the control, when it comes off, checkout and coupon Cancel (AC-4, AC-13 to AC-16, AC-22 to AC-25)
   - [ ] The maximum discount (AC-17 to AC-19)

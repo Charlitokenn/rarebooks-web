@@ -11,13 +11,16 @@
           <FrappeListRow
             :value="value"
             class="py-2.5"
-            :class="{ 'bg-surface-gray-1': row.name && row.name === expandedRow }"
+            :class="{
+              'bg-surface-gray-1': row.name && row.name === expandedRow,
+            }"
           >
             <SelectedItemRow
               :row="row as SalesInvoiceItem"
               :layout="layout"
               :expanded-row="expandedRow"
               @expand="(name?: string) => $emit('expand', name)"
+              @discount="(row: SalesInvoiceItem) => $emit('discount', row)"
               @select="
                 (row: SalesInvoiceItem, field?: string) =>
                   $emit('select', row, field)
@@ -69,7 +72,7 @@ export default defineComponent({
       default: undefined,
     },
   },
-  emits: ['select', 'expand'],
+  emits: ['select', 'expand', 'discount'],
   setup() {
     return { sinvDoc: inject('sinvDoc') as SalesInvoice };
   },

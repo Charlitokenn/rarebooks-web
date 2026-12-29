@@ -124,6 +124,8 @@ export class InvoiceItem extends FrappeDoc {
   set_item_discount_amount?: boolean;
   item_discount_amount?: Money;
   item_discount_percent?: number;
+  item_discounted_total?: Money;
+  item_taxed_total?: Money;
   is_manual_rate?: boolean;
   is_free_item?: boolean;
   pricing_rule?: string;

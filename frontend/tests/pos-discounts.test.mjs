@@ -118,3 +118,72 @@ test('loyalty also needs points to redeem on a sale, not a return', () => {
     assert.deepEqual(getGates(sale), [true, false]);
   }
 });
+
+const cashier = { canChangeRate: true, canEditDiscount: true };
+
+/** The only row of a sale with `values` on the row and `saleValues` on the sale. */
+function makeRow(values = {}, saleValues = {}) {
+  const sale = makeSale({
+    items: [{ item: 'Pen', quantity: 1, amount: fyo.pesa(100), ...values }],
+    ...saleValues,
+  });
+  return sale.items[0];
+}
+
+// covers: spec 0050 AC-1
+test('a cart line takes a discount only when both switches allow it', () => {
+  const { canDiscountRow } = posDiscounts;
+  fyo.singles.AccountingSettings = { enable_discounting: true };
+  assert.equal(canDiscountRow(makeRow(), cashier), true);
+  assert.equal(
+    canDiscountRow(makeRow(), { ...cashier, canEditDiscount: false }),
+    false
+  );
+  assert.equal(canDiscountRow(makeRow({ is_free_item: true }), cashier), false);
+  assert.equal(canDiscountRow(makeRow({ pricing_rule: 'R' }), cashier), false);
+  assert.equal(
+    canDiscountRow(makeRow({}, { return_against: 'SINV-1' }), cashier),
+    false
+  );
+  const submitted = makeRow();
+  submitted.parentdoc.docstatus = 1;
+  assert.equal(canDiscountRow(submitted, cashier), false);
+
+  fyo.singles.AccountingSettings = { enable_discounting: false };
+  assert.equal(canDiscountRow(makeRow(), cashier), false);
+});
+
+// covers: spec 0050 AC-1, AC-3
+test('a line discount is set, shown and taken off as one value', async () => {
+  const { getDiscountLabel, getRowDiscount, setRowDiscount } = posDiscounts;
+  const row = makeRow();
+  assert.equal(getRowDiscount(row), null);
+
+  await setRowDiscount(row, { type: 'Percent', value: 10 });
+  assert.equal(getDiscountLabel(getRowDiscount(row)), '10% off');
+  await setRowDiscount(row, { type: 'Amount', value: fyo.pesa(5) });
+  assert.match(getDiscountLabel(getRowDiscount(row)), /5\.00 off$/);
+  assert.equal(row.item_discount_percent, 0);
+
+  await setRowDiscount(row, null);
+  assert.equal(getRowDiscount(row), null);
+  assert.equal(row.set_item_discount_amount, false);
+  clearTimeout(row.parentdoc._previewTimer);
+});
+
+// covers: spec 0050 AC-19
+test('a discount the server would refuse gets a message at the field', () => {
+  const { getDiscountError } = posDiscounts;
+  const base = fyo.pesa(100);
+  const percent = (value) => getDiscountError({ type: 'Percent', value }, base);
+  const amount = (value) =>
+    getDiscountError({ type: 'Amount', value: fyo.pesa(value) }, base);
+  assert.deepEqual([percent(100), amount(100)], ['', '']);
+  assert.equal(percent(100.5), 'Discount percent cannot be greater than 100.');
+  assert.match(
+    amount(100.01),
+    /^The discount cannot be more than .*100\.00\.$/
+  );
+  assert.equal(percent(-1), 'Value cannot be negative.');
+  assert.equal(amount(-1), 'Value cannot be negative.');
+});

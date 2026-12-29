@@ -15,11 +15,8 @@ import type { POSPermissions } from './posSetup';
 
 type QuantityField = 'quantity' | 'transfer_quantity';
 // The rate is per transfer unit, as the quantity is.
-export type POSRowField =
-  | QuantityField
-  | 'transfer_rate'
-  | 'item_discount_amount'
-  | 'item_discount_percent';
+export type POSRowField = QuantityField | 'transfer_rate';
+type DiscountField = 'item_discount_amount' | 'item_discount_percent';
 
 /** How `addToCart` adds: from `batch` if given, and in the stock unit if `isStockQuantity`, as a scale barcode does. */
 export type CartAddition = { batch?: string; isStockQuantity?: boolean };
@@ -105,20 +102,31 @@ export async function setCartUnit(row: SalesInvoiceItem, unit: string) {
   }
 }
 
-/** Sets a cart row value as the cashier edits it; only the quantity field the cart shows is editable. */
+/**
+ * Sets a cart row value as the cashier edits it; only the quantity field the
+ * cart shows is editable. A row's discount is a percent or an amount, so
+ * setting one clears the other (spec 0050 AC-3).
+ */
 export async function setPOSRowValue(
   row: SalesInvoiceItem,
-  field: POSRowField,
+  field: POSRowField | DiscountField,
   value: number | Money
 ) {
   if (field === 'quantity' || field === 'transfer_quantity') {
     return await setCartQuantity(row, value as number);
   }
 
-  if (field !== 'transfer_rate') {
-    await row.set('set_item_discount_amount', field === 'item_discount_amount');
+  if (field === 'transfer_rate') {
+    await row.set(field, value);
+    return;
   }
-  await row.set(field, value);
+
+  const isAmount = field === 'item_discount_amount';
+  await row.set({
+    set_item_discount_amount: isAmount,
+    item_discount_percent: isAmount ? 0 : value,
+    item_discount_amount: isAmount ? value : fyo.pesa(0),
+  });
 }
 
 /** A cart row field's label, as the cart and its keypad show it. */
@@ -147,14 +155,6 @@ export function isPOSRowFieldReadOnly(
       return getQuantityField() !== 'quantity';
     case 'transfer_rate':
       return !permissions.canChangeRate;
-    case 'item_discount_amount':
-      return (
-        !permissions.canEditDiscount || (row.item_discount_percent ?? 0) > 0
-      );
-    case 'item_discount_percent':
-      return (
-        !permissions.canEditDiscount || !row.item_discount_amount?.isZero()
-      );
     default:
       return false;
   }

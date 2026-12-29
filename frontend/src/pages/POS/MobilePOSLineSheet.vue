@@ -8,33 +8,20 @@
       v-if="row"
       class="flex flex-col gap-4 px-4 pb-[max(env(safe-area-inset-bottom),1rem)]"
     >
-      <div class="grid grid-cols-2 gap-3">
-        <FormControl
-          :class="isDiscountingEnabled ? '' : 'col-span-2'"
-          :df="row.fieldMap.transfer_rate"
-          :value="row.transfer_rate"
-          :show-label="true"
-          :border="true"
-          :required="false"
-          :read-only="isPOSRowFieldReadOnly(row, 'transfer_rate', permissions)"
-          @change="(value: Money) => setValue('transfer_rate', value)"
-        />
-        <FormControl
-          v-if="isDiscountingEnabled"
-          :df="{
-            fieldname: 'itemDiscountPercent',
-            fieldtype: 'Float',
-            label: t`Discount %`,
-          }"
-          :value="row.item_discount_percent"
-          :show-label="true"
-          :border="true"
-          :read-only="
-            isPOSRowFieldReadOnly(row, 'item_discount_percent', permissions)
-          "
-          @change="(value: number) => setValue('item_discount_percent', value)"
-        />
-      </div>
+      <FormControl
+        :df="row.fieldMap.transfer_rate"
+        :value="row.transfer_rate"
+        :show-label="true"
+        :border="true"
+        :required="false"
+        :read-only="isPOSRowFieldReadOnly(row, 'transfer_rate', permissions)"
+        @change="(value: Money) => setValue('transfer_rate', value)"
+      />
+      <LineDiscountEditor
+        v-if="canDiscountRow(row, permissions)"
+        ref="editor"
+        :row="row"
+      />
       <div v-if="row.batch" class="grid grid-cols-2 gap-3">
         <FormControl
           :df="{ fieldname: 'batch', fieldtype: 'Data', label: t`Batch` }"
@@ -56,6 +43,7 @@
         />
       </div>
       <div
+        v-if="!canDiscountRow(row, permissions)"
         class="flex justify-between gap-4 text-lg-semibold tabular-nums text-ink-gray-8"
       >
         <span>{{ t`Amount` }}</span>
@@ -75,7 +63,7 @@
           size="lg"
           variant="solid"
           :label="t`Done`"
-          @click="$emit('close')"
+          @click="finish"
         />
       </div>
     </div>
@@ -91,6 +79,7 @@ import {
 import type { SalesInvoiceItem } from 'models/invoices/InvoiceItem';
 import { Money } from 'pesa';
 import FormControl from 'src/components/Controls/FormControl.vue';
+import LineDiscountEditor from 'src/components/POS/LineDiscountEditor.vue';
 import { POS_ITEM_TOAST_ID } from 'src/components/POS/types';
 import { fyo } from 'src/initFyo';
 import { showToast } from 'src/utils/interactive';
@@ -99,24 +88,25 @@ import {
   POSRowField,
   setPOSRowValue,
 } from 'src/utils/posCart';
-import { getPOSPermissions, POSPermissions } from 'src/utils/posSetup';
+import { canDiscountRow } from 'src/utils/posDiscounts';
+import type { POSPermissions } from 'src/utils/posSetup';
 import { usePOSBatchQuantity } from 'src/utils/usePOSBatchQuantity';
-import { inject, onMounted, ref, type Ref } from 'vue';
+import { inject, ref, type Ref } from 'vue';
 
 /** Edits a cart line's rate and discount, and shows its batch stock. */
 const props = defineProps<{ row: SalesInvoiceItem | null }>();
 const emit = defineEmits<{ close: [] }>();
 const batchQuantity = usePOSBatchQuantity(() => props.row);
 
-const isDiscountingEnabled = inject('isDiscountingEnabled') as Ref<boolean>;
-const permissions = ref<POSPermissions>({
-  canChangeRate: false,
-  canEditDiscount: false,
-});
+const permissions = inject('posPermissions') as Ref<POSPermissions>;
+const editor = ref<{ commit: () => boolean }>();
 
-onMounted(async () => {
-  permissions.value = await getPOSPermissions();
-});
+/** A discount the field refused keeps the sheet open under its message. */
+function finish() {
+  if (editor.value?.commit() ?? true) {
+    emit('close');
+  }
+}
 
 async function setValue(field: POSRowField, value: number | Money) {
   try {

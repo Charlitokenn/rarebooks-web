@@ -64,6 +64,7 @@ export abstract class Invoice extends FrappeDoc {
   price_list?: string;
   net_total?: Money;
   total_discount?: Money;
+  discount_after_tax?: boolean;
   loyalty_points_amount?: Money;
   grand_total?: Money;
   base_grand_total?: Money;
