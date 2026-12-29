@@ -1,7 +1,7 @@
 # 0049. POS tab in the phone bottom navigation
 
 **Date**: 2026-12-29
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 

@@ -62,7 +62,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 47 | Store search engines and link sharing | Slice 26 | in-progress |
 | 48 | Store load speed on cheap phones | Slice 26 | in-progress |
 | 49 | User docs for the online store | Slice 26 | done |
-| 50 | POS tab on phones | Slice 27 | in-progress |
+| 50 | POS tab on phones | Slice 27 | done |
 
 ## Already built
 
@@ -863,7 +863,7 @@ code in `rarebooks-site` (`src/content/docs/online-store/`, `astro.config.mjs`, 
 
 ## Slice 27: Phone navigation
 
-### 50. POS tab on phones · in-progress
+### 50. POS tab on phones · done
 On a phone, shops that use POS get it in the bottom tabs, in place of Purchases, so a cashier starts selling with one tap. Shops without POS, and users who may not use it, keep Purchases.
 **Done when:** with POS on, the third bottom tab opens POS for each user the side menu offers it to; with POS off, or without the right, it is Purchases; the menu sheet and the desktop sidebar are unchanged; and the phone docs name the right tabs.
 spec [0049](../specs/0049-phone-pos-tab.md) · code in `frontend/src/mobile/tabGroups.ts`, `frontend/src/mobile/MobileTabs.vue`, and the docs in `rarebooks-site`
