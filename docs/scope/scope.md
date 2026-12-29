@@ -875,7 +875,7 @@ spec [0049](../specs/0049-phone-pos-tab.md) · code in `frontend/src/mobile/tabG
 - [x] Verify it: `/check verify pos tab on phones`
 - [x] Test it: `/test pos tab on phones`
 - [x] Review it (fresh model): `/check review pos tab on phones`
-- [ ] Document it: `/document pos tab on phones`
+- [x] Document it: `/document pos tab on phones`
 
 ## Deferred
 
