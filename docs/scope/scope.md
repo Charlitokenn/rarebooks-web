@@ -872,7 +872,7 @@ spec [0049](../specs/0049-phone-pos-tab.md) · code in `frontend/src/mobile/tabG
   - [x] The tab pick with its node tests (AC-1 to AC-5, AC-8)
   - [x] Browser tests with POS on and off, and a check on a real site at phone width (AC-1, AC-2, AC-5 to AC-8)
   - [x] The two docs pages in `rarebooks-site` (AC-1, AC-2)
-- [ ] Verify it: `/check verify pos tab on phones`
+- [x] Verify it: `/check verify pos tab on phones`
 - [ ] Test it: `/test pos tab on phones`
 - [ ] Review it (fresh model): `/check review pos tab on phones`
 - [ ] Document it: `/document pos tab on phones`
