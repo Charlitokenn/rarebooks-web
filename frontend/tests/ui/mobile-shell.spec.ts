@@ -14,24 +14,124 @@ const tabs = (page: Page) => page.locator('[data-slot="mobile-nav"]');
 const tab = (page: Page, name: string) =>
   tabs(page).getByRole('button', { name, exact: true });
 
-test('bottom tabs open each section and light the page owner', async ({
-  page,
-}) => {
-  await expect(tab(page, 'Dashboard')).toHaveAttribute('data-state', 'active');
+const tabLabels = (page: Page) => tabs(page).getByRole('button');
+const litTabs = (page: Page) => tabs(page).locator('[data-state="active"]');
 
-  await tab(page, 'Purchases').click();
-  await expect(page).toHaveURL(/\/books\/list\/PurchaseInvoice$/);
-  await expect(tab(page, 'Purchases')).toHaveAttribute('data-state', 'active');
+/** Opens Books again with POS on or off. Only the screens follow it; the site keeps its own setting. */
+async function openWithPOS(page: Page, enabled: boolean) {
+  const doctype = 'Books%20Inventory%20Settings';
+  await page.route(
+    (url) => url.pathname === `/api/v2/document/${doctype}/${doctype}`,
+    async (route) => {
+      const response = await route.fetch();
+      const json = await response.json();
+      json.data.enable_point_of_sale = enabled ? 1 : 0;
+      await route.fulfill({ response, json });
+    }
+  );
+  await page.goto('/books');
+  await waitForBooks(page);
+}
 
-  await tab(page, 'Sales').click();
-  await expect(page).toHaveURL(/\/books\/list\/SalesInvoice$/);
-  await tab(page, 'Reports').click();
-  await expect(page).toHaveURL(/\/books\/report\/GeneralLedger$/);
-  await expect(tab(page, 'Reports')).toHaveAttribute('data-state', 'active');
+test.describe('the third bottom tab (spec 0049)', () => {
+  // The app's service worker would answer loads under /books/ past the routes set here.
+  test.use({ serviceWorkers: 'block' });
 
-  await page.goto('/books/list/Payment/Purchase%20Payments');
-  await expect(tab(page, 'Purchases')).toHaveAttribute('data-state', 'active');
-  await expect(tab(page, 'Sales')).toHaveAttribute('data-state', 'inactive');
+  // covers: AC-2, AC-5
+  test('is Purchases with POS off, and each tab lights on its own pages', async ({
+    page,
+  }) => {
+    await openWithPOS(page, false);
+    await expect(tabLabels(page)).toHaveText([
+      'Dashboard',
+      'Sales',
+      'Purchases',
+      'Reports',
+      'Search',
+    ]);
+    await expect(tab(page, 'Dashboard')).toHaveAttribute(
+      'data-state',
+      'active'
+    );
+
+    await tab(page, 'Purchases').click();
+    await expect(page).toHaveURL(/\/books\/list\/PurchaseInvoice$/);
+    await expect(tab(page, 'Purchases')).toHaveAttribute(
+      'data-state',
+      'active'
+    );
+
+    await tab(page, 'Sales').click();
+    await expect(page).toHaveURL(/\/books\/list\/SalesInvoice$/);
+    await tab(page, 'Reports').click();
+    await expect(page).toHaveURL(/\/books\/report\/GeneralLedger$/);
+    await expect(tab(page, 'Reports')).toHaveAttribute('data-state', 'active');
+
+    await page.goto('/books/list/Payment/Purchase%20Payments');
+    await expect(tab(page, 'Purchases')).toHaveAttribute(
+      'data-state',
+      'active'
+    );
+    await expect(tab(page, 'Sales')).toHaveAttribute('data-state', 'inactive');
+  });
+
+  // covers: AC-1, AC-7
+  test('is POS with POS on, which opens full screen and goes back', async ({
+    page,
+  }) => {
+    // One counter with no open shift, whatever the site has.
+    await page.route(/pos_profiles\.get_pos_profiles/, (route) =>
+      route.fulfill({
+        json: {
+          message: [{ name: null, inventory: 'Stores', open_shift: null }],
+        },
+      })
+    );
+    await page.route(/books_pos_opening_shift\.get_open_shift/, (route) =>
+      route.fulfill({ json: { message: null } })
+    );
+    await openWithPOS(page, true);
+    await expect(tabLabels(page)).toHaveText([
+      'Dashboard',
+      'Sales',
+      'POS',
+      'Reports',
+      'Search',
+    ]);
+
+    await tab(page, 'POS').click();
+    await expect(page).toHaveURL(/\/books\/pos$/);
+    await expect(tabs(page)).toHaveCount(0);
+
+    const shift = page.getByRole('dialog', { name: 'Open POS shift' });
+    await shift.getByRole('button', { name: 'Back' }).click();
+    await expect(shift).toBeHidden();
+    await expect(page).toHaveURL(/\/books\/?$/);
+    await expect(tab(page, 'Dashboard')).toHaveAttribute(
+      'data-state',
+      'active'
+    );
+  });
+
+  // covers: AC-5, AC-6
+  test('leaves Purchases in the menu with POS on, and its pages light no tab', async ({
+    page,
+  }) => {
+    await openWithPOS(page, true);
+    await expect(litTabs(page)).toHaveCount(1);
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await expect(
+      navSheet(page).getByText('POS', { exact: true })
+    ).toBeVisible();
+    await navSheet(page).getByRole('button', { name: 'Purchases' }).click();
+    await navSheet(page)
+      .getByRole('link', { name: 'Purchase Invoices' })
+      .click();
+
+    await expect(page).toHaveURL(/\/books\/list\/PurchaseInvoice$/);
+    await expect(tab(page, 'POS')).toBeVisible();
+    await expect(litTabs(page)).toHaveCount(0);
+  });
 });
 
 test('the menu opens a nav sheet that works as an accordion', async ({

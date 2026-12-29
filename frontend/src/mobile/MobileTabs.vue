@@ -20,9 +20,8 @@ import { t } from 'fyo';
 import type { SidebarRoot } from 'src/utils/types';
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { getTabGroups } from './tabGroups';
 import { usePhoneSidebar } from './usePhoneSidebar';
-
-const TAB_GROUPS = ['dashboard', 'sales', 'purchases', 'reports'];
 
 const route = useRoute();
 const router = useRouter();
@@ -33,10 +32,7 @@ const searchTab: SidebarRoot = {
   icon: 'lucide-search',
   route: '/search',
 };
-const tabs = [
-  ...groups.filter((group) => TAB_GROUPS.includes(group.name)),
-  searchTab,
-];
+const tabs = [...getTabGroups(groups), searchTab];
 const activeTab = computed(() =>
   route.path === searchTab.route ? searchTab.name : active.value?.group.name
 );
