@@ -39,11 +39,13 @@ import MobileTabs from './MobileTabs.vue';
 import { useBackClosesSheets } from './useBackClosesSheets';
 import OfflineScreen from './OfflineScreen.vue';
 import { provideMobileFooter } from './provideMobileFooter';
+import { providePhoneSidebar } from './usePhoneSidebar';
 
 const route = useRoute();
 const router = useRouter();
 const isNavSheetOpen = ref(false);
 useBackClosesSheets();
+providePhoneSidebar();
 provide(openNavSheetKey, () => (isNavSheetOpen.value = true));
 
 const { target: footerTarget, hasFooter } = provideMobileFooter();

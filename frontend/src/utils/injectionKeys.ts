@@ -1,6 +1,7 @@
 import type { InjectionKey, Ref } from 'vue';
 import type { Search } from './search';
 import type { Shortcuts } from './shortcuts';
+import type { SidebarConfig } from './types';
 import type { useKeys } from './vueUtils';
 
 export const languageDirectionKey = Symbol('languageDirection') as InjectionKey<
@@ -20,6 +21,11 @@ export const shortcutsKey = Symbol('shortcuts') as InjectionKey<Shortcuts>;
 export const openNavSheetKey = Symbol('openNavSheet') as InjectionKey<
   () => void
 >;
+
+/** The sidebar groups a phone shows, as of when its layout opened. */
+export const phoneSidebarKey = Symbol(
+  'phoneSidebar'
+) as InjectionKey<SidebarConfig>;
 
 /** Where phone pages pin their footer, and which pages show one. */
 export const mobileFooterKey = Symbol('mobileFooter') as InjectionKey<{

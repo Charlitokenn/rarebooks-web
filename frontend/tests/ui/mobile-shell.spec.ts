@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   openWithPOS,
-  routePOSSetting,
   useBooksSession,
   waitForBooks,
   withBoot,
@@ -52,6 +51,21 @@ async function routeCounter(page: Page, shift: string | null) {
         },
       })
   );
+}
+
+const saveButton = (page: Page) =>
+  page.getByRole('button', { name: 'Save', exact: true });
+
+/** Opens Settings from the menu and turns POS on or off, without a save. */
+async function switchPOSInSettings(page: Page, enabled: boolean) {
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await navSheet(page).getByRole('button', { name: 'Setup' }).click();
+  await navSheet(page).getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('radio', { name: 'Inventory' }).click();
+  const pos = page.getByRole('switch', { name: 'Enable Point of Sale' });
+  await expect(pos).toBeChecked({ checked: !enabled });
+  await pos.click();
+  await expect(saveButton(page)).toBeVisible();
 }
 
 test.describe('the third bottom tab (spec 0049)', () => {
@@ -198,19 +212,10 @@ test.describe('the third bottom tab (spec 0049)', () => {
     test(`turns from ${from} to ${to} with the reload Settings offers`, async ({
       page,
     }) => {
-      await routePOSSetting(page, !enabled);
-      await page.goto('/books');
-      await waitForBooks(page);
+      await openWithPOS(page, !enabled);
       await expect(tab(page, from)).toBeVisible();
-
-      await page.getByRole('button', { name: 'Menu' }).click();
-      await navSheet(page).getByRole('button', { name: 'Setup' }).click();
-      await navSheet(page).getByRole('link', { name: 'Settings' }).click();
-      await page.getByRole('radio', { name: 'Inventory' }).click();
-      const pos = page.getByRole('switch', { name: 'Enable Point of Sale' });
-      await expect(pos).toBeChecked({ checked: !enabled });
-      await pos.click();
-      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await switchPOSInSettings(page, enabled);
+      await saveButton(page).click();
 
       const reloaded = page.waitForEvent('load');
       await page.getByRole('button', { name: 'Yes', exact: true }).click();
@@ -221,6 +226,34 @@ test.describe('the third bottom tab (spec 0049)', () => {
       await expect(tab(page, from)).toHaveCount(0);
     });
   }
+
+  test('stays with the menu when the reload is refused', async ({ page }) => {
+    await openWithPOS(page, false);
+    await switchPOSInSettings(page, true);
+    await saveButton(page).click();
+    await page.getByRole('button', { name: 'No', exact: true }).click();
+
+    await expect(tab(page, 'Purchases')).toBeVisible();
+    await expect(tab(page, 'POS')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await expect(
+      navSheet(page).getByRole('button', { name: 'Purchases' })
+    ).toBeVisible();
+    await expect(navSheet(page).getByText('POS', { exact: true })).toHaveCount(
+      0
+    );
+  });
+
+  test('ignores a POS switch left unsaved in Settings', async ({ page }) => {
+    await openWithPOS(page, false);
+    await switchPOSInSettings(page, true);
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await navSheet(page).getByRole('link', { name: 'Dashboard' }).click();
+
+    await expect(page).toHaveURL(/\/books\/?$/);
+    await expect(tab(page, 'Purchases')).toBeVisible();
+    await expect(tab(page, 'POS')).toHaveCount(0);
+  });
 });
 
 test('the menu opens a nav sheet that works as an accordion', async ({
