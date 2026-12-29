@@ -53,6 +53,14 @@ A payment method of the Cash type; the counted drawer covers all of them.
 The rows of a POS sale and the rules for changing them: one quantity unit, the stock check and the serial numbers each row needs.
 _Avoid_: order, selected items
 
+**Line discount**:
+A discount a cashier types on one cart row, as a percent or an amount off the whole line. A discount that a pricing rule or coupon gives is not one.
+_Avoid_: item discount (in code and docs), row discount
+
+**Sale discount**:
+A discount a cashier types once for the whole POS sale. The server splits it over the rows, and it never combines with line discounts, pricing rules or coupons.
+_Avoid_: invoice discount, cart discount, order discount
+
 **Tender**:
 What the cashier takes for a POS sale: payment method, amount, reference and clearance date.
 _Avoid_: payment details
