@@ -1,0 +1,396 @@
+"""A cashier's discount on a whole POS sale: its split, when it comes off, and its checks (spec 0050)."""
+
+from decimal import Decimal
+
+import frappe
+from frappe.tests import IntegrationTestCase
+from frappe.utils import add_days, nowdate
+
+from frappe_books.accounting.returns import map_return
+from frappe_books.currency import smallest_unit
+from frappe_books.frappe_books.doctype.books_pos_opening_shift.test_books_pos_opening_shift import (
+	credits,
+	debits,
+	start_pos_shift,
+)
+from frappe_books.reports import gst
+from frappe_books.reports.dashboard import get_best_sellers
+from frappe_books.tests.accounting import (
+	enable_features,
+	ledger_entries,
+	make_account,
+	make_item,
+	make_party,
+	make_tax,
+	unique_name,
+)
+
+RULE_REFUSED = "A pricing rule or coupon applies to this sale"
+
+
+class IntegrationTestSaleDiscount(IntegrationTestCase):
+	def setUp(self):
+		enable_features()
+		frappe.db.set_single_value("Books Accounting Settings", "enable_pricing_rule", 0)
+		start_pos_shift()
+		frappe.db.set_single_value("Books Pos Settings", "pos_profile", None)
+		self.receivable = make_account("Discount Receivable", account_type="Receivable")
+		self.income = make_account("Discount Income", root_type="Income", account_type="Income Account")
+		self.expense = make_account("Discount Expense", root_type="Expense", account_type="Expense Account")
+		self.output_tax = make_account("Discount Tax", root_type="Liability", account_type="Tax")
+		frappe.db.set_single_value("Books Accounting Settings", "discount_account", self.expense.name)
+		self.tax = make_tax(self.output_tax.name, 18).name
+		self.party = make_party(self.receivable.name)
+		self.items = [make_item(self.income.name, self.expense.name).name for _index in range(3)]
+
+	# covers: AC-5, AC-6
+	def test_a_discount_splits_over_the_rows_and_adds_up_exactly(self):
+		for currency in ("TZS", "USD", "JPY"):
+			unit = smallest_unit(currency)
+			party = make_party(self.receivable.name, currency=currency)
+			for given in ({"percent": 10}, {"percent": 33.33}, {"amount": 100}, {"amount": 7}):
+				with self.subTest(currency=currency, given=given):
+					sale = self.sale(
+						[(333, 1), (333, 1), (334, 1), (1, 1)],
+						party=party.name,
+						exchange_rate=2,
+						**discount(**given),
+					)
+					sale.insert()
+
+					total = Decimal(1001) * Decimal(str(given.get("percent", 0))) / 100
+					total = Decimal(given["amount"]) if "amount" in given else total
+					self.assertEqual(sum(shares(sale)), sale.total_discount)
+					self.assertLessEqual(abs(sale.total_discount - total), unit / 2)
+					self.assertTrue(all(share % unit == 0 for share in shares(sale)))
+					for row, share in zip(sale.items, shares(sale), strict=True):
+						self.assertTrue(0 <= share <= row.amount)
+						self.assertEqual(row.item_discounted_total, row.amount - share)
+					self.assertEqual(sale.grand_total, 1001 - sale.total_discount)
+
+	# covers: AC-5
+	def test_a_percent_follows_the_cart_and_an_amount_stays(self):
+		percent = self.sale([(100, 2)], **discount(percent=10))
+		amount = self.sale([(100, 2)], **discount(amount=30))
+		for sale, before, after in ((percent, 20, 40), (amount, 30, 30)):
+			sale.preview(drop_sale_discount=True)
+			self.assertEqual(sale.total_discount, before)
+			sale.items[0].update({"quantity": 4, "transfer_quantity": None})
+			sale.preview(drop_sale_discount=True)
+			self.assertEqual(sale.total_discount, after)
+
+	# covers: AC-6
+	def test_zero_price_rows_take_no_share(self):
+		sale = self.sale([(0, 1), (100, 1), (0, 1)], **discount(percent=10))
+		for row in sale.items:
+			row.is_manual_rate = 1
+		sale.insert()
+		self.assertEqual(shares(sale), [0, 10, 0])
+
+		free = self.sale([(0, 1)], **discount(percent=10))
+		free.items[0].is_manual_rate = 1
+		free.insert()
+		self.assertEqual((shares(free), free.grand_total), ([0], 0))
+		# Books refuses to submit a sale of nothing, but older ones may exist.
+		free.db_set("docstatus", 1)
+		credit_note = map_return("Books Sales Invoice", free.name)
+		self.assertEqual((shares(credit_note), credit_note.grand_total), ([0], 0))
+
+	# covers: AC-7, AC-8, AC-9
+	def test_it_comes_off_before_tax(self):
+		sale = self.sale([(60000, 1), (40000, 1)], tax=self.tax, **discount(amount=5000)).insert()
+
+		self.assertEqual((sale.net_total, sale.total_discount), (100000, 5000))
+		self.assertEqual(sale.taxes[0].amount, 17100)
+		self.assertEqual(sale.grand_total, 112100)
+		self.assertEqual([row.item_taxed_total for row in sale.items], [67260, 44840])
+
+		sale.submit()
+		entries = ledger_entries(sale.doctype, sale.name)
+		self.assertEqual(debits(entries, self.receivable.name), 112100)
+		self.assertEqual(debits(entries, self.expense.name), 5000)
+		self.assertEqual(credits(entries, self.income.name), 100000)
+		self.assertEqual(credits(entries, self.output_tax.name), 17100)
+
+		(row,) = [row for row in gst.get_data(sale.doctype, {}) if row["invoice_no"] == sale.name]
+		self.assertEqual((row["taxable_value"], row["rate"]), (95000, 18))
+		sold = {row["item"]: row["amount"] for row in get_best_sellers("This Month")["items"]}
+		self.assertEqual([sold.get(item) for item in self.items[:2]], [57000, 38000])
+
+	# covers: AC-7
+	def test_it_comes_off_the_taxed_total_with_discount_after_tax(self):
+		sale = self.sale(
+			[(60000, 1), (40000, 1)], tax=self.tax, discount_after_tax=1, **discount(percent=10)
+		).insert()
+
+		self.assertEqual(sale.taxes[0].amount, 18000)
+		self.assertEqual(shares(sale), [7080, 4720])
+		self.assertEqual((sale.total_discount, sale.grand_total), (11800, 106200))
+		self.assertEqual([row.item_taxed_total for row in sale.items], [70800, 47200])
+		sale.submit()
+		entries = ledger_entries(sale.doctype, sale.name)
+		self.assertEqual(debits(entries, self.receivable.name), 106200)
+		self.assertEqual(debits(entries, self.expense.name), 11800)
+
+	# covers: AC-10
+	def test_a_full_return_gives_back_what_was_billed(self):
+		for after_tax in (0, 1):
+			for given in ({"percent": 7}, {"amount": 101}):
+				with self.subTest(after_tax=after_tax, given=given):
+					sale = self.sale(
+						[(333, 3), (57, 7), (1999, 1)],
+						tax=self.tax,
+						discount_after_tax=after_tax,
+						**discount(**given),
+					).insert()
+					sale.submit()
+					credit_note = map_return("Books Sales Invoice", sale.name)
+
+					self.assertFalse(credit_note.sale_discount_type)
+					self.assertEqual(
+						(credit_note.sale_discount_percent, credit_note.sale_discount_amount), (0, 0)
+					)
+					self.assertEqual(shares(credit_note), shares(sale))
+					self.assertEqual(credit_note.grand_total, -sale.grand_total)
+					credit_note.insert().submit()
+					entries = ledger_entries(credit_note.doctype, credit_note.name)
+					self.assertEqual(credits(entries, self.receivable.name), sale.grand_total)
+					self.assertEqual(credits(entries, self.expense.name), sale.total_discount)
+
+	# covers: AC-10
+	def test_part_returns_give_back_their_share_within_the_tolerance(self):
+		sale = self.sale([(333, 2), (57, 2)], tax=self.tax, **discount(amount=100)).insert()
+		sale.submit()
+		returned = Decimal(0)
+		for _half in range(2):
+			credit_note = map_return("Books Sales Invoice", sale.name)
+			for row in credit_note.items:
+				row.update({"quantity": -1, "transfer_quantity": None})
+			credit_note.insert().submit()
+			self.assertEqual(credit_note.total_discount, -50)
+			returned -= credit_note.grand_total
+		self.assertLessEqual(abs(returned - sale.grand_total), 4)
+		self.assertTrue(sale.reload().is_fully_returned)
+
+	# covers: AC-10
+	def test_one_item_at_two_rates_returns_at_each_rows_share(self):
+		sale = self.sale([(100, 1), (300, 1)], **discount(percent=25))
+		sale.items[1].item = sale.items[0].item
+		sale.items[1].is_manual_rate = 1
+		sale.insert().submit()
+		credit_note = map_return("Books Sales Invoice", sale.name)
+		credit_note.set("items", credit_note.items[1:])
+		credit_note.insert()
+		self.assertEqual((shares(credit_note), credit_note.grand_total), ([75], -225))
+		# Every save works it out again.
+		credit_note.items[0].sale_discount_share = 5
+		credit_note.sale_discount_type = "Amount"
+		credit_note.sale_discount_amount = 200
+		credit_note.save()
+		self.assertEqual((shares(credit_note), credit_note.sale_discount_type), ([75], None))
+
+	# covers: AC-11
+	def test_points_come_off_after_it_and_are_earned_on_what_is_left(self):
+		program = frappe.get_doc(
+			{
+				"doctype": "Books Loyalty Program",
+				"name": unique_name("Rewards"),
+				"from_date": add_days(nowdate(), -1),
+				"to_date": add_days(nowdate(), 30),
+				"conversion_factor": 0.5,
+				"expiry_duration": 30,
+				"expense_account": self.expense.name,
+				"collection_rules": [{"tier_name": "Base", "collection_factor": 1, "minimum_total_spent": 0}],
+			}
+		).insert()
+		self.party.db_set("loyalty_program", program.name)
+
+		self.sale([(200, 1)], **discount(percent=10)).insert().submit()
+		points = frappe.db.get_value("Books Party", self.party.name, "loyalty_points")
+		self.assertEqual(points, 180)
+
+		sale = self.sale(
+			[(200, 1)], redeem_loyalty_points=1, loyalty_points=100, **discount(percent=10)
+		).insert()
+		self.assertEqual((sale.total_discount, sale.grand_total), (20, 130))
+		sale.submit()
+
+	# covers: AC-12
+	def test_only_a_pos_sale_can_have_one(self):
+		sale = self.sale([(100, 1)], is_pos=0, **discount(percent=10))
+		self.assertRaisesRegex(
+			frappe.ValidationError, "Only POS sales can have a sale discount.", sale.insert
+		)
+
+	# covers: AC-12
+	def test_a_forged_share_has_no_effect(self):
+		sale = self.sale([(100, 1)])
+		sale.items[0].sale_discount_share = 90
+		sale.insert()
+		self.assertEqual((shares(sale), sale.grand_total), ([0], 100))
+
+	def test_one_value_is_kept_and_a_type_without_one_is_cleared(self):
+		values = {"sale_discount_percent": 10, "sale_discount_amount": 5}
+		for kind, expected in (("Percent", (10, 0)), ("Amount", (0, 5)), ("", (0, 0))):
+			sale = self.sale([(100, 1)], sale_discount_type=kind, **values)
+			sale.preview()
+			self.assertEqual((sale.sale_discount_percent, sale.sale_discount_amount), expected)
+		empty = self.sale([(100, 1)], sale_discount_type="Percent").insert()
+		self.assertFalse(empty.sale_discount_type)
+		unknown = self.sale([(100, 1)], sale_discount_type="Half", **values)
+		self.assertRaises(frappe.ValidationError, unknown.insert)
+
+	def test_a_value_out_of_range_is_refused(self):
+		for given, message in (
+			({"percent": 101}, "percent must be between 0 and 100"),
+			({"percent": -1}, "percent must be between 0 and 100"),
+			({"amount": -1}, "cannot be negative"),
+			({"amount": 101}, "The sale discount cannot be more than the sale."),
+		):
+			with self.subTest(given=given):
+				sale = self.sale([(100, 1)], **discount(**given))
+				self.assertRaisesRegex(frappe.ValidationError, message, sale.insert)
+		whole = self.sale([(100, 1)], **discount(amount=100)).insert()
+		self.assertEqual(whole.grand_total, 0)
+
+	# covers: AC-14, AC-16, AC-24
+	def test_a_rule_takes_it_off_in_the_pos_and_refuses_a_save(self):
+		self.pricing_rule()
+		pos = self.sale([(100, 1)], **discount(percent=10))
+		pos.preview(drop_sale_discount=True)
+		self.assertEqual((pos.sale_discount_type, pos.sale_discount_percent, shares(pos)), (None, 0, [0]))
+		self.assertEqual((pos.is_pricing_rule_applied, pos.grand_total), (1, 95))
+
+		form = self.sale([(100, 1)], **discount(percent=10))
+		form.preview()
+		self.assertEqual(form.sale_discount_type, "Percent")
+		self.assertRaisesRegex(frappe.ValidationError, RULE_REFUSED, form.insert)
+
+	# covers: AC-16
+	def test_a_held_sale_that_meets_a_new_rule_is_refused(self):
+		sale = self.sale([(100, 1)], **discount(percent=10)).insert()
+		self.pricing_rule()
+		self.assertRaisesRegex(frappe.ValidationError, RULE_REFUSED, sale.submit)
+		sale.reload()
+		self.assertEqual((sale.docstatus, sale.sale_discount_type), (0, "Percent"))
+
+	# covers: AC-14
+	def test_a_coupon_being_checked_stays_and_takes_it_off(self):
+		rule = self.pricing_rule(is_coupon_code_based=1)
+		coupon = frappe.get_doc(
+			{
+				"doctype": "Books Coupon Code",
+				"coupon_name": frappe.generate_hash(length=8),
+				"pricing_rule": rule.name,
+				"valid_from": add_days(nowdate(), -1),
+				"valid_to": add_days(nowdate(), 1),
+			}
+		).insert()
+		sale = self.sale([(100, 1)], coupons=[{"coupons": coupon.name}], **discount(amount=10))
+		sale.preview(check_coupons=True, drop_sale_discount=True)
+		self.assertEqual([row.coupons for row in sale.coupons], [coupon.name])
+		self.assertEqual((sale.sale_discount_type, sale.sale_discount_amount), (None, 0))
+
+	# covers: AC-15, AC-24
+	def test_an_amount_above_the_cart_comes_off_only_in_the_pos(self):
+		pos = self.sale([(100, 1)], **discount(amount=101))
+		pos.preview(drop_sale_discount=True)
+		self.assertEqual((pos.sale_discount_type, pos.grand_total), (None, 100))
+
+		form = self.sale([(100, 1)], **discount(amount=101))
+		form.preview()
+		self.assertEqual((form.sale_discount_type, form.sale_discount_amount), ("Amount", 101))
+		self.assertEqual(form.grand_total, 0)
+
+	# covers: AC-15
+	def test_an_empty_cart_drops_it(self):
+		for given in ({"percent": 10}, {"amount": 5}):
+			sale = self.sale([], **discount(**given))
+			sale.preview(drop_sale_discount=True)
+			self.assertFalse(sale.sale_discount_type)
+			kept = self.sale([], **discount(**given))
+			kept.preview()
+			self.assertTrue(kept.sale_discount_type)
+
+	# covers: AC-13, AC-16
+	def test_a_line_discount_beside_it_is_kept_in_a_preview_and_refused_in_a_save(self):
+		sale = self.sale([(100, 1), (100, 1)], **discount(percent=10))
+		sale.items[0].item_discount_percent = 50
+		sale.preview(drop_sale_discount=True)
+		self.assertEqual((sale.sale_discount_type, shares(sale)), ("Percent", [5, 10]))
+		self.assertRaisesRegex(
+			frappe.ValidationError,
+			"A sale discount cannot be combined with item discounts.",
+			sale.insert,
+		)
+
+	# covers: AC-12
+	def test_each_switch_refuses_it(self):
+		sale = self.sale([(100, 1)], **discount(percent=10)).insert()
+		frappe.db.set_single_value("Books Pos Settings", "can_edit_discount", 0)
+		self.assertRaisesRegex(
+			frappe.ValidationError, "The POS profile does not allow a sale discount.", sale.save
+		)
+		frappe.db.set_single_value("Books Pos Settings", "can_edit_discount", 1)
+		frappe.db.set_single_value("Books Accounting Settings", "enable_discounting", 0)
+		sale.reload()
+		self.assertRaises(frappe.ValidationError, sale.save)
+		# The cashier can still take it off.
+		sale.reload()
+		sale.sale_discount_type = None
+		sale.save()
+		self.assertEqual(sale.grand_total, 100)
+
+	# covers: AC-20
+	def test_a_quote_and_a_purchase_have_no_sale_discount(self):
+		for doctype in ("Books Sales Quote", "Books Purchase Invoice"):
+			self.assertFalse(frappe.get_meta(doctype).has_field("sale_discount_type"))
+
+	def sale(self, rows, tax=None, **values):
+		"""An unsaved POS sale with a row of its own item for each rate and quantity."""
+		items = [
+			{
+				"item": self.items[index % len(self.items)],
+				"account": self.income.name,
+				"rate": rate,
+				"quantity": quantity,
+				"tax": tax,
+				"is_manual_rate": 1,
+			}
+			for index, (rate, quantity) in enumerate(rows)
+		]
+		return frappe.get_doc(
+			{
+				"doctype": "Books Sales Invoice",
+				"party": self.party.name,
+				"account": self.receivable.name,
+				"is_pos": 1,
+				"items": items,
+				**values,
+			}
+		)
+
+	def pricing_rule(self, **values):
+		frappe.db.set_single_value("Books Accounting Settings", "enable_pricing_rule", 1)
+		return frappe.get_doc(
+			{
+				"doctype": "Books Pricing Rule",
+				"title": unique_name("Promotion"),
+				"applied_items": [{"item": self.items[0], "unit": "Unit"}],
+				"discount_type": "Price Discount",
+				"price_discount_type": "percentage",
+				"discount_percentage": 5,
+				"priority": "10",
+				**values,
+			}
+		).insert()
+
+
+def discount(percent=None, amount=None):
+	if amount is not None:
+		return {"sale_discount_type": "Amount", "sale_discount_amount": amount}
+	return {"sale_discount_type": "Percent", "sale_discount_percent": percent}
+
+
+def shares(invoice):
+	return [Decimal(str(row.sale_discount_share or 0)) for row in invoice.items]

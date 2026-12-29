@@ -16,7 +16,7 @@ from frappe_books.accounting.ledger import LedgerPosting, delete_entries, revers
 from frappe_books.accounting.locations import fill_location, invoice_fallbacks, require_location
 from frappe_books.accounting.money import as_decimal, company_currency, rounded, sum_decimal
 from frappe_books.accounting.payment import default_payment_account, map_invoice_payment
-from frappe_books.commerce import pricing
+from frappe_books.commerce import pricing, sale_discount
 from frappe_books.commerce.pos import pos_customer
 from frappe_books.commerce.pos_profiles import invoice_profile, profile_value
 from frappe_books.currency import get_exchange_rate
@@ -49,11 +49,11 @@ class InvoiceController(StatusMixin, SeriesNamingMixin, Document):
 		set_default_terms(self)
 		self.calculate()
 
-	def calculate(self, drop_invalid_coupons=False):
+	def calculate(self, drop_invalid_coupons=False, drop_sale_discount=False):
 		"""Fill defaults, apply pricing and set the totals, without writing anything."""
 		returns.set_quantity_signs(self.items, bool(self.get("return_against")))
 		self.set_prices(drop_invalid_coupons)
-		calculate_invoice(self)
+		calculate_invoice(self, drop_sale_discount)
 
 	def set_prices(self, drop_invalid_coupons=False):
 		"""Fill the defaults, standard rates included; sales also apply pricing rules."""
@@ -91,20 +91,25 @@ class InvoiceController(StatusMixin, SeriesNamingMixin, Document):
 
 	@property
 	def total_discount(self):
-		"""Item discounts, as a virtual field."""
+		"""Item and sale discounts, as a virtual field."""
 		return sum_decimal(row_discount(self, row) for row in self.items)
 
 	@frappe.whitelist()
-	def preview(self, check_coupons: bool = False):
+	def preview(self, check_coupons: bool = False, drop_sale_discount: bool = False):
 		"""Calculate what a save would store, without saving, for a new document or an edited draft.
 
 		A POS sale's cart changes under its coupons, so its preview takes off the
 		ones that no longer apply, unless `check_coupons` asks why one does not.
+		The open POS also has it take off a sale discount that no longer fits (spec 0050 AC-14, AC-24).
 		"""
 		check_preview_permission(self)
 		self.set_number_series()
 		set_default_terms(self)
-		self.calculate(drop_invalid_coupons=bool(self.get("is_pos")) and not check_coupons)
+		is_pos = bool(self.get("is_pos"))
+		self.calculate(
+			drop_invalid_coupons=is_pos and not check_coupons,
+			drop_sale_discount=is_pos and drop_sale_discount,
+		)
 
 
 INVOICE_FEATURES = {
@@ -123,10 +128,10 @@ class PostingInvoiceController(InvoiceController):
 		# Frappe sets missing checks to 0 before any hook; `calculate` defaults these from the settings.
 		self.dont_update_if_missing.extend(self.follow_up_fields)
 
-	def calculate(self, drop_invalid_coupons=False):
+	def calculate(self, drop_invalid_coupons=False, drop_sale_discount=False):
 		# The location comes first: the automatic transfer default reads it (spec 0029 AC-6).
 		set_invoice_location(self)
-		super().calculate(drop_invalid_coupons)
+		super().calculate(drop_invalid_coupons, drop_sale_discount)
 		self.set_follow_up_defaults()
 
 	def fill_mapped_values(self):
@@ -266,29 +271,32 @@ def set_invoice_location(invoice):
 	fill_location(invoice, invoice_fallbacks(invoice))
 
 
-def calculate_invoice(invoice):
+def calculate_invoice(invoice, drop_sale_discount=False):
 	original = invoice.get("return_against") and frappe.get_doc(invoice.doctype, invoice.return_against)
 	if original:
 		returns.share_fixed_row_discounts(invoice, original)
 	taxes = {}
 	for row in invoice.items:
-		_calculate_row(invoice, row, taxes)
+		_calculate_discounted_row(invoice, row, taxes)
+	# Between the two: its split needs every row's amount, and tax before it is charged on what is left.
+	sale_discount.set_shares(invoice, original, drop_sale_discount)
+	if not invoice.discount_after_tax:
+		for row in invoice.items:
+			row_tax = _add_row_taxes(row, row.item_discounted_total, taxes, invoice.get("currency"))
+			row.item_taxed_total = row.item_discounted_total + row_tax
 	invoice.set("taxes", list(taxes.values()))
 	_calculate_totals(invoice)
 
 
-def _calculate_row(invoice, row, taxes):
+def _calculate_discounted_row(invoice, row, taxes):
+	"""Set the row's amount, and what its own discount leaves of it, or of its taxed total."""
 	currency = invoice.get("currency")
 	row.amount = rounded(as_decimal(row.rate) * as_decimal(row.quantity), currency)
-	discount = _item_discount(row, row.amount, currency)
-	tax_base = row.amount if invoice.discount_after_tax else row.amount - discount
-	row_tax = _add_row_taxes(row, tax_base, taxes, currency)
+	undiscounted = row.amount
 	if invoice.discount_after_tax:
-		row.item_taxed_total = row.amount + row_tax
-		row.item_discounted_total = row.item_taxed_total - _item_discount(row, row.item_taxed_total, currency)
-	else:
-		row.item_discounted_total = row.amount - discount
-		row.item_taxed_total = row.item_discounted_total + row_tax
+		undiscounted += _add_row_taxes(row, row.amount, taxes, currency)
+		row.item_taxed_total = undiscounted
+	row.item_discounted_total = undiscounted - _item_discount(row, undiscounted, currency)
 
 
 def _add_row_taxes(row, base, taxes, currency):
@@ -316,7 +324,7 @@ def _calculate_totals(invoice):
 
 
 def row_discount(invoice, row):
-	"""Return the item discount of a calculated row, signed like its amount."""
+	"""Return the discount of a calculated row, its sale discount share included, signed like its amount."""
 	undiscounted = row.item_taxed_total if invoice.discount_after_tax else row.amount
 	return as_decimal(undiscounted) - as_decimal(row.item_discounted_total)
 
@@ -349,8 +357,8 @@ def _validate_features(invoice):
 
 
 def _has_manual_discount(invoice):
-	"""Pricing rules discount rows under their own switch; other row discounts need discounting."""
-	return any(
+	"""Pricing rules discount rows under their own switch; other row and sale discounts need discounting."""
+	return bool(invoice.get("sale_discount_type")) or any(
 		as_decimal(row.item_discount_percent) or as_decimal(row.item_discount_amount)
 		for row in invoice.items
 		if not row.get("pricing_rule")

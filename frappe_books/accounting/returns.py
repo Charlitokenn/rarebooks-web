@@ -8,6 +8,7 @@ from frappe.model.mapper import get_mapped_doc
 from frappe.utils import flt
 
 from frappe_books.accounting.money import as_decimal, currency_unit, rounded, sum_decimal
+from frappe_books.commerce import sale_discount
 from frappe_books.inventory.stock import parse_serial_numbers
 from frappe_books.settings import require_feature
 
@@ -33,6 +34,8 @@ def map_return(invoice_doctype, invoice_name):
 					# A return takes the refunding POS's profile and its open shift (spec 0028 AC-10).
 					"pos_profile",
 					"pos_opening_shift",
+					# A return's share comes from its original's rows (spec 0050 AC-10).
+					*sale_discount.FIELDS,
 				],
 			},
 			item_doctype: {"doctype": item_doctype},

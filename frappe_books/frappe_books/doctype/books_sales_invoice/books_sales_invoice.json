@@ -20,6 +20,9 @@
   "net_total",
   "tax_and_totals_section_break_10",
   "total_discount",
+  "sale_discount_type",
+  "sale_discount_percent",
+  "sale_discount_amount",
   "taxes",
   "loyalty_points_amount",
   "base_grand_total",
@@ -158,6 +161,32 @@
    "fieldtype": "Currency",
    "is_virtual": 1,
    "label": "Discount",
+   "read_only": 1
+  },
+  {
+   "depends_on": "sale_discount_type",
+   "fieldname": "sale_discount_type",
+   "fieldtype": "Select",
+   "label": "Sale Discount Type",
+   "options": "\nPercent\nAmount",
+   "print_hide": 1,
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.sale_discount_type == \"Percent\"",
+   "fieldname": "sale_discount_percent",
+   "fieldtype": "Float",
+   "label": "Sale Discount Percent",
+   "print_hide": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.sale_discount_type == \"Amount\"",
+   "fieldname": "sale_discount_amount",
+   "fieldtype": "Currency",
+   "label": "Sale Discount Amount",
+   "print_hide": 1,
    "read_only": 1
   },
   {
@@ -442,7 +471,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-25 18:00:00.000000",
+ "modified": "2026-12-29 23:45:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe Books",
  "name": "Books Sales Invoice",

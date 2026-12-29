@@ -26,6 +26,7 @@
   "item_discount_amount",
   "item_discount_percent",
   "item_discounted_total",
+  "sale_discount_share",
   "item_taxed_total",
   "hsn_code",
   "stock_not_transferred",
@@ -171,6 +172,13 @@
    "read_only": 1
   },
   {
+   "fieldname": "sale_discount_share",
+   "fieldtype": "Currency",
+   "label": "Sale Discount Share",
+   "print_hide": 1,
+   "read_only": 1
+  },
+  {
    "fieldname": "item_taxed_total",
    "fieldtype": "Currency",
    "label": "Taxed Amount",
@@ -214,7 +222,7 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-10-05 15:00:00.000000",
+ "modified": "2026-12-29 23:45:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe Books",
  "name": "Books Sales Invoice Item",

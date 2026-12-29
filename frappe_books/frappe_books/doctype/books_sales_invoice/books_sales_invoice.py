@@ -11,7 +11,7 @@ from frappe_books.accounting.invoice import PostingInvoiceController
 from frappe_books.accounting.money import as_decimal, rounded
 from frappe_books.accounting.payment import map_invoice_payment, validate_payment_details
 from frappe_books.accounting.returns import map_return
-from frappe_books.commerce import loyalty, pricing
+from frappe_books.commerce import loyalty, pricing, sale_discount
 from frappe_books.commerce.pos import counter_payment_account, counter_payment_amounts, open_shift_name
 from frappe_books.commerce.pos_profiles import (
 	check_profile,
@@ -85,6 +85,9 @@ class BooksSalesInvoice(PostingInvoiceController):
 		quote: DF.Link | None
 		redeem_loyalty_points: DF.Check
 		return_against: DF.Link | None
+		sale_discount_amount: DF.Currency
+		sale_discount_percent: DF.Float
+		sale_discount_type: DF.Literal["", "Percent", "Amount"]
 		status: DF.Literal["Saved", "Unpaid", "Partly Paid", "Paid", "Return", "Return Issued", "Cancelled"]
 		stock_not_transferred: DF.Float
 		taxes: DF.Table[BooksTaxSummary]
@@ -101,9 +104,9 @@ class BooksSalesInvoice(PostingInvoiceController):
 		"""What the redeemed points take off the grand total, as a virtual field."""
 		return loyalty.redemption_amount(self)
 
-	def calculate(self, drop_invalid_coupons=False):
+	def calculate(self, drop_invalid_coupons=False, drop_sale_discount=False):
 		"""Also show the points the party can redeem."""
-		super().calculate(drop_invalid_coupons)
+		super().calculate(drop_invalid_coupons, drop_sale_discount)
 		loyalty.set_available_points(self)
 
 	def set_prices(self, drop_invalid_coupons=False):
@@ -136,9 +139,9 @@ class BooksSalesInvoice(PostingInvoiceController):
 		return posting
 
 	@frappe.whitelist()
-	def preview(self, check_coupons: bool = False):
+	def preview(self, check_coupons: bool = False, drop_sale_discount: bool = False):
 		"""Also give a POS sale's serialised rows serial numbers in stock where it ships from."""
-		super().preview(check_coupons)
+		super().preview(check_coupons, drop_sale_discount)
 		if self.is_pos and not self.return_against:
 			fill_serial_numbers(self.items, default_location(self))
 
@@ -156,6 +159,7 @@ class BooksSalesInvoice(PostingInvoiceController):
 			frappe.throw(_("Only fulfilling an online order links it to an invoice."))
 		self.validate_pos_profile()
 		super().validate()
+		sale_discount.validate(self)
 		loyalty.validate_invoice_loyalty(self)
 		if self.is_pos:
 			# Ship in the submit transaction, so a stock error also rejects the sale.
@@ -275,6 +279,8 @@ class BooksSalesInvoice(PostingInvoiceController):
 			self._validate_pos_rates(rows)
 		if not profile_value(profile, "can_edit_discount"):
 			self._validate_pos_discounts(rows)
+			if self.sale_discount_type:
+				frappe.throw(_("The POS profile does not allow a sale discount."))
 
 	def _validate_pos_rates(self, rows):
 		rates = pricing.standard_rates(self)
