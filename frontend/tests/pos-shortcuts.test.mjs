@@ -95,5 +95,5 @@ test('a sale refused on Hold stays open', async (t) => {
 
   assert.equal(await pos.saveInvoiceAction(), false);
   assert.deepEqual(left, []);
-  assert.match(String(shown), /Too much\./);
+  assert.deepEqual(shown, ['Too much.']);
 });

@@ -9,7 +9,7 @@ Cashiers can already discount one item in the POS cart, but the field is hidden 
 
 The context, the options considered and the reasoning are in [rationale.md](rationale.md). The steps to check it are in [verify.md](verify.md).
 
-Slices 1 to 4 are built. Slice 5, the maximum amount and the cart warning, is new and not built yet.
+Slices 1 to 5 are built. Slice 5, the maximum amount and the cart warning, is not verified yet.
 
 ## Requirements
 
