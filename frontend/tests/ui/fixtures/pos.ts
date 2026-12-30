@@ -14,6 +14,7 @@ import { hasUnsavedWork } from 'src/utils/language';
 import { isMobile } from 'src/utils/viewport';
 import { newFrappeDoc } from 'src/frappe/documents';
 import { preparePOSData, serverMaths, shift } from './pos-data';
+import { useTranslations } from 'src/web/translations';
 import 'src/styles/index.css';
 
 async function mount() {
@@ -121,6 +122,7 @@ async function mount() {
     state,
     fyo,
     pos,
+    useTranslations,
     // A language switch asks first while the cart holds items (spec 0033 AC-1a).
     hasUnsavedWork,
     showModal(name: string) {

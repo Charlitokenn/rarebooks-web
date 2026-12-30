@@ -515,6 +515,54 @@ test.describe('phone', () => {
     await expect(cart.getByRole('status')).toBeEmpty();
     await expect(cart.getByRole('button', { name: /^Pay/ })).toBeEnabled();
   });
+
+  // covers: spec 0050 AC-21
+  test('a long translated quick pick shows its whole label', async ({
+    page,
+  }) => {
+    await openPOS(page);
+    await page.evaluate(() =>
+      (window as any).posFixture.useTranslations({ None: 'Hakuna' })
+    );
+    await addTea(page);
+    await page.getByRole('button', { name: /2 items/ }).click();
+    const cart = page.getByRole('dialog', { name: 'Cart', exact: true });
+
+    for (const [button, title] of [
+      [`Add discount ${tea}`, tea],
+      ['Add sale discount', 'Sale discount'],
+    ]) {
+      await cart.getByRole('button', { name: button }).click();
+      const sheet = page.getByRole('dialog', { name: title });
+      const picks = sheet.getByRole('group', { name: 'Quick discounts' });
+      await expect(picks.getByRole('button', { name: 'Hakuna' })).toBeVisible();
+      for (const width of [360, 390, 430]) {
+        await page.setViewportSize({ width, height: 844 });
+        await settled(page);
+        const { cut, rows } = await picks.evaluate((group) => ({
+          cut: [...group.querySelectorAll('*')]
+            .filter((element) => element.scrollWidth > element.clientWidth)
+            .filter(
+              (element) => getComputedStyle(element).overflow !== 'visible'
+            )
+            .map((element) => element.textContent?.trim()),
+          rows: new Set(
+            [...group.children].map((pick) => pick.getBoundingClientRect().top)
+          ).size,
+        }));
+        expect.soft({ width, title, cut, rows }).toEqual({
+          width,
+          title,
+          cut: [],
+          rows: 1,
+        });
+        await page.screenshot({
+          path: test.info().outputPath(`${title}-${width}.png`),
+        });
+      }
+      await sheet.getByRole('button', { name: 'Done' }).click();
+    }
+  });
 });
 
 /** Sets what the server allows, and previews the sale with it. */

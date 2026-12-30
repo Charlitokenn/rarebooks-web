@@ -39,7 +39,7 @@
       <FrappeButton
         v-for="percent in [0, ...quickPercents]"
         :key="percent"
-        class="min-w-14 flex-1"
+        class="min-w-fit flex-1 !px-2"
         :size="isMobile ? 'lg' : 'md'"
         :variant="percent === givenPercent ? 'subtle' : 'outline'"
         :aria-pressed="percent === givenPercent"
