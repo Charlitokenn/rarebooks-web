@@ -24,7 +24,7 @@ import {
   getPaymentShortcuts,
   validatePOSCheckout,
 } from './pos';
-import { getDiscountLimitMessage } from './posDiscounts';
+import { formatSaleMoney, getDiscountLimitMessage } from './posDiscounts';
 import { track } from 'src/utils/analytics';
 
 const PAY_POS_INVOICE =
@@ -263,7 +263,7 @@ async function checkPreview(
 
   await sale.set('payments', null);
   throw new ValidationError(
-    t`The total is now ${fyo.format(total, 'Currency')}. Check the payment and try again.`
+    t`The total is now ${formatSaleMoney(total, sale)}. Check the payment and try again.`
   );
 }
 

@@ -896,7 +896,7 @@ code in `frontend/src/components/POS/`, `frontend/src/pages/POS/`, `frontend/src
   - [x] The cart warning, the blocked Pay and what is left in the sheet (AC-30 to AC-32)
   - [x] Swahili, glossary, docs and a real site check for the maximum amount (AC-33)
 - [x] Verify it: `/check verify pos discounts`
-- [ ] Test it: `/test pos discounts`
+- [x] Test it: `/test pos discounts`
 - [ ] Review it (fresh model): `/check review pos discounts`
 - [ ] Document it: `/document pos discounts`
 

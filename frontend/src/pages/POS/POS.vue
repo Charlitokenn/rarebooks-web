@@ -776,7 +776,9 @@ export default defineComponent({
       });
 
       this.shortcuts?.pmodShift.set(COMPONENT_NAME, ['KeyH'], () => {
-        this.toggleModal('SavedInvoice', true);
+        if (!this.hasAnyOpenModal()) {
+          this.toggleModal('SavedInvoice', true);
+        }
       });
 
       this.shortcuts?.pmodShift.set(COMPONENT_NAME, ['Backspace'], async () => {
@@ -786,7 +788,7 @@ export default defineComponent({
       });
 
       this.shortcuts?.pmodShift.set(COMPONENT_NAME, ['KeyP'], () => {
-        if (!this.disablePayButton) {
+        if (!this.hasAnyOpenModal() && !this.disablePayButton) {
           this.toggleModal('Payment', true);
         }
       });

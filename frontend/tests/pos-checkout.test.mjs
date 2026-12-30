@@ -282,11 +282,11 @@ test("the stopped checkout says the new total in the sale's own currency", async
     fyo.currencySymbols = {};
     fyo.singles.SystemSettings = undefined;
   });
-  for (const [currency, total] of [
-    ['TZS', 'TSh 550.00'],
-    ['USD', '$ 550.00'],
+  for (const [currency, exchange_rate, total] of [
+    ['TZS', 1, 'TSh 550.00'],
+    ['USD', 2500, '$ 550.00'],
   ]) {
-    const checkout = await startCheckout(makeSale({ currency }));
+    const checkout = await startCheckout(makeSale({ currency, exchange_rate }));
     nextPreviewChange = { grand_total: 550, outstanding_amount: 550 };
     await assert.rejects(checkout.checkout({ pay: true }), {
       message: `The total is now ${total}. Check the payment and try again.`,

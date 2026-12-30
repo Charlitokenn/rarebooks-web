@@ -422,20 +422,27 @@ for (const layout of ['Classic', 'Modern']) {
       expect(await getQuantity()).toBe(3);
     });
 
-    test('the open sheet holds back the Pay shortcut', async ({ page }) => {
-      const cart = page.getByRole('complementary', { name: 'Cart' });
-      await cart.getByRole('button', { name: 'Add sale discount' }).click();
-      const dialog = page.getByRole('dialog', { name: 'Sale discount' });
-      await expect(dialog.getByRole('textbox')).toBeFocused();
+    for (const [action, key] of [
+      ['Pay', 'KeyP'],
+      ['saved orders', 'KeyH'],
+    ]) {
+      test(`the open sheet holds back the ${action} shortcut`, async ({
+        page,
+      }) => {
+        const cart = page.getByRole('complementary', { name: 'Cart' });
+        await cart.getByRole('button', { name: 'Add sale discount' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Sale discount' });
+        await expect(dialog.getByRole('textbox')).toBeFocused();
 
-      await page.keyboard.press('ControlOrMeta+Shift+KeyP');
+        await page.keyboard.press(`ControlOrMeta+Shift+${key}`);
 
-      // Payment would open over it, and hide both from a screen reader.
-      await expect(
-        page.getByRole('dialog', { includeHidden: true })
-      ).toHaveCount(1);
-      await expect(dialog).toBeVisible();
-    });
+        // The other dialog would open over it, and hide both from a screen reader.
+        await expect(
+          page.getByRole('dialog', { includeHidden: true })
+        ).toHaveCount(1);
+        await expect(dialog).toBeVisible();
+      });
+    }
 
     test('a sale discount that is no longer allowed can only be removed', async ({
       page,
