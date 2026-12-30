@@ -394,6 +394,28 @@ for (const layout of ['Classic', 'Modern']) {
       ).toBeFocused();
     });
 
+    test('Enter presses the button in the sheet that has the focus', async ({
+      page,
+    }) => {
+      const cart = page.getByRole('complementary', { name: 'Cart' });
+      await cart.getByRole('button', { name: `Add discount ${tea}` }).click();
+      const dialog = page.getByRole('dialog', { name: 'Discount' });
+      const quickPick = dialog.getByRole('button', { name: '10%', exact: true });
+      const none = dialog.getByRole('button', { name: 'None', exact: true });
+
+      await quickPick.press('Enter');
+      await expect(quickPick).toHaveAttribute('aria-pressed', 'true');
+      await expect(dialog).toContainText('432.00');
+      await none.press('Enter');
+      await expect(none).toHaveAttribute('aria-pressed', 'true');
+
+      await quickPick.press('Enter');
+      const remove = dialog.getByRole('button', { name: 'Remove discount' });
+      await remove.press('Enter');
+      await expect(remove).toBeHidden();
+      await expect(none).toHaveAttribute('aria-pressed', 'true');
+    });
+
     test('the open sheet holds back the quantity keys', async ({ page }) => {
       const cart = page.getByRole('complementary', { name: 'Cart' });
       const getQuantity = () =>

@@ -325,8 +325,12 @@ def _calculate_totals(invoice):
 
 def row_discount(invoice, row):
 	"""Return the discount of a calculated row, its sale discount share included, signed like its amount."""
-	undiscounted = row.item_taxed_total if invoice.discount_after_tax else row.amount
-	return as_decimal(undiscounted) - as_decimal(row.item_discounted_total)
+	return undiscounted_amount(invoice, row) - as_decimal(row.item_discounted_total)
+
+
+def undiscounted_amount(invoice, row):
+	"""What the discount of a calculated row comes off: its taxed total or its amount."""
+	return as_decimal(row.item_taxed_total if invoice.discount_after_tax else row.amount)
 
 
 def validate_invoice(invoice):
@@ -381,12 +385,12 @@ def _validate_row(invoice, row):
 		frappe.throw(_("Item quantity cannot be zero."))
 	if as_decimal(row.rate) < 0:
 		frappe.throw(_("Item rate cannot be negative."))
-	_validate_row_discount(row)
+	_validate_row_discount(invoice, row)
 
 
-def _validate_row_discount(row):
+def _validate_row_discount(invoice, row):
 	if row.set_item_discount_amount:
-		if not 0 <= as_decimal(row.item_discount_amount) <= abs(as_decimal(row.amount)):
+		if not 0 <= as_decimal(row.item_discount_amount) <= abs(undiscounted_amount(invoice, row)):
 			frappe.throw(_("Item discount amount cannot exceed the row amount."))
 	elif not 0 <= as_decimal(row.item_discount_percent) <= 100:
 		frappe.throw(_("Item discount percent must be between 0 and 100."))

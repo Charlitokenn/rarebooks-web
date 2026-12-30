@@ -41,8 +41,7 @@ export function usePOSSaleDiscount(
         previous.isOpenInPOS = false;
       }
       sale.isOpenInPOS = isOpen;
-      given = getSaleDiscount(sale);
-      currency = sale.currency;
+      readSale();
     },
     { immediate: true, flush: 'sync' }
   );
@@ -61,7 +60,7 @@ export function usePOSSaleDiscount(
     ([sale, , type, itemCount]) => {
       const previousCurrency = currency;
       currency = sale.currency || currency;
-      if (isReloading || !sale.fieldMap || sale.isSubmitted) {
+      if (!isOpen || isReloading || !sale.fieldMap || sale.isSubmitted) {
         return;
       }
 
@@ -97,6 +96,13 @@ export function usePOSSaleDiscount(
     }
   );
 
+  /** Takes the open sale as it is now, so nothing that changed before counts. */
+  function readSale() {
+    const sale = getSale();
+    given = getSaleDiscount(sale);
+    currency = sale.currency;
+  }
+
   async function set(discount: Discount | null) {
     const sale = getSale();
     // Removed first, given last, so a sale halfway there looks like neither.
@@ -112,16 +118,26 @@ export function usePOSSaleDiscount(
   return {
     set,
     setOpen(value: boolean) {
+      const isReopened = value && !isOpen;
+      const sale = getSale();
       isOpen = value;
-      getSale().isOpenInPOS = value;
+      sale.isOpenInPOS = value;
+      if (!isReopened) {
+        return;
+      }
+
+      // The Sales Invoice form may have changed the sale; what it kept stays (AC-24).
+      readSale();
+      if (given && !sale.items?.length && !sale.isSubmitted) {
+        void set(null);
+      }
     },
     async reload(load: () => Promise<unknown>) {
       isReloading = true;
       try {
         await load();
       } finally {
-        given = getSaleDiscount(getSale());
-        currency = getSale().currency;
+        readSale();
         isReloading = false;
       }
     },

@@ -7,7 +7,7 @@ theirs, so it never counts. The caller decides which invoices are held to the li
 from frappe import _
 from frappe.utils import fmt_money
 
-from frappe_books.accounting.invoice import row_discount
+from frappe_books.accounting.invoice import row_discount, undiscounted_amount
 from frappe_books.accounting.money import as_decimal, plain_number, rounded, sum_decimal
 from frappe_books.commerce import pricing, sale_discount
 from frappe_books.commerce.pos_profiles import invoice_profile, profile_value
@@ -48,8 +48,7 @@ def _above_percent(invoice, percent):
 	if not percent:
 		return ""
 	for row in _cashier_rows(invoice):
-		undiscounted = row.item_taxed_total if invoice.discount_after_tax else row.amount
-		allowed = rounded(as_decimal(undiscounted) * percent / 100, invoice.currency)
+		allowed = rounded(undiscounted_amount(invoice, row) * percent / 100, invoice.currency)
 		given = sale_discount.line_discount(row)
 		if given > (allowed if row.set_item_discount_amount else percent):
 			if _is_amount_lower(invoice, line_total(invoice, row), allowed):

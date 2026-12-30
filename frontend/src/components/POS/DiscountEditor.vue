@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" class="flex flex-col gap-4" @keydown.enter.prevent="commit">
+  <div ref="root" class="flex flex-col gap-4">
     <FrappeTabButtons
       v-if="!onlyRemove"
       fluid
@@ -10,7 +10,12 @@
       @update:model-value="(value) => setType(value as DiscountType)"
     />
 
-    <div v-if="!onlyRemove" class="flex flex-col gap-1.5">
+    <!-- Only the field: Enter on a button must still press it. -->
+    <div
+      v-if="!onlyRemove"
+      class="flex flex-col gap-1.5"
+      @keydown.enter.prevent="commit"
+    >
       <component
         :is="type === 'Percent' ? Float : Currency"
         :key="type"

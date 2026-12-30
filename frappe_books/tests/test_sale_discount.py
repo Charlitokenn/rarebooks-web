@@ -469,6 +469,21 @@ class IntegrationTestSaleDiscount(IntegrationTestCase):
 						sale, "" if is_allowed else r"come to .*50\.\d\d\. The maximum is .*50\.00\."
 					)
 
+	# covers: AC-3
+	def test_a_line_amount_can_be_all_that_it_comes_off(self):
+		# 18% tax makes the line 354, which is what a discount after tax comes off.
+		for after_tax, whole in ((0, 300), (1, 354)):
+			for amount, is_allowed in ((whole, True), (whole + 1, False)):
+				with self.subTest(after_tax=after_tax, amount=amount):
+					sale = self.sale([(300, 1)], tax=self.tax, discount_after_tax=after_tax)
+					sale.items[0].update(line_discount(amount=amount))
+					if is_allowed:
+						sale.insert()
+						self.assertEqual((sale.total_discount, sale.grand_total), (whole, 0))
+					else:
+						with self.assertRaisesRegex(frappe.ValidationError, "cannot exceed the row amount"):
+							sale.insert()
+
 	# covers: AC-28
 	def test_the_limit_that_allows_less_is_named(self):
 		for percent, amount, message in (

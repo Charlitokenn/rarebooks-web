@@ -405,6 +405,38 @@ test('only the sale open in the POS lets its previews take the discount off', as
   assert.equal(sale.value.isOpenInPOS, true);
 });
 
+// covers: spec 0050 AC-15, AC-24
+test('a sale edited while the POS is left keeps its discount', async (t) => {
+  const { sale, saleDiscount, shown } = await openSale(t);
+  await saleDiscount.set({ type: 'Amount', value: fyo.pesa(5) });
+  await settle();
+  saleDiscount.setOpen(false);
+  sale.value.currency = 'USD';
+  await settle();
+  assert.equal(sale.value.sale_discount_type, 'Amount');
+
+  // What the form saved is what the POS goes on from.
+  saleDiscount.setOpen(true);
+  await settle();
+  assert.equal(sale.value.sale_discount_type, 'Amount');
+  assert.deepEqual(shown, []);
+  sale.value.currency = 'TZS';
+  await settle();
+  assert.equal(sale.value.sale_discount_type, null);
+  assert.equal(shown.length, 1);
+
+  // A cart emptied meanwhile still loses its discount before the next customer.
+  await saleDiscount.set({ type: 'Percent', value: 10 });
+  saleDiscount.setOpen(false);
+  sale.value.items = [];
+  await settle();
+  assert.equal(sale.value.sale_discount_type, 'Percent');
+  saleDiscount.setOpen(true);
+  await settle();
+  assert.equal(sale.value.sale_discount_type, null);
+  assert.equal(shown.length, 1);
+});
+
 /** What holds a discount off 100, in a sale in USD. */
 function getLimits({ base = 100, maximum = 0, left = null, given = 0 } = {}) {
   return {
