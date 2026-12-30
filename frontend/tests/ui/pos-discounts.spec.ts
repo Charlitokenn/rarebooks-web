@@ -339,6 +339,104 @@ for (const layout of ['Classic', 'Modern']) {
       await expect(cart.getByLabel('Order totals')).toContainText('240.00');
     });
 
+    test('Escape in the coupon dialog brings back an amount, with None still to clear it', async ({
+      page,
+    }) => {
+      const cart = page.getByRole('complementary', { name: 'Cart' });
+      await giveSaleDiscount(page, 0, 30);
+      await cart.getByRole('button', { name: 'Coupon' }).click();
+      const coupons = page.getByRole('dialog', { name: 'Coupon code' });
+      await coupons.getByRole('combobox').fill('FOSS');
+      await page.getByRole('option', { name: 'FOSSCLUB' }).click();
+      await expect(page.locator('aside dl')).toContainText('456.00');
+      await coupons.getByRole('button', { name: 'Done' }).focus();
+      await page.keyboard.press('Escape');
+      await expect(coupons).toBeHidden();
+      await expect(cart.getByLabel('Order totals')).toContainText('450.00');
+
+      await cart.getByRole('button', { name: /^Sale discount: .*30/ }).click();
+      const dialog = page.getByRole('dialog', { name: 'Sale discount' });
+      await dialog.getByRole('radio', { name: '%' }).click();
+      // Switching alone keeps the amount.
+      await expect(dialog).toContainText('450.00');
+      await dialog.getByRole('button', { name: 'None' }).click();
+      await expect(dialog).toContainText('480.00');
+      await expect(
+        dialog.getByRole('button', { name: 'Remove discount' })
+      ).toBeHidden();
+    });
+
+    test('the keyboard alone gives a discount, and focus returns to its button', async ({
+      page,
+    }) => {
+      const cart = page.getByRole('complementary', { name: 'Cart' });
+      await cart.getByRole('button', { name: `Add discount ${tea}` }).focus();
+      await page.keyboard.press('Enter');
+      const dialog = page.getByRole('dialog', { name: 'Discount' });
+      await expect(
+        dialog.getByRole('textbox', { name: 'Discount %' })
+      ).toBeFocused();
+
+      await page.keyboard.type('150');
+      await page.keyboard.press('Enter');
+      await expect(dialog.getByRole('alert')).toHaveText(
+        'Discount percent cannot be greater than 100.'
+      );
+      await dialog.getByRole('textbox').focus();
+      await page.keyboard.press('ControlOrMeta+A');
+      await page.keyboard.type('10');
+      await page.keyboard.press('Enter');
+      await expect(dialog).toContainText('432.00');
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(
+        cart.getByRole('button', { name: `10% off ${tea}` })
+      ).toBeFocused();
+    });
+
+    test('the open sheet holds back the quantity keys', async ({ page }) => {
+      const cart = page.getByRole('complementary', { name: 'Cart' });
+      const getQuantity = () =>
+        page.evaluate(
+          () => (window as any).posFixture.pos.sinvDoc.items[0].quantity
+        );
+      const typeQuantity = async (digit: number) => {
+        await page.keyboard.down('q');
+        await page.keyboard.press(`Digit${digit}`);
+        await page.keyboard.up('q');
+      };
+      // The app adds these when it shows the POS, which the fixture skips.
+      await page.evaluate(() => {
+        (window as any).posFixture.pos.addQuickQtyListeners();
+        (document.activeElement as HTMLElement | null)?.blur();
+      });
+      await typeQuantity(3);
+      await expect.poll(getQuantity).toBe(3);
+
+      await cart.getByRole('button', { name: 'Add sale discount' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Sale discount' });
+      await dialog.getByRole('button', { name: '10%' }).click();
+      await expect(dialog).toContainText('648.00');
+      await dialog.getByRole('button', { name: 'Done' }).focus();
+      await typeQuantity(5);
+      expect(await getQuantity()).toBe(3);
+    });
+
+    test('the open sheet holds back the Pay shortcut', async ({ page }) => {
+      const cart = page.getByRole('complementary', { name: 'Cart' });
+      await cart.getByRole('button', { name: 'Add sale discount' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Sale discount' });
+      await expect(dialog.getByRole('textbox')).toBeFocused();
+
+      await page.keyboard.press('ControlOrMeta+Shift+KeyP');
+
+      // Payment would open over it, and hide both from a screen reader.
+      await expect(
+        page.getByRole('dialog', { includeHidden: true })
+      ).toHaveCount(1);
+      await expect(dialog).toBeVisible();
+    });
+
     test('a sale discount that is no longer allowed can only be removed', async ({
       page,
     }) => {

@@ -104,6 +104,32 @@ test('features and totals show the fields that go with them', () => {
   assert.equal(invoice.getFieldState(invoice.fieldMap.exchange_rate).required, true);
 });
 
+// covers: spec 0050 AC-8, AC-12
+test('the form shows a POS sale discount read only, with the value in use', () => {
+  setSettings({ accounting: { enable_discounting: true } });
+  const getShown = (values) => {
+    const invoice = newInvoice('SalesInvoice', values);
+    const names = Object.values(getLayout(invoice))
+      .flatMap((tab) => Object.values(tab).flat())
+      .filter((name) => /sale_discount|cashier_discount|limit/.test(name));
+    for (const name of names) {
+      const state = invoice.getFieldState(invoice.fieldMap[name]);
+      assert.ok(state.readOnly, `${name} can be edited`);
+    }
+    return names;
+  };
+
+  assert.deepEqual(getShown({}), []);
+  assert.deepEqual(
+    getShown({ sale_discount_type: 'Percent', sale_discount_percent: 10 }),
+    ['sale_discount_type', 'sale_discount_percent']
+  );
+  assert.deepEqual(
+    getShown({ sale_discount_type: 'Amount', sale_discount_amount: fyo.pesa(5) }),
+    ['sale_discount_type', 'sale_discount_amount']
+  );
+});
+
 test('a submitted invoice hides what only a draft offers', () => {
   setSettings({ defaults: { sales_payment_account: 'Cash' } });
   const invoice = newInvoice('SalesInvoice', { docstatus: 1 });

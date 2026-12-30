@@ -196,6 +196,15 @@ test('a line discount is set, shown and taken off as one value', async () => {
   clearTimeout(row.parentdoc._previewTimer);
 });
 
+// covers: spec 0050 AC-2, AC-7
+test('a discount comes off the taxed total of a line where it applies after tax', () => {
+  const { getUndiscountedAmount } = posDiscounts;
+  const taxed = { item_taxed_total: fyo.pesa(118) };
+  const getBase = (values) => getUndiscountedAmount(makeRow(taxed, values));
+  assert.equal(getBase({ discount_after_tax: false }).float, 100);
+  assert.equal(getBase({ discount_after_tax: true }).float, 118);
+});
+
 // covers: spec 0050 AC-13
 test('a line takes no discount while the sale has one, and its sheet says why', () => {
   const { canDiscountRow, isSaleDiscountInTheWay } = posDiscounts;

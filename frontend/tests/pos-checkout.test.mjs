@@ -17,6 +17,8 @@ const paymentMethods = [
 ];
 
 let isNextLookupDenied = false;
+/** How the next counter payments fail before one goes through. */
+let paymentFailures = [];
 /** What the server works out otherwise from the next preview on. */
 let nextPreviewChange = {};
 const requests = await loadFrappeModels(frappeModels, respond);
@@ -35,6 +37,9 @@ function respond({ path, body }) {
   }
   if (method === 'get_sale_shortfalls') {
     return { message: [] };
+  }
+  if (method === 'pay_pos_invoice' && paymentFailures.length) {
+    return { status: 500, body: { exc_type: paymentFailures.shift() } };
   }
   if (method === 'pay_pos_invoice') {
     return { message: ['PAY-2001'] };
@@ -269,6 +274,26 @@ test('a sale whose total or discount changed is not submitted, and keeps no paym
   }
 });
 
+// covers: spec 0050 AC-23, AC-29
+test("the stopped checkout says the new total in the sale's own currency", async (t) => {
+  fyo.currencySymbols = { USD: '$', TZS: 'TSh' };
+  fyo.singles.SystemSettings = { currency: 'TZS' };
+  t.after(() => {
+    fyo.currencySymbols = {};
+    fyo.singles.SystemSettings = undefined;
+  });
+  for (const [currency, total] of [
+    ['TZS', 'TSh 550.00'],
+    ['USD', '$ 550.00'],
+  ]) {
+    const checkout = await startCheckout(makeSale({ currency }));
+    nextPreviewChange = { grand_total: 550, outstanding_amount: 550 };
+    await assert.rejects(checkout.checkout({ pay: true }), {
+      message: `The total is now ${total}. Check the payment and try again.`,
+    });
+  }
+});
+
 test('a draft sale submitted unpaid has no payment rows and names no payments', async () => {
   const sale = makeSale({
     payments: [{ payment_method: 'Cash', amount: fyo.pesa(500) }],
@@ -317,6 +342,40 @@ test('a submitted sale is paid at the counter', async () => {
       },
     ],
   });
+});
+
+// covers: spec 0050 AC-31
+test('a submitted sale is paid whatever its discounts and the limits are now', async () => {
+  const sale = markSubmitted(
+    makeSale({ discount_limit_message: 'The maximum is 50.' })
+  );
+  const checkout = await startCheckout(sale);
+  const { payments } = await checkout.checkout({ pay: true });
+  assert.deepEqual(await payments, ['PAY-2001']);
+});
+
+test('a counter payment the database rolled back is sent again', async (t) => {
+  t.after(() => (paymentFailures = []));
+  const checkout = await startCheckout(markSubmitted(makeSale()));
+  paymentFailures = ['QueryDeadlockError'];
+  requests.length = 0;
+
+  const { payments } = await checkout.checkout({ pay: true });
+
+  assert.deepEqual(await payments, ['PAY-2001']);
+  assert.equal(requests.length, 2);
+  assert.deepEqual(requests[1].body, requests[0].body);
+});
+
+test('a counter payment that failed otherwise is never sent twice', async (t) => {
+  t.after(() => (paymentFailures = []));
+  const checkout = await startCheckout(markSubmitted(makeSale()));
+  paymentFailures = ['QueryTimeoutError'];
+  requests.length = 0;
+
+  await assert.rejects(checkout.checkout({ pay: true }));
+
+  assert.equal(requests.length, 1);
 });
 
 test('a reset tender starts again at what the next sale is due', async () => {

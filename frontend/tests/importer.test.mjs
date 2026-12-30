@@ -94,6 +94,22 @@ test('an invoice template keeps Books’ column order, without the quantity the 
   assert.ok(!headers.includes('Qty (Items)'));
 });
 
+// covers: spec 0050 AC-12
+test('an invoice file has no column for a POS sale discount or its limits', () => {
+  const importer = new Importer('SalesInvoice', fyo);
+  const fieldnames = [...importer.templateFieldsMap.values()].map(
+    ({ fieldname }) => fieldname
+  );
+
+  assert.ok(fieldnames.includes('item_discount_percent'));
+  assert.deepEqual(
+    fieldnames.filter((name) =>
+      /sale_discount|cashier_discount|discount_limit/.test(name)
+    ),
+    []
+  );
+});
+
 // covers: AC-12
 test('an expense template holds its rows, without the values the server sets', () => {
   const importer = new Importer('Expense', fyo);

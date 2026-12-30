@@ -2,12 +2,16 @@
 
 import re
 from decimal import Decimal
+from html import unescape
+from pathlib import Path
 from unittest.mock import patch
 
 import frappe
+from babel.messages.pofile import read_po
 from frappe.api.v2 import read_doc, run_doc_method
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, nowdate, set_request
+from frappe.utils.print_utils import get_print
 
 from frappe_books.accounting.returns import map_return
 from frappe_books.currency import smallest_unit
@@ -17,6 +21,7 @@ from frappe_books.frappe_books.doctype.books_pos_opening_shift.test_books_pos_op
 	start_pos_shift,
 )
 from frappe_books.frappe_books.doctype.books_sales_invoice.books_sales_invoice import pay_pos_invoice
+from frappe_books.printing import books_format
 from frappe_books.reports import gst
 from frappe_books.reports.dashboard import get_best_sellers
 from frappe_books.tests.accounting import (
@@ -75,6 +80,18 @@ class IntegrationTestSaleDiscount(IntegrationTestCase):
 						self.assertTrue(0 <= share <= row.amount)
 						self.assertEqual(row.item_discounted_total, row.amount - share)
 					self.assertEqual(sale.grand_total, 1001 - sale.total_discount)
+
+	# covers: AC-6
+	def test_a_small_discount_on_many_rows_never_takes_more_than_a_row(self):
+		party = make_party(self.receivable.name, currency="JPY")
+		for amount in (1, 3, 11, 12):
+			with self.subTest(amount=amount):
+				sale = self.sale(
+					[(1, 1)] * 12, party=party.name, exchange_rate=2, **discount(amount=amount)
+				).insert()
+				self.assertEqual(sum(shares(sale)), amount)
+				self.assertTrue(all(share in (0, 1) for share in shares(sale)))
+				self.assertEqual(sale.grand_total, 12 - amount)
 
 	# covers: AC-5
 	def test_a_percent_follows_the_cart_and_an_amount_stays(self):
@@ -139,6 +156,17 @@ class IntegrationTestSaleDiscount(IntegrationTestCase):
 		entries = ledger_entries(sale.doctype, sale.name)
 		self.assertEqual(debits(entries, self.receivable.name), 106200)
 		self.assertEqual(debits(entries, self.expense.name), 11800)
+
+	# covers: AC-8
+	def test_a_receipt_prints_one_discount_line(self):
+		sale = self.sale([(60000, 1), (40000, 1)], tax=self.tax, **discount(percent=5)).insert().submit()
+		amount = books_format(sale.total_discount, "Currency", sale.currency)
+		for print_format in ("Business-POS - Sales Invoice", "Business - Sales Invoice"):
+			with self.subTest(print_format=print_format):
+				html = unescape(get_print(sale.doctype, sale.name, print_format))
+				self.assertEqual(html.count(">Discount<"), 1)
+				self.assertRegex(html, rf">Discount</\w+>\s*<[^>]+>{re.escape(amount)}<")
+				self.assertNotIn("Sale Discount", html)
 
 	# covers: AC-10
 	def test_a_full_return_gives_back_what_was_billed(self):
@@ -542,6 +570,63 @@ class IntegrationTestSaleDiscount(IntegrationTestCase):
 			# Its own form shows no limits; only a save checks them.
 			self.assertEqual(invoice.reload().discount_limit_message, "")
 
+	# covers: AC-18, AC-27
+	def test_only_a_user_who_can_change_the_limits_may_pass_them_outside_the_pos(self):
+		frappe.db.set_single_value("Books Inventory Settings", "enable_point_of_sale", 1)
+		frappe.db.set_single_value("Books Pos Settings", {"can_change_rate": 1, "can_edit_discount": 1})
+		user = ensure_user("discount-user@example.com", "Books User")
+		manager = ensure_user("discount-manager@example.com", "Books Manager")
+		for limits, message in (
+			({"percent": 5}, "above the maximum of 5%"),
+			({"amount": 5}, "The maximum is"),
+		):
+			with self.subTest(limits=limits):
+				self.limit(**limits)
+				for discounted, refusal in ((6, message), (5, "")):
+					invoice = self.sale([(100, 1)], is_pos=0)
+					invoice.items[0].update(line_discount(percent=discounted))
+					with self.set_user(user):
+						self.assert_saves(invoice, not refusal, refusal)
+
+				invoice = self.sale([(100, 1)], is_pos=0)
+				invoice.items[0].update(line_discount(percent=6))
+				with self.set_user(manager):
+					self.assert_saves(invoice, True)
+
+	# covers: AC-18, AC-27
+	def test_a_row_that_claims_a_rule_or_to_be_free_is_still_held(self):
+		"""A rule's discounts and free rows don't count, so a changed request must not pass as one."""
+		rule = self.pricing_rule(is_enabled=0)
+		self.limit(amount=20)
+		for forged in ({"pricing_rule": rule.name}, {"is_free_item": 1}):
+			with self.subTest(forged=forged):
+				sale = self.sale([(100, 1), (100, 1)])
+				sale.items[1].update({**forged, **line_discount(amount=50)})
+				sale.preview(drop_sale_discount=True)
+				if "is_free_item" in forged:
+					# Only the server gives free rows, so this one goes.
+					self.assertEqual((len(sale.items), sale.total_discount), (1, 0))
+				else:
+					self.assertIn("The maximum is", sale.discount_limit_message)
+					self.assertRaisesRegex(frappe.ValidationError, "The maximum is", sale.insert)
+
+	# covers: AC-17, AC-26
+	def test_only_a_manager_can_change_the_limits(self):
+		self.limit(5, 5)
+		profile = self.pos_profile()
+		for role in ("Books Cashier", "Books User"):
+			with self.set_user(ensure_user(f"limits-{frappe.scrub(role)}@example.com", role)):
+				for doc in (
+					frappe.get_single("Books Pos Settings"),
+					frappe.get_doc(profile.doctype, profile.name),
+				):
+					with self.subTest(role=role, doctype=doc.doctype):
+						doc.update(
+							{"max_discount_percent": 0, "max_discount_amount": 0, "can_edit_discount": 1}
+						)
+						self.assertRaises(frappe.PermissionError, doc.save)
+		self.assertEqual(frappe.db.get_single_value("Books Pos Settings", "max_discount_amount"), 5)
+
 	# covers: AC-29
 	def test_the_maximum_amount_follows_the_exchange_rate(self):
 		party = make_party(self.receivable.name, currency="JPY")
@@ -623,6 +708,51 @@ class IntegrationTestSaleDiscount(IntegrationTestCase):
 		empty.preview(drop_sale_discount=True)
 		self.assertEqual((empty.discount_limit_message, empty.cashier_discount_total), ("", 0))
 
+	# covers: AC-21, AC-33
+	def test_every_discount_text_is_in_swahili(self):
+		app = Path(frappe.get_app_path("frappe_books"))
+		with open(app / "locale" / "sw.po", "rb") as file:
+			swahili = read_po(file, locale="sw")
+		texts = set()
+		for path in ("commerce/sale_discount.py", "commerce/discount_limits.py"):
+			texts |= set(re.findall(r'_\(\s*"([^"]+)"', (app / path).read_text()))
+		pos = app.parent / "frontend/src"
+		for path in (
+			"utils/posDiscounts.ts",
+			"utils/posSaleDiscount.ts",
+			*(
+				f"components/POS/{name}.vue"
+				for name in (
+					"DiscountEditor",
+					"LineDiscountButton",
+					"LineDiscountEditor",
+					"SaleDiscountButton",
+					"SaleDiscountEditor",
+				)
+			),
+		):
+			texts |= {as_message(text) for text in re.findall(r"\bt`([^`]+)`", (pos / path).read_text())}
+		texts |= {
+			df.label
+			for doctype in ("Books Pos Settings", "Books Pos Profile", "Books Sales Invoice")
+			for df in frappe.get_meta(doctype).fields
+			if re.match("max_discount|sale_discount", df.fieldname)
+		}
+		texts |= {
+			df.description
+			for df in frappe.get_meta("Books Pos Settings").fields
+			if df.fieldname.startswith("max_discount")
+		}
+		self.assertGreater(len(texts), 30)
+		# An error passed on as it is has no words of its own.
+		for text in sorted(texts - {"{0}"}):
+			with self.subTest(text=text):
+				message = swahili.get(text)
+				self.assertTrue(message and message.string and not message.fuzzy, "Not translated")
+				self.assertEqual(
+					sorted(re.findall(r"{\d}", message.string)), sorted(re.findall(r"{\d}", text))
+				)
+
 	def limit(self, percent=0, amount=0):
 		frappe.db.set_single_value(
 			"Books Pos Settings", {"max_discount_percent": percent, "max_discount_amount": amount}
@@ -700,6 +830,12 @@ class IntegrationTestSaleDiscount(IntegrationTestCase):
 				**values,
 			}
 		).insert()
+
+
+def as_message(template):
+	"""A TypeScript `t` text as its message, e.g. `${percent}% off` as {0}% off."""
+	parts = re.split(r"\$\{[^}]*\}", template)
+	return parts[0] + "".join(f"{{{index}}}{part}" for index, part in enumerate(parts[1:]))
 
 
 def discount(percent=None, amount=None):
