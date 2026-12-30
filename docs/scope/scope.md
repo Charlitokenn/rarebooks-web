@@ -63,7 +63,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 48 | Store load speed on cheap phones | Slice 26 | in-progress |
 | 49 | User docs for the online store | Slice 26 | done |
 | 50 | POS tab on phones | Slice 27 | done |
-| 51 | POS discounts | Slice 28 | in-progress |
+| 51 | POS discounts | Slice 28 | done |
 
 ## Already built
 
@@ -880,7 +880,7 @@ spec [0049](../specs/0049-phone-pos-tab.md) · code in `frontend/src/mobile/tabG
 
 ## Slice 28: POS discounts
 
-### 51. POS discounts · in-progress
+### 51. POS discounts · done
 A discount button on each cart line and one discount sheet, the same on the phone and the web; a discount on the whole sale that the server splits across the items; and optional limits for cashiers, a maximum percent and a maximum amount per sale.
 **Done when:** a cashier can give, change and remove a line or sale discount on the phone and the web; tax, receipts, returns and reports agree with it; it never combines with a pricing rule or coupon; the server refuses anything above either maximum; and a cart above one says so and blocks Pay.
 spec [0050](../specs/0050-pos-discounts/index.md)

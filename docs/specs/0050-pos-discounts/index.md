@@ -1,7 +1,7 @@
 # 0050. POS discounts: line button and sheet, sale discount, and maximums
 
 **Date**: 2026-12-29, updated 2026-12-30 (maximum discount amount)
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
