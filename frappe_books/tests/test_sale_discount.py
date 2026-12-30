@@ -503,6 +503,13 @@ class IntegrationTestSaleDiscount(IntegrationTestCase):
 		rated.docstatus = 0
 		self.assertRaisesRegex(frappe.ValidationError, "The maximum is", rated.save)
 
+	# covers: AC-27, AC-31
+	def test_a_lines_own_discount_leaves_out_its_share_of_the_sale_discount(self):
+		self.limit(amount=20)
+		sale = self.sale([(100, 1)], **discount(percent=10))
+		self.assert_limit(sale, "")
+		self.assertEqual((sale.items[0].cashier_discount, sale.cashier_discount_total), (0, 10))
+
 	# covers: AC-27
 	def test_a_return_and_an_online_order_are_exempt(self):
 		sale = self.sale([(100, 1)], **discount(percent=50)).insert()
