@@ -883,7 +883,7 @@ spec [0049](../specs/0049-phone-pos-tab.md) · code in `frontend/src/mobile/tabG
 ### 51. POS discounts · in-progress
 A discount button on each cart line and one discount sheet, the same on the phone and the web; a discount on the whole sale that the server splits across the items; and an optional maximum discount for cashiers.
 **Done when:** a cashier can give, change and remove a line or sale discount on the phone and the web; tax, receipts, returns and reports agree with it; it never combines with a pricing rule or coupon; and the server refuses anything above the maximum.
-spec [0050](../specs/0050-pos-discounts.md)
+spec [0050](../specs/0050-pos-discounts/index.md)
 code in `frontend/src/components/POS/`, `frontend/src/pages/POS/`, `frontend/src/utils/posDiscounts.ts`, `frontend/src/utils/posSaleDiscount.ts`, `frappe_books/commerce/sale_discount.py`
 - [x] Design it (spec): `/architect pos discounts`
 - [x] Build it: `/develop pos discounts`
