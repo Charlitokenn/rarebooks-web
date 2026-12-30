@@ -906,7 +906,7 @@ code in `frontend/src/components/POS/`, `frontend/src/pages/POS/`, `frontend/src
 ### 52. Items sold notifications · in-progress
 Managers get one push for each item sold at the POS or in a fulfilled online order: its picture, the quantity sold, what is left, the amount paid and the discount given. At most 5 per sale, plus one with the sale's total, and a switch of its own in Settings.
 **Done when:** a POS sale and a fulfilled online order each push one notification per item with the right amounts, discount and stock left; Android and Chrome show the item's picture and iPhones the same text without it; pictures stay private; a manager limited to some locations hears only of sales they may open; a refund sends nothing; a shop can turn it off and keep today's payment notifications; and nothing in it can block or undo a sale.
-spec [0052](../specs/0052-items-sold-notifications.md)
+spec [0052](../specs/0052-items-sold-notifications/index.md)
 code in `frappe_books/notifications/items_sold.py`, `frappe_books/notifications/item_pictures.py` and `frappe_books/pwa/service_worker.js`
 - [x] Design it (spec): `/architect items sold notifications`
 - [ ] Build it: `/develop items sold notifications`
