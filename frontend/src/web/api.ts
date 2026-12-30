@@ -16,6 +16,7 @@ import {
   ValidationError,
 } from 'fyo/utils/errors';
 import type { BootUserPermissions } from 'fyo/utils/permissions';
+import { t } from 'fyo/utils/translation';
 import { subscriptionStatus } from 'src/utils/refs';
 import type { AnalyticsBoot } from 'src/utils/analytics';
 import type { PushBoot } from 'src/utils/pushNotifications';
@@ -42,6 +43,7 @@ const errorClassByType: Record<string, ErrorClass | undefined> = {
   DuplicateEntryError,
   LinkExistsError: LinkValidationError,
   MandatoryError,
+  QueryDeadlockError: ValidationError,
   TimestampMismatchError: ConflictError,
 };
 
@@ -54,6 +56,14 @@ const errorClassByStatus: Record<number, ErrorClass | undefined> = {
 
 /** Browsers reject fetch with these messages when the network is down. */
 const CONNECTION_FAILURE = /failed to fetch|load failed|networkerror/i;
+
+/**
+ * How often a request the database rolled back is sent, and the longest first
+ * wait between two tries, which then doubles. The waits are random, so counters
+ * that met once don't meet again on the next try.
+ */
+const ROLLED_BACK_TRIES = 6;
+const ROLLED_BACK_WAIT = 150;
 
 const LOGIN_URL = `/login?redirect-to=${encodeURIComponent('/books/')}`;
 
@@ -68,6 +78,8 @@ export const hasLostConnection = ref(false);
 export interface CallOptions {
   /** Build a lock error from the stored status, without fetching a fresh one (the status call itself). */
   skipLockStatus?: boolean;
+  /** Send again what the database rolled back; only for a method that never commits partway. */
+  retryRolledBack?: boolean;
 }
 
 export async function call<T>(
@@ -76,10 +88,44 @@ export async function call<T>(
   options: CallOptions = {}
 ): Promise<T> {
   try {
-    return await reachServer(() => frappeCall<T>(method, args));
+    const send = () => reachServer(() => frappeCall<T>(method, args));
+    return await (options.retryRolledBack
+      ? retryRolledBack(
+          send,
+          (error) => (error as FrappeResourceError).exc_type
+        )
+      : send());
   } catch (error) {
     await leaveIfSessionExpired((error as FrappeResourceError).status);
     throw await toBooksError(error, options);
+  }
+}
+
+/**
+ * Sends a request again when another one changed the same rows at the same
+ * moment, as when two counters sell to the walk in customer at once. Only
+ * `QueryDeadlockError` counts: with it the database undid everything the request
+ * wrote, so nothing is saved or paid twice. After any other failure, a lost
+ * connection too, the first try may have been saved.
+ */
+export async function retryRolledBack<T>(
+  send: () => Promise<T>,
+  getErrorType: (error: unknown) => string | undefined
+): Promise<T> {
+  for (let tried = 1; ; tried++) {
+    try {
+      return await send();
+    } catch (error) {
+      const isRolledBack = getErrorType(error) === 'QueryDeadlockError';
+      if (!isRolledBack || tried === ROLLED_BACK_TRIES) {
+        throw error;
+      }
+
+      const longest = ROLLED_BACK_WAIT * 2 ** (tried - 1);
+      await new Promise((resolve) =>
+        setTimeout(resolve, Math.random() * longest)
+      );
+    }
   }
 }
 
@@ -115,6 +161,11 @@ export function getServerError(
       excType,
       status
     );
+  }
+
+  // The database's own text means nothing to a user, and Frappe sends it empty.
+  if (excType === 'QueryDeadlockError') {
+    message = t`Something else changed at the same moment. Try again.`;
   }
 
   const ServerError =

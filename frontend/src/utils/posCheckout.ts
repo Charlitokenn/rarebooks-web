@@ -276,14 +276,18 @@ async function payInvoice(
     return [];
   }
 
-  return await call<string[]>(PAY_POS_INVOICE, {
-    invoice,
-    payments: tenders.map((tender) => ({
-      ...tender,
-      amount: tender.amount.float,
-      clearance_date: tender.clearance_date
-        ? DateTime.fromJSDate(tender.clearance_date).toISODate()
-        : null,
-    })),
-  });
+  return await call<string[]>(
+    PAY_POS_INVOICE,
+    {
+      invoice,
+      payments: tenders.map((tender) => ({
+        ...tender,
+        amount: tender.amount.float,
+        clearance_date: tender.clearance_date
+          ? DateTime.fromJSDate(tender.clearance_date).toISODate()
+          : null,
+      })),
+    },
+    { retryRolledBack: true }
+  );
 }

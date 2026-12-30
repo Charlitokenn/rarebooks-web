@@ -627,6 +627,24 @@ class IntegrationTestPosCounterLock(IntegrationTestCase):
 				closing.submit()
 				self.assertEqual(cash_amounts(closing).expected_amount, 10)
 
+	@timeout(20, "The second sale never got its number")
+	def test_two_counters_saving_at_once_both_get_a_number(self):
+		with self.secondary_connection():
+			require_snapshot_isolation(self)
+			# The request reads first, so its snapshot is older than the other counter's sale.
+			second = self.new_sale()
+			self.assertIsNone(frappe.db.exists("Books Sales Invoice", {"party": self.party}))
+
+		with self.primary_connection():
+			first = self.keep(self.new_sale().insert())
+			frappe.db.commit()
+
+		with self.secondary_connection():
+			self.keep(second.insert())
+			frappe.db.commit()
+
+		self.assertEqual(series_count(second.name), series_count(first.name) + 1)
+
 	@timeout(20, "One profile's counter lock held up another profile")
 	def test_a_counter_lock_leaves_other_profiles_free(self):
 		# covers: AC-5
@@ -665,6 +683,19 @@ class IntegrationTestPosCounterLock(IntegrationTestCase):
 				"items": [{"item": self.item, "account": self.income, "rate": 10, "quantity": 1}],
 			}
 		)
+
+
+def series_count(name):
+	"""The number at the end of a document's name, e.g. 1024 for SINV-1024."""
+	return int(name.rsplit("-", 1)[1])
+
+
+def require_snapshot_isolation(test):
+	"""Work as MariaDB 11.8 does by default, on this connection only."""
+	if not frappe.db.sql("show variables like 'innodb_snapshot_isolation'"):
+		test.skipTest("This MariaDB has no innodb_snapshot_isolation")
+	frappe.db.sql("set session innodb_snapshot_isolation = on")
+	frappe.db.commit()
 
 
 def snapshot_isolation():

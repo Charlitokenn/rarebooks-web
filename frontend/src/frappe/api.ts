@@ -7,6 +7,7 @@ import {
   getServerError,
   leaveIfSessionExpired,
   reachServer,
+  retryRolledBack,
 } from 'src/web/api';
 import { showServerMessages, type ServerMessage } from './serverMessages';
 
@@ -185,10 +186,22 @@ export async function getMethod<T>(
   return (await request<T>('GET', ['method', method], { params })).data;
 }
 
+/** Sends a request, again when the database rolled it back (see `retryRolledBack`). */
 async function request<T>(
   method: string,
   path: string[],
   options: RequestOptions = {}
+): Promise<ResponseBody<T>> {
+  return await retryRolledBack(
+    () => sendRequest<T>(method, path, options),
+    (error) => (error as { excType?: string }).excType
+  );
+}
+
+async function sendRequest<T>(
+  method: string,
+  path: string[],
+  options: RequestOptions
 ): Promise<ResponseBody<T>> {
   const url = `/api/v2/${path.map(encodeURIComponent).join('/')}`;
   const response = await reachServer(() =>

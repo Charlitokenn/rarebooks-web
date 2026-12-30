@@ -1,6 +1,7 @@
 """Number series for transactions, batches and serial numbers, counted in Frappe's tabSeries."""
 
 import re
+from contextlib import contextmanager
 
 import frappe
 from frappe import _
@@ -42,7 +43,7 @@ class SeriesNamingMixin:
 			frappe.throw(
 				_("Number series {0} is not for {1} documents.").format(series.name, _(self.doctype))
 			)
-		self.name = make_autoname(series.pattern)
+		self.name = next_name(series.pattern)
 
 	def set_number_series(self):
 		"""Number the document by the default series when none is chosen."""
@@ -58,6 +59,32 @@ def default_series(doctype):
 def series_pattern(prefix, digits):
 	"""The `make_autoname` key that numbers `prefix` with `digits` digits, e.g. SINV-.####."""
 	return f"{prefix}.{'#' * max(digits, 1)}"
+
+
+def next_name(pattern):
+	"""Take the next number of `pattern`, even when another request took one since this one began."""
+	with latest_counter_read():
+		return make_autoname(pattern)
+
+
+@contextmanager
+def latest_counter_read():
+	"""Let a locking read see the newest row instead of failing when it changed since the snapshot.
+
+	With MariaDB's `innodb_snapshot_isolation` (on by default from 11.8) that read fails with error 1020
+	and rolls the whole transaction back, so two counters saving at once lose a sale. A series counter
+	only needs its latest value, and its row lock already keeps the numbers unique. Other reads must keep
+	the check, so wrap nothing but the counter in this.
+	"""
+	setting = frappe.db.sql("show variables like 'innodb_snapshot_isolation'")
+	if not setting or setting[0][1] != "ON":
+		yield
+		return
+	frappe.db.sql("set session innodb_snapshot_isolation = off")
+	try:
+		yield
+	finally:
+		frappe.db.sql("set session innodb_snapshot_isolation = on")
 
 
 def start_series(pattern, start):
@@ -92,7 +119,7 @@ def unused_names(doctype, pattern, count):
 	"""Skip numbers already used by hand-named records, as ERPNext names batches."""
 	names = []
 	while len(names) < count:
-		drawn = [make_autoname(pattern) for _ in range(count - len(names))]
+		drawn = [next_name(pattern) for _ in range(count - len(names))]
 		taken = set(frappe.get_all(doctype, filters={"name": ["in", drawn]}, pluck="name"))
 		names += [name for name in drawn if name not in taken]
 	return names

@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
-import { call, errors, getDocuments } from './helpers/accounting.mjs';
+import {
+  call,
+  errors,
+  getDocuments,
+  insertDocument,
+} from './helpers/accounting.mjs';
 
 const LOGIN_URL = '/login?redirect-to=%2Fbooks%2F';
 
@@ -108,4 +113,62 @@ test("a signed-in user's refusal stays an error", async () => {
   respondWith(403, 'PermissionError');
   const result = await getRedirect(call('method'));
   assert.deepEqual(result, { href: undefined, settled: true });
+});
+
+/** Answers a v2 request with each status in turn, and counts the requests. */
+function respondInTurn(...answers) {
+  const sent = [];
+  globalThis.fetch = async (url, { body }) => {
+    sent.push(body);
+    const answer = answers[Math.min(sent.length, answers.length) - 1];
+    if (answer instanceof Error) throw answer;
+    const [status, type] = answer;
+    const errors = type && [{ type, message: '' }];
+    return new Response(JSON.stringify({ data: 'saved', errors }), { status });
+  };
+  return sent;
+}
+
+const ROLLED_BACK = [500, 'QueryDeadlockError'];
+
+test('a save the database rolled back is sent again, unchanged', async () => {
+  const sent = respondInTurn(ROLLED_BACK, ROLLED_BACK, [200]);
+  assert.equal(await insertDocument('Books Sales Invoice', { a: 1 }), 'saved');
+  assert.deepEqual(sent, Array(3).fill('{"a":1}'));
+});
+
+test('a save that keeps being rolled back ends with words for the user', async (context) => {
+  context.mock.method(Math, 'random', () => 0);
+  const sent = respondInTurn(ROLLED_BACK);
+  const error = await insertDocument('Item', {}).catch((error) => error);
+  assert.ok(error instanceof errors.ValidationError);
+  assert.match(error.message, /changed at the same moment\. Try again/);
+  assert.equal(sent.length, 6);
+});
+
+for (const [name, answer] of [
+  ['a lost connection', new TypeError('Failed to fetch')],
+  ['another server error', [500, 'ZeroDivisionError']],
+  ['a lock timeout', [500, 'QueryTimeoutError']],
+  ['a refusal', [417, 'ValidationError']],
+]) {
+  test(`${name} is never sent again, since the save may have gone through`, async () => {
+    const sent = respondInTurn(answer, [200]);
+    await assert.rejects(insertDocument('Item', {}));
+    assert.equal(sent.length, 1);
+  });
+}
+
+test('a method call is sent again only when it asks for it', async () => {
+  let sent = 0;
+  globalThis.fetch = async () => {
+    sent++;
+    return sent % 2
+      ? new Response('{"exc_type":"QueryDeadlockError"}', { status: 500 })
+      : new Response('{"message":"paid"}');
+  };
+  assert.equal(await call('pay', {}, { retryRolledBack: true }), 'paid');
+  assert.equal(sent, 2);
+  await assert.rejects(call('pay'));
+  assert.equal(sent, 3);
 });

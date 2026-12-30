@@ -3,9 +3,11 @@
 
 import frappe
 from frappe.model.naming import InvalidNamingSeriesError, make_autoname
-from frappe.tests import IntegrationTestCase
+from frappe.tests import IntegrationTestCase, timeout
 
+from frappe_books.series import next_name
 from frappe_books.tests.accounting import make_number_series
+from frappe_books.tests.test_pos_profiles import require_snapshot_isolation, snapshot_isolation
 
 
 class IntegrationTestBooksNumberSeries(IntegrationTestCase):
@@ -77,6 +79,40 @@ class IntegrationTestBooksNumberSeries(IntegrationTestCase):
 			{"doctype": "Books Journal Entry", "number_series": make_number_series("Payment")}
 		)
 		self.assertRaisesRegex(frappe.ValidationError, "is not for Books Journal Entry", journal.insert)
+
+	@timeout(20, "The second connection never got a number")
+	def test_a_number_taken_meanwhile_costs_the_request_nothing(self):
+		"""MariaDB rolls the whole transaction back when it refuses a stale locking read, so the writes
+		made before the number was taken must still be there after it."""
+		series = make_series(f"TEST-{frappe.generate_hash(length=6)}-")
+		frappe.db.commit()
+		self.addCleanup(remove_series, series.name)
+		with self.secondary_connection():
+			require_snapshot_isolation(self)
+			note = frappe.get_doc({"doctype": "ToDo", "description": series.name}).insert()
+
+		with self.primary_connection():
+			self.assertEqual(next_name(series.pattern), f"{series.name}0001")
+			frappe.db.commit()
+
+		with self.secondary_connection():
+			self.assertEqual(next_name(series.pattern), f"{series.name}0002")
+			self.assertEqual(next_name(series.pattern), f"{series.name}0003")
+			self.assertTrue(frappe.db.exists("ToDo", note.name))
+			# Every other read keeps the protection.
+			self.assertTrue(snapshot_isolation())
+			frappe.db.rollback()
+
+		with self.primary_connection():
+			frappe.db.rollback()
+			self.assertEqual(next_name(series.pattern), f"{series.name}0002")
+
+
+def remove_series(name):
+	frappe.db.rollback()
+	frappe.delete_doc("Books Number Series", name)
+	frappe.db.delete("Series", {"name": name})
+	frappe.db.commit()
 
 
 def make_series(prefix, start=1, pad_zeros=4):
