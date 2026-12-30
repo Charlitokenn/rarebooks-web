@@ -23,6 +23,7 @@ from frappe.www import robots
 from markupsafe import Markup
 from rq.timeouts import JobTimeoutException
 
+from frappe_books.queueing import enqueue_or_fail_fast
 from frappe_books.store import images, pages, pictures
 from frappe_books.store.catalogue import clear_catalogue, get_catalogue, is_listed
 from frappe_books.store.settings import DOCTYPE as SETTINGS
@@ -413,7 +414,7 @@ def queue_missing() -> None:
 
 def _queue(job: str, **values) -> None:
 	try:
-		frappe.enqueue(job, queue="long", **values)
+		enqueue_or_fail_fast(job, queue="long", **values)
 	except Exception as error:
 		# Not even a log that can't be written may fail what is saved. The daily check catches up.
 		with suppress(Exception):

@@ -65,7 +65,12 @@ class ItemsSoldTestCase(IntegrationTestCase):
 		enable_features()
 		frappe.db.set_single_value(
 			"Books Accounting Settings",
-			{"enable_pricing_rule": 0, "enable_partial_payment": 1, "discount_after_tax": 0},
+			{
+				"enable_pricing_rule": 0,
+				"enable_partial_payment": 1,
+				"discount_after_tax": 0,
+				"enable_location_tracking": 0,
+			},
 		)
 		start_pos_shift()
 		self.device = add_device(MANAGER)
@@ -366,15 +371,20 @@ class IntegrationTestItemsSold(ItemsSoldTestCase):
 
 	# covers: AC-13
 	def test_a_manager_of_another_location_hears_nothing_of_the_sale(self):
+		# The limits count only while location tracking is on.
+		frappe.db.set_single_value("Books Accounting Settings", "enable_location_tracking", 1)
 		ensure_user(FAR_MANAGER, "Books Manager")
 		far = add_device(FAR_MANAGER)
 		here, there = make_location("Sold here"), make_location("Sold there")
 		give_location(FAR_MANAGER, there)
+		# A POS sale is made where the POS ships from.
+		frappe.db.set_single_value("Books Pos Settings", "inventory", here)
 		names = self.items(6)
 		rows = [(name, 10, 1) for name in names]
 		for payments in (1, 0):
 			self.switches(1, payments)
-			invoice = self.sale(rows, paid=60, location=here)
+			invoice = self.sale(rows, paid=60)
+			self.assertEqual(invoice.location, here)
 			queue, enqueue = queued_pushes()
 			with push_on(), enqueue, self.set_user(SELLER):
 				invoice.submit()

@@ -9,6 +9,7 @@ from frappe.exceptions import InReadOnlyMode
 
 from frappe_books.notifications import fcm
 from frappe_books.notifications.devices import DOCTYPE as DEVICE_DOCTYPE
+from frappe_books.queueing import enqueue_or_fail_fast
 from frappe_books.store.locks import where
 
 SETTINGS = "Books Notification Settings"
@@ -128,7 +129,7 @@ def queue_after_commit(job: str, log_title: str, *, timeout: int = JOB_TIMEOUT, 
 	def queue():
 		problem = None
 		try:
-			frappe.enqueue(f"{JOBS}{job}", queue="short", timeout=timeout, **values)
+			enqueue_or_fail_fast(f"{JOBS}{job}", queue="short", timeout=timeout, **values)
 		except Exception as error:
 			problem = where(error)
 		if problem:

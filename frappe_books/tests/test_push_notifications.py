@@ -493,6 +493,7 @@ class IntegrationTestPaymentPushes(PushEventsBase):
 		expense = make_account("Push Expense", root_type="Expense", account_type="Expense Account")
 		self.item = make_item(self.income.name, expense.name)
 		self.party = make_party(self.receivable.name)
+		frappe.db.set_single_value("Books Accounting Settings", "discount_account", expense.name)
 
 	def make_payment(self, payment_type="Receive"):
 		return frappe.get_doc(
