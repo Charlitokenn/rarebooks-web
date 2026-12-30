@@ -898,7 +898,7 @@ code in `frontend/src/components/POS/`, `frontend/src/pages/POS/`, `frontend/src
 - [x] Verify it: `/check verify pos discounts`
 - [x] Test it: `/test pos discounts`
 - [x] Review it (fresh model): `/check review pos discounts`
-- [ ] Document it: `/document pos discounts`
+- [x] Document it: `/document pos discounts`
 
 ## Deferred
 
