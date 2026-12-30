@@ -152,6 +152,10 @@ def _wide(width: int, height: int) -> tuple[int, int, int]:
 	return width, max(1, min(height, round(width * BANNER_HEIGHT))), width
 
 
+def _fitted_two_to_one(width: int, height: int) -> tuple[int, int, int]:
+	return width, height, max(width, height * 2)
+
+
 @dataclass(frozen=True)
 class Copy:
 	"""One kind of small copy. `cut` takes the photo's upright size, and answers with the part to keep from its
@@ -160,6 +164,9 @@ class Copy:
 	cut: Callable[[int, int], tuple[int, int, int]]
 	sizes: tuple[int, ...]
 	limit: int
+	qualities: tuple[int, ...] = QUALITIES
+	# The copy is centred on white of this size.
+	canvas: tuple[int, int] | None = None
 
 
 SMALL = Copy(_square, (360, 300, 240), 10 * KB)
@@ -167,6 +174,12 @@ MEDIUM = Copy(_square, (720, 600, 480), 50 * KB)
 LOGO = Copy(_whole, (176,), 6 * KB)
 BANNER_SMALL = Copy(_wide, (720, 600, 480), 40 * KB)
 BANNER_LARGE = Copy(_wide, (1440,), 150 * KB)
+
+# The two pictures of a push (spec 0052 AC-6). Android cuts the large one to about 2 to 1, so the whole photo is
+# fitted into that shape. Neither gets smaller to meet its limit, so the quality may go further down.
+PUSH_QUALITIES = (*QUALITIES, 30, 15, 5)
+PUSH_SMALL = Copy(_square, (192,), 10 * KB, PUSH_QUALITIES, (192, 192))
+PUSH_WIDE = Copy(_fitted_two_to_one, (1024,), 60 * KB, PUSH_QUALITIES, (1024, 512))
 
 
 def make_copies(content: bytes, *copies: Copy) -> list[tuple[bytes, int, int]]:
@@ -208,7 +221,9 @@ def _made(photo: Image.Image, upright: tuple, turn: int | None, profile: bytes |
 	data, made = b"", first
 	for size in sizes:
 		made = first if size == first.size else first.resize(size, Image.Resampling.LANCZOS)
-		for quality in QUALITIES:
+		if copy.canvas:
+			made = _on_canvas(made, copy.canvas)
+		for quality in copy.qualities:
 			output = BytesIO()
 			made.save(output, "WEBP", quality=quality)
 			data = output.getvalue()
@@ -232,6 +247,13 @@ def _small(photo: Image.Image, upright: tuple, turn: int | None, kept: tuple, si
 		reducing_gap=3.0,
 	)
 	return small.transpose(TURNS[turn]) if turn in TURNS else small
+
+
+def _on_canvas(small: Image.Image, size: tuple[int, int]) -> Image.Image:
+	canvas = Image.new("RGB", size, "white")
+	place = ((size[0] - small.width) // 2, (size[1] - small.height) // 2)
+	canvas.paste(small, place, small if small.mode == "RGBA" else None)
+	return canvas
 
 
 def _standard_colours(small: Image.Image, profile: bytes | None) -> Image.Image:

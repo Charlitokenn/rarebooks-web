@@ -279,6 +279,7 @@ def fulfil(name: str, money: str, payment: dict | None = None, location: str | N
 		_save(order)
 		if money == "now":
 			notifications.online_order_paid(order)
+		notifications.online_order_fulfilled(order, invoice)
 
 	return _act(name, "fulfil", work, brings_back=True, lock_items=True)
 

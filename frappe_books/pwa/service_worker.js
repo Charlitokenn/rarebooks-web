@@ -28,15 +28,20 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("push", (event) => {
 	const message = readPush(event);
 	if (!message) return;
-	event.waitUntil(
-		self.registration.showNotification(message.title, {
-			body: message.body,
-			tag: message.tag || undefined,
-			icon: ICON,
-			data: { link: message.link },
-		}),
-	);
+	event.waitUntil(show(message));
 });
+
+async function show(message) {
+	const { small, wide } = await loadPictures(message.image);
+	const options = {
+		body: message.body,
+		tag: message.tag || undefined,
+		icon: small || ICON,
+		data: { link: message.link },
+	};
+	if (wide) options.image = wide;
+	await self.registration.showNotification(message.title, options);
+}
 
 self.addEventListener("notificationclick", (event) => {
 	event.notification.close();
@@ -47,7 +52,59 @@ self.addEventListener("notificationclick", (event) => {
 
 const ICON = `data:image/svg+xml,${encodeURIComponent(`__ICON__`)}`;
 
-/** The FCM data of a push: `{ data: { title, body, link, tag } }`, or those keys at the top. */
+// The one address a push may name a picture at (spec 0052 AC-6, AC-7).
+const PICTURE_PATH = "/api/method/frappe_books.notifications.item_picture";
+const PICTURE_TIMEOUT = 3000;
+
+/** The item's small and wide copies as `data:` URLs. Whatever goes wrong with one only leaves it out. */
+async function loadPictures(address) {
+	const url = pictureUrl(address);
+	if (!url) return {};
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(), PICTURE_TIMEOUT);
+	const canShowWide = "image" in Notification.prototype;
+	const [small, wide] = await Promise.all([
+		loadPicture(url, "small", controller.signal),
+		canShowWide ? loadPicture(url, "wide", controller.signal) : null,
+	]);
+	clearTimeout(timer);
+	return { small, wide };
+}
+
+function pictureUrl(address) {
+	if (!address) return null;
+	try {
+		const url = new URL(address, self.location.origin);
+		return url.origin === self.location.origin && url.pathname === PICTURE_PATH ? url : null;
+	} catch {
+		return null;
+	}
+}
+
+/** Loaded here and not by the browser, which shows a blank for a picture that fails. */
+async function loadPicture(address, size, signal) {
+	try {
+		const url = new URL(address);
+		url.searchParams.set("size", size);
+		const response = await fetch(url, { credentials: "same-origin", cache: "no-store", signal });
+		const type = response.headers.get("Content-Type") || "";
+		if (!response.ok || !type.startsWith("image/")) return null;
+		return await asDataUrl(await response.blob());
+	} catch {
+		return null;
+	}
+}
+
+function asDataUrl(blob) {
+	return new Promise((resolve, reject) => {
+		const reader = new FileReader();
+		reader.onload = () => resolve(reader.result);
+		reader.onerror = () => reject(reader.error);
+		reader.readAsDataURL(blob);
+	});
+}
+
+/** The FCM data of a push: `{ data: { title, body, link, tag, image } }`, or those keys at the top. */
 function readPush(event) {
 	if (!event.data) return null;
 	let payload;
@@ -65,6 +122,7 @@ function readPush(event) {
 		title,
 		body: typeof data.body === "string" ? data.body : "",
 		tag: typeof data.tag === "string" ? data.tag : "",
+		image: typeof data.image === "string" ? data.image : "",
 		link,
 	};
 }

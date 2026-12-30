@@ -1,6 +1,7 @@
 """Who gets a push, in which language, and the job that sends it (spec 0026 AC-5, AC-9, AC-10)."""
 
 from collections.abc import Callable
+from contextlib import suppress
 from typing import NamedTuple
 
 import frappe
@@ -8,17 +9,18 @@ from frappe.exceptions import InReadOnlyMode
 
 from frappe_books.notifications import fcm
 from frappe_books.notifications.devices import DOCTYPE as DEVICE_DOCTYPE
+from frappe_books.store.locks import where
 
 SETTINGS = "Books Notification Settings"
 RECIPIENT_ROLES = ("Books Manager", "System Manager")
-JOB = "frappe_books.notifications.send_job"
+JOBS = "frappe_books.notifications."
 JOB_TIMEOUT = 120
 
-# A message builder takes the recipient's language and returns its title, body, link and tag.
+# A message builder takes the recipient's language and returns its title, body, link and tag, and any image.
 MessageBuilder = Callable[[str], dict]
 
 
-EVENTS = ("payment_received", "online_order", "low_stock", "low_stock_daily", "subscription")
+EVENTS = ("payment_received", "items_sold", "online_order", "low_stock", "low_stock_daily", "subscription")
 
 
 class SendReport(NamedTuple):
@@ -95,26 +97,50 @@ def recipients(
 
 def build_messages(build: MessageBuilder, exclude_user: str | None = None, **chosen) -> list[dict]:
 	"""One message per device, each written once per language (AC-9). `chosen` goes to `recipients`."""
+	return address_messages(build, recipients(exclude_user, **chosen))
+
+
+def address_messages(build: MessageBuilder, by_language: dict[str, list[str]]) -> list[dict]:
+	"""One message per device of `recipients`, for a caller that writes more than one to the same devices."""
 	messages = []
-	for language, devices in recipients(exclude_user, **chosen).items():
+	for language, devices in by_language.items():
 		message = build(language)
 		messages.extend({"device": device, **message} for device in devices)
 	return messages
 
 
-def notify(build: MessageBuilder, exclude_user: str | None = None):
-	"""Queue the push for after the commit, so a rolled back submit sends nothing (AC-10)."""
+def notify(build: MessageBuilder, exclude_user: str | None = None, **chosen):
+	"""Queue the push for after the commit, so a rolled back submit sends nothing (AC-10). `chosen` goes to
+	`recipients`."""
 	if not fcm.is_configured():
 		return
-	messages = build_messages(build, exclude_user)
+	messages = build_messages(build, exclude_user, **chosen)
 	if messages:
-		frappe.enqueue(
-			JOB,
-			queue="short",
-			timeout=JOB_TIMEOUT,
-			enqueue_after_commit=True,
-			messages=messages,
-		)
+		queue_after_commit("send_job", "Books push: queueing failed", messages=messages)
+
+
+def queue_after_commit(job: str, log_title: str, *, timeout: int = JOB_TIMEOUT, **values):
+	"""Queue `frappe_books.notifications.<job>` once the caller's work is committed.
+
+	Not `enqueue_after_commit`, whose failure would fail a request that is already saved.
+	"""
+
+	def queue():
+		problem = None
+		try:
+			frappe.enqueue(f"{JOBS}{job}", queue="short", timeout=timeout, **values)
+		except Exception as error:
+			problem = where(error)
+		if problem:
+			log_problem(log_title, problem)
+
+	frappe.db.after_commit.add(queue)
+
+
+def log_problem(title: str, problem: str):
+	"""Log `where` of an error. Not even a log that can't be written may fail what is saved."""
+	with suppress(Exception):
+		frappe.log_error(title=title, message=problem)
 
 
 def send_now(build: MessageBuilder) -> SendReport:
@@ -157,7 +183,14 @@ def send_job(messages: list[dict]) -> SendReport:
 		token = tokens.get(message["device"])
 		if not token:
 			continue
-		outcome = fcm.send(token, message["title"], message["body"], message["link"], message["tag"])
+		outcome = fcm.send(
+			token,
+			message["title"],
+			message["body"],
+			message["link"],
+			message["tag"],
+			message.get("image"),
+		)
 		if outcome == fcm.SENT:
 			sent += 1
 		elif outcome == fcm.DEAD:

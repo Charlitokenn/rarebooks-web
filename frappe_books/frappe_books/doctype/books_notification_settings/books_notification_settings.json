@@ -5,7 +5,7 @@
  "engine": "InnoDB",
  "grid_page_length": 50,
  "links": [],
- "modified": "2026-12-25 18:00:00.000000",
+ "modified": "2026-12-30 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe Books",
  "owner": "Administrator",
@@ -19,6 +19,7 @@
  "field_order": [
   "events_section",
   "payment_received",
+  "items_sold",
   "online_order",
   "low_stock",
   "low_stock_daily",
@@ -38,6 +39,13 @@
    "fieldname": "payment_received",
    "fieldtype": "Check",
    "label": "Payment received"
+  },
+  {
+   "default": "1",
+   "description": "One notification for each item in a POS sale or a fulfilled online order.",
+   "fieldname": "items_sold",
+   "fieldtype": "Check",
+   "label": "Items sold"
   },
   {
    "default": "1",

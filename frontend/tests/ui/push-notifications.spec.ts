@@ -277,6 +277,7 @@ test('the Notifications tab switches an event off for the shop (AC-8)', async ({
   ).toHaveAttribute('aria-selected', 'true');
   for (const name of [
     'Payment received',
+    'Items sold',
     'New online order',
     'Low stock',
     'Subscription',
@@ -366,7 +367,7 @@ test('a tapped push moves an open /books tab the worker does not control (AC-11)
 
 // The old headless mode refuses every notification; the new one (channel `chromium`) shows them.
 // A click can't be made from a test (the worker may focus a window only inside a real click).
-test('the service worker shows a push only for a /books link (AC-11)', async ({
+test('the service worker shows a push only for a /books link, with its pictures (AC-11, spec 0052 AC-6)', async ({
   baseURL,
 }) => {
   const browser = await chromium.launch({ channel: 'chromium' });
@@ -444,6 +445,148 @@ test('the service worker shows a push only for a /books link (AC-11)', async ({
         data: { link: `${origin}/books/edit/Payment/PAY-1001` },
       },
     ]);
+
+    // Spec 0052 AC-6: the worker loads the item's picture, and any failure only leaves it out.
+    const serviceWorker = context.serviceWorkers()[0];
+    // Read from the worker, once Chromium has taken each one: `getNotifications()` can drop a
+    // notification it is asked about in the moment it appears.
+    await serviceWorker.evaluate(() => {
+      const scope = self as unknown as {
+        registration: ServiceWorkerRegistration;
+        taken: Record<string, NotificationOptions>;
+      };
+      const { registration } = scope;
+      const showNotification = registration.showNotification.bind(registration);
+      scope.taken = {};
+      registration.showNotification = async (title, options) => {
+        await showNotification(title, options);
+        scope.taken[options!.tag!] = options!;
+      };
+    });
+    const PICTURE =
+      '/api/method/frappe_books.notifications.item_picture?item=Nyundo%20%26%20pin';
+    const push = async (
+      image: string,
+      answers: Record<string, 'ok' | 'refused' | 'html' | 'slow'>,
+      canShowWide = true
+    ) => {
+      const tag = `sold:${image.length}:${JSON.stringify(answers)}:${canShowWide}`;
+      await serviceWorker.evaluate(
+        ({ answers, canShowWide }) => {
+          const scope = self as unknown as {
+            fetch: unknown;
+            asked: string[];
+            wideImage?: PropertyDescriptor;
+          };
+          const shown = Notification.prototype;
+          scope.wideImage ??= Object.getOwnPropertyDescriptor(shown, 'image');
+          if (canShowWide) {
+            Object.defineProperty(shown, 'image', scope.wideImage!);
+          } else {
+            delete (shown as unknown as { image?: string }).image;
+          }
+          scope.asked = [];
+          scope.fetch = (url: URL, options: RequestInit) => {
+            scope.asked.push(
+              [url.pathname, url.searchParams.get('item'), options.credentials]
+                .concat(url.searchParams.get('size'))
+                .join(' ')
+            );
+            const answer = answers[url.searchParams.get('size')!];
+            if (answer === 'slow') {
+              return new Promise((_resolve, reject) =>
+                options.signal!.addEventListener('abort', () =>
+                  reject(new Error('aborted'))
+                )
+              );
+            }
+            const type = answer === 'html' ? 'text/html' : 'image/webp';
+            return Promise.resolve(
+              new Response('x', {
+                status: answer === 'refused' ? 403 : 200,
+                headers: { 'Content-Type': type },
+              })
+            );
+          };
+        },
+        { answers, canShowWide }
+      );
+      await deliver({
+        title: 'Sold: 2 pcs Nyundo',
+        body: '10 pcs left. Paid TZS 54,000',
+        link: '/books/edit/SalesInvoice/SINV-1',
+        tag,
+        image,
+      });
+      const find = () =>
+        serviceWorker.evaluate((wanted) => {
+          const { taken } = self as unknown as {
+            taken: Record<string, NotificationOptions & { image?: string }>;
+          };
+          const found = taken[wanted];
+          if (!found) return null;
+          const kind = (url?: string) => url?.split(/[;,]/)[0] ?? '';
+          return {
+            body: found.body,
+            icon: kind(found.icon),
+            image: kind(found.image),
+          };
+        }, tag);
+      await expect.poll(find, { timeout: 8_000 }).not.toBeNull();
+      const asked = await serviceWorker.evaluate(
+        () => (self as unknown as { asked: string[] }).asked
+      );
+      const result = await find();
+      expect(result!.body).toBe('10 pcs left. Paid TZS 54,000');
+      return { icon: result!.icon, image: result!.image, asked: asked.length };
+    };
+    const books = 'data:image/svg+xml';
+    const own = 'data:image/webp';
+    const both = { small: 'ok', wide: 'ok' } as const;
+
+    expect(await push(PICTURE, both)).toEqual({
+      icon: own,
+      image: own,
+      asked: 2,
+    });
+    expect(
+      await serviceWorker.evaluate(
+        () => (self as unknown as { asked: string[] }).asked
+      )
+    ).toContain(
+      '/api/method/frappe_books.notifications.item_picture Nyundo & pin same-origin wide'
+    );
+    // Each picture stands on its own.
+    expect(await push(PICTURE, { small: 'ok', wide: 'refused' })).toEqual({
+      icon: own,
+      image: '',
+      asked: 2,
+    });
+    for (const answer of ['refused', 'html', 'slow'] as const) {
+      expect(await push(PICTURE, { small: answer, wide: answer })).toEqual({
+        icon: books,
+        image: '',
+        asked: 2,
+      });
+    }
+    // Firefox and Safari show no large picture, so it is never loaded.
+    expect(await push(PICTURE, both, false)).toEqual({
+      icon: own,
+      image: '',
+      asked: 1,
+    });
+    // Only this site's picture address is ever asked for.
+    for (const address of [
+      `https://evil.test${PICTURE}`,
+      '/private/files/photo.jpg',
+      `${PICTURE.replace('item_picture', 'item_picture/x')}`,
+    ]) {
+      expect(await push(address, both)).toEqual({
+        icon: books,
+        image: '',
+        asked: 0,
+      });
+    }
   } finally {
     await browser.close();
   }

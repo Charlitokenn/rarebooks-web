@@ -113,7 +113,7 @@ def access_token() -> str:
 	return token
 
 
-def send(token: str, title: str, body: str, link: str, tag: str) -> Outcome:
+def send(token: str, title: str, body: str, link: str, tag: str, image: str | None = None) -> Outcome:
 	"""Send one push to one device: `sent`, `dead` (the token is gone, delete its row) or `failed`.
 
 	A data only message: the /books service worker shows it, so the page never doubles it (AC-11).
@@ -123,10 +123,13 @@ def send(token: str, title: str, body: str, link: str, tag: str) -> Outcome:
 	except FcmError as error:
 		return Outcome(FAILED, error.status, error.code)
 
+	data = {"title": title, "body": body, "link": link, "tag": tag}
+	if image:
+		data["image"] = image
 	message = {
 		"message": {
 			"token": token,
-			"data": {"title": title, "body": body, "link": link, "tag": tag},
+			"data": data,
 			"webpush": {"headers": {"Urgency": "high", "TTL": str(TTL_SECONDS)}},
 		}
 	}

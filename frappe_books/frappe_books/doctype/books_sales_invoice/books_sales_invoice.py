@@ -252,7 +252,9 @@ class BooksSalesInvoice(PostingInvoiceController):
 		super().on_submit()
 		self.update_coupon_usage(1)
 		loyalty.process_invoice(self)
-		self.pay_at_counter(self.payments)
+		_names, amounts = self._take_counter_payments(self.payments)
+		if self.is_pos and not self.return_against and not self.amended_from:
+			notifications.pos_sale_submitted(self, amounts)
 
 	def on_cancel(self):
 		super().on_cancel()
@@ -267,13 +269,19 @@ class BooksSalesInvoice(PostingInvoiceController):
 			pricing.update_coupon_usage(self, delta)
 
 	def pay_at_counter(self, rows):
-		"""Submit a payment for each tendered row and return their names."""
+		"""Pay a sale made earlier: submit a payment for each tendered row and return their names."""
+		names, amounts = self._take_counter_payments(rows)
+		if not self.return_against:
+			notifications.pos_sale_paid(self, amounts)
+		return names
+
+	def _take_counter_payments(self, rows):
+		"""The names of the submitted payments and the amounts taken, for the one push of the sale (spec 0026
+		AC-5)."""
 		amounts = counter_payment_amounts(rows, settlement.due(self))
 		names = [self.make_counter_payment(row, amount) for row, amount in amounts]
 		settlement.reload_balance(self)
-		# One push for the sale, not one per tendered row (spec 0026 AC-5).
-		notifications.pos_sale_paid(self, [amount for _row, amount in amounts])
-		return names
+		return names, [amount for _row, amount in amounts]
 
 	def make_counter_payment(self, row, amount):
 		# The sale takes its money, so it needs no right to make payments.

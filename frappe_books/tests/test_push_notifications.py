@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from contextlib import contextmanager
 from datetime import datetime
 from unittest.mock import MagicMock, patch
 from zoneinfo import ZoneInfo
@@ -12,7 +13,7 @@ import requests
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from frappe.tests import IntegrationTestCase
-from frappe.utils import add_to_date, formatdate, now_datetime
+from frappe.utils import CallbackManager, add_to_date, formatdate, now_datetime
 
 from frappe_books import notifications
 from frappe_books.boot import extend_bootinfo
@@ -85,7 +86,7 @@ def fcm_error(status, state, error_code=None, field=None):
 
 
 class QueuedPushes:
-	"""Captures `send_job`'s queued messages instead of queueing them."""
+	"""Captures the queued jobs instead of queueing them, as if what ran in the block were committed after it."""
 
 	def __init__(self):
 		self.calls = []
@@ -95,16 +96,30 @@ class QueuedPushes:
 
 	@property
 	def messages(self):
-		return [message for _method, kwargs in self.calls for message in kwargs["messages"]]
+		return [message for _method, kwargs in self.calls for message in kwargs.get("messages", [])]
 
 	def by_user(self):
 		users = dict(frappe.get_all(DEVICE, fields=["name", "user"], as_list=True))
 		return sorted(users.get(message["device"]) for message in self.messages)
 
 
+@contextmanager
+def committed_after(enqueue):
+	"""Tests never commit, so run what the block left for after the commit, with `enqueue` in place."""
+	database = frappe.local.db
+	before = database.after_commit
+	database.after_commit = callbacks = CallbackManager()
+	try:
+		with patch.object(sending.frappe, "enqueue", enqueue):
+			yield
+			callbacks.run()
+	finally:
+		database.after_commit = before
+
+
 def queued_pushes():
 	queue = QueuedPushes()
-	return queue, patch.object(sending.frappe, "enqueue", queue)
+	return queue, committed_after(queue)
 
 
 class UnitTestFcm(IntegrationTestCase):
@@ -427,12 +442,19 @@ class IntegrationTestNotificationSettings(IntegrationTestCase):
 		frappe.db.set_single_value(SETTINGS, "low_stock_daily", 0)
 		self.assertFalse(sending.event_enabled("low_stock_daily"))
 
-	def test_five_switches_and_a_hidden_day(self):  # covers: AC-8, AC-15, spec 0045 AC-18
+	def test_the_switches_and_a_hidden_day(self):  # covers: AC-8, AC-15, spec 0045 AC-18, spec 0052 AC-8
 		meta = frappe.get_meta(SETTINGS)
 		checks = [field.label for field in meta.fields if field.fieldtype == "Check"]
 		self.assertEqual(
 			checks,
-			["Payment received", "New online order", "Low stock", "Daily low stock reminder", "Subscription"],
+			[
+				"Payment received",
+				"Items sold",
+				"New online order",
+				"Low stock",
+				"Daily low stock reminder",
+				"Subscription",
+			],
 		)
 		day = meta.get_field("last_low_stock_nudge_on")
 		self.assertEqual((day.fieldtype, day.hidden, day.read_only), ("Date", 1, 1))
@@ -493,8 +515,10 @@ class IntegrationTestPaymentPushes(PushEventsBase):
 			payment.submit()
 
 		((method, kwargs),) = queue.calls
-		self.assertEqual((method, kwargs["queue"], kwargs["timeout"]), (sending.JOB, "short", 120))
-		self.assertTrue(kwargs["enqueue_after_commit"])
+		self.assertEqual(
+			(method, kwargs["queue"], kwargs["timeout"]),
+			("frappe_books.notifications.send_job", "short", 120),
+		)
 		# The Manager who took it is skipped; the Cashier gets none of these events.
 		self.assertEqual(queue.by_user(), [OTHER_MANAGER])
 		message = queue.messages[0]
@@ -553,16 +577,18 @@ class IntegrationTestPaymentPushes(PushEventsBase):
 			is_pos=1,
 			payments=[
 				{"payment_method": "Cash", "amount": 100},
-				{"payment_method": card.name, "amount": 80, "reference_id": "R1"},
+				{"payment_method": card.name, "amount": 70, "reference_id": "R1"},
 			],
 		)
 		queue, enqueue = queued_pushes()
 		with push_on(), enqueue:
 			invoice.submit()
 
-		self.assertEqual(len(queue.calls), 1)
-		message = queue.messages[0]
-		self.assertIn("180", message["body"])
+		# Part paid, so the push of its one item doesn't stand in for the total (spec 0052 AC-5).
+		total, items = queue.calls
+		self.assertEqual(items[0], "frappe_books.notifications.send_items_sold")
+		message = total[1]["messages"][0]
+		self.assertIn("170", message["body"])
 		self.assertEqual(message["link"], f"/books/edit/SalesInvoice/{invoice.name}")
 		self.assertEqual(message["tag"], f"payment:{invoice.name}")
 
@@ -755,6 +781,7 @@ class IntegrationTestLowStockPushes(PushEventsBase):
 			self.assertEqual(queue.calls, [])
 			self.move(-3)
 			self.move(-1)
+			frappe.db.after_commit.run()
 			self.assertEqual(len(queue.calls), 1)
 			self.move(7)
 			self.assertFalse(frappe.db.get_value("Books Item", self.item, "low_stock_notified"))
@@ -782,6 +809,7 @@ class IntegrationTestLowStockPushes(PushEventsBase):
 		with push_on(), enqueue:
 			self.move(5)
 			self.set_level(8)
+			frappe.db.after_commit.run()
 			self.assertEqual(len(queue.calls), 1)
 			self.set_level(0)
 			self.assertFalse(frappe.db.get_value("Books Item", self.item, "low_stock_notified"))
@@ -853,7 +881,9 @@ class IntegrationTestSubscriptionPushes(PushEventsBase):
 		self.send = patch.object(
 			fcm,
 			"send",
-			side_effect=lambda token, title, body, link, tag: self.sent.append((title, body, link, tag))
+			side_effect=lambda token, title, body, link, tag, image: self.sent.append(
+				(title, body, link, tag)
+			)
 			or fcm.SENT,
 		)
 		self.token = patch.object(fcm, "access_token", return_value="ya29.test")
@@ -968,7 +998,7 @@ class IntegrationTestLowStockSummary(PushEventsBase):
 		return item
 
 	def run_at(self, utc):
-		def send(token, title, body, link, tag):
+		def send(token, title, body, link, tag, image):
 			self.sent.append((title, body, link, tag))
 			return self.outcome() if callable(self.outcome) else self.outcome
 

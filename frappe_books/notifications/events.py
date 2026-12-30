@@ -1,6 +1,7 @@
 """The events that push (spec 0026): a payment (AC-5), low stock (AC-6, AC-15), the subscription (AC-7)."""
 
 import functools
+from collections.abc import Callable
 from datetime import UTC, date, datetime
 
 import frappe
@@ -8,7 +9,7 @@ from frappe import _
 from frappe.query_builder.functions import Coalesce, Sum
 from frappe.utils import fmt_money, formatdate, getdate
 
-from frappe_books.accounting.money import as_decimal, company_currency
+from frappe_books.accounting.money import as_decimal, company_currency, sum_decimal
 from frappe_books.inventory.stock import format_quantity
 from frappe_books.notifications import fcm
 from frappe_books.notifications.sending import SETTINGS, event_enabled, notify, recipients, send_now
@@ -64,29 +65,48 @@ def payment_submitted(payment):
 
 
 @never_blocks_the_action
-def pos_sale_paid(invoice, amounts: list):
-	"""After `pay_at_counter`: one push for the sale, with the total of its tendered rows."""
+def pos_sale_paid(invoice, amounts: list, more_items: int = 0) -> bool:
+	"""One push with the total of the rows tendered for a POS sale, to those who may open it (spec 0052 AC-13).
+
+	`more_items` counts the items that got no push of their own. Answers whether the push is on.
+	"""
 	if not amounts:
-		return
-	total = sum((as_decimal(amount) for amount in amounts), as_decimal(0))
-	_push_payment(invoice.party, total, f"/books/edit/SalesInvoice/{invoice.name}", invoice.name)
+		return False
+	return _push_payment(
+		invoice.party,
+		sum_decimal(amounts),
+		f"/books/edit/SalesInvoice/{invoice.name}",
+		invoice.name,
+		more_items,
+		may_get=may_read(invoice),
+	)
 
 
-def _push_payment(party: str, amount, link: str, name: str):
+def may_read(doc) -> Callable[[str], bool]:
+	"""Whether a user may open `doc`, which a location limit can hide (spec 0029 AC-16)."""
+	return lambda user: bool(frappe.has_permission(doc.doctype, "read", doc=doc, user=user))
+
+
+def _push_payment(party: str, amount, link: str, name: str, more_items: int = 0, **chosen) -> bool:
 	if not fcm.is_configured() or not event_enabled("payment_received"):
-		return
+		return False
 	money = fmt_money(amount, currency=company_currency())
 
 	def build(lang: str) -> dict:
+		if more_items:
+			body = _("{0} paid {1}. More items sold: {2}", lang=lang).format(party, money, more_items)
+		else:
+			body = _("{0} paid {1}", lang=lang).format(party, money)
 		return {
 			"title": _("Payment received", lang=lang),
-			"body": _("{0} paid {1}", lang=lang).format(party, money),
+			"body": body,
 			"link": link,
 			"tag": f"payment:{name}",
 		}
 
 	# The one who took the money already knows.
-	notify(build, exclude_user=frappe.session.user)
+	notify(build, exclude_user=frappe.session.user, **chosen)
+	return True
 
 
 # Low stock (AC-6)

@@ -907,12 +907,13 @@ code in `frontend/src/components/POS/`, `frontend/src/pages/POS/`, `frontend/src
 Managers get one push for each item sold at the POS or in a fulfilled online order: its picture, the quantity sold, what is left, the amount paid and the discount given. At most 5 per sale, plus one with the sale's total, and a switch of its own in Settings.
 **Done when:** a POS sale and a fulfilled online order each push one notification per item with the right amounts, discount and stock left; Android and Chrome show the item's picture and iPhones the same text without it; pictures stay private; a manager limited to some locations hears only of sales they may open; a refund sends nothing; a shop can turn it off and keep today's payment notifications; and nothing in it can block or undo a sale.
 spec [0052](../specs/0052-items-sold-notifications.md)
+code in `frappe_books/notifications/items_sold.py`, `frappe_books/notifications/item_pictures.py` and `frappe_books/pwa/service_worker.js`
 - [x] Design it (spec): `/architect items sold notifications`
 - [ ] Build it: `/develop items sold notifications`
-  - [ ] The item pushes in text for a POS sale: the switch and patch, amounts, discounts, stock left and who gets them (AC-1 to AC-4, AC-8, AC-9, AC-11, AC-13)
-  - [ ] Which pushes go out: the limit, the total and the rest, part paid, credit and points, refunds (AC-5, AC-10)
-  - [ ] Fulfilled online orders (AC-1, AC-9, AC-11, AC-13)
-  - [ ] Pictures: the private copies, their address and the service worker (AC-6, AC-7)
+  - [x] The item pushes in text for a POS sale: the switch and patch, amounts, discounts, stock left and who gets them (AC-1 to AC-4, AC-8, AC-9, AC-11, AC-13)
+  - [x] Which pushes go out: the limit, the total and the rest, part paid, credit and points, refunds (AC-5, AC-10)
+  - [x] Fulfilled online orders (AC-1, AC-9, AC-11, AC-13)
+  - [x] Pictures: the private copies, their address and the service worker (AC-6, AC-7)
   - [ ] Settings tab, Swahili, glossary, the docs page in `rarebooks-site`, and a try on a real Android phone and iPhone (AC-6, AC-8, AC-12)
 - [ ] Verify it: `/check verify items sold notifications`
 - [ ] Test it: `/test items sold notifications`

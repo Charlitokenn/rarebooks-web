@@ -1,7 +1,7 @@
 # 0052. Items sold notifications
 
 **Date**: 2026-12-30
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

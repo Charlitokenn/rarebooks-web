@@ -101,6 +101,10 @@ _Avoid_: basket, bag
 What a guest places through the store checkout; staff mark it paid, fulfil it into a sale, or cancel it in /books.
 _Avoid_: web order, store sale, order (on its own)
 
+**Items sold notification**:
+The push Managers get for one item of a POS sale or a fulfilled online order: how many were sold, how many are left, what was paid and the discount.
+_Avoid_: sale notification, item alert
+
 **Hold**:
 Stock an online order keeps aside at its location until it is fulfilled, cancelled or released.
 _Avoid_: reservation, allocation

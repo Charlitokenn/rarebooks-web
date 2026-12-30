@@ -20,6 +20,12 @@ from frappe_books.notifications.events import (
 	payment_submitted,
 	pos_sale_paid,
 )
+from frappe_books.notifications.item_pictures import item_picture
+from frappe_books.notifications.items_sold import (
+	online_order_fulfilled,
+	pos_sale_submitted,
+	send_items_sold,
+)
 from frappe_books.notifications.online_orders import (
 	online_order_paid,
 	online_order_placed,
@@ -34,15 +40,19 @@ __all__ = [
 	"delete_stale_devices",
 	"get_permission_query_conditions",
 	"has_permission",
+	"item_picture",
 	"item_saved",
 	"notify",
 	"notify_low_stock_daily",
 	"notify_subscription_phase",
+	"online_order_fulfilled",
 	"online_order_paid",
 	"online_order_placed",
 	"payment_submitted",
 	"pos_sale_paid",
+	"pos_sale_submitted",
 	"register_device",
+	"send_items_sold",
 	"send_job",
 	"send_order_paid",
 	"send_order_placed",
