@@ -64,6 +64,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 49 | User docs for the online store | Slice 26 | done |
 | 50 | POS tab on phones | Slice 27 | done |
 | 51 | POS discounts | Slice 28 | done |
+| 52 | Items sold notifications | Slice 29 | in-progress |
 
 ## Already built
 
@@ -900,6 +901,24 @@ code in `frontend/src/components/POS/`, `frontend/src/pages/POS/`, `frontend/src
 - [x] Review it (fresh model): `/check review pos discounts`
 - [x] Document it: `/document pos discounts`
 
+## Slice 29: Items sold notifications
+
+### 52. Items sold notifications · in-progress
+Managers get one push for each item sold at the POS or in a fulfilled online order: its picture, the quantity sold, what is left, the amount paid and the discount given. At most 5 per sale, plus one with the sale's total, and a switch of its own in Settings.
+**Done when:** a POS sale and a fulfilled online order each push one notification per item with the right amounts, discount and stock left; Android and Chrome show the item's picture and iPhones the same text without it; pictures stay private; a manager limited to some locations hears only of sales they may open; a refund sends nothing; a shop can turn it off and keep today's payment notifications; and nothing in it can block or undo a sale.
+spec [0052](../specs/0052-items-sold-notifications.md)
+- [x] Design it (spec): `/architect items sold notifications`
+- [ ] Build it: `/develop items sold notifications`
+  - [ ] The item pushes in text for a POS sale: the switch and patch, amounts, discounts, stock left and who gets them (AC-1 to AC-4, AC-8, AC-9, AC-11, AC-13)
+  - [ ] Which pushes go out: the limit, the total and the rest, part paid, credit and points, refunds (AC-5, AC-10)
+  - [ ] Fulfilled online orders (AC-1, AC-9, AC-11, AC-13)
+  - [ ] Pictures: the private copies, their address and the service worker (AC-6, AC-7)
+  - [ ] Settings tab, Swahili, glossary, the docs page in `rarebooks-site`, and a try on a real Android phone and iPhone (AC-6, AC-8, AC-12)
+- [ ] Verify it: `/check verify items sold notifications`
+- [ ] Test it: `/test items sold notifications`
+- [ ] Review it (fresh model): `/check review items sold notifications`
+- [ ] Document it: `/document items sold notifications`
+
 ## Deferred
 
 - POS: refresh the settings when the POS opens, so an installed phone app follows a change made on another device (from spec 0050)
@@ -930,6 +949,8 @@ code in `frontend/src/components/POS/`, `frontend/src/pages/POS/`, `frontend/src
 
 - Support chat: load tawk.to at app start for proactive chat if the team wants to reach out first; a widget per language keyed by the user's Frappe language (from spec 0009)
 
+- Push notifications: payment pushes outside the POS still reach managers limited to other locations; give them the same check as POS sales (from spec 0052)
+- Items sold notifications: a setting for the limit of 5 or a lowest amount, and normal invoices when their stock ships (from spec 0052)
 - Push notifications: invoice overdue (needs a due date on Sales Invoice) and a POS shift close sales summary (from spec 0026; the summary should name the POS profile, from spec 0028)
 
 - Fiscal (TRA VFD/EFD) receipts for Tanzanian payments (from spec 0008; self serve signup moved to feature 13)
