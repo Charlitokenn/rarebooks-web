@@ -886,12 +886,12 @@ A discount button on each cart line and one discount sheet, the same on the phon
 spec [0050](../specs/0050-pos-discounts.md)
 code in `frontend/src/components/POS/`, `frontend/src/pages/POS/`, `frontend/src/utils/posDiscounts.ts`, `frontend/src/utils/posSaleDiscount.ts`, `frappe_books/commerce/sale_discount.py`
 - [x] Design it (spec): `/architect pos discounts`
-- [ ] Build it: `/develop pos discounts`
+- [x] Build it: `/develop pos discounts`
   - [x] The line button and the shared sheet on the phone and the web (AC-1 to AC-3)
   - [x] The sale discount on the server: the split, the checks and returns (AC-5 to AC-12, AC-20)
   - [x] The sale discount in the POS: the control, when it comes off, checkout and coupon Cancel (AC-4, AC-13 to AC-16, AC-22 to AC-25)
   - [x] The maximum discount (AC-17 to AC-19)
-  - [ ] Swahili, glossary, the docs in `rarebooks-site`, and a check on a real site (AC-21)
+  - [x] Swahili, glossary, the docs in `rarebooks-site`, and a check on a real site (AC-21)
 - [ ] Verify it: `/check verify pos discounts`
 - [ ] Test it: `/test pos discounts`
 - [ ] Review it (fresh model): `/check review pos discounts`
