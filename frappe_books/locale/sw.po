@@ -9836,7 +9836,7 @@ msgstr "Asilimia ya punguzo la mauzo lazima iwe kati ya 0 na 100."
 #: frontend/src/components/POS/SaleDiscountButton.vue:38
 #, python-brace-format
 msgid "Sale discount: {0}"
-msgstr "Punguzo la mauzo: {0}"
+msgstr "Mauzo yote: {0}"
 
 #. Name of a standard account
 #. Option for the 'Purpose' (Select) field in DocType 'Books Item'
