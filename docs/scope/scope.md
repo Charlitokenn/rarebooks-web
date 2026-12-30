@@ -897,7 +897,7 @@ code in `frontend/src/components/POS/`, `frontend/src/pages/POS/`, `frontend/src
   - [x] Swahili, glossary, docs and a real site check for the maximum amount (AC-33)
 - [x] Verify it: `/check verify pos discounts`
 - [x] Test it: `/test pos discounts`
-- [ ] Review it (fresh model): `/check review pos discounts`
+- [x] Review it (fresh model): `/check review pos discounts`
 - [ ] Document it: `/document pos discounts`
 
 ## Deferred
