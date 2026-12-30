@@ -210,6 +210,7 @@
 import { Button as FrappeButton } from 'frappe-ui';
 import { ListCell as FrappeListCell } from 'frappe-ui/list';
 import { SalesInvoiceItem } from 'models/invoices/InvoiceItem';
+import type { SalesInvoice } from 'models/invoices/SalesInvoice';
 import { Money } from 'pesa';
 import AutoComplete from 'src/components/Controls/AutoComplete.vue';
 import Currency from 'src/components/Controls/Currency.vue';
@@ -315,7 +316,9 @@ export default defineComponent({
       // The discount button shows it where there is one.
       const discount = getRowDiscount(this.row);
       if (discount && !isRowDiscountOffered(this.row, this.permissions)) {
-        parts.push(getDiscountLabel(discount));
+        parts.push(
+          getDiscountLabel(discount, this.row.parentdoc as SalesInvoice)
+        );
       }
 
       return parts.join(' · ');

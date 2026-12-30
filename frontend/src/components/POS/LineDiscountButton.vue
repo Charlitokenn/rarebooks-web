@@ -15,6 +15,7 @@
 import { Button as FrappeButton } from 'frappe-ui';
 import { t } from 'fyo';
 import type { SalesInvoiceItem } from 'models/invoices/InvoiceItem';
+import type { SalesInvoice } from 'models/invoices/SalesInvoice';
 import {
   getDiscountLabel,
   getRowDiscount,
@@ -29,6 +30,8 @@ const props = defineProps<{ row: SalesInvoiceItem; size: 'xs' | 'md' }>();
 const permissions = inject('posPermissions') as Ref<POSPermissions>;
 const discount = computed(() => getRowDiscount(props.row));
 const label = computed(() =>
-  discount.value ? getDiscountLabel(discount.value) : t`Add discount`
+  discount.value
+    ? getDiscountLabel(discount.value, props.row.parentdoc as SalesInvoice)
+    : t`Add discount`
 );
 </script>

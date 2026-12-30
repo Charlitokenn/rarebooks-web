@@ -200,13 +200,16 @@ export function getUndiscountedAmount(row: SalesInvoiceItem): Money {
   return (isAfterTax ? row.item_taxed_total : row.amount) ?? fyo.pesa(0);
 }
 
-/** A discount as the cart shows it, such as "10% off". */
-export function getDiscountLabel(discount: Discount): string {
+/** A discount of the sale as the cart shows it, such as "10% off". */
+export function getDiscountLabel(
+  discount: Discount,
+  sale: SalesInvoice
+): string {
   if (discount.type === 'Percent') {
     return t`${discount.value}% off`;
   }
 
-  return t`${fyo.format(discount.value, 'Currency')} off`;
+  return t`${formatSaleMoney(discount.value, sale)} off`;
 }
 
 /** What holds a discount: what it comes off, and the cashier's two limits (spec 0050 AC-28). */

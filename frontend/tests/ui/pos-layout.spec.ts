@@ -146,6 +146,31 @@ test('discarding a sale on leaving empties the cart', async ({ page }) => {
     .toBe(0);
 });
 
+// covers: spec 0050 AC-31
+test('a sale refused on Save and continue stays open with its items', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const { fillCart, pos } = (window as any).posFixture;
+    fillCart();
+    pos.sinvDoc.sync = () => Promise.reject(new Error('Above the maximum.'));
+    void pos.routeToSinvList();
+  });
+  await page
+    .getByRole('dialog', { name: 'Leave this sale?' })
+    .getByRole('button', { name: 'Save and continue', exact: true })
+    .click();
+  await expect(page.getByText('Above the maximum.')).toBeVisible();
+
+  // The list loads its page first, so give a wrong move time to show.
+  await page.waitForTimeout(2000);
+  expect(page.url()).not.toContain('/list/');
+  const items = await page.evaluate(
+    () => (window as any).posFixture.pos.sinvDoc.items.length
+  );
+  expect(items).toBe(3);
+});
+
 test('leaving a submitted sale offers only to leave or stay', async ({
   page,
 }) => {

@@ -484,6 +484,37 @@ test.describe('phone', () => {
     await expect(warning).toBeEmpty();
     await expect(pay).toBeEnabled();
   });
+
+  test('a line discount that a rule takes over can only be removed, and then paid', async ({
+    page,
+  }) => {
+    await openPOS(page);
+    await addTea(page);
+    await page.evaluate(async () => {
+      const { pos } = (window as any).posFixture;
+      await pos.sinvDoc.items[0].set('item_discount_percent', 10);
+    });
+    await setLimits(page, { hasRateRule: true, maxAmount: 20 });
+    await page.getByRole('button', { name: /2 items/ }).click();
+    const cart = page.getByRole('dialog', { name: 'Cart', exact: true });
+    await expect(cart.getByRole('status')).toContainText('come to 48.');
+
+    await cart.getByRole('button', { name: `10% off ${tea}` }).click();
+    const line = page.getByRole('dialog', { name: tea });
+    await expect(line.getByRole('button', { name: '5%' })).toBeHidden();
+    await settled(page);
+    await page.screenshot({ path: test.info().outputPath('ruled.png') });
+    await line.getByRole('button', { name: 'Remove discount' }).click();
+    await expect(
+      line.getByRole('button', { name: 'Remove discount' })
+    ).toBeHidden();
+    await settled(page);
+    await page.screenshot({ path: test.info().outputPath('removed.png') });
+    await line.getByRole('button', { name: 'Done' }).click();
+    await expect(line).toBeHidden();
+    await expect(cart.getByRole('status')).toBeEmpty();
+    await expect(cart.getByRole('button', { name: /^Pay/ })).toBeEnabled();
+  });
 });
 
 /** Sets what the server allows, and previews the sale with it. */

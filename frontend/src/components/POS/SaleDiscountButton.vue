@@ -16,6 +16,7 @@ import { t } from 'fyo';
 import type { SalesInvoice } from 'models/invoices/SalesInvoice';
 import { fyo } from 'src/initFyo';
 import {
+  formatSaleMoney,
   getDiscountLabel,
   getSaleDiscount,
   getSaleDiscountBlock,
@@ -35,13 +36,16 @@ const label = computed(() => {
     return t`Add sale discount`;
   }
 
-  const given = t`Sale discount: ${getDiscountLabel(discount.value)}`;
+  const given = t`Sale discount: ${getDiscountLabel(discount.value, sale.value)}`;
   // The phone shows the amount beside it, and an amount says it itself.
   if (isMobile.value || discount.value.type === 'Amount') {
     return given;
   }
 
-  const amount = fyo.format(sale.value.total_discount ?? 0, 'Currency');
+  const amount = formatSaleMoney(
+    sale.value.total_discount ?? fyo.pesa(0),
+    sale.value
+  );
   return `${given} · ${amount}`;
 });
 </script>

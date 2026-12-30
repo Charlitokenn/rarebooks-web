@@ -184,9 +184,10 @@ test('a line discount is set, shown and taken off as one value', async () => {
   assert.equal(getRowDiscount(row), null);
 
   await setRowDiscount(row, { type: 'Percent', value: 10 });
-  assert.equal(getDiscountLabel(getRowDiscount(row)), '10% off');
+  const getLabel = () => getDiscountLabel(getRowDiscount(row), row.parentdoc);
+  assert.equal(getLabel(), '10% off');
   await setRowDiscount(row, { type: 'Amount', value: fyo.pesa(5) });
-  assert.match(getDiscountLabel(getRowDiscount(row)), /5\.00 off$/);
+  assert.match(getLabel(), /5\.00 off$/);
   assert.equal(row.item_discount_percent, 0);
 
   await setRowDiscount(row, null);
@@ -563,7 +564,7 @@ test('the sheet says the most it can take off, else the maximum percent', () => 
 });
 
 // covers: spec 0050 AC-29
-test("the sheet shows money in the sale's own currency", (t) => {
+test("the discount button and sheet show money in the sale's own currency", (t) => {
   const { formatSaleMoney } = posDiscounts;
   fyo.currencySymbols = { USD: '$', TZS: 'TSh' };
   t.after(() => (fyo.currencySymbols = {}));
@@ -571,6 +572,13 @@ test("the sheet shows money in the sale's own currency", (t) => {
     formatSaleMoney(fyo.pesa(5), makeSale({ currency }));
   assert.equal(inCurrency('USD'), '$ 5.00');
   assert.equal(inCurrency('TZS'), 'TSh 5.00');
+  assert.equal(
+    posDiscounts.getDiscountLabel(
+      { type: 'Amount', value: fyo.pesa(5) },
+      makeSale({ currency: 'TZS' })
+    ),
+    'TSh 5.00 off'
+  );
 });
 
 // covers: spec 0050 AC-31

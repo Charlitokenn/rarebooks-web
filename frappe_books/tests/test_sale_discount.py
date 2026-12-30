@@ -5,8 +5,9 @@ from decimal import Decimal
 from unittest.mock import patch
 
 import frappe
+from frappe.api.v2 import read_doc, run_doc_method
 from frappe.tests import IntegrationTestCase
-from frappe.utils import add_days, nowdate
+from frappe.utils import add_days, nowdate, set_request
 
 from frappe_books.accounting.returns import map_return
 from frappe_books.currency import smallest_unit
@@ -20,6 +21,7 @@ from frappe_books.reports import gst
 from frappe_books.reports.dashboard import get_best_sellers
 from frappe_books.tests.accounting import (
 	enable_features,
+	ensure_user,
 	ledger_entries,
 	make_account,
 	make_item,
@@ -571,6 +573,28 @@ class IntegrationTestSaleDiscount(IntegrationTestCase):
 		self.assertEqual((submitted.discount_limit_message, submitted.has_cashier_discount_limit), ("", 0))
 		cash = frappe.db.get_value("Books Payment Method", {"type": "Cash"})
 		self.assertTrue(pay_pos_invoice(submitted.name, [{"payment_method": cash, "amount": 50}]))
+
+	# covers: AC-31, AC-32
+	def test_a_cashier_gets_the_limits_from_the_calls_the_pos_makes(self):
+		frappe.db.set_single_value(
+			"Books Pos Settings",
+			{"default_account": self.receivable.name, "can_change_rate": 1, "can_edit_discount": 1},
+		)
+		set_request(method="POST", path="/api/v2/method/run_doc_method")
+		self.limit(amount=20)
+		with self.set_user(ensure_user("pos-only-cashier@example.com", "Books Cashier")):
+			new = self.sale([(100, 1)], **discount(percent=30)).as_dict(convert_dates_to_str=True)
+			run_doc_method("preview", {**new, "__islocal": 1}, {"drop_sale_discount": True})
+			previewed = frappe.response.docs.pop().as_dict()
+
+			held = self.sale([(100, 1)], **discount(percent=10)).insert()
+			frappe.db.set_single_value("Books Pos Settings", "max_discount_amount", 5)
+			opened = read_doc(held.doctype, held.name)
+
+		for sent, total, limit in ((previewed, 30, 20), (opened, 10, 5)):
+			self.assertEqual((sent["cashier_discount_total"], sent["cashier_discount_limit"]), (total, limit))
+			self.assertEqual(sent["has_cashier_discount_limit"], 1)
+			self.assertRegex(sent["discount_limit_message"], rf"come to .*{total}\.00\. .* {limit}\.00\.")
 
 	# covers: AC-31
 	def test_a_value_sent_for_the_limits_has_no_effect(self):

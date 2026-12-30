@@ -236,7 +236,7 @@ function getRowMeta(row: SalesInvoiceItem): string {
   const discount = getRowDiscount(row);
   const given =
     discount && !isRowDiscountOffered(row, permissions.value)
-      ? getDiscountLabel(discount)
+      ? getDiscountLabel(discount, sinvDoc.value)
       : '';
   return [rate, row.tax, row.pricing_rule, given].filter(Boolean).join(' · ');
 }
