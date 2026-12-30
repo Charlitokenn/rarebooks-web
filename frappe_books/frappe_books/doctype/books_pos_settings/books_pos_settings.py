@@ -35,6 +35,7 @@ class BooksPosSettings(Document):
 		inventory: DF.Link | None
 		item_code_digits: DF.Int
 		item_visibility: DF.Literal["Inventory Items", "Non-Inventory Items", "All Items"]
+		max_discount_amount: DF.Currency
 		max_discount_percent: DF.Float
 		pos_profile: DF.Link | None
 		pos_ui: DF.Literal["Classic", "Modern"]

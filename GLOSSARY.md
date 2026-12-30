@@ -61,6 +61,10 @@ _Avoid_: item discount (in code and docs), row discount
 A discount a cashier types once for the whole POS sale. The server splits it over the rows, and it never combines with line discounts, pricing rules or coupons.
 _Avoid_: invoice discount, cart discount, order discount
 
+**Cashier discount**:
+What a cashier takes off a POS sale with line discounts or a sale discount, as the money really taken off. What a pricing rule or coupon gives is not one. The maximum discount limits cover only these.
+_Avoid_: manual discount, staff discount
+
 **Tender**:
 What the cashier takes for a POS sale: payment method, amount, reference and clearance date.
 _Avoid_: payment details

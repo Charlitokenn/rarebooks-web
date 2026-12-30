@@ -143,6 +143,7 @@
             :sinv-doc="sinvDoc as SalesInvoice"
             :total-quantity="totalQuantity"
           />
+          <DiscountLimitWarning />
           <POSInvoiceActions
             :profile="posProfile as POSProfile"
             :disable-pay="disablePayButton"
@@ -248,6 +249,7 @@ import MobilePOS from './MobilePOS.vue';
 import MobilePOSMenu from './MobilePOSMenu.vue';
 import MultiLabelLink from 'src/components/Controls/MultiLabelLink.vue';
 import POSItemPicker from 'src/components/POS/POSItemPicker.vue';
+import DiscountLimitWarning from 'src/components/POS/DiscountLimitWarning.vue';
 import POSOrderSummary from 'src/components/POS/POSOrderSummary.vue';
 import POSInvoiceActions from 'src/components/POS/POSInvoiceActions.vue';
 import POSActionButton from 'src/components/POS/POSActionButton.vue';
@@ -308,6 +310,7 @@ import {
 import {
   canApplyCoupon,
   canRedeemLoyalty,
+  getDiscountLimitMessage,
   isPriceListOffered,
 } from 'src/utils/posDiscounts';
 import {
@@ -355,6 +358,7 @@ export default defineComponent({
     POSPriceActions,
     MultiLabelLink,
     POSItemPicker,
+    DiscountLimitWarning,
     POSOrderSummary,
     POSInvoiceActions,
     SelectedItemTable,
@@ -519,7 +523,7 @@ export default defineComponent({
         return true;
       }
 
-      return false;
+      return !!getDiscountLimitMessage(this.sinvDoc as SalesInvoice);
     },
   },
   watch: {
@@ -809,15 +813,17 @@ export default defineComponent({
         }
       });
     },
-    async saveOrder() {
+    /** Holds the sale; false when it was refused and is still in the cart. */
+    async saveOrder(): Promise<boolean> {
       try {
         await this.validate();
         await this.sinvDoc.sync();
       } catch (error) {
-        return showToast({
+        showToast({
           type: 'error',
           message: t`${error as string}`,
         });
+        return false;
       }
 
       showToast({
@@ -832,6 +838,8 @@ export default defineComponent({
       } catch (error) {
         this.fyo.reportDocumentActionWarning(savedDoc, 'save', [error]);
       }
+
+      return true;
     },
     async setItemGroup(itemGroupName: string) {
       this.selectedItemGroup = itemGroupName;
@@ -905,9 +913,14 @@ export default defineComponent({
     },
     /** Opens a held sale; a submitted one goes on to its payment. */
     async selectedInvoiceName(invoice: { name: string; docstatus: number }) {
-      const doc = await getFrappeDoc(ModelNameEnum.SalesInvoice, invoice.name);
-      // A sale left with unsaved edits reopens as saved.
       await this.saleDiscount.reload(async () => {
+        // Read again even when still in memory, as its limits may have changed (spec 0050 AC-32).
+        const doc = await getFrappeDoc(
+          ModelNameEnum.SalesInvoice,
+          invoice.name,
+          { refresh: true }
+        );
+        // A sale left with unsaved edits reopens as saved.
         if (doc.dirty) {
           await doc.load();
         }
@@ -1171,8 +1184,10 @@ export default defineComponent({
         throw new Error(t`Please add a customer before saving`);
       }
 
-      await this.saveInvoiceAction();
-      await routeTo('/list/SalesInvoice');
+      // Leaving starts a new sale, so one that was refused stays open.
+      if (await this.saveInvoiceAction()) {
+        await routeTo('/list/SalesInvoice');
+      }
     },
     showValidationToast(method: string) {
       let message = t`Customer has no loyalty points to redeem`;
@@ -1215,12 +1230,12 @@ export default defineComponent({
       this.toggleModal(modal, true);
     },
 
-    async saveInvoiceAction() {
+    async saveInvoiceAction(): Promise<boolean> {
       if (!this.sinvDoc.items?.length || !this.sinvDoc.party) {
         this.showValidationToast('saving');
-        return;
+        return false;
       }
-      await this.saveOrder();
+      return await this.saveOrder();
     },
     cancelPayment() {
       (
@@ -1230,6 +1245,12 @@ export default defineComponent({
     handlePaymentAction() {
       if (!this.sinvDoc.items?.length || !this.sinvDoc.party) {
         this.showValidationToast('payment');
+        return;
+      }
+
+      const message = getDiscountLimitMessage(this.sinvDoc as SalesInvoice);
+      if (message) {
+        showToast({ id: 'pos-validation', type: 'error', message });
         return;
       }
 

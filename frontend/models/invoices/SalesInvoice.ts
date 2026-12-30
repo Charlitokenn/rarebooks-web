@@ -78,6 +78,12 @@ export class SalesInvoice extends Invoice {
   sale_discount_type?: 'Percent' | 'Amount' | null;
   sale_discount_percent?: number;
   sale_discount_amount?: Money;
+  /** What cashiers took off the open sale and the most they may, by the server; the limit counts only while one is set. */
+  cashier_discount_total?: Money;
+  cashier_discount_limit?: Money;
+  has_cashier_discount_limit?: boolean;
+  /** Why the server would refuse the open sale's discounts, else empty (spec 0050 AC-31). */
+  discount_limit_message?: string | null;
   is_pricing_rule_applied?: boolean;
 
   /** Never saved: the POS has the sale open, so its previews may take the sale discount off. */

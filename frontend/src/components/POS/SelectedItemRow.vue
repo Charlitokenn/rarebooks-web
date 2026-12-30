@@ -231,9 +231,9 @@ import {
   validateSerialNumberCount,
 } from 'src/utils/posCart';
 import {
-  canDiscountRow,
   getDiscountLabel,
   getRowDiscount,
+  isRowDiscountOffered,
 } from 'src/utils/posDiscounts';
 import type { POSPermissions } from 'src/utils/posSetup';
 import { usePOSBatchQuantity } from 'src/utils/usePOSBatchQuantity';
@@ -314,7 +314,7 @@ export default defineComponent({
       ];
       // The discount button shows it where there is one.
       const discount = getRowDiscount(this.row);
-      if (discount && !canDiscountRow(this.row, this.permissions)) {
+      if (discount && !isRowDiscountOffered(this.row, this.permissions)) {
         parts.push(getDiscountLabel(discount));
       }
 

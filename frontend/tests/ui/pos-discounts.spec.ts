@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { serveFixture } from './helpers/fixture-server';
 
-// covers: spec 0050 AC-1, AC-2, AC-3, AC-4, AC-13, AC-14, AC-15, AC-19, AC-25
+// covers: spec 0050 AC-1, AC-2, AC-3, AC-4, AC-13, AC-14, AC-15, AC-19, AC-25,
+// AC-28, AC-30, AC-31
 const url = serveFixture('pos');
 const tea = 'Organic Assam Tea';
 const phone = {
@@ -115,6 +116,104 @@ for (const layout of ['Classic', 'Modern']) {
       await dialog.getByRole('textbox').fill('48');
       await dialog.getByRole('button', { name: 'Done' }).click();
       await expect(cart.getByLabel('Order totals')).toContainText('432.00');
+    });
+
+    test('a cart above the maximum amount warns and blocks Pay until the discount is lowered', async ({
+      page,
+    }) => {
+      const cart = page.getByRole('complementary', { name: 'Cart' });
+      const pay = cart.getByRole('button', { name: /^Pay/ });
+      await setLimits(page, { maxAmount: 50 });
+      await giveSaleDiscount(page, 10);
+      await expect(pay).toBeEnabled();
+
+      await addTea(page);
+      const warning = cart.getByRole('status').filter({
+        hasText: 'The discounts on this sale come to 96. The maximum is 50.',
+      });
+      await expect(warning).toBeVisible();
+      await expect(pay).toBeDisabled();
+      await page.keyboard.press('ControlOrMeta+Shift+KeyP');
+      await expect(page.getByRole('dialog')).toBeHidden();
+      await page.screenshot({ path: test.info().outputPath('warning.png') });
+
+      // A lower discount is applied though it is still above the maximum.
+      await cart.getByRole('button', { name: /^Sale discount/ }).click();
+      const dialog = page.getByRole('dialog', { name: 'Sale discount' });
+      await expect(dialog).toContainText(/You can take off up to .*50\.00\./);
+      const percent = dialog.getByRole('textbox', { name: 'Discount %' });
+      await percent.fill('12');
+      await percent.press('Enter');
+      await expect(dialog).toContainText(/cannot be more than .*50\.00\./);
+      await page.screenshot({ path: test.info().outputPath('sheet.png') });
+      await percent.fill('8');
+      await percent.press('Enter');
+      await dialog.getByRole('button', { name: 'Done' }).click();
+      await expect(cart.getByRole('status')).toContainText('come to 76.8.');
+      await expect(pay).toBeDisabled();
+
+      await cart.getByRole('button', { name: /^Sale discount/ }).click();
+      await dialog.getByRole('button', { name: 'Remove discount' }).click();
+      await dialog.getByRole('button', { name: 'Done' }).click();
+      await expect(cart.getByRole('status')).toBeEmpty();
+      await pay.click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+    });
+
+    test('a cart that shrinks past the maximum percent warns and blocks Pay', async ({
+      page,
+    }) => {
+      const cart = page.getByRole('complementary', { name: 'Cart' });
+      await setLimits(page, { maxPercent: 10 });
+      await giveSaleDiscount(page, 0, 48);
+      await expect(cart.getByRole('button', { name: /^Pay/ })).toBeEnabled();
+      await page.evaluate(() =>
+        (window as any).posFixture.pos.sinvDoc.items[0].set('quantity', 1)
+      );
+      await expect(cart.getByRole('status')).toContainText(
+        'above the maximum of 10%, which is 24.'
+      );
+      await expect(cart.getByRole('button', { name: /^Pay/ })).toBeDisabled();
+    });
+
+    test('a line sheet offers only what the other discounts leave', async ({
+      page,
+    }) => {
+      const cart = page.getByRole('complementary', { name: 'Cart' });
+      await setLimits(page, { maxAmount: 60 });
+      await page.evaluate(async () => {
+        const { pos } = (window as any).posFixture;
+        await pos.addItem(pos.items[2], 1);
+        await pos.sinvDoc.items[1].set('item_discount_percent', 10);
+        await pos.sinvDoc.preview();
+      });
+      // The mug is 510, so its 10% leaves 9 of the 60.
+      await cart.getByRole('button', { name: `Add discount ${tea}` }).click();
+      const dialog = page.getByRole('dialog', { name: 'Discount' });
+      await expect(dialog).toContainText(/up to .*9\.00\./);
+      await expect(dialog.getByRole('button', { name: '5%' })).toBeHidden();
+    });
+
+    test('a line discount that a rule takes over can only be removed', async ({
+      page,
+    }) => {
+      const cart = page.getByRole('complementary', { name: 'Cart' });
+      await cart.getByRole('button', { name: `Add discount ${tea}` }).click();
+      const dialog = page.getByRole('dialog', { name: 'Discount' });
+      await dialog.getByRole('button', { name: '10%' }).click();
+      await expect(dialog).toContainText('432');
+      await dialog.getByRole('button', { name: 'Done' }).click();
+      await setLimits(page, { hasRateRule: true, maxAmount: 20 });
+      await expect(cart.getByRole('status')).toContainText('come to 48.');
+
+      await cart.getByRole('button', { name: `10% off ${tea}` }).click();
+      await expect(dialog.getByRole('textbox')).toBeHidden();
+      await expect(dialog.getByRole('button', { name: '5%' })).toBeHidden();
+      await page.screenshot({ path: test.info().outputPath('ruled.png') });
+      await dialog.getByRole('button', { name: 'Remove discount' }).click();
+      await dialog.getByRole('button', { name: 'Done' }).click();
+      await expect(cart.getByRole('status')).toBeEmpty();
+      await expect(cart.getByRole('button', { name: /off/ })).toBeHidden();
     });
 
     test('the button hides with each switch off', async ({ page }) => {
@@ -355,7 +454,53 @@ test.describe('phone', () => {
     await expect(add).toBeEnabled();
     await expect(cart).toContainText('480.00');
   });
+
+  test('a cart above the maximum amount warns above Pay until the discount goes', async ({
+    page,
+  }) => {
+    await openPOS(page);
+    await addTea(page);
+    await setLimits(page, { maxAmount: 50 });
+    await giveSaleDiscount(page, 10);
+    await addTea(page);
+    await page.getByRole('button', { name: /4 items/ }).click();
+    const cart = page.getByRole('dialog', { name: 'Cart', exact: true });
+    const warning = cart.getByRole('status');
+    const pay = cart.getByRole('button', { name: /^Pay/ });
+    await expect(warning).toContainText('come to 96. The maximum is 50.');
+    await expect(pay).toBeDisabled();
+    await settled(page);
+    await page.screenshot({ path: test.info().outputPath('warning.png') });
+
+    await cart.getByRole('button', { name: /^Sale discount/ }).click();
+    const sheet = page.getByRole('dialog', { name: 'Sale discount' });
+    await expect(sheet).toContainText(/up to .*50\.00\./);
+    await expect(sheet.getByRole('button', { name: '5%' })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: '10%' })).toBeHidden();
+    await settled(page);
+    await page.screenshot({ path: test.info().outputPath('sheet.png') });
+    await sheet.getByRole('button', { name: 'Remove discount' }).click();
+    await sheet.getByRole('button', { name: 'Done' }).click();
+    await expect(warning).toBeEmpty();
+    await expect(pay).toBeEnabled();
+  });
 });
+
+/** Sets what the server allows, and previews the sale with it. */
+async function setLimits(
+  page: Page,
+  limits: { maxPercent?: number; maxAmount?: number; hasRateRule?: boolean }
+) {
+  await page.evaluate(async (limits) => {
+    const { pos, useServerMaths } = (window as any).posFixture;
+    useServerMaths(limits);
+    pos.permissions = {
+      ...pos.permissions,
+      maxDiscountPercent: limits.maxPercent ?? 0,
+    };
+    await pos.sinvDoc.preview();
+  }, limits);
+}
 
 /** Two of the tea, at 240 each. */
 async function addTea(page: Page) {

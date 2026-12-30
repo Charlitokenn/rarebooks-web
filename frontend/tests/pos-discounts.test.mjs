@@ -7,6 +7,7 @@ import {
   fyo,
   getFrappeDoc,
   newFrappeDoc,
+  POS,
   posDiscounts,
   shallowRef,
   toast,
@@ -53,7 +54,7 @@ beforeEach(() => {
   };
 });
 
-function toSavedSale(name, { party, loyalty_program, points }) {
+function toSavedSale(name, { party, loyalty_program, points, ...values }) {
   return {
     name,
     docstatus: 0,
@@ -62,6 +63,7 @@ function toSavedSale(name, { party, loyalty_program, points }) {
     loyalty_program,
     available_loyalty_points: points,
     items: [{ name: `${name}-1`, item: 'Pen', quantity: 1 }],
+    ...values,
   };
 }
 
@@ -393,44 +395,243 @@ test('only the sale open in the POS lets its previews take the discount off', as
   assert.equal(sale.value.isOpenInPOS, true);
 });
 
+/** What holds a discount off 100, in a sale in USD. */
+function getLimits({ base = 100, maximum = 0, left = null, given = 0 } = {}) {
+  return {
+    base: fyo.pesa(base),
+    maximum,
+    left: left === null ? null : fyo.pesa(left),
+    given: fyo.pesa(given),
+  };
+}
+
+/** The field's message for a typed value. */
+function refuse(type, value, limits, currency = 'USD') {
+  return posDiscounts.getDiscountError(
+    { type, value: type === 'Amount' ? fyo.pesa(value) : value },
+    getLimits(limits),
+    makeSale({ currency })
+  );
+}
+
 // covers: spec 0050 AC-19
 test('a discount the server would refuse gets a message at the field', () => {
-  const { getDiscountError } = posDiscounts;
-  const base = fyo.pesa(100);
-  const percent = (value) => getDiscountError({ type: 'Percent', value }, base);
-  const amount = (value) =>
-    getDiscountError({ type: 'Amount', value: fyo.pesa(value) }, base);
-  assert.deepEqual([percent(100), amount(100)], ['', '']);
-  assert.equal(percent(100.5), 'Discount percent cannot be greater than 100.');
+  assert.equal(refuse('Percent', 100), '');
+  assert.equal(refuse('Amount', 100), '');
+  assert.equal(
+    refuse('Percent', 100.5),
+    'Discount percent cannot be greater than 100.'
+  );
   assert.match(
-    amount(100.01),
+    refuse('Amount', 100.01),
     /^The discount cannot be more than .*100\.00\.$/
   );
-  assert.equal(percent(-1), 'Value cannot be negative.');
-  assert.equal(amount(-1), 'Value cannot be negative.');
+  assert.equal(refuse('Percent', -1), 'Value cannot be negative.');
+  assert.equal(refuse('Amount', -1), 'Value cannot be negative.');
+  // Lowering a discount is no way past the basic checks.
+  assert.equal(
+    refuse('Amount', -1, { given: 50 }),
+    'Value cannot be negative.'
+  );
 });
 
 // covers: spec 0050 AC-19
-test('a maximum hides quick picks above it and refuses more at the field', () => {
-  const { getDiscountError, getQuickPercents } = posDiscounts;
-  assert.deepEqual(getQuickPercents(), [5, 10, 15, 20]);
-  assert.deepEqual(getQuickPercents(12.5), [5, 10]);
-  assert.deepEqual(getQuickPercents(3), []);
+test('a maximum percent hides quick picks above it and refuses more at the field', () => {
+  const picks = (limits) =>
+    posDiscounts.getQuickPercents(getLimits(limits), makeSale());
+  assert.deepEqual(picks(), [5, 10, 15, 20]);
+  assert.deepEqual(picks({ maximum: 12.5 }), [5, 10]);
+  assert.deepEqual(picks({ maximum: 3 }), []);
 
-  const refuse = (type, value, currency = 'USD') =>
-    getDiscountError(
-      { type, value: type === 'Amount' ? fyo.pesa(value) : value },
-      fyo.pesa(333.33),
-      { maximum: 12.5, currency }
-    );
-  assert.equal(refuse('Percent', 12.5), '');
-  assert.equal(refuse('Percent', 13), 'The maximum discount is 12.5%.');
-  assert.match(refuse('Percent', 101), /greater than 100/);
+  const limits = { base: 333.33, maximum: 12.5 };
+  assert.equal(refuse('Percent', 12.5, limits), '');
+  assert.equal(refuse('Percent', 13, limits), 'The maximum discount is 12.5%.');
+  assert.match(refuse('Percent', 101, limits), /greater than 100/);
   // 41.66625, rounded as the server rounds it.
-  assert.equal(refuse('Amount', 41.67), '');
+  assert.equal(refuse('Amount', 41.67, limits), '');
   assert.match(
-    refuse('Amount', 41.68),
+    refuse('Amount', 41.68, limits),
     /^The maximum discount is 12\.5%\. The discount cannot be more than .*41\.67\.$/
   );
-  assert.equal(refuse('Amount', 42, 'JPY'), '');
+  assert.equal(refuse('Amount', 42, limits, 'JPY'), '');
+  // 10.05% of 1 is 0.1005, which rounds below itself.
+  assert.equal(refuse('Percent', 10.05, { base: 1, maximum: 10.05 }), '');
+});
+
+// covers: spec 0050 AC-28, AC-30
+test('the lower of the two limits holds a discount, and is the one named', () => {
+  const picks = (limits) =>
+    posDiscounts.getQuickPercents(getLimits(limits), makeSale());
+  assert.deepEqual(picks({ left: 10 }), [5, 10]);
+  assert.deepEqual(picks({ left: 9.99 }), [5]);
+  assert.deepEqual(picks({ left: 0 }), []);
+  assert.deepEqual(picks({ left: 15, maximum: 10 }), [5, 10]);
+
+  const amountIsLower = { left: 8, maximum: 10 };
+  assert.equal(refuse('Percent', 8, amountIsLower), '');
+  assert.equal(refuse('Amount', 8, amountIsLower), '');
+  for (const [type, value] of [
+    ['Percent', 9],
+    ['Percent', 50],
+    ['Amount', 8.01],
+  ]) {
+    assert.match(
+      refuse(type, value, amountIsLower),
+      /^The discount cannot be more than .*8\.00\.$/
+    );
+  }
+
+  const percentIsLower = { left: 30, maximum: 10 };
+  assert.equal(
+    refuse('Percent', 50, percentIsLower),
+    'The maximum discount is 10%.'
+  );
+  assert.match(
+    refuse('Amount', 50, percentIsLower),
+    /^The maximum discount is 10%\. .*10\.00\.$/
+  );
+});
+
+// covers: spec 0050 AC-30
+test('a value that takes off less than now is applied above either limit', () => {
+  for (const limits of [
+    { maximum: 10, given: 50 },
+    { left: 10, given: 50 },
+  ]) {
+    assert.equal(refuse('Percent', 40, limits), '');
+    assert.equal(refuse('Amount', 49.99, limits), '');
+    assert.notEqual(refuse('Percent', 50, limits), '');
+    assert.notEqual(refuse('Amount', 60, limits), '');
+  }
+});
+
+/** A sale of 100 with cashier discounts of 30 on its Pen and 20 on its Ink. */
+function makeLimitedSale(values = {}) {
+  return makeSale({
+    currency: 'USD',
+    items: [
+      { item: 'Pen', quantity: 1, cashier_discount: fyo.pesa(30) },
+      { item: 'Ink', quantity: 1, cashier_discount: fyo.pesa(20) },
+    ],
+    has_cashier_discount_limit: true,
+    cashier_discount_limit: fyo.pesa(60),
+    cashier_discount_total: fyo.pesa(50),
+    ...values,
+  });
+}
+
+// covers: spec 0050 AC-29, AC-30
+test('a discount may take what the others leave of the maximum amount', () => {
+  const { getDiscountLeft } = posDiscounts;
+  const sale = makeLimitedSale();
+  const left = (sale, row) => getDiscountLeft(sale, row)?.float ?? null;
+  assert.equal(left(sale, sale.items[0]), 40);
+  assert.equal(left(sale, sale.items[1]), 30);
+  assert.equal(left(sale), 60);
+
+  // Never below nothing, and a limit that rounds to 0 is still one.
+  const over = makeLimitedSale({ cashier_discount_limit: fyo.pesa(10) });
+  assert.equal(left(over, over.items[0]), 0);
+  assert.equal(
+    left(makeLimitedSale({ cashier_discount_limit: fyo.pesa(0) })),
+    0
+  );
+  const free = makeLimitedSale({ has_cashier_discount_limit: false });
+  assert.equal(left(free, free.items[0]), null);
+  assert.equal(left(free), null);
+});
+
+// covers: spec 0050 AC-19, AC-30
+test('the sheet says the most it can take off, else the maximum percent', () => {
+  const { getDiscountNote } = posDiscounts;
+  const sale = makeLimitedSale();
+  const note = (limits) => getDiscountNote(getLimits(limits), sale);
+  assert.equal(note(), '');
+  assert.equal(note({ maximum: 10 }), 'The maximum discount is 10%.');
+  assert.match(note({ left: 40 }), /^You can take off up to .*40\.00\.$/);
+  assert.match(note({ left: 40, maximum: 10 }), /up to .*10\.00\.$/);
+  assert.match(note({ left: 400 }), /up to .*100\.00\.$/);
+  assert.equal(
+    note({ left: 0 }),
+    'The other discounts on this sale already reach the maximum.'
+  );
+  const nothing = makeLimitedSale({ cashier_discount_limit: fyo.pesa(0) });
+  assert.match(
+    getDiscountNote(getLimits({ left: 0 }), nothing),
+    /up to .*0\.00\.$/
+  );
+});
+
+// covers: spec 0050 AC-29
+test("the sheet shows money in the sale's own currency", (t) => {
+  const { formatSaleMoney } = posDiscounts;
+  fyo.currencySymbols = { USD: '$', TZS: 'TSh' };
+  t.after(() => (fyo.currencySymbols = {}));
+  const inCurrency = (currency) =>
+    formatSaleMoney(fyo.pesa(5), makeSale({ currency }));
+  assert.equal(inCurrency('USD'), '$ 5.00');
+  assert.equal(inCurrency('TZS'), 'TSh 5.00');
+});
+
+// covers: spec 0050 AC-31
+test("a cashier's discount on a line that a rule takes over can only be removed", () => {
+  const { canDiscountRow, isRowDiscountOffered, isRowDiscountOnlyRemovable } =
+    posDiscounts;
+  fyo.singles.AccountingSettings = { enable_discounting: true };
+  const ruled = { pricing_rule: 'R', cashier_discount: fyo.pesa(5) };
+  const gates = (row, permissions = cashier) => [
+    canDiscountRow(row, permissions),
+    isRowDiscountOnlyRemovable(row, permissions),
+    isRowDiscountOffered(row, permissions),
+  ];
+  assert.deepEqual(gates(makeRow(ruled)), [false, true, true]);
+  assert.deepEqual(gates(makeRow()), [true, false, true]);
+
+  const none = [false, false, false];
+  // The rule's own discount is not the cashier's.
+  const byRule = { pricing_rule: 'R', item_discount_percent: 10 };
+  assert.deepEqual(gates(makeRow(byRule)), none);
+  assert.deepEqual(gates(makeRow({ ...ruled, is_free_item: true })), none);
+  assert.deepEqual(gates(makeRow(ruled, tenPercent)), none);
+  assert.deepEqual(gates(makeRow(ruled, { return_against: 'S-1' })), none);
+  assert.deepEqual(
+    gates(makeRow(ruled), { ...cashier, canEditDiscount: false }),
+    none
+  );
+  const submitted = makeRow(ruled);
+  submitted.parentdoc.docstatus = 1;
+  assert.deepEqual(gates(submitted), none);
+});
+
+// covers: spec 0050 AC-31
+test('a submitted sale has no warning, whatever the limits are now', () => {
+  const { getDiscountLimitMessage } = posDiscounts;
+  const sale = makeSale({ discount_limit_message: 'Too much.' });
+  assert.equal(getDiscountLimitMessage(sale), 'Too much.');
+  sale.docstatus = 1;
+  assert.equal(getDiscountLimitMessage(sale), '');
+  assert.equal(getDiscountLimitMessage(makeSale()), '');
+});
+
+// covers: spec 0050 AC-32
+test('a held sale is read again when it opens, also with unsaved edits', async () => {
+  const pos = {
+    ...POS.methods,
+    saleDiscount: { reload: (load) => load() },
+    toggleModal: () => {},
+  };
+  const open = async () => {
+    await pos.selectedInvoiceName({ name: 'SINV-1003', docstatus: 0 });
+    return posDiscounts.getDiscountLimitMessage(pos.sinvDoc);
+  };
+  heldSales['SINV-1003'] = { party: 'Asha', points: 0 };
+  assert.equal(await open(), '');
+
+  heldSales['SINV-1003'].discount_limit_message = 'Too much.';
+  assert.equal(await open(), 'Too much.');
+
+  await pos.sinvDoc.set('remarks', 'Edited');
+  clearTimeout(pos.sinvDoc._previewTimer);
+  heldSales['SINV-1003'].discount_limit_message = 'Still too much.';
+  assert.equal(await open(), 'Still too much.');
 });

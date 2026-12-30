@@ -125,6 +125,8 @@ export class InvoiceItem extends FrappeDoc {
   item_discount_amount?: Money;
   item_discount_percent?: number;
   item_discounted_total?: Money;
+  /** What a cashier's own discount takes off a POS row, by the server; 0 when a pricing rule sets it. */
+  cashier_discount?: Money;
   item_taxed_total?: Money;
   is_manual_rate?: boolean;
   is_free_item?: boolean;

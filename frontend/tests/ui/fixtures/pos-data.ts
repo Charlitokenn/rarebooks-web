@@ -296,7 +296,14 @@ function preview(document: Row, kwargs?: Row): Row {
  * FOSSCLUB coupon's rule takes 5% off each row.
  * Off by default, since most tests set the amounts they check themselves.
  */
-export const serverMaths = { on: false };
+export const serverMaths = {
+  on: false,
+  /** The cashier's limits, 0 for none (spec 0050 AC-28). */
+  maxPercent: 0,
+  maxAmount: 0,
+  /** A rule that sets the rate of every row, and leaves its discount to the cashier. */
+  hasRateRule: false,
+};
 
 function getTotals(document: Row, dropSaleDiscount: boolean): Row {
   const hasRule = (document.coupons ?? []).some(
@@ -304,9 +311,11 @@ function getTotals(document: Row, dropSaleDiscount: boolean): Row {
   );
   const rows = (document.items ?? []).map((sent: Row) => {
     const row = { ...sent };
-    if (row.pricing_rule || hasRule) {
+    if ((row.pricing_rule && !serverMaths.hasRateRule) || hasRule) {
       row.pricing_rule = hasRule ? 'FOSS Club' : null;
       row.item_discount_percent = hasRule ? 5 : 0;
+    } else if (serverMaths.hasRateRule) {
+      row.pricing_rule = 'Happy Hour';
     }
     const rate = Number(row.rate ?? getRecord('Books Item', row.item)?.rate);
     const amount = rate * Number(row.quantity);
@@ -322,6 +331,7 @@ function getTotals(document: Row, dropSaleDiscount: boolean): Row {
       amount,
       item_discounted_total: total,
       item_taxed_total: total,
+      cashier_discount: hasRule ? 0 : discount,
     };
   });
   const sum = (field: string): number =>
@@ -343,12 +353,43 @@ function getTotals(document: Row, dropSaleDiscount: boolean): Row {
           sale_discount_amount: 0,
         }
       : {}),
+    ...getLimits(rows, sale, base, saleDiscount),
     items: rows,
     net_total: sum('amount'),
     total_discount: sum('amount') - grandTotal,
     grand_total: grandTotal,
     base_grand_total: grandTotal,
     outstanding_amount: grandTotal,
+  };
+}
+
+/** What the open sale says about the cashier's limits, in the server's words (spec 0050 AC-31). */
+function getLimits(
+  rows: Row[],
+  sale: { percent: number; amount: number },
+  base: number,
+  saleDiscount: number
+): Row {
+  const { maxPercent, maxAmount } = serverMaths;
+  const total = rows.reduce(
+    (sum, row) => sum + row.cashier_discount,
+    saleDiscount
+  );
+  const allowed = (base * maxPercent) / 100;
+  const isAbovePercent =
+    !!maxPercent && (sale.percent > maxPercent || sale.amount > allowed);
+  let message = '';
+  if (isAbovePercent) {
+    message = `The sale discount is above the maximum of ${maxPercent}%, which is ${allowed}.`;
+  } else if (maxAmount && total > maxAmount) {
+    message = `The discounts on this sale come to ${total}. The maximum is ${maxAmount}.`;
+  }
+
+  return {
+    cashier_discount_total: total,
+    cashier_discount_limit: maxAmount,
+    has_cashier_discount_limit: maxAmount ? 1 : 0,
+    discount_limit_message: message,
   };
 }
 

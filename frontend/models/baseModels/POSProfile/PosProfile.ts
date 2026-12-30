@@ -1,4 +1,5 @@
 import { FiltersMap } from 'fyo/model/types';
+import type { Money } from 'pesa';
 import { FrappeDoc } from 'src/frappe/document';
 import { FieldPresentation, withoutCreate } from 'src/frappe/schema';
 
@@ -56,6 +57,7 @@ export class POSProfile extends FrappeDoc {
       'hide_unavailable_items',
       'can_edit_discount',
       'max_discount_percent',
+      'max_discount_amount',
       'ignore_pricing_rule',
       'users',
     ],
@@ -77,6 +79,7 @@ export class POSProfile extends FrappeDoc {
   declare hide_unavailable_items?: boolean;
   declare can_edit_discount?: boolean;
   declare max_discount_percent?: number;
+  declare max_discount_amount?: Money;
   declare ignore_pricing_rule?: boolean;
 
   static filters: FiltersMap = {

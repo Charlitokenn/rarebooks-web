@@ -215,6 +215,27 @@ test('a draft sale is submitted with the tender as its payment row', async () =>
   assert.equal(sale.isSubmitted, true);
 });
 
+// covers: spec 0050 AC-32
+test('a sale found above a limit while it is paid stops with that reason first', async () => {
+  const sale = makeSale();
+  const checkout = await startCheckout(sale);
+  const reason = 'The discounts on this sale come to 60. The maximum is 50.';
+  nextPreviewChange = {
+    discount_limit_message: reason,
+    grand_total: 550,
+    outstanding_amount: 550,
+  };
+  requests.length = 0;
+
+  await assert.rejects(checkout.checkout({ pay: true }), { message: reason });
+
+  assert.deepEqual(sale.payments ?? [], []);
+  assert.equal(sale.isSubmitted, false);
+  const methods = requests.map(({ path, body }) => body?.method ?? path);
+  assert.ok(!methods.includes('submit'));
+  assert.ok(!methods.includes('/api/v2/document/Books Sales Invoice'));
+});
+
 // covers: spec 0050 AC-23
 test('a sale whose total or discount changed is not submitted, and keeps no payments', async () => {
   for (const change of [

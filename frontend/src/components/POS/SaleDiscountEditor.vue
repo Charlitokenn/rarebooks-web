@@ -3,6 +3,8 @@
     ref="editor"
     :discount="discount"
     :base="base"
+    :left="getDiscountLeft(sale)"
+    :taken="sale.cashier_discount_total"
     :amount-label="t`Amount off the whole sale`"
     :lines="lines"
     :only-remove="!areDiscountsAllowed(permissions)"
@@ -17,6 +19,7 @@ import { fyo } from 'src/initFyo';
 import { showToast } from 'src/utils/interactive';
 import {
   areDiscountsAllowed,
+  getDiscountLeft,
   getSaleDiscount,
   getUndiscountedAmount,
 } from 'src/utils/posDiscounts';

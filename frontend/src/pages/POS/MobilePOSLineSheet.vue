@@ -18,7 +18,7 @@
         @change="(value: Money) => setValue('transfer_rate', value)"
       />
       <LineDiscountEditor
-        v-if="canDiscountRow(row, permissions)"
+        v-if="isRowDiscountOffered(row, permissions)"
         ref="editor"
         :row="row"
       />
@@ -49,7 +49,7 @@
         />
       </div>
       <div
-        v-if="!canDiscountRow(row, permissions)"
+        v-if="!isRowDiscountOffered(row, permissions)"
         class="flex justify-between gap-4 text-lg-semibold tabular-nums text-ink-gray-8"
       >
         <span>{{ t`Amount` }}</span>
@@ -95,7 +95,10 @@ import {
   POSRowField,
   setPOSRowValue,
 } from 'src/utils/posCart';
-import { canDiscountRow, isSaleDiscountInTheWay } from 'src/utils/posDiscounts';
+import {
+  isRowDiscountOffered,
+  isSaleDiscountInTheWay,
+} from 'src/utils/posDiscounts';
 import type { POSPermissions } from 'src/utils/posSetup';
 import { usePOSBatchQuantity } from 'src/utils/usePOSBatchQuantity';
 import { inject, ref, type Ref } from 'vue';

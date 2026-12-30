@@ -37,6 +37,7 @@ class BooksPosProfile(Document):
 		ignore_pricing_rule: DF.Check
 		inventory: DF.Link
 		item_visibility: DF.Literal["Inventory Items", "Non-Inventory Items", "All Items"]
+		max_discount_amount: DF.Currency
 		max_discount_percent: DF.Float
 		pay_button_colour: DF.Color | None
 		pos_customer: DF.Link | None

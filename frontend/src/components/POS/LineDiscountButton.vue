@@ -1,6 +1,6 @@
 <template>
   <FrappeButton
-    v-if="canDiscountRow(row, permissions)"
+    v-if="isRowDiscountOffered(row, permissions)"
     :theme="discount ? 'green' : 'gray'"
     :variant="discount ? 'subtle' : 'outline'"
     :size="size"
@@ -16,9 +16,9 @@ import { Button as FrappeButton } from 'frappe-ui';
 import { t } from 'fyo';
 import type { SalesInvoiceItem } from 'models/invoices/InvoiceItem';
 import {
-  canDiscountRow,
   getDiscountLabel,
   getRowDiscount,
+  isRowDiscountOffered,
 } from 'src/utils/posDiscounts';
 import type { POSPermissions } from 'src/utils/posSetup';
 import { computed, inject, type Ref } from 'vue';

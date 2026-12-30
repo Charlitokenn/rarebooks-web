@@ -114,6 +114,7 @@
         </div>
       </dl>
 
+      <DiscountLimitWarning class="pb-1" />
       <MobileSheetFooter>
         <FrappeButton
           v-if="!sinvDoc.isSubmitted"
@@ -148,6 +149,7 @@ import {
 } from 'frappe-ui/list';
 import type { SalesInvoiceItem } from 'models/invoices/InvoiceItem';
 import type { SalesInvoice } from 'models/invoices/SalesInvoice';
+import DiscountLimitWarning from 'src/components/POS/DiscountLimitWarning.vue';
 import LineDiscountButton from 'src/components/POS/LineDiscountButton.vue';
 import SaleDiscountButton from 'src/components/POS/SaleDiscountButton.vue';
 import MultiLabelLink from 'src/components/Controls/MultiLabelLink.vue';
@@ -159,11 +161,11 @@ import { showToast } from 'src/utils/interactive';
 import { CostLine, getCostLines } from 'src/utils/pos';
 import { getCartRowQuantity, setCartQuantity } from 'src/utils/posCart';
 import {
-  canDiscountRow,
   getDiscountLabel,
   getRowDiscount,
   getSaleDiscount,
   getSaleDiscountBlock,
+  isRowDiscountOffered,
   isSaleDiscountOffered,
 } from 'src/utils/posDiscounts';
 import type { POSPermissions } from 'src/utils/posSetup';
@@ -233,7 +235,7 @@ function getRowMeta(row: SalesInvoiceItem): string {
   // The discount button shows it where there is one.
   const discount = getRowDiscount(row);
   const given =
-    discount && !canDiscountRow(row, permissions.value)
+    discount && !isRowDiscountOffered(row, permissions.value)
       ? getDiscountLabel(discount)
       : '';
   return [rate, row.tax, row.pricing_rule, given].filter(Boolean).join(' · ');

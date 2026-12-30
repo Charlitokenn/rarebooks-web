@@ -11,7 +11,7 @@ from frappe_books.accounting.invoice import PostingInvoiceController
 from frappe_books.accounting.money import as_decimal, rounded
 from frappe_books.accounting.payment import map_invoice_payment, validate_payment_details
 from frappe_books.accounting.returns import map_return
-from frappe_books.commerce import loyalty, pricing, sale_discount
+from frappe_books.commerce import discount_limits, loyalty, pricing, sale_discount
 from frappe_books.commerce.pos import counter_payment_account, counter_payment_amounts, open_shift_name
 from frappe_books.commerce.pos_profiles import (
 	check_profile,
@@ -103,6 +103,30 @@ class BooksSalesInvoice(PostingInvoiceController):
 	def loyalty_points_amount(self):
 		"""What the redeemed points take off the grand total, as a virtual field."""
 		return loyalty.redemption_amount(self)
+
+	# The limits a cashier's discounts are held to, as virtual fields for the open POS (spec 0050 AC-31).
+	# Only a draft is measured: a submitted sale can always be paid, whatever the limits are now.
+
+	@property
+	def cashier_discount_total(self):
+		return discount_limits.cashier_total(self) if self._shows_discount_limits() else 0
+
+	@property
+	def cashier_discount_limit(self):
+		"""Means nothing while `has_cashier_discount_limit` is off."""
+		return (discount_limits.amount_limit(self) or 0) if self._shows_discount_limits() else 0
+
+	@property
+	def has_cashier_discount_limit(self):
+		return int(self._shows_discount_limits() and discount_limits.amount_limit(self) is not None)
+
+	@property
+	def discount_limit_message(self):
+		"""Why a save would refuse the sale's discounts, else empty."""
+		return discount_limits.refusal(self) if self._shows_discount_limits() else ""
+
+	def _shows_discount_limits(self):
+		return bool(self.is_pos and self.docstatus == 0 and self.is_held_to_pos_limits())
 
 	def calculate(self, drop_invalid_coupons=False, drop_sale_discount=False):
 		"""Also show the points the party can redeem."""
@@ -281,7 +305,8 @@ class BooksSalesInvoice(PostingInvoiceController):
 			self._validate_pos_discounts(rows)
 			if self.sale_discount_type:
 				frappe.throw(_("The POS profile does not allow a sale discount."))
-		self._validate_max_discount(rows, as_decimal(profile_value(profile, "max_discount_percent")))
+		if reason := discount_limits.refusal(self):
+			frappe.throw(reason)
 
 	def _validate_pos_rates(self, rows):
 		rates = pricing.standard_rates(self)
@@ -301,31 +326,6 @@ class BooksSalesInvoice(PostingInvoiceController):
 				frappe.throw(
 					_("The POS profile does not allow editing the discount of {0}.").format(row.item)
 				)
-
-	def _validate_max_discount(self, rows, maximum):
-		"""Hold the discounts a cashier gave to the maximum percent; a rule's are not theirs (spec 0050 AC-18)."""
-		if not maximum:
-			return
-		for row in rows:
-			if pricing.is_rule_priced(row, "discount"):
-				continue
-			is_amount = row.set_item_discount_amount
-			undiscounted = row.item_taxed_total if self.discount_after_tax else row.amount
-			if self._is_above(maximum, is_amount, sale_discount.line_discount(row), undiscounted):
-				frappe.throw(
-					_("The discount of {0} is above the maximum of {1}%.").format(
-						row.item, f"{float(maximum):g}"
-					)
-				)
-		is_amount = self.sale_discount_type == "Amount"
-		given = self.sale_discount_amount if is_amount else self.sale_discount_percent
-		if self._is_above(maximum, is_amount, given, sale_discount.base_before(self)):
-			frappe.throw(_("The sale discount is above the maximum of {0}%.").format(f"{float(maximum):g}"))
-
-	def _is_above(self, maximum, is_amount, given, base):
-		if is_amount:
-			maximum = rounded(as_decimal(base) * maximum / 100, self.currency)
-		return as_decimal(given) > maximum
 
 
 @frappe.whitelist(methods=["POST"])

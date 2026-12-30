@@ -2,6 +2,7 @@
 # For license information, please see license.txt
 
 from frappe_books.accounting.invoice import InvoiceItemController
+from frappe_books.commerce import discount_limits
 
 
 class BooksSalesInvoiceItem(InvoiceItemController):
@@ -46,3 +47,9 @@ class BooksSalesInvoiceItem(InvoiceItemController):
 	# end: auto-generated types
 
 	_DOCTYPE_NAME = "Books Sales Invoice Item"
+
+	@property
+	def cashier_discount(self):
+		"""What the row's own cashier discount takes off, as a virtual field; 0 when a rule sets it."""
+		invoice = getattr(self, "parent_doc", None)
+		return discount_limits.line_total(invoice, self) if invoice else 0

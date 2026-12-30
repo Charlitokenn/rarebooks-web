@@ -3,6 +3,7 @@ import {
   AccountRootTypeEnum,
   AccountTypeEnum,
 } from 'models/baseModels/Account/types';
+import type { Money } from 'pesa';
 import { FrappeDoc } from 'src/frappe/document';
 
 /** Books Pos Settings, served by Frappe. */
@@ -24,6 +25,7 @@ export class POSSettings extends FrappeDoc {
   declare can_change_rate?: boolean;
   declare can_edit_discount?: boolean;
   declare max_discount_percent?: number;
+  declare max_discount_amount?: Money;
   declare hide_unavailable_items?: boolean;
   declare ignore_pricing_rule?: boolean;
 

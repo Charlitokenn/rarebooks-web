@@ -131,8 +131,8 @@ async function mount() {
       pos.posProfile = { pos_ui: modern ? 'Modern' : 'Classic' };
     },
     /** Has previews work out line discounts and totals, as the server does. */
-    useServerMaths() {
-      serverMaths.on = true;
+    useServerMaths(limits: Partial<typeof serverMaths> = {}) {
+      Object.assign(serverMaths, { on: true }, limits);
     },
     closeShift() {
       shift.open = false;

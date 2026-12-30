@@ -1,6 +1,8 @@
 """A cashier's discount on a whole POS sale: its split, when it comes off, and its checks (spec 0050)."""
 
+import re
 from decimal import Decimal
+from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
@@ -13,6 +15,7 @@ from frappe_books.frappe_books.doctype.books_pos_opening_shift.test_books_pos_op
 	debits,
 	start_pos_shift,
 )
+from frappe_books.frappe_books.doctype.books_sales_invoice.books_sales_invoice import pay_pos_invoice
 from frappe_books.reports import gst
 from frappe_books.reports.dashboard import get_best_sellers
 from frappe_books.tests.accounting import (
@@ -33,7 +36,10 @@ class IntegrationTestSaleDiscount(IntegrationTestCase):
 		enable_features()
 		frappe.db.set_single_value("Books Accounting Settings", "enable_pricing_rule", 0)
 		start_pos_shift()
-		frappe.db.set_single_value("Books Pos Settings", {"pos_profile": None, "max_discount_percent": 0})
+		frappe.db.set_single_value(
+			"Books Pos Settings",
+			{"pos_profile": None, "max_discount_percent": 0, "max_discount_amount": 0},
+		)
 		self.receivable = make_account("Discount Receivable", account_type="Receivable")
 		self.income = make_account("Discount Income", root_type="Income", account_type="Income Account")
 		self.expense = make_account("Discount Expense", root_type="Expense", account_type="Expense Account")
@@ -368,10 +374,12 @@ class IntegrationTestSaleDiscount(IntegrationTestCase):
 				with self.subTest(after_tax=after_tax, given=given):
 					values = {"tax": self.tax, "discount_after_tax": after_tax}
 					sale = self.sale([(333.33, 1)], **values, **discount(**given))
-					self.assert_saves(sale, is_allowed, r"The sale discount is above the maximum of 12\.5%\.")
+					allowed = amount.replace(".", r"\.")
+					message = rf"The sale discount is above the maximum of 12\.5%, which is .*{allowed}\."
+					self.assert_saves(sale, is_allowed, message)
 					line = self.sale([(333.33, 1)], **values)
 					line.items[0].update(line_discount(**given))
-					message = rf"The discount of {self.items[0]} is above the maximum of 12\.5%\."
+					message = rf"The discount of {self.items[0]} is above the maximum of 12\.5%, which is .*{allowed}\."
 					self.assert_saves(line, is_allowed, message)
 
 	# covers: AC-17, AC-18
@@ -395,6 +403,210 @@ class IntegrationTestSaleDiscount(IntegrationTestCase):
 		self.pricing_rule(discount_percentage=30)
 		ruled = self.sale([(100, 1)]).insert()
 		self.assertEqual(ruled.grand_total, 70)
+
+	# covers: AC-26
+	def test_the_maximum_amount_cannot_be_negative(self):
+		for doc in (frappe.get_single("Books Pos Settings"), self.pos_profile()):
+			doc.max_discount_amount = -1
+			self.assertRaises(frappe.ValidationError, doc.save)
+			for amount in (0, 5000):
+				doc.reload()
+				doc.max_discount_amount = amount
+				doc.save()
+
+	# covers: AC-27, AC-31
+	def test_the_maximum_amount_holds_all_discounts_of_a_sale_together(self):
+		self.limit(amount=50)
+		for after_tax in (0, 1):
+			values = {"tax": self.tax, "discount_after_tax": after_tax}
+			# After tax, the first line's 10% comes off 354 and the sale's off 708.
+			percent = Decimal(50) / (Decimal("7.08") if after_tax else 6)
+			for lines, given, is_allowed in (
+				([{"amount": 50}, {}], {}, True),
+				([{"amount": "50.01"}, {}], {}, False),
+				([{"amount": 20}, {"amount": 30}], {}, True),
+				([{"amount": 20}, {"amount": "30.01"}], {}, False),
+				([{}, {}], {"amount": 50}, True),
+				([{}, {}], {"amount": "50.01"}, False),
+				([{}, {}], {"percent": percent}, True),
+				([{}, {}], {"percent": percent + Decimal("0.01")}, False),
+			):
+				with self.subTest(after_tax=after_tax, lines=lines, given=given):
+					sale = self.sale([(300, 1), (300, 1)], **values, **(discount(**given) if given else {}))
+					for row, line in zip(sale.items, lines, strict=True):
+						row.update(line_discount(**line))
+					self.assert_limit(
+						sale, "" if is_allowed else r"come to .*50\.\d\d\. The maximum is .*50\.00\."
+					)
+
+	# covers: AC-28
+	def test_the_limit_that_allows_less_is_named(self):
+		for percent, amount, message in (
+			(10, 50, r"above the maximum of 10%, which is .*30\.00\."),
+			(10, 20, r"The discounts on this sale come to .*90\.00\. The maximum is .*20\.00\."),
+			(10, 0, r"above the maximum of 10%, which is .*30\.00\."),
+			(0, 50, r"The maximum is .*50\.00\."),
+			(40, 50, r"The maximum is .*50\.00\."),
+			(0, 0, ""),
+		):
+			self.limit(percent, amount)
+			for as_line in (True, False):
+				for given in ({"percent": 30}, {"amount": 90}):
+					with self.subTest(percent=percent, amount=amount, as_line=as_line, given=given):
+						sale = self.sale([(300, 1)], **({} if as_line else discount(**given)))
+						if as_line:
+							sale.items[0].update(line_discount(**given))
+						self.assert_limit(sale, message)
+
+	# covers: AC-28
+	def test_what_the_other_lines_took_decides_which_limit_is_named(self):
+		self.limit(10, 50)
+		sale = self.sale([(300, 1), (300, 1)])
+		sale.items[0].update(line_discount(percent=30))
+		sale.items[1].update(line_discount(amount=25))
+		# 25 is left of the amount, less than the 30 the percent allows.
+		self.assert_limit(sale, r"come to .*115\.00\. The maximum is .*50\.00\.")
+		sale.items[1].update(line_discount(amount=10))
+		self.assert_limit(
+			sale, rf"The discount of {self.items[0]} is above the maximum of 10%, which is .*30\.00\."
+		)
+
+	# covers: AC-26, AC-27
+	def test_the_profile_in_use_decides_the_maximum_amount_0_included(self):
+		self.limit(amount=5)
+		profile = self.pos_profile()
+		half = discount(percent=50)
+		self.assert_limit(self.sale([(100, 1)], **half), r"The maximum is .*5\.00\.")
+		self.assert_limit(self.sale([(100, 1)], pos_profile=profile.name, **half), "")
+		profile.db_set("max_discount_amount", 20)
+		self.assert_limit(
+			self.sale([(100, 1)], pos_profile=profile.name, **half), r"The maximum is .*20\.00\."
+		)
+
+	# covers: AC-27
+	def test_only_cashier_discounts_count(self):
+		self.limit(amount=5)
+		rule = self.pricing_rule(discount_percentage=30)
+		ruled = self.sale([(100, 1), (100, 1)])
+		ruled.items[1].update(line_discount(amount=5))
+		self.assert_limit(ruled, "")
+		self.assertEqual([as_money(row.cashier_discount) for row in ruled.items], [0, 5])
+		self.assertEqual(ruled.cashier_discount_total, 5)
+
+		# A rule that sets the rate leaves the discount the cashier's.
+		rule.update({"price_discount_type": "rate", "discount_rate": 80}).save()
+		rated = self.sale([(100, 1)])
+		rated.items[0].update({"is_manual_rate": 0, **line_discount(amount=5)})
+		self.assert_limit(rated, "")
+		self.assertEqual((rated.items[0].rate, rated.items[0].cashier_discount), (80, 5))
+		rated.items[0].item_discount_amount = 6
+		rated.docstatus = 0
+		self.assertRaisesRegex(frappe.ValidationError, "The maximum is", rated.save)
+
+	# covers: AC-27
+	def test_a_return_and_an_online_order_are_exempt(self):
+		sale = self.sale([(100, 1)], **discount(percent=50)).insert()
+		sale.submit()
+		self.limit(amount=5)
+		credit_note = map_return("Books Sales Invoice", sale.name)
+		self.assertEqual(
+			(credit_note.has_cashier_discount_limit, credit_note.discount_limit_message), (0, "")
+		)
+		credit_note.insert().submit()
+
+		online = self.sale([(100, 1)], **discount(percent=50))
+		online.flags.from_online_order = True
+		online.insert()
+		self.assertEqual(online.total_discount, 50)
+
+	# covers: AC-27
+	def test_an_ordinary_invoice_of_a_user_held_to_the_limits_is_refused(self):
+		self.limit(amount=5)
+		invoice = self.sale([(100, 1)], is_pos=0)
+		invoice.items[0].update(line_discount(amount=6))
+		invoice.insert()
+		self.assertEqual((invoice.has_cashier_discount_limit, invoice.discount_limit_message), (0, ""))
+		with patch.object(type(invoice), "is_held_to_pos_limits", return_value=True):
+			self.assertRaisesRegex(frappe.ValidationError, "The maximum is", invoice.save)
+			invoice.reload()
+			self.assertRaisesRegex(frappe.ValidationError, "The maximum is", invoice.submit)
+			# Its own form shows no limits; only a save checks them.
+			self.assertEqual(invoice.reload().discount_limit_message, "")
+
+	# covers: AC-29
+	def test_the_maximum_amount_follows_the_exchange_rate(self):
+		party = make_party(self.receivable.name, currency="JPY")
+		self.limit(amount=100)
+		for given, message in ((50, ""), (51, r"come to .*51.*The maximum is .*50")):
+			sale = self.sale([(1000, 1)], party=party.name, exchange_rate=2, **discount(amount=given))
+			self.assert_limit(sale, message)
+			self.assertEqual((sale.cashier_discount_limit, sale.has_cashier_discount_limit), (50, 1))
+
+		# 1 at a rate of 3 rounds to no yen at all, which is still a limit.
+		self.limit(amount=1)
+		sale = self.sale([(1000, 1)], party=party.name, exchange_rate=3, **discount(amount=1))
+		self.assert_limit(sale, "The maximum is")
+		self.assertEqual((sale.cashier_discount_limit, sale.has_cashier_discount_limit), (0, 1))
+
+	# covers: AC-31, AC-32
+	def test_a_held_sale_meets_a_lower_limit_and_a_submitted_one_does_not(self):
+		held = self.sale([(100, 1)], **discount(percent=50)).insert()
+		submitted = self.sale([(100, 1)], **discount(percent=50)).insert()
+		submitted.submit()
+		self.limit(amount=20)
+
+		held = frappe.get_doc(held.doctype, held.name)
+		self.assertRegex(held.discount_limit_message, r"come to .*50\.00\. The maximum is .*20\.00\.")
+		self.assertEqual(held.as_dict()["discount_limit_message"], held.discount_limit_message)
+		self.assertRaisesRegex(frappe.ValidationError, re.escape(held.discount_limit_message), held.submit)
+
+		submitted = frappe.get_doc(submitted.doctype, submitted.name)
+		self.assertEqual((submitted.discount_limit_message, submitted.has_cashier_discount_limit), ("", 0))
+		cash = frappe.db.get_value("Books Payment Method", {"type": "Cash"})
+		self.assertTrue(pay_pos_invoice(submitted.name, [{"payment_method": cash, "amount": 50}]))
+
+	# covers: AC-31
+	def test_a_value_sent_for_the_limits_has_no_effect(self):
+		self.limit(amount=20)
+		forged = {
+			"cashier_discount_total": 0,
+			"cashier_discount_limit": 999,
+			"has_cashier_discount_limit": 0,
+			"discount_limit_message": "",
+		}
+		sale = self.sale([(100, 1)], **forged)
+		sale.items[0].update({"cashier_discount": 0, **line_discount(amount=30)})
+		sale.preview(drop_sale_discount=True)
+		sent = sale.as_dict()
+		self.assertEqual([as_money(sent[field]) for field in list(forged)[:3]], [30, 20, 1])
+		self.assertIn("The maximum is", sent["discount_limit_message"])
+		self.assertEqual(as_money(sent["items"][0]["cashier_discount"]), 30)
+
+	# covers: AC-20
+	def test_with_no_limit_set_the_fields_say_so(self):
+		sale = self.sale([(100, 1)], **discount(percent=100))
+		sale.preview(drop_sale_discount=True)
+		self.assertEqual((sale.has_cashier_discount_limit, sale.discount_limit_message), (0, ""))
+		empty = self.sale([])
+		self.limit(10, 5)
+		empty.preview(drop_sale_discount=True)
+		self.assertEqual((empty.discount_limit_message, empty.cashier_discount_total), ("", 0))
+
+	def limit(self, percent=0, amount=0):
+		frappe.db.set_single_value(
+			"Books Pos Settings", {"max_discount_percent": percent, "max_discount_amount": amount}
+		)
+
+	def assert_limit(self, sale, message):
+		"""A preview says what a save refuses with; an empty message means both pass (AC-31)."""
+		sale.preview(drop_sale_discount=True)
+		shown = sale.discount_limit_message
+		if not message:
+			self.assertEqual(shown, "")
+			sale.insert()
+			return
+		self.assertRegex(shown, message)
+		self.assertRaisesRegex(frappe.ValidationError, re.escape(shown), sale.insert)
 
 	def assert_saves(self, sale, is_allowed, message=""):
 		if is_allowed:
@@ -475,3 +687,7 @@ def line_discount(percent=0, amount=None):
 
 def shares(invoice):
 	return [Decimal(str(row.sale_discount_share or 0)) for row in invoice.items]
+
+
+def as_money(value):
+	return Decimal(str(value))

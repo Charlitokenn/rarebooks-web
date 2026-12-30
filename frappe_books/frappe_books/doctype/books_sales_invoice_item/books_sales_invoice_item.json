@@ -27,6 +27,7 @@
   "item_discount_percent",
   "item_discounted_total",
   "sale_discount_share",
+  "cashier_discount",
   "item_taxed_total",
   "hsn_code",
   "stock_not_transferred",
@@ -179,6 +180,15 @@
    "read_only": 1
   },
   {
+   "fieldname": "cashier_discount",
+   "fieldtype": "Currency",
+   "hidden": 1,
+   "is_virtual": 1,
+   "label": "Cashier Discount",
+   "print_hide": 1,
+   "read_only": 1
+  },
+  {
    "fieldname": "item_taxed_total",
    "fieldtype": "Currency",
    "label": "Taxed Amount",
@@ -222,7 +232,7 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-12-29 23:45:00.000000",
+ "modified": "2026-12-30 09:30:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe Books",
  "name": "Books Sales Invoice Item",

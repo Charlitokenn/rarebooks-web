@@ -43,6 +43,7 @@ test('the POS profile form shows the fields and quick edit fields it showed', ()
     'hide_unavailable_items',
     'can_edit_discount',
     'max_discount_percent',
+    'max_discount_amount',
     'ignore_pricing_rule',
     'users',
   ]);

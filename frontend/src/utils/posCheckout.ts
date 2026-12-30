@@ -24,6 +24,7 @@ import {
   getPaymentShortcuts,
   validatePOSCheckout,
 } from './pos';
+import { getDiscountLimitMessage } from './posDiscounts';
 import { track } from 'src/utils/analytics';
 
 const PAY_POS_INVOICE =
@@ -230,7 +231,7 @@ async function submitSale(sale: SalesInvoice, tenders: Tender[]) {
     await sale.append('payments', tender);
   }
 
-  await checkTotal(sale, shown);
+  await checkPreview(sale, shown);
   await validatePOSCheckout(sale);
   await sale.sync();
   await sale.submit();
@@ -238,12 +239,22 @@ async function submitSale(sale: SalesInvoice, tenders: Tender[]) {
   track('pos_sale_completed', { payment_method_count: tenders.length });
 }
 
-/** Stops a sale whose total or discount the server now works out otherwise than the cashier saw (spec 0050 AC-23). */
-async function checkTotal(
+/**
+ * Stops a sale whose discounts are above a limit (spec 0050 AC-32), or whose
+ * total or discount the server now works out otherwise than the cashier saw
+ * (AC-23). It keeps no payments then.
+ */
+async function checkPreview(
   sale: SalesInvoice,
   shown: { total: Money; discountType: string | null }
 ) {
   await sale.preview();
+  const limitMessage = getDiscountLimitMessage(sale);
+  if (limitMessage) {
+    await sale.set('payments', null);
+    throw new ValidationError(limitMessage);
+  }
+
   const total = sale.grand_total ?? fyo.pesa(0);
   const discountType = sale.sale_discount_type || null;
   if (total.eq(shown.total) && discountType === shown.discountType) {
