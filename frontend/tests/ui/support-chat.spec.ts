@@ -286,7 +286,11 @@ test("another user's chat in this browser is logged out first (AC-9)", async ({
 test('the Subscription page opens the chat (AC-7)', async ({ page }) => {
   await serveStub(page);
   await open(page, '/books/subscription');
-  await page.getByTestId('subscription-support-chat').click();
+  // On a Tanzanian site the button sits in the payment panel instead (spec 0035 AC-15, spec 0053 AC-5).
+  await page
+    .getByTestId('subscription-support-chat')
+    .or(page.getByTestId('lipa-namba-chat'))
+    .click();
   await expect.poll(() => tawkCalls(page)).toContainEqual(['maximize']);
 });
 
