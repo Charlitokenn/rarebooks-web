@@ -231,8 +231,11 @@ for (const layout of LAYOUTS) {
       await expect(
         page.getByRole('heading', { name: 'Read only' })
       ).toBeVisible();
-      // The fake control site can't be reached (AC-16).
-      const plans = page.getByTestId('subscription-plans');
+      // The fake control site can't be reached (AC-16). A Tanzanian site says so in its payment panel
+      // (spec 0053 AC-6), any other in its plans.
+      const plans = page
+        .getByTestId('subscription-plans')
+        .or(page.getByTestId('lipa-namba'));
       await expect(plans.getByRole('alert')).toContainText(BILLING_DOWN);
       await plans.getByRole('button', { name: 'Retry' }).click();
       await expect(plans.getByRole('alert')).toContainText(BILLING_DOWN);
@@ -302,13 +305,16 @@ for (const layout of LAYOUTS) {
     }) => {
       await setPhase(page, 'locked');
       // The control site is a stub address, so its plans come from here.
+      let siteProvider = '';
       await page.route(
         '**/api/method/frappe_books.subscription.get_subscription*',
         async (route) => {
           const response = await route.fetch();
           const body = await response.json();
+          siteProvider = body.message.offered_provider;
           Object.assign(body.message, {
             plans_error: null,
+            lipa_namba: null,
             offered_provider: 'PayPal',
             offered_periods: ['Monthly', 'Yearly'],
             plans: [
@@ -339,11 +345,16 @@ for (const layout of LAYOUTS) {
       await expect(page.getByTestId('plan-Yearly')).toContainText('a year');
       await expectNoSidewaysScroll(page);
 
-      // The real start_checkout can't reach the stub address either (AC-16).
+      // The real start_checkout can't reach the stub address either (AC-16). On a Tanzanian site it refuses
+      // before it asks (spec 0053 AC-7).
       await monthly.getByRole('button', { name: 'Subscribe' }).click();
       await expect(
         page.getByTestId('subscription-plans').getByRole('alert')
-      ).toHaveText(BILLING_DOWN);
+      ).toHaveText(
+        siteProvider === 'Lipa Namba'
+          ? 'Pay by Lipa Namba on the Subscription page.'
+          : BILLING_DOWN
+      );
 
       await page.route(
         '**/api/method/frappe_books.subscription.start_checkout*',
