@@ -1,5 +1,5 @@
-"""The Lipa Namba fallback on the customer site (specs 0034 and 0035): the `lipa_namba` block, `PaymentUnavailable`,
-the cached payment image and the retired report flow.
+"""Lipa Namba on the customer site (specs 0035 and 0053): the `lipa_namba` block with its prices, the refused
+checkout, the cached payment image and the retired report flow.
 
 Every number here is made up: the real ones live only in the control site's settings (spec 0035 AC-5).
 """
@@ -12,7 +12,6 @@ import os
 import time
 from datetime import timedelta
 from unittest.mock import patch
-from urllib.parse import quote
 
 import frappe
 import requests
@@ -21,11 +20,10 @@ from frappe.tests import IntegrationTestCase
 import frappe_books.subscription as subscription
 from frappe_books.patches import retire_lipa_namba_reports
 from frappe_books.subscription import get_subscription, lipa_namba, start_checkout
-from frappe_books.subscription.api import PaymentUnavailable, pull_state
-from frappe_books.subscription.clock import DOCTYPE, current_clock, utc_now
-from frappe_books.subscription.control import ControlSiteUnreachable
+from frappe_books.subscription.api import pull_state
+from frappe_books.subscription.clock import DOCTYPE, utc_now
 from frappe_books.subscription.lock import ALLOWED_METHODS
-from frappe_books.subscription.state import apply_synced_state, syncing
+from frappe_books.subscription.state import apply_synced_state
 from frappe_books.tests.subscription import (
 	PLANS,
 	ControlStub,
@@ -42,6 +40,8 @@ from frappe_books.tests.subscription import (
 BOOKS_USER = "books-user-lipa@example.com"
 BOOKS_MANAGER = "books-manager-lipa@example.com"
 PAYPAL_ONLY = [plan for plan in PLANS if plan["provider"] == "PayPal"]
+MONTHLY = {"billing_period": "Monthly", "amount": 40000, "amount_text": "TZS 40,000"}
+YEARLY = {"billing_period": "Yearly", "amount": 400000, "amount_text": "TZS 400,000"}
 NUMBER = "12345678"
 ACCOUNT = "LIPA DUKA LA MFANO"
 WHATSAPP = "255700000001"
@@ -81,16 +81,49 @@ class IntegrationTestLipaNambaBlock(SubscriptionTestMixin, IntegrationTestCase):
 		super().setUp()
 		unlock_site()
 		reset_last_synced()
-		store_facts(last_yearly_price=0, **EMPTY)
+		store_facts(last_monthly_price=0, last_yearly_price=0, **EMPTY)
 
-	def test_a_tanzanian_site_gets_the_block_with_the_yearly_amount(self):
-		# covers: spec 0035 AC-1, AC-6 (the plans cache amount)
+	def test_a_tanzanian_site_gets_both_prices_and_the_saving(self):
+		# covers: spec 0053 AC-5
 		with tanzania():
-			block = get_subscription()["lipa_namba"]
-		self.assertEqual(
-			(block["amount"], block["amount_text"], block["currency"]), (200000, "TZS 200,000", "TZS")
-		)
-		self.assertNotIn("pending", block)
+			status = get_subscription()
+		self.assertEqual(status["offered_provider"], "Lipa Namba")
+		block = status["lipa_namba"]
+		self.assertEqual((block["prices"], block["currency"]), ([MONTHLY, YEARLY], "TZS"))
+		self.assertEqual(block["yearly_saving_text"], "Save TZS 80,000")
+
+	def test_the_saving_needs_both_prices_and_a_real_saving(self):
+		# covers: spec 0053 AC-5
+		for monthly, yearly, expected in (
+			(40000, 400000, "Save TZS 80,000"),
+			(35000, 420000, None),
+			(30000, 400000, None),
+			(0, 400000, None),
+			(40000, 0, None),
+		):
+			with self.subTest(monthly=monthly, yearly=yearly):
+				prices = {"Monthly": monthly, "Yearly": yearly}
+				self.assertEqual(lipa_namba.yearly_saving_text(prices), expected)
+
+	def test_every_phase_that_can_pay_gets_the_block(self):
+		# covers: spec 0053 AC-5
+		today = frappe.utils.getdate()
+		paid = {"provider": "Lipa Namba", "billing_period": "Monthly", "auto_renews": 0}
+		cases = {
+			"trial": {"trial_started_on": utc_now()},
+			"prompt": {"trial_started_on": utc_now() - timedelta(days=22)},
+			"locked": {"trial_started_on": utc_now() - timedelta(days=40)},
+			"renew_soon": {**paid, "paid_until": today + timedelta(days=4)},
+			"grace": {**paid, "paid_until": today - timedelta(days=3)},
+			"lapsed": {**paid, "paid_until": today - timedelta(days=20)},
+		}
+		for phase, values in cases.items():
+			with self.subTest(phase=phase):
+				store_facts(**{"paid_until": None, "provider": None, "billing_period": None, **values})
+				with tanzania():
+					status = get_subscription()
+				self.assertEqual(status["phase"], phase)
+				self.assertEqual(status["lipa_namba"]["prices"], [MONTHLY, YEARLY])
 
 	def test_a_paypal_site_never_gets_the_block(self):
 		# covers: spec 0035 AC-1
@@ -131,73 +164,84 @@ class IntegrationTestLipaNambaBlock(SubscriptionTestMixin, IntegrationTestCase):
 				self.assertTrue(status[flag])
 				self.assertIsNone(status["lipa_namba"])
 
-	def test_a_pull_keeps_the_yearly_price_for_an_outage(self):
-		# covers: AC-6 (`last_yearly_price` saved on a good pull, read when the plans are gone)
+	def test_a_pull_keeps_both_prices_for_an_outage(self):
+		# covers: spec 0053 AC-6
 		with tanzania():
 			pull_state()
-		self.assertEqual(facts().last_yearly_price, 200000)
+		self.assertEqual((facts().last_monthly_price, facts().last_yearly_price), (40000, 400000))
 		with tanzania(ControlStub(error=requests.ConnectionError())):
 			status = get_subscription()
 		self.assertTrue(status["plans_error"])
-		self.assertEqual(status["lipa_namba"]["amount"], 200000)
+		self.assertEqual(status["lipa_namba"]["prices"], [MONTHLY, YEARLY])
+		self.assertEqual(status["lipa_namba"]["yearly_saving_text"], "Save TZS 80,000")
 
-	def test_no_known_amount_gives_null(self):
-		# covers: AC-6 (no cache, no saved price)
+	def test_no_known_price_gives_an_empty_list(self):
+		# covers: spec 0053 AC-6 (no cache, no saved price)
+		with tanzania(ControlStub(error=requests.ConnectionError())):
+			status = get_subscription()
+		self.assertTrue(status["plans_error"])
+		self.assertEqual(status["lipa_namba"]["prices"], [])
+		self.assertIsNone(status["lipa_namba"]["yearly_saving_text"])
+
+	def test_a_plan_turned_off_disappears_in_an_outage_too(self):
+		# covers: spec 0053 AC-6 (a good pull stores 0 for a plan that isn't offered)
+		with tanzania():
+			pull_state()
+		without_yearly = [plan for plan in PLANS if plan["amount"] != 400000]
+		with tanzania(ControlStub(plans=without_yearly)):
+			self.assertEqual(get_subscription()["lipa_namba"]["prices"], [MONTHLY])
+		self.assertEqual((facts().last_monthly_price, facts().last_yearly_price), (40000, 0))
 		with tanzania(ControlStub(error=requests.ConnectionError())):
 			block = get_subscription()["lipa_namba"]
-		self.assertIsNone(block["amount"])
-		self.assertIsNone(block["amount_text"])
+		self.assertEqual(block["prices"], [MONTHLY])
+		self.assertIsNone(block["yearly_saving_text"])
 
-	def test_a_price_change_alone_is_saved_once(self):
+	def test_a_changed_price_shows_once_the_plans_cache_ends(self):
+		# covers: spec 0053 AC-4
+		with tanzania():
+			get_subscription()
+		new_plans = [{**plan, "amount": 35000} if plan["amount"] == 40000 else plan for plan in PLANS]
+		with tanzania(ControlStub(plans=new_plans)):
+			block = get_subscription()["lipa_namba"]
+		self.assertEqual(block["prices"][0]["amount_text"], "TZS 35,000")
+		self.assertEqual(block["yearly_saving_text"], "Save TZS 20,000")
+
+	def test_prices_are_saved_without_a_newer_state_and_a_push_leaves_them(self):
+		# covers: spec 0053 AC-6
 		issued_at = utc_now()
-		self.assertTrue(apply_synced_state({}, issued_at, 150000))
-		self.assertFalse(apply_synced_state({}, issued_at, 180000))
-		self.assertEqual(facts().last_yearly_price, 180000)
+		stored = lambda: (facts().last_monthly_price, facts().last_yearly_price)  # noqa: E731
+		self.assertTrue(apply_synced_state({}, issued_at, {"Monthly": 40000, "Yearly": 400000}))
+		self.assertFalse(apply_synced_state({}, issued_at, {"Monthly": 35000, "Yearly": 0}))
+		self.assertEqual(stored(), (35000, 0))
+		self.assertTrue(apply_synced_state({}, issued_at + timedelta(seconds=1)))
+		self.assertEqual(stored(), (35000, 0))
 
-	def test_clickpesa_not_set_up_still_offers_the_block(self):
-		# covers: AC-1 (no ClickPesa Yearly plan, no plans_error)
+	def test_no_plan_offered_still_gives_the_panel(self):
 		with tanzania(ControlStub(plans=PAYPAL_ONLY)):
 			status = get_subscription()
-		self.assertEqual(status["plans"], [])
-		self.assertIsNone(status["plans_error"])
-		self.assertIsNotNone(status["lipa_namba"])
+		self.assertEqual((status["plans"], status["plans_error"]), ([], None))
+		self.assertEqual(status["lipa_namba"]["prices"], [])
 
 
-class IntegrationTestPaymentUnavailable(SubscriptionTestMixin, IntegrationTestCase):
+class IntegrationTestCheckoutRefused(SubscriptionTestMixin, IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
 		unlock_site()
 		reset_last_synced()
 
-	def test_clickpesa_outages_raise_payment_unavailable(self):
-		# covers: AC-1 (unreachable, bad signature, a 503, no link, plan_not_offered, an unknown code)
-		for stub in (
-			ControlStub(error=requests.Timeout()),
-			ControlStub(sign_with=b"wrong-secret-0123456789abcdef0123456"),
-			ControlStub(status=503),
-			ControlStub(checkout_url=None),
-			ControlStub(refusal="plan_not_offered"),
-			ControlStub(refusal="something_new"),
-		):
-			with self.subTest(stub=vars(stub)), tanzania(stub):
-				self.assertRaises(PaymentUnavailable, start_checkout, "Yearly")
-
-	def test_known_refusals_keep_their_message_and_no_fallback(self):
-		# covers: AC-4
-		for code, message in (
-			("being_removed", "being removed"),
-			("already_subscribed", "already have an active PayPal subscription"),
-		):
-			with self.subTest(code=code), tanzania(ControlStub(refusal=code)):
-				with self.assertRaisesRegex(frappe.ValidationError, message) as raised:
-					start_checkout("Yearly")
-				self.assertNotIsInstance(raised.exception, ControlSiteUnreachable)
-
-	def test_a_paypal_outage_is_the_plain_outage(self):
-		with control_site(ControlStub(error=requests.Timeout()), country="Kenya"):
-			with self.assertRaises(ControlSiteUnreachable) as raised:
-				start_checkout("Yearly")
-		self.assertNotIsInstance(raised.exception, PaymentUnavailable)
+	def test_checkout_in_tanzania_is_refused_without_calling_billing(self):
+		# covers: spec 0053 AC-7 (in every phase, an active one included)
+		active = {"paid_until": frappe.utils.add_days(frappe.utils.getdate(), 200), "provider": "Lipa Namba"}
+		for values in ({}, active):
+			store_facts(**values)
+			for period in ("Monthly", "Yearly"):
+				stub = ControlStub()
+				with self.subTest(values=values, period=period), tanzania(stub):
+					with self.assertRaisesRegex(
+						frappe.ValidationError, r"^Pay by Lipa Namba on the Subscription page\.$"
+					):
+						start_checkout(period)
+					self.assertEqual(stub.calls, [])
 
 
 def digest(content: bytes) -> str:
@@ -235,7 +279,7 @@ class LipaNambaCacheTestCase(SubscriptionTestMixin, IntegrationTestCase):
 		super().setUp()
 		unlock_site()
 		reset_last_synced()
-		store_facts(last_yearly_price=0, **EMPTY)
+		store_facts(last_monthly_price=0, last_yearly_price=0, **EMPTY)
 		remove_cached_files()
 		self.addCleanup(remove_cached_files)
 
@@ -450,7 +494,7 @@ class IntegrationTestImageCache(LipaNambaCacheTestCase):
 
 	def test_a_state_that_is_not_newer_still_commits_the_block(self):
 		# covers: spec 0035 AC-9 (saved apart from apply_synced_state, and committed)
-		store_facts(last_yearly_price=200000)
+		store_facts(last_monthly_price=40000, last_yearly_price=400000)
 		reset_last_synced(utc_now() + timedelta(days=1))
 		frappe.local.flags.commit = False
 		with tanzania(ControlStub(lipa_namba=block())):
@@ -473,85 +517,46 @@ class IntegrationTestDetails(LipaNambaCacheTestCase):
 		with tanzania(), patch.dict(frappe.conf, {"host_name": "https://duka.rarebooks.app", **conf}):
 			return get_subscription()["lipa_namba"]
 
-	def test_an_image_gives_the_full_panel_and_the_whatsapp_text(self):
-		# covers: spec 0035 AC-2, AC-4 (exact template, public host, encoded), AC-6, AC-10
+	def test_an_image_gives_the_full_panel(self):
+		# covers: spec 0035 AC-2, spec 0053 AC-5
 		self.pull(block())
-		details = self.details()
-		self.assertEqual(details["image_url"], f"/files/books-lipa-namba-{digest(PNG)[:12]}.png")
-		self.assertEqual(details["alt"], f"Lipa Namba {NUMBER}, {ACCOUNT}")
-		self.assertEqual((details["number"], details["account_name"]), (NUMBER, ACCOUNT))
-		self.assertEqual((details["amount"], details["amount_text"]), (200000, "TZS 200,000"))
-		message = "I paid TZS 200,000 by Lipa Namba for duka.rarebooks.app. My confirmation message:"
-		self.assertEqual(details["whatsapp_url"], f"https://wa.me/{WHATSAPP}?text={quote(message, safe='')}")
-		self.assertIsNone(details["support_email"])
+		self.assertEqual(
+			self.details(),
+			{
+				"image_url": f"/files/books-lipa-namba-{digest(PNG)[:12]}.png",
+				"alt": f"Lipa Namba {NUMBER}, {ACCOUNT}",
+				"number": NUMBER,
+				"account_name": ACCOUNT,
+				"currency": "TZS",
+				"prices": [MONTHLY, YEARLY],
+				"yearly_saving_text": "Save TZS 80,000",
+				"support_email": None,
+			},
+		)
 
 	def test_an_outage_still_shows_the_cached_panel(self):
-		# covers: spec 0035 AC-10 (control site down, site locked)
+		# covers: spec 0035 AC-10 (control site down, site locked), spec 0053 AC-6
 		self.pull(block())
 		store_facts(trial_started_on=utc_now() - timedelta(days=40))
-		with (
-			tanzania(ControlStub(error=requests.ConnectionError())),
-			patch.dict(frappe.conf, {"host_name": "https://duka.rarebooks.app"}),
-		):
+		with tanzania(ControlStub(error=requests.ConnectionError())):
 			status = get_subscription()
 		self.assertTrue(status["plans_error"])
 		self.assertEqual(status["lipa_namba"]["number"], NUMBER)
-		self.assertEqual(status["lipa_namba"]["amount"], 200000)
-		self.assertTrue(status["lipa_namba"]["whatsapp_url"])
+		self.assertEqual(status["lipa_namba"]["prices"], [MONTHLY, YEARLY])
 
-	def test_the_whatsapp_link_keeps_only_digits(self):
-		# covers: spec 0035 AC-4 (the number can never change the link's path or query)
-		with patch.dict(frappe.conf, {"host_name": "https://duka.rarebooks.app"}):
-			url = lipa_namba.whatsapp_url("+255 700/000?001#x", None)
-			self.assertTrue(url.startswith("https://wa.me/255700000001?text="))
-			self.assertIsNone(lipa_namba.whatsapp_url("not a number", None))
-
-	def test_no_amount_drops_it_from_the_message(self):
-		# covers: spec 0035 AC-4, AC-6
+	def test_the_saving_follows_the_user_language(self):
+		# covers: spec 0053 AC-21
 		self.pull(block())
-		frappe.cache.delete_value("books_subscription_plans")
-		store_facts(last_yearly_price=0)
-		with tanzania():
-			details = lipa_namba.details(current_clock(), "ClickPesa", [])
-		self.assertIsNone(details["amount"])
-		with patch.dict(frappe.conf, {"host_name": "https://duka.rarebooks.app"}):
-			url = lipa_namba.whatsapp_url(WHATSAPP, None)
-		message = "I paid by Lipa Namba for duka.rarebooks.app. My confirmation message:"
-		self.assertEqual(url, f"https://wa.me/{WHATSAPP}?text={quote(message, safe='')}")
-
-	def test_the_site_name_falls_back_to_the_frappe_site(self):
-		# covers: spec 0035 AC-4 (never the request host)
-		with patch.dict(frappe.conf, {"host_name": None}):
-			self.assertEqual(lipa_namba.site_host(), frappe.local.site)
-
-	def test_the_whatsapp_text_follows_the_user_language(self):
-		# covers: spec 0035 AC-4 (translated with `_()` in the user's language), AC-14 (Swahili)
-		self.pull(block())
-		english = self.details()["whatsapp_url"]
 		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
 		frappe.local.lang = "sw"
-		swahili = self.details()["whatsapp_url"]
-		message = "Nimelipa TZS 200,000 kwa Lipa Namba kwa ajili ya duka.rarebooks.app. Ujumbe wangu wa uthibitisho:"
-		self.assertEqual(swahili, f"https://wa.me/{WHATSAPP}?text={quote(message, safe='')}")
-		self.assertNotEqual(english, swahili)
-		with patch.dict(frappe.conf, {"host_name": "https://duka.rarebooks.app"}):
-			url = lipa_namba.whatsapp_url(WHATSAPP, None)
-		message = "Nimelipa kwa Lipa Namba kwa ajili ya duka.rarebooks.app. Ujumbe wangu wa uthibitisho:"
-		self.assertEqual(url, f"https://wa.me/{WHATSAPP}?text={quote(message, safe='')}")
+		self.assertEqual(self.details()["yearly_saving_text"], "Okoa TZS 80,000")
 
-	def test_no_image_gives_only_the_contact_buttons(self):
-		# covers: spec 0035 AC-3 (no payment details; WhatsApp alone still shows), AC-4 (email line)
-		with syncing():
-			facts = self.facts()
-			facts.lipa_namba_whatsapp = WHATSAPP
-			facts.save(ignore_permissions=True)
-		frappe.db.commit()
+	def test_no_image_gives_the_prices_and_the_support_email(self):
+		# covers: spec 0035 AC-3, spec 0053 AC-6 (no payment details, the prices still show)
 		details = self.details(books_support_email="help@example.com")
 		self.assertEqual((details["image_url"], details["alt"], details["number"]), (None, None, None))
-		self.assertTrue(details["whatsapp_url"].startswith(f"https://wa.me/{WHATSAPP}?text="))
+		self.assertEqual(details["prices"], [MONTHLY, YEARLY])
 		self.assertEqual(details["support_email"], "help@example.com")
-		store_facts(lipa_namba_whatsapp=None)
-		self.assertIsNone(self.details()["whatsapp_url"])
 
 
 class IntegrationTestRetiredReport(LipaNambaCacheTestCase):

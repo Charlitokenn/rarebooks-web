@@ -5,6 +5,7 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
+from frappe_books.subscription import clock as subscription_clock
 from frappe_books.subscription.clock import (
 	SubscriptionClock,
 	current_clock,
@@ -150,7 +151,7 @@ class IntegrationTestSubscriptionClock(IntegrationTestCase):
 		for values in (
 			{},
 			{"provider": "PayPal", "auto_renews": 0},
-			{"provider": "ClickPesa", "auto_renews": 1},
+			{"provider": "Lipa Namba", "auto_renews": 1},
 			{**waiting, "paid_until": datetime(2031, 2, 21).date()},
 			{**waiting, "exempt": 1},
 			{**waiting, "trial_started_on": None},
@@ -186,12 +187,41 @@ class IntegrationTestSubscriptionClock(IntegrationTestCase):
 		self.assertEqual(paid(0, auto_renews=1).phase, "active")
 		self.assertEqual(paid(400, auto_renews=1).phase, "active")
 		self.assertEqual(paid(15).phase, "active")
-		self.assertEqual(paid(14, provider="ClickPesa").phase, "renew_soon")
+		self.assertEqual(paid(14, provider="Lipa Namba", billing_period="Yearly").phase, "renew_soon")
 		self.assertEqual(paid(0).phase, "renew_soon")
 		self.assertEqual(paid(-1).phase, "grace")
 		self.assertEqual(paid(-7).phase, "grace")
 		lapsed = paid(-8)
 		self.assertEqual((lapsed.phase, lapsed.locked), ("lapsed", True))
+
+	def test_a_monthly_lipa_namba_notice_starts_7_days_before(self):
+		# covers: spec 0053 AC-13
+		today = on_day(100)
+		for provider, period, notice in (
+			("Lipa Namba", "Monthly", 7),
+			("Lipa Namba", "Yearly", 14),
+			("PayPal", "Monthly", 14),
+			("PayPal", "Yearly", 14),
+			("Lipa Namba", None, 14),
+		):
+			with self.subTest(provider=provider, period=period):
+				phases = [
+					clock(
+						today,
+						paid_until=(today + timedelta(days=days)).date(),
+						provider=provider,
+						billing_period=period,
+					).phase
+					for days in (notice + 1, notice)
+				]
+				self.assertEqual(phases, ["active", "renew_soon"])
+
+	def test_the_notice_and_grace_days_match_the_control_site(self):
+		# covers: spec 0053 AC-13. rarebooks_control pins the same 7, 14 and 7 in `state.py`: change both.
+		self.assertEqual(
+			(subscription_clock.MONTHLY_LIPA_NAMBA_NOTICE_DAYS, subscription_clock.RENEW_NOTICE_DAYS), (7, 14)
+		)
+		self.assertEqual(subscription_clock.GRACE_DAYS, 7)
 
 	def test_a_paid_site_never_returns_to_the_trial_rows(self):
 		# Paid early in the trial, then lapsed long ago: still lapsed, never "trial".
@@ -257,7 +287,7 @@ class IntegrationTestSubscriptionClock(IntegrationTestCase):
 	def test_grace_end_rolls_into_the_next_month(self):
 		# covers: AC-14 (Renew by is paid_until plus 7 days, across a month end)
 		status = clock(
-			datetime(2031, 2, 2, 12), paid_until=datetime(2031, 1, 31).date(), provider="ClickPesa"
+			datetime(2031, 2, 2, 12), paid_until=datetime(2031, 1, 31).date(), provider="Lipa Namba"
 		).status()
 		self.assertEqual(status["phase"], "grace")
 		self.assertEqual(status["grace_ends_on"], "2031-02-07")
@@ -323,7 +353,7 @@ class IntegrationTestSubscriptionClock(IntegrationTestCase):
 
 	def test_offered_plan_follows_the_company_country(self):
 		for country, expected in (
-			("Tanzania", ("ClickPesa", ["Yearly"])),
+			("Tanzania", ("Lipa Namba", ["Monthly", "Yearly"])),
 			("Kenya", ("PayPal", ["Monthly", "Yearly"])),
 			(None, (None, [])),
 		):

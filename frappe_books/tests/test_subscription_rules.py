@@ -17,7 +17,7 @@ class UnitTestSubscriptionStateRules(UnitTestCase):
 					facts = frappe._dict(provider="PayPal", checkout_started_on="2031-01-01")
 					before = dict(facts)
 					self.assertRaises(
-						frappe.ValidationError, set_facts, facts, {"provider": "ClickPesa", field: value}
+						frappe.ValidationError, set_facts, facts, {"provider": "Lipa Namba", field: value}
 					)
 					self.assertEqual(facts, before)
 

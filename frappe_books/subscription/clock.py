@@ -15,6 +15,9 @@ GRACE_DAYS = 7
 # A lapsed site is removed this many days after its grace ends (spec 0007 AC-1).
 REMOVAL_AFTER_GRACE_DAYS = 60
 RENEW_NOTICE_DAYS = 14
+# Spec 0053 AC-13: a month paid by hand is short, so its notice is too. The control site's reminder emails use the
+# same days (`state.py` in rarebooks_control), and a test in each repo pins them. Change both together.
+MONTHLY_LIPA_NAMBA_NOTICE_DAYS = 7
 PAYMENT_PENDING_HOURS = 24
 LOCKED_PHASES = ("locked", "lapsed")
 UNPAID_TRIAL_PHASES = ("trial", "prompt", "locked")
@@ -161,12 +164,18 @@ class SubscriptionClock:
 	def _paid_phase(self) -> str:
 		days_left = (self.paid_until - self.today).days
 		if days_left >= 0:
-			if self.facts.auto_renews or days_left > RENEW_NOTICE_DAYS:
+			if self.facts.auto_renews or days_left > self._renew_notice_days:
 				return "active"
 			return "renew_soon"
 		if -days_left <= GRACE_DAYS:
 			return "grace"
 		return "lapsed"
+
+	@property
+	def _renew_notice_days(self) -> int:
+		if self.facts.provider == "Lipa Namba" and self.facts.billing_period == "Monthly":
+			return MONTHLY_LIPA_NAMBA_NOTICE_DAYS
+		return RENEW_NOTICE_DAYS
 
 	def _trial_day(self, number: int) -> date:
 		return self.day_one + timedelta(days=number - 1)
@@ -199,12 +208,12 @@ def can_subscribe() -> bool:
 
 
 def offered_plan() -> tuple[str | None, list[str]]:
-	"""Tanzanian companies pay yearly through ClickPesa, everyone else through PayPal."""
+	"""Tanzanian companies pay by M-Pesa Lipa Namba, everyone else through PayPal (spec 0053 AC-5)."""
 	country = company_country()
 	if not country:
 		return None, []
 	if country == "Tanzania":
-		return "ClickPesa", ["Yearly"]
+		return "Lipa Namba", ["Monthly", "Yearly"]
 	return "PayPal", ["Monthly", "Yearly"]
 
 

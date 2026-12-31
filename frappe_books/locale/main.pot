@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: RareBooks VERSION\n"
 "Report-Msgid-Bugs-To: hello@frappe.io\n"
-"POT-Creation-Date: 2026-12-30 15:23+0000\n"
-"PO-Revision-Date: 2026-12-30 15:23+0000\n"
+"POT-Creation-Date: 2026-12-31 16:18+0000\n"
+"PO-Revision-Date: 2026-12-31 16:18+0000\n"
 "Last-Translator: hello@frappe.io\n"
 "Language-Team: hello@frappe.io\n"
 "MIME-Version: 1.0\n"
@@ -330,7 +330,7 @@ msgstr ""
 msgid "Accumulated Depreciation"
 msgstr ""
 
-#: frontend/src/components/Controls/AutoComplete.vue:355
+#: frontend/src/components/Controls/AutoComplete.vue:362
 #: frontend/src/pages/TemplateBuilder/TemplateBuilder.vue:388
 #: frontend/src/pages/TemplateBuilder/TemplateBuilder.vue:396
 #: frontend/src/pages/TemplateBuilder/TemplateBuilder.vue:404
@@ -579,15 +579,15 @@ msgstr ""
 msgid "Administrative Expenses"
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:506
+#: frontend/src/utils/subscription.ts:513
 msgid "After paying, send us your confirmation message so we can activate your subscription."
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:503
+#: frontend/src/utils/subscription.ts:510
 msgid "After paying, send us your confirmation message so we can renew your subscription."
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:499
+#: frontend/src/utils/subscription.ts:506
 msgid "After paying, send us your confirmation message so we can unlock your books."
 msgstr ""
 
@@ -720,7 +720,7 @@ msgstr ""
 #: frontend/src/components/POS/LineDiscountEditor.vue:43
 #: frontend/src/pages/POS/MobileCashCount.vue:8
 #: frontend/src/pages/POS/MobilePOSLineSheet.vue:55
-#: frontend/src/pages/Subscription/LipaNambaPanel.vue:57
+#: frontend/src/pages/Subscription/LipaNambaPanel.vue:112
 msgid "Amount"
 msgstr ""
 
@@ -903,12 +903,16 @@ msgstr ""
 msgid "Ask for price"
 msgstr ""
 
-#: frappe_books/store/sharing.py:282
+#: frappe_books/store/sharing.py:283
 #, python-brace-format
 msgid "Ask for price at {0}."
 msgstr ""
 
-#: frontend/src/pages/Subscription/LipaNambaPanel.vue:76
+#: frontend/src/pages/Subscription/LipaNambaPanel.vue:46
+msgid "Ask us for the amount."
+msgstr ""
+
+#: frontend/src/pages/Subscription/LipaNambaPanel.vue:135
 msgid "Ask us how to pay."
 msgstr ""
 
@@ -971,7 +975,7 @@ msgid "Auto Payments"
 msgstr ""
 
 #. Label of the auto_renews (Check) field in DocType 'Books Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:62
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:63
 msgid "Auto Renews"
 msgstr ""
 
@@ -1234,7 +1238,7 @@ msgid "Billing"
 msgstr ""
 
 #. Label of the billing_period (Select) field in DocType 'Books Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:54
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:55
 msgid "Billing Period"
 msgstr ""
 
@@ -1320,7 +1324,7 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_serial_number/books_serial_number.json:89
 #: frappe_books/frappe_books/doctype/books_setup_wizard/books_setup_wizard.json:162
 #: frappe_books/frappe_books/doctype/books_stock_ledger_entry/books_stock_ledger_entry.json:199
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:194
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:202
 #: frappe_books/frappe_books/doctype/books_system_settings/books_system_settings.json:143
 #: frappe_books/frappe_books/doctype/books_tax/books_tax.json:72
 #: frappe_books/frappe_books/doctype/books_uom/books_uom.json:68
@@ -1512,7 +1516,7 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_stock_ledger_entry/books_stock_ledger_entry.json:172
 #: frappe_books/frappe_books/doctype/books_stock_movement/books_stock_movement.json:141
 #: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.json:426
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:186
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:194
 #: frappe_books/frappe_books/doctype/books_system_settings/books_system_settings.json:129
 #: frappe_books/frappe_books/doctype/books_tax/books_tax.json:54
 #: frappe_books/frappe_books/doctype/books_uom/books_uom.json:50
@@ -1745,7 +1749,7 @@ msgid "Books Store Settings"
 msgstr ""
 
 #. Name of a DocType
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:177
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:185
 msgid "Books Subscription"
 msgstr ""
 
@@ -1824,7 +1828,7 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_shipment/books_shipment.json:205
 #: frappe_books/frappe_books/doctype/books_stock_ledger_entry/books_stock_ledger_entry.json:191
 #: frappe_books/frappe_books/doctype/books_stock_movement/books_stock_movement.json:155
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:190
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:198
 #: frappe_books/frappe_books/doctype/books_system_settings/books_system_settings.json:137
 #: frappe_books/frappe_books/doctype/books_tax/books_tax.json:64
 #: frappe_books/frappe_books/doctype/books_uom/books_uom.json:60
@@ -1932,7 +1936,7 @@ msgstr ""
 msgid "Canada - Plan comptable pour les provinces francophones"
 msgstr ""
 
-#: frontend/src/errorHandling.ts:65
+#: frontend/src/errorHandling.ts:68
 #: frontend/src/mobile/scan/BarcodeScanSheet.vue:18
 #: frontend/src/pages/ChartOfAccounts.vue:225
 #: frontend/src/pages/ImportWizard.vue:562
@@ -2208,8 +2212,8 @@ msgid "Chat could not load. Write to {0}."
 msgstr ""
 
 #: frontend/src/components/SubscriptionBanner.vue:31
-#: frontend/src/pages/Subscription/LipaNambaPanel.vue:163
-#: frontend/src/pages/Subscription/Subscription.vue:111
+#: frontend/src/pages/Subscription/LipaNambaPanel.vue:233
+#: frontend/src/pages/Subscription/Subscription.vue:115
 #: frontend/src/utils/appMenu.ts:30
 msgid "Chat with support"
 msgstr ""
@@ -2233,7 +2237,7 @@ msgstr ""
 
 #. Label of the checkout_started_on (Datetime) field in DocType 'Books
 #. Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:82
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:83
 msgid "Checkout Started On"
 msgstr ""
 
@@ -2339,18 +2343,13 @@ msgstr ""
 msgid "Clearance date"
 msgstr ""
 
-#. Option for the 'Provider' (Select) field in DocType 'Books Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:48
-msgid "ClickPesa"
-msgstr ""
-
 #: frontend/src/components/OnlineOrder/OrderDialog.vue:128
 #: frontend/src/components/POS/POSDialog.vue:39
 #: frontend/src/components/SearchBar.vue:127
 #: frontend/src/pages/CommonForm/LinkedEntries.vue:170
 #: frontend/src/pages/CommonForm/LinkedEntries.vue:171
 #: frontend/src/pages/CommonForm/RowDetailSheet.vue:11
-#: frontend/src/pages/Subscription/LipaNambaPanel.vue:114
+#: frontend/src/pages/Subscription/LipaNambaPanel.vue:172
 msgid "Close"
 msgstr ""
 
@@ -2644,18 +2643,18 @@ msgid "Converted"
 msgstr ""
 
 #: frontend/src/components/Controls/UrlValue.vue:15
-#: frontend/src/pages/Subscription/LipaNambaPanel.vue:47
+#: frontend/src/pages/Subscription/LipaNambaPanel.vue:102
 msgid "Copied"
 msgstr ""
 
 #. Description of the 'Lipa Namba Number' (Data) field in DocType 'Books
 #. Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:144
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:152
 msgid "Copied from the control site's Books Lipa Namba Settings"
 msgstr ""
 
 #: frontend/src/components/Controls/UrlValue.vue:15
-#: frontend/src/pages/Subscription/LipaNambaPanel.vue:47
+#: frontend/src/pages/Subscription/LipaNambaPanel.vue:102
 msgid "Copy"
 msgstr ""
 
@@ -2700,7 +2699,7 @@ msgid "Could not start the camera: {0}"
 msgstr ""
 
 #: frappe_books/subscription/control.py:43
-#: frontend/src/pages/Subscription/Subscription.vue:195
+#: frontend/src/pages/Subscription/Subscription.vue:200
 msgid "Couldn't reach billing. Try again."
 msgstr ""
 
@@ -3221,7 +3220,7 @@ msgstr ""
 msgid "Datetime"
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:190
+#: frontend/src/utils/subscription.ts:197
 msgid "Days left in the trial"
 msgstr ""
 
@@ -3883,7 +3882,7 @@ msgstr ""
 msgid "Duplicate columns found: {0}"
 msgstr ""
 
-#: frontend/src/errorHandling.ts:104
+#: frontend/src/errorHandling.ts:107
 msgid "Duplicate entry"
 msgstr ""
 
@@ -3964,7 +3963,7 @@ msgstr ""
 msgid "Email Address"
 msgstr ""
 
-#: frontend/src/pages/Subscription/LipaNambaPanel.vue:167
+#: frontend/src/pages/Subscription/LipaNambaPanel.vue:237
 #, python-brace-format
 msgid "Email us at {0}"
 msgstr ""
@@ -4102,7 +4101,7 @@ msgstr ""
 msgid "Enabled For"
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:245
+#: frontend/src/utils/subscription.ts:252
 msgid "Ended on"
 msgstr ""
 
@@ -4212,9 +4211,9 @@ msgstr ""
 msgid "Equity"
 msgstr ""
 
-#: frontend/src/errorHandling.ts:36 frontend/src/errorHandling.ts:84
-#: frontend/src/errorHandling.ts:88 frontend/src/errorHandling.ts:120
-#: frontend/src/errorHandling.ts:124 frontend/src/errorHandling.ts:127
+#: frontend/src/errorHandling.ts:39 frontend/src/errorHandling.ts:87
+#: frontend/src/errorHandling.ts:91 frontend/src/errorHandling.ts:123
+#: frontend/src/errorHandling.ts:127 frontend/src/errorHandling.ts:130
 msgid "Error"
 msgstr ""
 
@@ -4254,7 +4253,7 @@ msgstr ""
 #. Option for the 'GST Head' (Select) field in DocType 'Books Account'
 #. Label of the exempt (Check) field in DocType 'Books Subscription'
 #: frappe_books/frappe_books/doctype/books_account/books_account.json:70
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:75
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:76
 msgid "Exempt"
 msgstr ""
 
@@ -4364,7 +4363,7 @@ msgid "Export"
 msgstr ""
 
 #. Label of the export_sent_on (Datetime) field in DocType 'Books Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:96
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:97
 msgid "Export Sent On"
 msgstr ""
 
@@ -4498,7 +4497,7 @@ msgstr ""
 msgid "Filters ({0})"
 msgstr ""
 
-#: frappe_books/subscription/api.py:106
+#: frappe_books/subscription/api.py:99
 #: frontend/src/pages/Subscription/Subscription.vue:68
 msgid "Finish setup first."
 msgstr ""
@@ -4587,7 +4586,7 @@ msgstr ""
 msgid "For Sales"
 msgstr ""
 
-#: frontend/src/errorHandling.ts:100
+#: frontend/src/errorHandling.ts:103
 msgid "Forbidden error"
 msgstr ""
 
@@ -4646,7 +4645,7 @@ msgstr ""
 msgid "Free delivery"
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:173
+#: frontend/src/utils/subscription.ts:180
 msgid "Free trial"
 msgstr ""
 
@@ -5128,16 +5127,6 @@ msgstr ""
 msgid "Hungary - Chart of Accounts"
 msgstr ""
 
-#: frappe_books/subscription/lipa_namba.py:108
-#, python-brace-format
-msgid "I paid by Lipa Namba for {0}. My confirmation message:"
-msgstr ""
-
-#: frappe_books/subscription/lipa_namba.py:106
-#, python-brace-format
-msgid "I paid {0} by Lipa Namba for {1}. My confirmation message:"
-msgstr ""
-
 #: frontend/models/baseModels/ItemEnquiry/ItemEnquiry.ts:9
 #: frontend/models/baseModels/PricingRule/PricingRule.ts:19
 msgid "ID"
@@ -5286,7 +5275,7 @@ msgstr ""
 msgid "Indonesia - Chart of Accounts"
 msgstr ""
 
-#: frontend/src/pages/Dashboard/Cashflow.vue:52
+#: frontend/src/pages/Dashboard/Cashflow.vue:54
 msgid "Inflow"
 msgstr ""
 
@@ -5969,6 +5958,11 @@ msgstr ""
 msgid "Last Low Stock Reminder On"
 msgstr ""
 
+#. Label of the last_monthly_price (Int) field in DocType 'Books Subscription'
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:111
+msgid "Last Monthly Price"
+msgstr ""
+
 #. Label of the last_seen (Datetime) field in DocType 'Books Push Device'
 #: frappe_books/frappe_books/doctype/books_push_device/books_push_device.json:64
 msgid "Last Seen"
@@ -5981,12 +5975,12 @@ msgid "Last Subscription Phase"
 msgstr ""
 
 #. Label of the last_synced_on (Datetime) field in DocType 'Books Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:89
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:90
 msgid "Last Synced On"
 msgstr ""
 
 #. Label of the last_yearly_price (Int) field in DocType 'Books Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:110
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:118
 msgid "Last Yearly Price"
 msgstr ""
 
@@ -6066,7 +6060,7 @@ msgstr ""
 msgid "Link copied."
 msgstr ""
 
-#: frontend/src/errorHandling.ts:108
+#: frontend/src/errorHandling.ts:111
 msgid "Link validation error"
 msgstr ""
 
@@ -6080,8 +6074,8 @@ msgstr ""
 #. Placeholder of the label field in DocType 'Books Store Payment Option'
 #. Option for the 'Provider' (Select) field in DocType 'Books Subscription'
 #: frappe_books/frappe_books/doctype/books_store_payment_option/books_store_payment_option.json
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:48
-#: frontend/src/pages/Subscription/LipaNambaPanel.vue:37
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:49
+#: frontend/src/pages/Subscription/LipaNambaPanel.vue:92
 msgid "Lipa Namba"
 msgstr ""
 
@@ -6093,48 +6087,48 @@ msgstr ""
 
 #. Label of the lipa_namba_account_name (Data) field in DocType 'Books
 #. Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:153
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:161
 msgid "Lipa Namba Account Name"
 msgstr ""
 
 #. Label of the lipa_namba_image_hash (Data) field in DocType 'Books
 #. Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:133
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:141
 msgid "Lipa Namba Image Hash"
 msgstr ""
 
 #. Label of the lipa_namba_image_url (Data) field in DocType 'Books
 #. Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:140
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:148
 msgid "Lipa Namba Image URL"
 msgstr ""
 
 #. Label of the lipa_namba_number (Data) field in DocType 'Books Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:147
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:155
 msgid "Lipa Namba Number"
 msgstr ""
 
 #. Label of the lipa_namba_reference (Data) field in DocType 'Books
 #. Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:118
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:126
 msgid "Lipa Namba Reference"
 msgstr ""
 
 #. Label of the lipa_namba_refused_hash (Data) field in DocType 'Books
 #. Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:167
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:175
 msgid "Lipa Namba Refused Hash"
 msgstr ""
 
 #. Label of the lipa_namba_reported_on (Datetime) field in DocType 'Books
 #. Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:126
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:134
 msgid "Lipa Namba Reported On"
 msgstr ""
 
 #. Label of the lipa_namba_whatsapp (Data) field in DocType 'Books
 #. Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:159
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:167
 msgid "Lipa Namba WhatsApp"
 msgstr ""
 
@@ -6286,7 +6280,7 @@ msgstr ""
 msgid "Look"
 msgstr ""
 
-#: frontend/src/pages/Dashboard/ProfitAndLoss.vue:60
+#: frontend/src/pages/Dashboard/ProfitAndLoss.vue:62
 msgid "Loss"
 msgstr ""
 
@@ -6456,7 +6450,7 @@ msgstr ""
 msgid "Make positive"
 msgstr ""
 
-#: frontend/src/errorHandling.ts:112
+#: frontend/src/errorHandling.ts:115
 #: frontend/src/pages/SetupWizard/SetupWizard.vue:321
 msgid "Mandatory error"
 msgstr ""
@@ -6755,8 +6749,8 @@ msgstr ""
 
 #. Option for the 'Billing Period' (Select) field in DocType 'Books
 #. Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:55
-#: frontend/reports/AccountReport.ts:81 frontend/src/utils/subscription.ts:436
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:56
+#: frontend/reports/AccountReport.ts:81 frontend/src/utils/subscription.ts:446
 msgid "Monthly"
 msgstr ""
 
@@ -6939,7 +6933,7 @@ msgstr ""
 msgid "No cash or bank accounts"
 msgstr ""
 
-#: frontend/src/mobile/OfflineScreen.vue:11
+#: frontend/src/errorHandling.ts:38 frontend/src/mobile/OfflineScreen.vue:11
 msgid "No connection"
 msgstr ""
 
@@ -7022,7 +7016,7 @@ msgstr ""
 msgid "No results"
 msgstr ""
 
-#: frontend/src/components/Controls/AutoComplete.vue:238
+#: frontend/src/components/Controls/AutoComplete.vue:239
 #: frontend/src/components/FilterLinkInput.vue:8
 msgid "No results found"
 msgstr ""
@@ -7100,7 +7094,7 @@ msgstr ""
 
 #: frappe_books/store/items.py:34
 #: frontend/models/baseModels/SystemSettings/SystemSettings.ts:102
-#: frontend/src/errorHandling.ts:96
+#: frontend/src/errorHandling.ts:99
 msgid "Not found"
 msgstr ""
 
@@ -7364,7 +7358,7 @@ msgstr ""
 msgid "OnlineOrder"
 msgstr ""
 
-#: frappe_books/subscription/api.py:176
+#: frappe_books/subscription/api.py:170
 msgid "Only Administrator can change the trial day."
 msgstr ""
 
@@ -7754,7 +7748,7 @@ msgstr ""
 msgid "Out stock"
 msgstr ""
 
-#: frontend/src/pages/Dashboard/Cashflow.vue:53
+#: frontend/src/pages/Dashboard/Cashflow.vue:55
 msgid "Outflow"
 msgstr ""
 
@@ -7973,7 +7967,7 @@ msgid "Paid On"
 msgstr ""
 
 #. Label of the paid_until (Date) field in DocType 'Books Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:41
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:42
 msgid "Paid Until"
 msgstr ""
 
@@ -7989,7 +7983,7 @@ msgstr ""
 msgid "Paid sales"
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:242
+#: frontend/src/utils/subscription.ts:249
 msgid "Paid until"
 msgstr ""
 
@@ -8093,6 +8087,10 @@ msgstr ""
 msgid "Pay and print"
 msgstr ""
 
+#: frappe_books/subscription/api.py:115
+msgid "Pay by Lipa Namba on the Subscription page."
+msgstr ""
+
 #: frontend/src/pages/Subscription/LipaNambaPanel.vue:6
 msgid "Pay by M-Pesa Lipa Namba"
 msgstr ""
@@ -8119,7 +8117,7 @@ msgid "Pay {0}"
 msgstr ""
 
 #. Option for the 'Provider' (Select) field in DocType 'Books Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:48
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:49
 msgid "PayPal"
 msgstr ""
 
@@ -8265,7 +8263,7 @@ msgid "Payment overdue"
 msgstr ""
 
 #: frontend/src/pages/Subscription/Subscription.vue:42
-#: frontend/src/utils/subscription.ts:275
+#: frontend/src/utils/subscription.ts:282
 msgid "Payment pending. The lock lifts as soon as your payment is confirmed."
 msgstr ""
 
@@ -8274,7 +8272,7 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_notification_settings/books_notification_settings.json:41
 #: frappe_books/notifications/events.py:101
 #: frappe_books/notifications/online_orders.py:90
-#: frappe_books/tests/test_push_notifications.py:632
+#: frappe_books/tests/test_push_notifications.py:633
 msgid "Payment received"
 msgstr ""
 
@@ -8489,6 +8487,10 @@ msgstr ""
 
 #: frappe_books/templates/store/checkout.html:48
 msgid "Place order"
+msgstr ""
+
+#: frontend/src/pages/Subscription/LipaNambaPanel.vue:9
+msgid "Plan"
 msgstr ""
 
 #: frontend/src/pages/Subscription/Subscription.vue:51
@@ -8861,7 +8863,7 @@ msgstr ""
 msgid "Profile"
 msgstr ""
 
-#: frontend/src/pages/Dashboard/ProfitAndLoss.vue:59
+#: frontend/src/pages/Dashboard/ProfitAndLoss.vue:61
 msgid "Profit"
 msgstr ""
 
@@ -8872,12 +8874,12 @@ msgid "Profit and Loss"
 msgstr ""
 
 #. Label of the provider (Select) field in DocType 'Books Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:47
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:48
 msgid "Provider"
 msgstr ""
 
 #. Label of the provider_reference (Data) field in DocType 'Books Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:68
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:69
 msgid "Provider Reference"
 msgstr ""
 
@@ -9172,7 +9174,7 @@ msgstr ""
 msgid "Quarters"
 msgstr ""
 
-#: frontend/src/pages/Subscription/Subscription.vue:108
+#: frontend/src/pages/Subscription/Subscription.vue:112
 msgid "Questions about your subscription?"
 msgstr ""
 
@@ -9283,12 +9285,12 @@ msgstr ""
 msgid "Raw value: {0}"
 msgstr ""
 
-#: frontend/src/errorHandling.ts:116 frontend/src/utils/subscription.ts:173
-#: frontend/src/utils/subscription.ts:228
+#: frontend/src/errorHandling.ts:119 frontend/src/utils/subscription.ts:180
+#: frontend/src/utils/subscription.ts:235
 msgid "Read only"
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:203
+#: frontend/src/utils/subscription.ts:210
 msgid "Read only from"
 msgstr ""
 
@@ -9516,7 +9518,7 @@ msgstr ""
 msgid "Registered Regular"
 msgstr ""
 
-#: frontend/src/errorHandling.ts:64
+#: frontend/src/errorHandling.ts:67
 msgid "Reload"
 msgstr ""
 
@@ -9532,11 +9534,11 @@ msgstr ""
 
 #. Label of the removal_hold_until (Datetime) field in DocType 'Books
 #. Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:103
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:104
 msgid "Removal Hold Until"
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:219
+#: frontend/src/utils/subscription.ts:226
 msgid "Removal on"
 msgstr ""
 
@@ -9625,7 +9627,7 @@ msgstr ""
 msgid "Removed {0}."
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:248
+#: frontend/src/utils/subscription.ts:255
 msgid "Renew by"
 msgstr ""
 
@@ -9633,7 +9635,7 @@ msgstr ""
 msgid "Renewal due"
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:238
+#: frontend/src/utils/subscription.ts:245
 msgid "Renews on"
 msgstr ""
 
@@ -9706,6 +9708,7 @@ msgstr ""
 msgid "Retained Earnings"
 msgstr ""
 
+#: frontend/src/pages/Subscription/LipaNambaPanel.vue:56
 #: frontend/src/pages/Subscription/Subscription.vue:59
 msgid "Retry"
 msgstr ""
@@ -9908,7 +9911,7 @@ msgstr ""
 
 #. Description of the 'Lipa Namba Image Hash' (Data) field in DocType 'Books
 #. Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:130
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:138
 msgid "SHA256 of the cached Lipa Namba image (spec 0035)"
 msgstr ""
 
@@ -10170,6 +10173,11 @@ msgstr ""
 msgid "Save Button Colour"
 msgstr ""
 
+#: frappe_books/subscription/lipa_namba.py:98
+#, python-brace-format
+msgid "Save TZS {0}"
+msgstr ""
+
 #: frontend/src/pages/POS/POS.vue:1133 frontend/src/pages/POS/POS.vue:1158
 msgid "Save and continue"
 msgstr ""
@@ -10190,7 +10198,7 @@ msgstr ""
 msgid "Save changes made to {0}?"
 msgstr ""
 
-#: frontend/src/pages/Subscription/LipaNambaPanel.vue:29
+#: frontend/src/pages/Subscription/LipaNambaPanel.vue:84
 msgid "Save image"
 msgstr ""
 
@@ -10325,7 +10333,7 @@ msgstr ""
 msgid "See all in {0}"
 msgstr ""
 
-#: frappe_books/store/sharing.py:272
+#: frappe_books/store/sharing.py:273
 #, python-brace-format
 msgid "See what {0} sells and order online."
 msgstr ""
@@ -10425,7 +10433,7 @@ msgstr ""
 msgid "Selected"
 msgstr ""
 
-#: frontend/src/pages/Subscription/LipaNambaPanel.vue:163
+#: frontend/src/pages/Subscription/LipaNambaPanel.vue:233
 msgid "Send payment confirmation"
 msgstr ""
 
@@ -10873,7 +10881,7 @@ msgstr ""
 msgid "Sold out"
 msgstr ""
 
-#: frappe_books/store/sharing.py:283
+#: frappe_books/store/sharing.py:284
 msgid "Sold out."
 msgstr ""
 
@@ -10886,7 +10894,7 @@ msgstr ""
 msgid "Someone else changed this stock just now. Try again."
 msgstr ""
 
-#: frappe_books/store/fulfilment.py:445 frontend/src/web/api.ts:168
+#: frappe_books/store/fulfilment.py:445 frontend/src/web/api.ts:171
 msgid "Something else changed at the same moment. Try again."
 msgstr ""
 
@@ -11247,7 +11255,7 @@ msgstr ""
 msgid "Subscribe to make changes again."
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:231
+#: frontend/src/utils/subscription.ts:238
 msgid "Subscribed"
 msgstr ""
 
@@ -11259,7 +11267,7 @@ msgstr ""
 msgid "Subscription"
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:231
+#: frontend/src/utils/subscription.ts:238
 msgid "Subscription ended"
 msgstr ""
 
@@ -11373,7 +11381,7 @@ msgstr ""
 #: frappe_books/frappe_books/doctype/books_stock_ledger_entry/books_stock_ledger_entry.json:163
 #: frappe_books/frappe_books/doctype/books_stock_movement/books_stock_movement.json:125
 #: frappe_books/frappe_books/doctype/books_store_settings/books_store_settings.json:421
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:182
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:190
 #: frappe_books/frappe_books/doctype/books_system_settings/books_system_settings.json:119
 #: frappe_books/frappe_books/doctype/books_tax/books_tax.json:41
 #: frappe_books/frappe_books/doctype/books_uom/books_uom.json:38
@@ -11399,10 +11407,16 @@ msgctxt "weekday initial: Tuesday"
 msgid "T"
 msgstr ""
 
+#. Description of the 'Last Monthly Price' (Int) field in DocType 'Books
+#. Subscription'
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:108
+msgid "TZS. The Lipa Namba Monthly price from the last good pull, 0 when it isn't offered"
+msgstr ""
+
 #. Description of the 'Last Yearly Price' (Int) field in DocType 'Books
 #. Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:107
-msgid "TZS. The ClickPesa Yearly price from the last good pull"
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:115
+msgid "TZS. The Lipa Namba Yearly price from the last good pull, 0 when it isn't offered"
 msgstr ""
 
 #. Option for the 'Fieldtype' (Select) field in DocType 'Books Custom Field'
@@ -11717,7 +11731,7 @@ msgstr ""
 
 #. Description of the 'Lipa Namba Image URL' (Data) field in DocType 'Books
 #. Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:137
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:145
 msgid "The cached image, a plain public file with no File document"
 msgstr ""
 
@@ -11730,7 +11744,7 @@ msgstr ""
 msgid "The currency changed, so the sale discount was removed."
 msgstr ""
 
-#: frappe_books/subscription/api.py:180
+#: frappe_books/subscription/api.py:174
 #, python-brace-format
 msgid "The day must be from {0} to {1}."
 msgstr ""
@@ -11803,13 +11817,13 @@ msgstr ""
 
 #. Description of the 'Lipa Namba Reference' (Data) field in DocType 'Books
 #. Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:114
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:122
 msgid "The last M-Pesa transaction ID this site reported. Retired by spec 0035, no longer written"
 msgstr ""
 
 #. Description of the 'Lipa Namba Refused Hash' (Data) field in DocType 'Books
 #. Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:163
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:171
 msgid "The last image hash that failed the checks, sent instead of the cached hash"
 msgstr ""
 
@@ -11874,11 +11888,11 @@ msgstr ""
 msgid "The profile of users who are not listed on any POS profile."
 msgstr ""
 
-#: frappe_books/subscription/api.py:200
+#: frappe_books/subscription/api.py:194
 msgid "The push body is not a JSON object."
 msgstr ""
 
-#: frappe_books/subscription/api.py:320
+#: frappe_books/subscription/api.py:313
 msgid "The push carried a bad value."
 msgstr ""
 
@@ -11936,7 +11950,7 @@ msgstr ""
 msgid "The store is busy. Try again."
 msgstr ""
 
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.py:46
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.py:47
 msgid "The subscription changes only through billing."
 msgstr ""
 
@@ -12101,7 +12115,7 @@ msgstr ""
 msgid "This sale belongs to POS profile {0}."
 msgstr ""
 
-#: frappe_books/subscription/api.py:178
+#: frappe_books/subscription/api.py:172
 msgid "This site doesn't allow changing the trial day."
 msgstr ""
 
@@ -12109,21 +12123,21 @@ msgstr ""
 msgid "This site has no permanent address yet."
 msgstr ""
 
-#: frappe_books/subscription/api.py:139
+#: frappe_books/subscription/api.py:135
 msgid "This site is being removed, so it can't be paid for here. Contact support."
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:267
+#: frontend/src/utils/subscription.ts:274
 msgid "This site is being updated and is read only for a few minutes. Try again shortly."
 msgstr ""
 
-#: frappe_books/subscription/api.py:119
+#: frappe_books/subscription/api.py:112
 #: frontend/src/pages/Subscription/Subscription.vue:10
 msgid "This site is not on a hosted plan."
 msgstr ""
 
 #: frappe_books/notifications/devices.py:33
-#: frappe_books/subscription/lock.py:83 frontend/src/utils/subscription.ts:301
+#: frappe_books/subscription/lock.py:83 frontend/src/utils/subscription.ts:308
 msgid "This site is read only. Subscribe to make changes again."
 msgstr ""
 
@@ -12466,11 +12480,11 @@ msgstr ""
 
 #. Label of the trial_started_on (Datetime) field in DocType 'Books
 #. Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:34
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:35
 msgid "Trial Started On"
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:198
+#: frontend/src/utils/subscription.ts:205
 msgid "Trial ends on"
 msgstr ""
 
@@ -12586,25 +12600,25 @@ msgstr ""
 #. Subscription'
 #. Description of the 'Last Synced On' (Datetime) field in DocType 'Books
 #. Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:31
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:32
 msgid "UTC"
 msgstr ""
 
 #. Description of the 'Lipa Namba Reported On' (Datetime) field in DocType
 #. 'Books Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:122
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:130
 msgid "UTC. Retired by spec 0035, no longer written"
 msgstr ""
 
 #. Description of the 'Removal Hold Until' (Datetime) field in DocType 'Books
 #. Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:100
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:101
 msgid "UTC. The site is removed after this"
 msgstr ""
 
 #. Description of the 'Export Sent On' (Datetime) field in DocType 'Books
 #. Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:93
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:94
 msgid "UTC. When the trial end export email was sent"
 msgstr ""
 
@@ -12834,7 +12848,7 @@ msgstr ""
 msgid "Valid To Date should be greater than Valid From Date."
 msgstr ""
 
-#: frontend/src/errorHandling.ts:92
+#: frontend/src/errorHandling.ts:95
 msgid "Validation error"
 msgstr ""
 
@@ -13112,8 +13126,8 @@ msgstr ""
 
 #. Option for the 'Billing Period' (Select) field in DocType 'Books
 #. Subscription'
-#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:55
-#: frontend/reports/AccountReport.ts:84 frontend/src/utils/subscription.ts:436
+#: frappe_books/frappe_books/doctype/books_subscription/books_subscription.json:56
+#: frontend/reports/AccountReport.ts:84 frontend/src/utils/subscription.ts:446
 msgid "Yearly"
 msgstr ""
 
@@ -13142,7 +13156,7 @@ msgstr ""
 msgid "Yes, now"
 msgstr ""
 
-#: frappe_books/subscription/api.py:137
+#: frappe_books/subscription/api.py:133
 msgid "You already have an active PayPal subscription. Change your plan from your PayPal account."
 msgstr ""
 
@@ -13199,25 +13213,25 @@ msgstr ""
 msgid "You're on a temporary address. We'll move you to {0} automatically, usually within the hour."
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:285
+#: frontend/src/utils/subscription.ts:292
 #, python-brace-format
 msgid "Your books are read only. A copy of your data was emailed to the owner. This site will be removed after {0}."
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:280
+#: frontend/src/utils/subscription.ts:287
 msgid "Your books are read only. Contact support."
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:294
+#: frontend/src/utils/subscription.ts:301
 #, python-brace-format
 msgid "Your books are read only. Renew by {0} to keep this site. After that it is removed and a copy of your data is emailed to the owner."
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:298
+#: frontend/src/utils/subscription.ts:305
 msgid "Your books are read only. Renew to make changes again."
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:290
+#: frontend/src/utils/subscription.ts:297
 #, python-brace-format
 msgid "Your books are read only. Subscribe by {0} to keep this site. After that it is removed and a copy of your data is emailed to the owner."
 msgstr ""
@@ -13268,7 +13282,7 @@ msgstr ""
 msgid "Your earlier choice is no longer offered. Choose delivery or pickup in your cart."
 msgstr ""
 
-#: frappe_books/subscription/api.py:128 frontend/src/utils/subscription.ts:312
+#: frappe_books/subscription/api.py:124 frontend/src/utils/subscription.ts:319
 msgid "Your first PayPal payment hasn't arrived. Check the payment method in your PayPal account."
 msgstr ""
 
@@ -13299,7 +13313,7 @@ msgstr ""
 msgid "Your store address is not ready yet"
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:148
+#: frontend/src/utils/subscription.ts:155
 #, python-brace-format
 msgid "Your subscription ended on {0}. Renew by {1} to keep full access."
 msgstr ""
@@ -13309,7 +13323,7 @@ msgstr ""
 msgid "Your subscription ended. Pay by {0} to keep making changes."
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:143
+#: frontend/src/utils/subscription.ts:150
 #, python-brace-format
 msgid "Your subscription ends on {0}. Renew to keep full access."
 msgstr ""
@@ -13319,11 +13333,11 @@ msgstr ""
 msgid "Your subscription ends on {0}. Renew to keep making changes."
 msgstr ""
 
-#: frappe_books/subscription/api.py:121
+#: frappe_books/subscription/api.py:117
 msgid "Your subscription is active. Change your plan from your PayPal account."
 msgstr ""
 
-#: frappe_books/subscription/api.py:125 frontend/src/utils/subscription.ts:320
+#: frappe_books/subscription/api.py:121 frontend/src/utils/subscription.ts:327
 #, python-brace-format
 msgid "Your subscription starts on {0}."
 msgstr ""
@@ -13455,12 +13469,12 @@ msgstr ""
 msgid "{0}"
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:429
+#: frontend/src/utils/subscription.ts:436
 #, python-brace-format
 msgid "{0} a month"
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:430
+#: frontend/src/utils/subscription.ts:437
 #, python-brace-format
 msgid "{0} a year"
 msgstr ""
@@ -13500,8 +13514,8 @@ msgstr ""
 msgid "{0} at {1} has opening stock from {2} on {3}. Date this entry after it."
 msgstr ""
 
-#: frappe_books/store/sharing.py:274 frappe_books/store/sharing.py:276
-#: frappe_books/store/sharing.py:282
+#: frappe_books/store/sharing.py:275 frappe_books/store/sharing.py:277
+#: frappe_books/store/sharing.py:283
 #, python-brace-format
 msgid "{0} at {1}."
 msgstr ""
@@ -13511,7 +13525,7 @@ msgstr ""
 msgid "{0} before {1}"
 msgstr ""
 
-#: frappe_books/subscription/api.py:108 frappe_books/subscription/api.py:135
+#: frappe_books/subscription/api.py:101 frappe_books/subscription/api.py:131
 #, python-brace-format
 msgid "{0} billing isn't offered for this site."
 msgstr ""
@@ -13578,7 +13592,7 @@ msgstr ""
 msgid "{0} coupons applied"
 msgstr ""
 
-#: frontend/src/utils/subscription.ts:138
+#: frontend/src/utils/subscription.ts:145
 #, python-brace-format
 msgid "{0} days left to subscribe before your books turn read only."
 msgstr ""
@@ -13692,7 +13706,7 @@ msgstr ""
 msgid "{0} is not a print format for {1}."
 msgstr ""
 
-#: frappe_books/subscription/state.py:214
+#: frappe_books/subscription/state.py:233
 #, python-brace-format
 msgid "{0} is not a valid date."
 msgstr ""
@@ -13712,8 +13726,8 @@ msgstr ""
 msgid "{0} is not a valid time zone."
 msgstr ""
 
-#: frappe_books/subscription/state.py:221
-#: frappe_books/subscription/state.py:227
+#: frappe_books/subscription/state.py:240
+#: frappe_books/subscription/state.py:246
 #, python-brace-format
 msgid "{0} is not a valid {1}."
 msgstr ""

@@ -1,7 +1,7 @@
 # 0053. Tanzania monthly plan, prices per site, and ClickPesa removed
 
 **Date**: 2026-12-31
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

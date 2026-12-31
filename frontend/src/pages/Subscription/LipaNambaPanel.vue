@@ -5,6 +5,61 @@
   >
     <h2 class="text-lg-semibold">{{ t`Pay by M-Pesa Lipa Namba` }}</h2>
 
+    <fieldset v-if="details.prices.length > 1" class="mt-4">
+      <legend class="sr-only">{{ t`Plan` }}</legend>
+      <div class="grid grid-cols-2 gap-3" data-testid="lipa-namba-plans">
+        <label
+          v-for="price in details.prices"
+          :key="price.billing_period"
+          class="flex min-w-0 cursor-pointer gap-2 rounded-4 border p-3 focus-within:ring focus-within:ring-outline-gray-3"
+          :class="
+            isPicked(price)
+              ? 'border-outline-gray-5 bg-surface-gray-1'
+              : 'border-outline-gray-2'
+          "
+          :data-testid="`lipa-namba-plan-${price.billing_period}`"
+        >
+          <input
+            type="radio"
+            name="lipa-namba-plan"
+            class="mt-0.5 shrink-0 text-ink-gray-9 focus:ring-0 focus:ring-offset-0"
+            :value="price.billing_period"
+            :checked="isPicked(price)"
+            @change="picked = price.billing_period"
+          />
+          <PlanText :price="price" :saving="getSaving(price)" />
+        </label>
+      </div>
+    </fieldset>
+    <div
+      v-else-if="pickedPrice"
+      class="mt-4 rounded-4 border border-outline-gray-2 p-3"
+      :data-testid="`lipa-namba-plan-${pickedPrice.billing_period}`"
+    >
+      <PlanText :price="pickedPrice" />
+    </div>
+    <template v-else>
+      <p
+        class="mt-4 text-base text-ink-gray-7"
+        data-testid="lipa-namba-ask-amount"
+      >
+        {{ t`Ask us for the amount.` }}
+      </p>
+      <div
+        v-if="error"
+        role="alert"
+        class="mt-3 flex flex-wrap items-center justify-between gap-3 text-base"
+        data-testid="lipa-namba-error"
+      >
+        <p class="text-ink-red-6">{{ error }}</p>
+        <FrappeButton
+          :label="t`Retry`"
+          :loading="isRefreshing"
+          @click="emit('retry')"
+        />
+      </div>
+    </template>
+
     <template v-if="details.image_url">
       <button
         ref="imageButton"
@@ -51,12 +106,16 @@
           </dd>
         </div>
         <div
-          v-if="details.amount_text"
+          v-if="pickedPrice"
           class="flex flex-wrap justify-between gap-x-4 gap-y-1"
         >
           <dt class="text-ink-gray-6">{{ t`Amount` }}</dt>
-          <dd class="font-medium tabular-nums" data-testid="lipa-namba-amount">
-            {{ details.amount_text }}
+          <dd
+            class="font-medium tabular-nums"
+            data-testid="lipa-namba-amount"
+            aria-live="polite"
+          >
+            {{ pickedPrice.amount_text }}
           </dd>
         </div>
       </dl>
@@ -70,14 +129,13 @@
     </template>
     <p
       v-else
-      class="mt-2 text-base text-ink-gray-7"
+      class="mt-4 text-base text-ink-gray-7"
       data-testid="lipa-namba-ask"
     >
       {{ t`Ask us how to pay.` }}
     </p>
 
-    <!-- One full width chat button and no WhatsApp button; the server still builds `whatsapp_url`, so
-    WhatsApp can come back here alone (spec 0035 AC-4). -->
+    <!-- One full width chat button and no WhatsApp button (spec 0035 AC-4). -->
     <div v-if="canChat" class="mt-4" data-testid="lipa-namba-contact">
       <FrappeButton
         variant="solid"
@@ -128,29 +186,41 @@
 <script setup lang="ts">
 import { Button as FrappeButton } from 'frappe-ui';
 import { t } from 'fyo';
+import PlanText from 'src/pages/Subscription/PlanText.vue';
 import {
   getLipaNambaInstruction,
   getLipaNambaSaveName,
+  getPickedPrice,
+  type BillingPeriod,
   type LipaNamba,
+  type LipaNambaPrice,
   type SubscriptionPhase,
 } from 'src/utils/subscription';
 import { hasSupportChat, openSupportChat } from 'src/utils/supportChat';
 import { computed, ref } from 'vue';
 
 // `locked` and `phase` come from the same status as `details`, so a status only refresh can change the
-// line while the image, number and amount stay (spec 0035 AC-2).
+// line while the image, number and prices stay (spec 0035 AC-2).
 const props = defineProps<{
   details: LipaNamba;
   locked: boolean;
   phase: SubscriptionPhase;
+  billingPeriod: string | null;
+  error: string | null;
+  isRefreshing: boolean;
 }>();
+const emit = defineEmits<{ retry: [] }>();
 
+const picked = ref<BillingPeriod | null>(null);
 const copied = ref(false);
 const view = ref<HTMLDialogElement | null>(null);
 const imageButton = ref<HTMLButtonElement | null>(null);
 // Set once at startup from the boot, so it needs no reactivity.
 const canChat = hasSupportChat();
 
+const pickedPrice = computed(() =>
+  getPickedPrice(props.details.prices, picked.value, props.billingPeriod)
+);
 const saveName = computed(() =>
   getLipaNambaSaveName(props.details.image_url ?? '')
 );
@@ -166,6 +236,16 @@ const emailLine = computed(() => {
   const email = props.details.support_email ?? '';
   return t`Email us at ${email}`;
 });
+
+function isPicked(price: LipaNambaPrice) {
+  return price.billing_period === pickedPrice.value?.billing_period;
+}
+
+function getSaving(price: LipaNambaPrice) {
+  return price.billing_period === 'Yearly'
+    ? props.details.yearly_saving_text
+    : null;
+}
 
 async function copyNumber() {
   if (!props.details.number) {

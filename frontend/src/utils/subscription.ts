@@ -48,13 +48,13 @@ export interface SubscriptionStatus {
   plans?: SubscriptionPlan[];
   /** "Couldn't reach billing. Try again." when the control site couldn't be reached (AC-16). */
   plans_error?: string | null;
-  /** The M-Pesa Lipa Namba fallback for a ClickPesa site, null where it doesn't apply (spec 0034 AC-4). */
+  /** How a Tanzanian site pays by M-Pesa, null where it can't pay this way now (spec 0053 AC-5). */
   lipa_namba?: LipaNamba | null;
 }
 
 /**
  * `get_subscription`'s `lipa_namba` block, from the site's cached copy of the control site settings. The
- * number, name and WhatsApp number never live in this app (spec 0035 AC-5).
+ * number and name never live in this app (spec 0035 AC-5).
  */
 export interface LipaNamba {
   /** The cached payment image; null when the site has none, which shows the contact only panel (AC-3). */
@@ -62,20 +62,28 @@ export interface LipaNamba {
   alt: string | null;
   number: string | null;
   account_name: string | null;
-  /** Whole TZS, or null when no price is known (AC-6). */
-  amount: number | null;
-  /** For example "TZS 120,000", written by the server. */
-  amount_text: string | null;
   currency: string;
-  /** `https://wa.me/...` with the message already written, or null with no WhatsApp number (AC-4). */
-  whatsapp_url: string | null;
+  /** The plans on offer with this site's own prices; empty when none is known (spec 0053 AC-6). */
+  prices: LipaNambaPrice[];
+  /** For example "Save TZS 80,000", or null when a year saves nothing. */
+  yearly_saving_text: string | null;
   support_email: string | null;
+}
+
+export type BillingPeriod = 'Monthly' | 'Yearly';
+
+export interface LipaNambaPrice {
+  billing_period: BillingPeriod;
+  /** Whole TZS. */
+  amount: number;
+  /** For example "TZS 40,000", written by the server. */
+  amount_text: string;
 }
 
 /** A plan the control site offers this site, with its price. */
 export interface SubscriptionPlan {
   provider: string;
-  billing_period: 'Monthly' | 'Yearly';
+  billing_period: BillingPeriod;
   amount: number;
   currency: string;
   label: string | null;
@@ -94,8 +102,7 @@ export const BANNER_DISMISSED_KEY = 'books_subscription_banner_dismissed';
 const LOCK_DAY = 26;
 const TRIAL_LAST_DAY = 21;
 const LOCK_ERROR_TYPES = new Set(['SiteLockedError', 'InReadOnlyMode']);
-/** A ClickPesa checkout outage: the page offers Lipa Namba (spec 0034 AC-1). */
-export const PAYMENT_UNAVAILABLE = 'PaymentUnavailable';
+const LIPA_NAMBA = 'Lipa Namba';
 
 /** A refused write: the lock's own error, or the read only transaction's (never judged by HTTP status). */
 export function isLockErrorType(excType?: string): boolean {
@@ -409,7 +416,7 @@ function getKeptPlans(
 
 /** Asks the server for a checkout link for the chosen period; the caller sends the browser there. */
 export async function startCheckout(
-  billingPeriod: SubscriptionPlan['billing_period']
+  billingPeriod: BillingPeriod
 ): Promise<string> {
   const { call } = await import('src/web/api');
   const { checkout_url } = await call<{ checkout_url: string }>(
@@ -432,9 +439,11 @@ export function formatPlanPrice(plan: SubscriptionPlan): string {
 
 /** The plan's name: the control site's label, else the period. */
 export function getPlanLabel(plan: SubscriptionPlan): string {
-  return (
-    plan.label || (plan.billing_period === 'Monthly' ? t`Monthly` : t`Yearly`)
-  );
+  return plan.label || getPeriodLabel(plan.billing_period);
+}
+
+export function getPeriodLabel(period: BillingPeriod): string {
+  return period === 'Monthly' ? t`Monthly` : t`Yearly`;
 }
 
 /** The return URL the control site sends the browser back to after checkout. */
@@ -460,30 +469,28 @@ export function dismissBanner(today: string): void {
   }
 }
 
-/** Whether the plans hold the ClickPesa Yearly plan a Tanzanian site subscribes with. */
-export function hasClickPesaYearly(plans: SubscriptionPlan[] | undefined) {
-  return (plans ?? []).some(
-    (plan) => plan.provider === 'ClickPesa' && plan.billing_period === 'Yearly'
-  );
+/** A Tanzanian site pays by M-Pesa, so it gets the Lipa Namba panel in place of the plans (spec 0053 AC-5). */
+export function paysByLipaNamba(status: SubscriptionStatus | null): boolean {
+  return status?.offered_provider === LIPA_NAMBA;
 }
 
 /**
- * The Lipa Namba panel shows on a site the server offers it to, when the plans failed to load, there is
- * no ClickPesa Yearly plan, or Subscribe failed with `PaymentUnavailable` (spec 0034 AC-1, AC-2, kept by spec 0035 AC-1).
+ * The price the panel shows: the plan the person picked while it is still offered, else the one the site
+ * pays by now, else Monthly, else the only one there is (spec 0053 AC-5). Null when no price is known.
  */
-export function shouldShowLipaNamba(
-  status: SubscriptionStatus | null,
-  checkoutUnavailable: boolean
-): boolean {
-  if (!status?.lipa_namba) {
-    return false;
+export function getPickedPrice(
+  prices: LipaNambaPrice[],
+  picked: string | null,
+  billingPeriod: string | null
+): LipaNambaPrice | null {
+  for (const period of [picked, billingPeriod, 'Monthly']) {
+    const price = prices.find((price) => price.billing_period === period);
+    if (price) {
+      return price;
+    }
   }
 
-  return (
-    !!status.plans_error ||
-    !hasClickPesaYearly(status.plans) ||
-    checkoutUnavailable
-  );
+  return prices[0] ?? null;
 }
 
 /**
@@ -504,11 +511,6 @@ export function getLipaNambaInstruction(
   }
 
   return t`After paying, send us your confirmation message so we can activate your subscription.`;
-}
-
-/** The error's server type is this one. */
-export function hasErrorType(error: unknown, excType: string): boolean {
-  return (error as { excType?: string } | null)?.excType === excType;
 }
 
 /** The Save image file name, with the extension of the cached file, for example `lipa-namba.png` (AC-2). */

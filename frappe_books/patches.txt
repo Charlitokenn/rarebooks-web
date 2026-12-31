@@ -20,6 +20,7 @@ frappe_books.patches.add_online_order_push
 frappe_books.patches.make_store_share_images
 frappe_books.patches.make_store_small_images
 frappe_books.patches.add_items_sold_push
+frappe_books.patches.move_to_lipa_namba
 
 [post_fixture_sync]
 # Patches added in this section will be executed after fixtures and customizations

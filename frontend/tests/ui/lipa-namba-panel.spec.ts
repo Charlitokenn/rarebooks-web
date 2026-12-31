@@ -9,7 +9,8 @@ import {
   site,
 } from './helpers/subscription';
 
-// The Lipa Namba panel of spec 0035 on a locked Tanzanian site, at 375px and 1280px (AC-14).
+// The Lipa Namba panel (spec 0035) with its plan choice (spec 0053) on a locked Tanzanian site, at 375px and
+// 1280px. AC numbers are spec 0035's unless they say spec 0053.
 // The server side of the block is proved in frappe_books/tests/test_subscription_lipa_namba.py; here
 // `get_subscription` answers with a made up block (never the real numbers, AC-5) and the cached image is
 // served from this file, so the test checks what /books does with that answer.
@@ -28,9 +29,16 @@ const LAYOUTS = [
 const IMAGE_URL = '/files/books-lipa-namba-0123456789ab.png';
 const NUMBER = '12345678';
 const ACCOUNT = 'LIPA DUKA LA MFANO';
-const WHATSAPP_URL = `https://wa.me/255700000001?text=${encodeURIComponent(
-  'I paid TZS 120,000 by Lipa Namba for shop.example.com. My confirmation message:'
-)}`;
+const MONTHLY = {
+  billing_period: 'Monthly',
+  amount: 40000,
+  amount_text: 'TZS 40,000',
+};
+const YEARLY = {
+  billing_period: 'Yearly',
+  amount: 400000,
+  amount_text: 'TZS 400,000',
+};
 // The line after paying: read only says unlock, a subscription that exists says renew, else activate (AC-2).
 const INSTRUCTION = {
   unlock: {
@@ -81,10 +89,9 @@ function block(overrides: Record<string, unknown> = {}) {
     alt: `Lipa Namba ${NUMBER}, ${ACCOUNT}`,
     number: NUMBER,
     account_name: ACCOUNT,
-    amount: 120000,
-    amount_text: 'TZS 120,000',
     currency: 'TZS',
-    whatsapp_url: WHATSAPP_URL,
+    prices: [MONTHLY, YEARLY],
+    yearly_saving_text: 'Save TZS 80,000',
     support_email: null,
     ...overrides,
   };
@@ -97,13 +104,7 @@ const NO_IMAGE = {
   account_name: null,
 };
 
-const CLICKPESA_YEARLY = {
-  provider: 'ClickPesa',
-  billing_period: 'Yearly',
-  amount: 120000,
-  currency: 'TZS',
-  label: null,
-};
+const NO_PRICES = { prices: [], yearly_saving_text: null };
 
 /** Answers `get_subscription` with the real status plus `values`, and serves the cached image. */
 async function stubStatus(page: Page, values: Record<string, unknown>) {
@@ -114,7 +115,10 @@ async function stubStatus(page: Page, values: Record<string, unknown>) {
       const body = await response.json();
       Object.assign(
         body.message,
-        { offered_provider: 'ClickPesa', offered_periods: ['Yearly'] },
+        {
+          offered_provider: 'Lipa Namba',
+          offered_periods: ['Monthly', 'Yearly'],
+        },
         values
       );
       await route.fulfill({ response, json: body });
@@ -167,10 +171,16 @@ async function withLanguage(
 async function openSubscription(page: Page) {
   await page.goto('/books/subscription');
   await waitForBooks(page);
-  await expect(page.getByTestId('subscription-plans')).toBeVisible();
+  await expect(
+    page.getByTestId('lipa-namba').or(page.getByTestId('subscription-plans'))
+  ).toBeVisible();
 }
 
 const panel = (page: Page) => page.getByTestId('lipa-namba');
+const plans = (page: Page) => page.getByTestId('subscription-plans');
+const plan = (page: Page, name: RegExp) =>
+  panel(page).getByRole('radio', { name });
+const amount = (page: Page) => page.getByTestId('lipa-namba-amount');
 const imageButton = (page: Page) => page.getByTestId('lipa-namba-open');
 const fullView = (page: Page) => page.getByTestId('lipa-namba-view');
 
@@ -180,20 +190,22 @@ for (const layout of LAYOUTS) {
     test.setTimeout(120_000);
 
     test.beforeEach(async ({ page }) => {
-      // The fake control site can't be reached, so the page has a plans_error (AC-1).
+      // The fake control site can't be reached, so the page has a plans_error (spec 0053 AC-6).
       await setPhase(page, 'locked');
     });
 
-    test('billing down shows the image, number and amount, and no WhatsApp button', async ({
+    test('billing down shows the image, number and amount, with no error and no WhatsApp button', async ({
       page,
     }) => {
-      // covers: AC-1 (plans_error), AC-2, AC-4 (no WhatsApp button, though the block has a link), AC-6, AC-10
+      // covers: AC-2, AC-4 (no WhatsApp button), AC-10, spec 0053 AC-5 (no Subscribe button), AC-6
       await stubStatus(page, { lipa_namba: block() });
       await openSubscription(page);
 
+      await expect(page.getByText(BILLING_DOWN)).toHaveCount(0);
+      await expect(plans(page)).toHaveCount(0);
       await expect(
-        page.getByTestId('subscription-plans').getByRole('alert')
-      ).toContainText(BILLING_DOWN);
+        panel(page).getByRole('button', { name: 'Subscribe' })
+      ).toHaveCount(0);
       await expect(
         panel(page).getByRole('heading', { name: 'Pay by M-Pesa Lipa Namba' })
       ).toBeVisible();
@@ -203,14 +215,63 @@ for (const layout of LAYOUTS) {
         })
       ).toBeVisible();
       await expect(page.getByTestId('lipa-namba-number')).toHaveText(NUMBER);
-      await expect(page.getByTestId('lipa-namba-amount')).toHaveText(
-        'TZS 120,000'
-      );
+      await expect(amount(page)).toHaveText('TZS 40,000');
       await expect(page.getByTestId('lipa-namba-instruction')).toHaveText(
         INSTRUCTION.unlock.en
       );
       await expect(page.getByTestId('lipa-namba-whatsapp')).toHaveCount(0);
       await expect(page.getByTestId('lipa-namba-ask')).toHaveCount(0);
+    });
+
+    test('Monthly and Yearly sit side by side and the amount follows the pick', async ({
+      page,
+    }) => {
+      // covers: spec 0053 AC-5, AC-21 (375px and 1280px)
+      await stubStatus(page, { lipa_namba: block() });
+      await openSubscription(page);
+
+      await expect(plan(page, /Monthly/)).toBeChecked();
+      await expect(plan(page, /Monthly TZS 40,000/)).toBeVisible();
+      await expect(
+        plan(page, /Yearly TZS 400,000 Save TZS 80,000/)
+      ).toBeVisible();
+      const monthly = (await page
+        .getByTestId('lipa-namba-plan-Monthly')
+        .boundingBox())!;
+      const yearly = (await page
+        .getByTestId('lipa-namba-plan-Yearly')
+        .boundingBox())!;
+      expect(Math.abs(monthly.y - yearly.y)).toBeLessThanOrEqual(1);
+      expect(yearly.x).toBeGreaterThan(monthly.x);
+
+      // The whole card is the target, not only the circle.
+      await page.getByTestId('lipa-namba-plan-Yearly').click();
+      await expect(amount(page)).toHaveText('TZS 400,000');
+      await page.getByTestId('lipa-namba-plan-Monthly').click();
+      await expect(amount(page)).toHaveText('TZS 40,000');
+      await expectNoSidewaysScroll(page);
+    });
+
+    test('the plans can be picked with the keyboard', async ({ page }) => {
+      // covers: spec 0053 AC-21
+      await stubStatus(page, { lipa_namba: block() });
+      await openSubscription(page);
+      const card = page.getByTestId('lipa-namba-plan-Yearly');
+      const shadow = () =>
+        card.evaluate((node) => getComputedStyle(node).boxShadow);
+      const resting = await shadow();
+
+      // Tab back from the image reaches the checked plan, and the arrows move the choice.
+      await imageButton(page).focus();
+      await page.keyboard.press('Shift+Tab');
+      await expect(plan(page, /Monthly/)).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await expect(plan(page, /Yearly/)).toBeFocused();
+      await expect(plan(page, /Yearly/)).toBeChecked();
+      await expect(amount(page)).toHaveText('TZS 400,000');
+      expect(await shadow()).not.toBe(resting);
+      await page.keyboard.press('ArrowLeft');
+      await expect(amount(page)).toHaveText('TZS 40,000');
     });
 
     test('the image fits: at most 70% of the screen height, no sideways scroll', async ({
@@ -263,7 +324,9 @@ for (const layout of LAYOUTS) {
         await expect(
           panel(page).getByRole('link', { name: 'Hifadhi picha' })
         ).toBeVisible();
-        await expect(page.getByTestId('lipa-namba-whatsapp')).toHaveCount(0);
+        await expect(plan(page, /Kila mwezi TZS 40,000/)).toBeChecked();
+        await plan(page, /Kila mwaka TZS 400,000/).check();
+        await expect(amount(page)).toHaveText('TZS 400,000');
         await expectNoSidewaysScroll(page);
 
         await imageButton(page).click();
@@ -383,15 +446,13 @@ for (const layout of LAYOUTS) {
       expect((await download).suggestedFilename()).toBe('lipa-namba.png');
     });
 
-    test('no image shows only "Ask us how to pay." with the email line', async ({
+    test('no image shows the prices and "Ask us how to pay." with the email line', async ({
       page,
     }) => {
-      // covers: AC-3 (no payment details, no WhatsApp button), AC-4 (email line with chat off), AC-6 (no amount)
+      // covers: AC-3 (no payment details, no WhatsApp button), AC-4 (email line with chat off), spec 0053 AC-6
       await stubStatus(page, {
         lipa_namba: block({
           ...NO_IMAGE,
-          amount: null,
-          amount_text: null,
           support_email: 'help@example.com',
         }),
       });
@@ -400,6 +461,8 @@ for (const layout of LAYOUTS) {
       await expect(page.getByTestId('lipa-namba-ask')).toHaveText(
         'Ask us how to pay.'
       );
+      await expect(plan(page, /Monthly TZS 40,000/)).toBeVisible();
+      await expect(plan(page, /Yearly TZS 400,000/)).toBeVisible();
       await expect(panel(page).getByRole('img')).toHaveCount(0);
       await expect(page.getByTestId('lipa-namba-number')).toHaveCount(0);
       await expect(page.getByTestId('lipa-namba-amount')).toHaveCount(0);
@@ -463,69 +526,91 @@ test.describe('show rule', () => {
     await setPhase(page, 'locked');
   });
 
-  test('working ClickPesa plans show Subscribe and no panel', async ({
+  test('the plan the site pays by now is picked first', async ({ page }) => {
+    // covers: spec 0053 AC-5
+    await stubStatus(page, { billing_period: 'Yearly', lipa_namba: block() });
+    await openSubscription(page);
+    await expect(plan(page, /Yearly/)).toBeChecked();
+    await expect(amount(page)).toHaveText('TZS 400,000');
+  });
+
+  test('with one plan offered there is nothing to pick', async ({ page }) => {
+    // covers: spec 0053 AC-5
+    await stubStatus(page, {
+      billing_period: 'Yearly',
+      lipa_namba: block({ prices: [MONTHLY], yearly_saving_text: null }),
+    });
+    await openSubscription(page);
+    await expect(panel(page).getByRole('radio')).toHaveCount(0);
+    await expect(page.getByTestId('lipa-namba-plan-Monthly')).toHaveText(
+      /Monthly\s*TZS 40,000/
+    );
+    await expect(amount(page)).toHaveText('TZS 40,000');
+    await expect(page.getByTestId('lipa-namba-saving')).toHaveCount(0);
+  });
+
+  test('with no price known the panel asks, and Retry brings the prices', async ({
     page,
   }) => {
-    // covers: AC-1 (no failure, no panel)
+    // covers: spec 0053 AC-6
+    await stubStatus(page, { lipa_namba: block(NO_PRICES) });
+    await openSubscription(page);
+    await expect(page.getByTestId('lipa-namba-number')).toHaveText(NUMBER);
+    await expect(
+      panel(page).getByRole('img', { name: `Lipa Namba ${NUMBER}, ${ACCOUNT}` })
+    ).toBeVisible();
+    await expect(page.getByTestId('lipa-namba-ask-amount')).toHaveText(
+      'Ask us for the amount.'
+    );
+    await expect(amount(page)).toHaveCount(0);
+    await expect(panel(page).getByRole('alert')).toContainText(BILLING_DOWN);
+    await expect(plans(page)).toHaveCount(0);
+
+    await stubStatus(page, { plans_error: null, lipa_namba: block() });
+    await panel(page).getByRole('button', { name: 'Retry' }).click();
+    await expect(amount(page)).toHaveText('TZS 40,000');
+    await expect(panel(page).getByRole('alert')).toHaveCount(0);
+    await expect(page.getByTestId('lipa-namba-ask-amount')).toHaveCount(0);
+  });
+
+  test('a site abroad keeps its plans and gets no panel', async ({ page }) => {
+    // covers: spec 0053 AC-5
     await stubStatus(page, {
+      offered_provider: 'PayPal',
       plans_error: null,
-      plans: [CLICKPESA_YEARLY],
-      lipa_namba: block(),
+      plans: [
+        {
+          provider: 'PayPal',
+          billing_period: 'Monthly',
+          amount: 9,
+          currency: 'USD',
+          label: null,
+        },
+      ],
+      lipa_namba: null,
     });
     await openSubscription(page);
     await expect(
-      page.getByTestId('plan-Yearly').getByRole('button', { name: 'Subscribe' })
+      page
+        .getByTestId('plan-Monthly')
+        .getByRole('button', { name: 'Subscribe' })
     ).toBeVisible();
     await expect(panel(page)).toHaveCount(0);
   });
 
-  test('no ClickPesa Yearly plan shows the panel without an error', async ({
+  test('a site with no country still reads "Finish setup first."', async ({
     page,
   }) => {
-    // covers: AC-1 (the plans hold no ClickPesa Yearly plan)
+    // covers: spec 0053 AC-5
     await stubStatus(page, {
+      offered_provider: null,
       plans_error: null,
       plans: [],
-      lipa_namba: block(),
+      lipa_namba: null,
     });
     await openSubscription(page);
-    await expect(
-      page.getByTestId('subscription-plans').getByRole('alert')
-    ).toHaveCount(0);
-    await expect(panel(page)).toBeVisible();
-  });
-
-  test('a failed Subscribe with PaymentUnavailable brings the panel', async ({
-    page,
-  }) => {
-    // covers: AC-1 (Subscribe fails with PaymentUnavailable)
-    await stubStatus(page, {
-      plans_error: null,
-      plans: [CLICKPESA_YEARLY],
-      lipa_namba: block(),
-    });
-    await page.route(
-      '**/api/method/frappe_books.subscription.start_checkout*',
-      (route) =>
-        route.fulfill({
-          status: 417,
-          json: {
-            exc_type: 'PaymentUnavailable',
-            exception: `frappe_books.subscription.api.PaymentUnavailable: ${BILLING_DOWN}`,
-            _server_messages: JSON.stringify([
-              JSON.stringify({ message: BILLING_DOWN, indicator: 'red' }),
-            ]),
-          },
-        })
-    );
-    await openSubscription(page);
+    await expect(plans(page)).toContainText('Finish setup first.');
     await expect(panel(page)).toHaveCount(0);
-    await page
-      .getByTestId('plan-Yearly')
-      .getByRole('button', { name: 'Subscribe' })
-      .click();
-    await expect(panel(page)).toBeVisible();
-    await expect(page.getByTestId('lipa-namba-number')).toHaveText(NUMBER);
   });
 
   test('a null block never shows the panel, even with billing down', async ({
@@ -546,7 +631,7 @@ test.describe('instruction line by phase', () => {
   test.setTimeout(120_000);
 
   // The site is really put in each phase, so the line follows the same `locked` and `phase` the rest
-  // of the page shows. The fake control site can't be reached, so each has a plans_error (AC-1).
+  // of the page shows. The fake control site can't be reached, so each has a plans_error.
   const CASES = [
     { phase: 'grace', line: INSTRUCTION.renew },
     { phase: 'renew_soon', line: INSTRUCTION.renew },
@@ -576,7 +661,7 @@ test.describe('instruction line by phase', () => {
 
 test.describe('with the support chat', () => {
   // The chat never shows for Administrator (spec 0009), so these run as a Books Manager, who also sees
-  // the plans and so the panel (AC-1). The chat keys are test values in this site's own config.
+  // the panel. The chat keys are test values in this site's own config.
   const CHAT_MANAGER = {
     usr: 'books-lipa-chat@books.test',
     pwd: 'Books-Lipa-Chat-Test-1',

@@ -8,7 +8,7 @@ from frappe.utils import get_datetime, getdate
 
 from frappe_books.subscription.clock import DOCTYPE, utc_now
 
-PROVIDERS = ("ClickPesa", "PayPal", "Lipa Namba")
+PROVIDERS = ("PayPal", "Lipa Namba")
 BILLING_PERIODS = ("Monthly", "Yearly")
 # Spec 0035 AC-9: the cached Lipa Namba fields, written only by `save_lipa_namba`.
 LIPA_NAMBA_FIELDS = (
@@ -67,18 +67,20 @@ def apply_state(state: dict):
 	save_facts(facts)
 
 
-def apply_synced_state(state: dict, issued_at, yearly_price: int | None = None) -> bool:
+def apply_synced_state(state: dict, issued_at, prices: dict[str, int] | None = None) -> bool:
 	"""Apply a verified push or pull. One not strictly newer than the last applied one is ignored (AC-11).
 
-	A pull also passes the ClickPesa Yearly price it fetched, kept for the Lipa Namba amount (spec 0034 AC-6),
-	on the same locked write. Returns whether the state was applied. Raises `InvalidPushError` on a bad value,
+	A pull also passes the Lipa Namba `prices` it fetched, kept for an outage (spec 0053 AC-6) on the same locked
+	write: 0 for a plan that isn't offered, so a disabled plan disappears. A push knows no prices, passes None and
+	leaves them alone. Returns whether the state was applied. Raises `InvalidPushError` on a bad value,
 	before anything changes.
 	"""
 	facts = _locked_facts()
 	# Saved only when it changed: every save of the single writes a Version row.
-	price_changed = bool(yearly_price) and yearly_price != facts.last_yearly_price
+	stored = {"Monthly": facts.last_monthly_price or 0, "Yearly": facts.last_yearly_price or 0}
+	price_changed = prices is not None and prices != stored
 	if price_changed:
-		facts.last_yearly_price = yearly_price
+		facts.last_monthly_price, facts.last_yearly_price = prices["Monthly"], prices["Yearly"]
 	if facts.last_synced_on and issued_at <= get_datetime(facts.last_synced_on):
 		if price_changed:
 			save_facts(facts)
@@ -137,6 +139,23 @@ def clear_retired_lipa_namba_reports():
 		return
 	facts.lipa_namba_reference = None
 	facts.lipa_namba_reported_on = None
+	save_facts(facts)
+
+
+def move_provider(old: str, new: str):
+	"""The patch for spec 0053 AC-18: rename a stored provider and forget the old yearly price.
+
+	Safe to repeat. Only a pull made after the move stores a monthly price, so with one stored the yearly price
+	is a new one and stays.
+	"""
+	facts = _locked_facts()
+	old_price = facts.last_yearly_price and not facts.last_monthly_price
+	if facts.provider != old and not old_price:
+		return
+	if facts.provider == old:
+		facts.provider = new
+	if old_price:
+		facts.last_yearly_price = 0
 	save_facts(facts)
 
 

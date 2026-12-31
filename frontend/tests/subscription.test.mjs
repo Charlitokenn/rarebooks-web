@@ -256,7 +256,7 @@ function paidStatus(phase, overrides = {}) {
     removal_on: null,
     paid_until: '2026-11-30',
     grace_ends_on: '2026-12-07',
-    provider: 'ClickPesa',
+    provider: 'Lipa Namba',
     billing_period: 'Yearly',
     ...overrides,
   });
@@ -617,21 +617,11 @@ test('the Lipa Namba line says unlock when read only, then renew or activate by 
 
 test('a status only refresh that turns read only on changes the Lipa Namba line and keeps the block', async () => {
   // covers: spec 0035 AC-2 (`locked` and `phase` follow the refresh while the block stays)
-  const lipaNamba = {
-    image_url: '/files/books-lipa-namba-0123456789ab.png',
-    alt: 'Lipa Namba 12345678, LIPA DUKA LA MFANO',
-    number: '12345678',
-    account_name: 'LIPA DUKA LA MFANO',
-    amount: 120000,
-    amount_text: 'TZS 120,000',
-    currency: 'TZS',
-    whatsapp_url: 'https://wa.me/255700000001?text=x',
-    support_email: null,
-  };
+  const block = lipaNamba();
   subscriptionStatus.value = trialStatus(25, {
-    offered_provider: 'ClickPesa',
+    offered_provider: 'Lipa Namba',
     plans_error: "Couldn't reach billing. Try again.",
-    lipa_namba: lipaNamba,
+    lipa_namba: block,
   });
   const line = () =>
     subscription.getLipaNambaInstruction(
@@ -646,7 +636,7 @@ test('a status only refresh that turns read only on changes the Lipa Namba line 
   await subscription.refreshSubscriptionStatus({ withPlans: false });
   assert.equal(subscriptionStatus.value.locked, true);
   assert.equal(line(), UNLOCK);
-  assert.deepEqual(subscriptionStatus.value.lipa_namba, lipaNamba);
+  assert.deepEqual(subscriptionStatus.value.lipa_namba, block);
   assert.equal(
     subscriptionStatus.value.plans_error,
     "Couldn't reach billing. Try again."
@@ -745,6 +735,11 @@ test('only ?checkout=returned counts as the return from checkout', () => {
   assert.equal(subscription.isCheckoutReturn({}), false);
 });
 
+const LIPA_PRICES = [
+  { billing_period: 'Monthly', amount: 40000, amount_text: 'TZS 40,000' },
+  { billing_period: 'Yearly', amount: 400000, amount_text: 'TZS 400,000' },
+];
+
 /** `get_subscription`'s Lipa Namba block for a Tanzanian site (spec 0035), with made up details. */
 function lipaNamba(overrides = {}) {
   return {
@@ -752,50 +747,41 @@ function lipaNamba(overrides = {}) {
     alt: 'Lipa Namba 00000000, TEST ACCOUNT',
     number: '00000000',
     account_name: 'TEST ACCOUNT',
-    amount: 120000,
-    amount_text: 'TZS 120,000',
     currency: 'TZS',
-    whatsapp_url: 'https://wa.me/255700000001?text=I%20paid',
+    prices: LIPA_PRICES,
+    yearly_saving_text: 'Save TZS 80,000',
     support_email: null,
     ...overrides,
   };
 }
 
-const CLICKPESA_YEARLY = {
-  provider: 'ClickPesa',
-  billing_period: 'Yearly',
-  amount: 120000,
-  currency: 'TZS',
-  label: null,
-};
+test('only a site offered Lipa Namba pays that way', () => {
+  // covers: spec 0053 AC-5
+  const { paysByLipaNamba } = subscription;
+  const offered = (offered_provider) => trialStatus(5, { offered_provider });
+  assert.equal(paysByLipaNamba(offered('Lipa Namba')), true);
+  assert.equal(paysByLipaNamba(offered('PayPal')), false);
+  assert.equal(paysByLipaNamba(offered(null)), false);
+  assert.equal(paysByLipaNamba(null), false);
+});
 
-test('the Lipa Namba panel shows only on a ClickPesa failure', () => {
-  // covers: spec 0035 AC-1 (the show rule kept from spec 0034)
-  const { shouldShowLipaNamba } = subscription;
-  const working = trialStatus(27, {
-    plans: [CLICKPESA_YEARLY],
-    plans_error: null,
-    lipa_namba: lipaNamba(),
-  });
-  assert.equal(shouldShowLipaNamba(working, false), false);
-  assert.equal(shouldShowLipaNamba(working, true), true);
-  assert.equal(
-    shouldShowLipaNamba(
-      {
-        ...working,
-        plans: [],
-        plans_error: "Couldn't reach billing. Try again.",
-      },
-      false
-    ),
-    true
-  );
-  assert.equal(shouldShowLipaNamba({ ...working, plans: [] }, false), true);
-  assert.equal(
-    shouldShowLipaNamba({ ...working, lipa_namba: null }, true),
-    false
-  );
-  assert.equal(shouldShowLipaNamba(null, true), false);
+test('the picked plan is the choice, else the current period, else Monthly', () => {
+  // covers: spec 0053 AC-5
+  const { getPickedPrice } = subscription;
+  const [monthly, yearly] = LIPA_PRICES;
+  const cases = [
+    [LIPA_PRICES, null, null, monthly],
+    [LIPA_PRICES, null, 'Yearly', yearly],
+    [LIPA_PRICES, 'Monthly', 'Yearly', monthly],
+    [LIPA_PRICES, 'Yearly', null, yearly],
+    // The picked or current plan is no longer offered, so the panel shows one that is.
+    [[monthly], 'Yearly', 'Yearly', monthly],
+    [[yearly], null, null, yearly],
+    [[], null, 'Yearly', null],
+  ];
+  for (const [prices, picked, current, expected] of cases) {
+    assert.equal(getPickedPrice(prices, picked, current), expected);
+  }
 });
 
 test('a status only fetch keeps the Lipa Namba block it always sends null', async () => {
@@ -810,41 +796,6 @@ test('a status only fetch keeps the Lipa Namba block it always sends null', asyn
     Response.json({ message: trialStatus(27, { lipa_namba: null }) });
   await subscription.refreshSubscriptionStatus({ withPlans: false });
   assert.deepEqual(subscriptionStatus.value.lipa_namba, block);
-});
-
-test('only a PaymentUnavailable Subscribe failure brings the panel, never a refusal', async () => {
-  // covers: spec 0035 AC-1 (`being_removed` and `already_subscribed` keep their message and no panel)
-  const { hasErrorType, shouldShowLipaNamba, PAYMENT_UNAVAILABLE } =
-    subscription;
-  const working = trialStatus(27, {
-    plans: [CLICKPESA_YEARLY],
-    plans_error: null,
-    lipa_namba: lipaNamba(),
-  });
-  // What Subscription.vue does with a failed Subscribe: the panel follows the error's server type.
-  const failedSubscribe = async (excType) => {
-    respondV1(417, excType);
-    const error = await subscription
-      .startCheckout('Yearly')
-      .catch((error) => error);
-    return {
-      message: error.message,
-      panel: shouldShowLipaNamba(
-        working,
-        hasErrorType(error, PAYMENT_UNAVAILABLE)
-      ),
-    };
-  };
-
-  // being_removed and already_subscribed reach the page as a plain ValidationError.
-  assert.deepEqual(await failedSubscribe('ValidationError'), {
-    message: 'Server says no',
-    panel: false,
-  });
-  assert.deepEqual(await failedSubscribe('PaymentUnavailable'), {
-    message: 'Server says no',
-    panel: true,
-  });
 });
 
 test('the Save image name keeps the cached file extension', () => {

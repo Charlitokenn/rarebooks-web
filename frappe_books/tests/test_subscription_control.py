@@ -323,7 +323,7 @@ class IntegrationTestPullAndCheckout(SubscriptionTestMixin, IntegrationTestCase)
 			status = get_subscription()
 		self.assertEqual(
 			[(plan["provider"], plan["billing_period"]) for plan in status["plans"]],
-			[("ClickPesa", "Yearly")],
+			[("Lipa Namba", "Monthly"), ("Lipa Namba", "Yearly")],
 		)
 
 	def test_plans_are_cached(self):

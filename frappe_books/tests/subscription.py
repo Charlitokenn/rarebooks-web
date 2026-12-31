@@ -49,11 +49,18 @@ PLANS = [
 	{"provider": "PayPal", "billing_period": "Monthly", "amount": 9, "currency": "USD", "label": "Monthly"},
 	{"provider": "PayPal", "billing_period": "Yearly", "amount": 90, "currency": "USD", "label": "Yearly"},
 	{
-		"provider": "ClickPesa",
-		"billing_period": "Yearly",
-		"amount": 200000,
+		"provider": "Lipa Namba",
+		"billing_period": "Monthly",
+		"amount": 40000,
 		"currency": "TZS",
-		"label": "Yearly",
+		"label": "RareBooks Monthly",
+	},
+	{
+		"provider": "Lipa Namba",
+		"billing_period": "Yearly",
+		"amount": 400000,
+		"currency": "TZS",
+		"label": "RareBooks Yearly",
 	},
 ]
 TEST_CLIENT = get_test_client()

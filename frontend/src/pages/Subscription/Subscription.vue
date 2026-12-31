@@ -100,6 +100,10 @@
           :details="status.lipa_namba"
           :locked="status.locked"
           :phase="status.phase"
+          :billing-period="status.billing_period"
+          :error="billingError"
+          :is-refreshing="isRefreshing"
+          @retry="refresh(true)"
         />
         <section
           v-if="showSupportCard"
@@ -132,13 +136,12 @@ import {
   getPlanLabel,
   getSubscriptionDetails,
   getSubscriptionStartsNote,
-  hasErrorType,
   isCheckoutReturn,
   isManaged,
-  PAYMENT_UNAVAILABLE,
+  paysByLipaNamba,
   refreshSubscriptionStatus,
-  shouldShowLipaNamba,
   startCheckout,
+  type BillingPeriod,
   type SubscriptionPlan,
 } from 'src/utils/subscription';
 import { hasSupportChat, openSupportChat } from 'src/utils/supportChat';
@@ -150,17 +153,15 @@ const router = useRouter();
 const status = subscriptionStatus;
 const isRefreshing = ref(false);
 const loadError = ref<string | null>(null);
-const checkoutPeriod = ref<SubscriptionPlan['billing_period'] | null>(null);
+const checkoutPeriod = ref<BillingPeriod | null>(null);
 const checkoutError = ref<string | null>(null);
-// Subscribe failed with a ClickPesa outage, so Lipa Namba is offered until the page opens again (spec 0035 AC-1).
-const checkoutUnavailable = ref(false);
 
 // Set once at startup from the boot, so it needs no reactivity.
 const canChat = hasSupportChat();
 const startsNote = computed(() => getSubscriptionStartsNote(status.value));
 // An active plan is changed with the provider, and a PayPal subscription waiting for its first payment
 // needs no second checkout (PayPal would refuse it), so neither offers plans (spec 0008 AC-21).
-const showPlans = computed(
+const canPay = computed(
   () =>
     !!status.value &&
     isManaged(status.value) &&
@@ -169,16 +170,20 @@ const showPlans = computed(
     !startsNote.value
 );
 const showLipaNamba = computed(
-  () =>
-    showPlans.value &&
-    shouldShowLipaNamba(status.value, checkoutUnavailable.value)
+  () => canPay.value && !!status.value?.lipa_namba
 );
 // The Lipa Namba panel carries its own chat button, so the card hides while it shows (spec 0035 AC-15).
-const showSupportCard = computed(
-  () => canChat && !(showLipaNamba.value && status.value?.lipa_namba)
-);
+const showSupportCard = computed(() => canChat && !showLipaNamba.value);
 const billingError = computed(
   () => loadError.value ?? status.value?.plans_error ?? null
+);
+// A Tanzanian site has the panel in place of the plans (spec 0053 AC-5). When the status never loaded there
+// is no panel either, so this section still carries the error and its Retry.
+const showPlans = computed(
+  () =>
+    canPay.value &&
+    !showLipaNamba.value &&
+    (!paysByLipaNamba(status.value) || !!billingError.value)
 );
 const details = computed(() =>
   status.value ? getSubscriptionDetails(status.value) : null
@@ -203,10 +208,8 @@ async function subscribe(plan: SubscriptionPlan) {
   checkoutError.value = null;
   try {
     window.location.href = await startCheckout(plan.billing_period);
-    checkoutUnavailable.value = false;
   } catch (error) {
     checkoutError.value = (error as Error).message;
-    checkoutUnavailable.value = hasErrorType(error, PAYMENT_UNAVAILABLE);
     checkoutPeriod.value = null;
   }
 }
@@ -215,7 +218,6 @@ async function subscribe(plan: SubscriptionPlan) {
 // the server pulls fresh state from billing, and the shared ref clears the banner without a reload (AC-12).
 onActivated(() => {
   checkoutPeriod.value = null;
-  checkoutUnavailable.value = false;
   const returned = isCheckoutReturn(route.query);
   if (returned) {
     void router.replace({ query: {} });

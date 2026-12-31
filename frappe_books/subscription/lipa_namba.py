@@ -1,4 +1,4 @@
-"""The Lipa Namba fallback (specs 0034 and 0035): how a Tanzanian site pays by M-Pesa when ClickPesa checkout fails.
+"""The Lipa Namba panel (specs 0035 and 0053): how a Tanzanian site pays by M-Pesa, by the month or the year.
 
 The payment details live only in Books Lipa Namba Settings on the control site (spec 0035 AC-5). Each site keeps
 a checked copy of the payment image and the details, sent in the signed `get_state` answer, so the panel still
@@ -13,13 +13,13 @@ import os
 import re
 import tempfile
 import time
-from urllib.parse import quote, urlsplit
 
 import frappe
 from frappe import _
 
 CURRENCY = "TZS"
-PROVIDER = "ClickPesa"
+PROVIDER = "Lipa Namba"
+PERIODS = ("Monthly", "Yearly")
 # The phases where a payment can't be taken, as `start_checkout` refuses them (spec 0034 AC-4).
 NOT_PAYABLE_PHASES = ("unmanaged", "exempt", "active")
 # Spec 0035 AC-8: the `get_state` request key and answer block.
@@ -38,27 +38,27 @@ TEXT_LENGTH = 140
 
 
 def is_offered(clock, provider: str | None) -> bool:
-	"""Only a ClickPesa site that could start a checkout now gets the fallback (spec 0035 AC-1)."""
+	"""Only a Tanzanian site in a phase where it can pay gets the panel (spec 0053 AC-5)."""
 	if provider != PROVIDER or clock.phase in NOT_PAYABLE_PHASES:
 		return False
 	return not clock.subscription_starts_on and not clock.first_payment_overdue
 
 
 def details(clock, provider: str | None, plans: list[dict] | None) -> dict | None:
-	"""The `lipa_namba` block of `get_subscription`, or None when the fallback doesn't apply (spec 0035 AC-1).
+	"""The `lipa_namba` block of `get_subscription`, or None when the site can't pay this way (spec 0053 AC-5).
 
-	`plans` is the validated plans cache, before it is cut to the offered plans. Everything comes from the
-	cached Books Subscription fields, so it works with the control site down (AC-10). Without an image by the
-	AC-2 test, `image_url`, `alt`, `number` and `account_name` are None and the page asks people to contact
-	us instead (AC-3).
+	`plans` is the validated plans cache, before it is cut to the offered plans, or None when there is none.
+	Everything else comes from the cached Books Subscription fields, so it works with the control site down
+	(AC-6). Without an image by the spec 0035 AC-2 test, `image_url`, `alt`, `number` and `account_name` are
+	None and the page asks people to contact us instead (spec 0035 AC-3).
 	"""
 	if not is_offered(clock, provider):
 		return None
 	facts = clock.facts
-	amount = yearly_amount(plans) or facts.last_yearly_price or None
-	amount_text = f"{CURRENCY} {amount:,}" if amount else None
+	prices = offered_prices(plans)
+	if not any(prices.values()):
+		prices = {"Monthly": facts.last_monthly_price, "Yearly": facts.last_yearly_price}
 	image = has_image(facts)
-	whatsapp = facts.lipa_namba_whatsapp or None
 	return {
 		"image_url": facts.lipa_namba_image_url if image else None,
 		"alt": _("Lipa Namba {0}, {1}").format(facts.lipa_namba_number, facts.lipa_namba_account_name or "")
@@ -66,24 +66,36 @@ def details(clock, provider: str | None, plans: list[dict] | None) -> dict | Non
 		else None,
 		"number": facts.lipa_namba_number if image else None,
 		"account_name": facts.lipa_namba_account_name if image else None,
-		"amount": amount,
-		"amount_text": amount_text,
 		"currency": CURRENCY,
-		"whatsapp_url": whatsapp_url(whatsapp, amount_text) if whatsapp else None,
-		# Read directly: the support chat boot block exists only when chat is on (AC-4).
+		"prices": [
+			{"billing_period": period, "amount": amount, "amount_text": f"{CURRENCY} {amount:,}"}
+			for period, amount in prices.items()
+			if amount
+		],
+		"yearly_saving_text": yearly_saving_text(prices),
+		# Read directly: the support chat boot block exists only when chat is on (spec 0035 AC-4).
 		"support_email": frappe.conf.get("books_support_email") or None,
 	}
 
 
-def yearly_amount(plans: list[dict] | None) -> int | None:
-	"""The ClickPesa Yearly price in whole TZS, or None when the plans hold none (AC-6)."""
+def offered_prices(plans: list[dict] | None) -> dict[str, int]:
+	"""The Lipa Namba prices in whole TZS by period, 0 for a period the plans don't hold (spec 0053 AC-6)."""
+	prices = dict.fromkeys(PERIODS, 0)
 	for plan in plans or []:
-		if (plan.get("provider"), plan.get("billing_period")) != (PROVIDER, "Yearly"):
+		if plan.get("provider") != PROVIDER or plan.get("billing_period") not in prices:
 			continue
 		amount = plan.get("amount")
 		if isinstance(amount, int | float) and not isinstance(amount, bool) and amount > 0:
-			return round(amount)
-	return None
+			prices[plan["billing_period"]] = round(amount)
+	return prices
+
+
+def yearly_saving_text(prices: dict[str, int]) -> str | None:
+	"""What a year saves on 12 single months, or None with no saving or a price missing (spec 0053 AC-5)."""
+	monthly, yearly = prices["Monthly"], prices["Yearly"]
+	if not monthly or not yearly or yearly >= 12 * monthly:
+		return None
+	return _("Save TZS {0}").format(f"{12 * monthly - yearly:,}")
 
 
 def has_image(facts) -> bool:
@@ -93,35 +105,8 @@ def has_image(facts) -> bool:
 	return os.path.exists(file_path(facts.lipa_namba_image_url))
 
 
-def whatsapp_url(number: str | None, amount_text: str | None) -> str | None:
-	"""`https://wa.me/<number>?text=<message>`, the message in the user's language, UTF 8 percent encoded (AC-4).
-
-	Only the digits of the number go in the path, so a stored value can never change the link; None without any.
-	"""
-	digits = re.sub(r"\D", "", number or "")
-	if not digits:
-		return None
-	site = site_host()
-	if amount_text:
-		message = _("I paid {0} by Lipa Namba for {1}. My confirmation message:").format(amount_text, site)
-	else:
-		message = _("I paid by Lipa Namba for {0}. My confirmation message:").format(site)
-	return f"https://wa.me/{digits}?text={quote(message, safe='')}"
-
-
-def site_host() -> str:
-	"""The site's public host, which names its Books Hosted Site on the control site (AC-4).
-
-	Never `get_url()`, which can be the request's own host.
-	"""
-	from frappe_books.subscription.address import primary_host
-
-	primary = primary_host()
-	return (urlsplit(primary).hostname if primary else None) or frappe.local.site
-
-
 def request_hash(facts) -> str | None:
-	"""The `lipa_namba_hash` a ClickPesa site sends in `get_state` (AC-8): a refused hash first, so the same bad
+	"""The `lipa_namba_hash` a Tanzanian site sends in `get_state` (AC-8): a refused hash first, so the same bad
 	image isn't sent again, else the cached hash while its file exists, else None to ask for the image."""
 	if facts.lipa_namba_refused_hash:
 		return facts.lipa_namba_refused_hash
