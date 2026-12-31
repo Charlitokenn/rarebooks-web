@@ -5,6 +5,14 @@ export function formatXLabels(label: string) {
 }
 
 /**
+ * Chart tooltips format every series of a row, and a series the row leaves
+ * empty arrives as NaN, which the money formatter rejects. Show nothing there.
+ */
+export function skipMissing(format: (value: number) => string) {
+  return (value: number) => (Number.isFinite(value) ? format(value) : '');
+}
+
+/**
  * Compact value ticks, and month names on phones. They replace the tick
  * formatter only, so tooltips keep the axis `format`.
  */

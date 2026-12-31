@@ -46,7 +46,8 @@ let failed = false;
 let started = false;
 let queue: Pending[] = [];
 let routeTemplate = '/';
-// Errors already sent by `captureError`, so autocapture doesn't send them again (AC-9).
+// Errors already sent by `captureError`, so autocapture doesn't send them again (AC-9),
+// and those `ignoreError` marked as no bug.
 let captured = new WeakSet<object>();
 let loader: Loader = async () => (await import('posthog-js')).default;
 
@@ -138,13 +139,11 @@ export function track(event: string, properties: Properties = {}): void {
 
 /** Reports a stored error: only its type and stack, plus `exc_type` and status for a server error (AC-9). */
 export function captureError(error: unknown): void {
-  if (!isOn()) {
+  if (!isOn() || isCaptured(error)) {
     return;
   }
 
-  if (error && typeof error === 'object') {
-    captured.add(error);
-  }
+  ignoreError(error);
   const properties = getServerErrorProperties(error);
   try {
     if (client) {
@@ -154,6 +153,13 @@ export function captureError(error: unknown): void {
     enqueue({ kind: 'error', error, properties });
   } catch (failure) {
     turnOff(failure);
+  }
+}
+
+/** Keeps an error that is no bug, like a dropped connection, out of PostHog wherever it surfaces. */
+export function ignoreError(error: unknown): void {
+  if (error && typeof error === 'object') {
+    captured.add(error);
   }
 }
 

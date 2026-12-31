@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  AutoComplete,
   FrappeDoc,
   Link,
   MultiLabelLink,
   fyo,
   loadFrappeDocTypes,
   registerFrappeModels,
+  toast,
 } from './helpers/ui.mjs';
 
 const metas = [
@@ -170,4 +172,32 @@ test('a link the model gives no query searches without one', async () => {
   assert.equal(requests.length, 2);
   assert.equal('query' in requests[0].args, false);
   assert.equal('query' in requests[1].args, false);
+});
+
+test('a link search the network dropped empties the options and says so, without throwing', async (t) => {
+  const { fetch } = globalThis;
+  const { error: showError } = toast;
+  t.mock.method(console, 'error', () => undefined);
+  const messages = [];
+  toast.error = (message) => messages.push(message);
+  globalThis.fetch = async () => {
+    throw new TypeError('Failed to fetch');
+  };
+  try {
+    const link = makeControl(Link, {
+      df: { target: 'Party' },
+      filtersDisabled: true,
+      suggestionRequest: 0,
+      suggestions: [{ label: 'Old', value: 'Old' }],
+    });
+    // The control's callers never await this, so a throw would go unhandled.
+    await AutoComplete.methods.updateSuggestions.call(link, 'as');
+
+    assert.deepEqual(link.suggestions, []);
+    assert.equal(link.isLoading, false);
+    assert.deepEqual(messages, ['No connection']);
+  } finally {
+    globalThis.fetch = fetch;
+    toast.error = showError;
+  }
 });

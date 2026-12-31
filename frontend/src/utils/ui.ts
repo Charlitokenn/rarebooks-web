@@ -112,7 +112,7 @@ export async function deleteDocWithPrompt(doc: FrappeDoc) {
           try {
             await doc.delete();
           } catch (err) {
-            await handleErrorWithDialog(err as Error, doc);
+            await handleErrorWithDialog(err as Error, doc, true);
             return false;
           }
 
@@ -151,7 +151,7 @@ export async function cancelDocWithPrompt(doc: FrappeDoc) {
           try {
             await doc.cancel(payments);
           } catch (err) {
-            await handleErrorWithDialog(err as Error, doc);
+            await handleErrorWithDialog(err as Error, doc, true);
             return false;
           }
 

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 import {
   FrappeDoc,
   analytics,
+  call,
   loadFrappeDocTypes,
   loadSaved,
   newFrappeDoc,
@@ -541,3 +542,47 @@ test('the dashboard route has no name and sends route_template / only', async ()
     ['$pageview', { route_template: '/' }],
   ]);
 });
+
+// Chrome's and Safari's words for a request the network dropped. Lists and link
+// fields don't catch it, so it would reach PostHog as an unhandled rejection.
+for (const words of ['Failed to fetch', 'Load failed']) {
+  test(`a dropped connection ("${words}") is no error report, a real TypeError is`, async () => {
+    const target = new EventTarget();
+    const { fetch } = globalThis;
+    window.addEventListener = target.addEventListener.bind(target);
+    globalThis.fetch = async () => {
+      throw new TypeError(words);
+    };
+    try {
+      await startAnalytics(BOOT, '16.1.0');
+      const seen = [];
+      target.addEventListener('unhandledrejection', (event) =>
+        seen.push(event.reason)
+      );
+      const dropped = await call('frappe.ping').catch((error) => error);
+      const bug = new TypeError('x is undefined');
+
+      for (const reason of [dropped, bug]) {
+        captureError(reason);
+      }
+      const late = new TypeError('y is undefined');
+      for (const reason of [dropped, late]) {
+        const event = new Event('unhandledrejection');
+        event.reason = reason;
+        target.dispatchEvent(event);
+      }
+
+      assert.equal(dropped.message, words);
+      assert.deepEqual(
+        posthog.calls
+          .filter(([name]) => name === 'captureException')
+          .map(([, error]) => error),
+        [bug]
+      );
+      assert.deepEqual(seen, [late]);
+    } finally {
+      delete window.addEventListener;
+      globalThis.fetch = fetch;
+    }
+  });
+}

@@ -18,7 +18,7 @@ import {
 import type { BootUserPermissions } from 'fyo/utils/permissions';
 import { t } from 'fyo/utils/translation';
 import { subscriptionStatus } from 'src/utils/refs';
-import type { AnalyticsBoot } from 'src/utils/analytics';
+import { ignoreError, type AnalyticsBoot } from 'src/utils/analytics';
 import type { PushBoot } from 'src/utils/pushNotifications';
 import type { SupportChat } from 'src/utils/supportChat';
 import {
@@ -137,6 +137,9 @@ export async function reachServer<T>(request: () => Promise<T>): Promise<T> {
     return response;
   } catch (error) {
     hasLostConnection.value = isConnectionFailure(error);
+    if (hasLostConnection.value) {
+      ignoreError(error);
+    }
     throw error;
   }
 }
@@ -253,7 +256,7 @@ export async function checkConnection(): Promise<void> {
   await call('frappe.ping').catch(() => undefined);
 }
 
-function isConnectionFailure(error: unknown): boolean {
+export function isConnectionFailure(error: unknown): boolean {
   return error instanceof TypeError && CONNECTION_FAILURE.test(error.message);
 }
 

@@ -28,7 +28,7 @@
 <script lang="ts">
 import { BarChart as FrappeBarChart } from 'frappe-ui/charts';
 import { fyo } from 'src/initFyo';
-import { formatXLabels } from 'src/utils/chart';
+import { formatXLabels, skipMissing } from 'src/utils/chart';
 import { getDashboardData, MonthlyBalance } from 'src/utils/dashboard';
 import DashboardChartBase from './BaseDashboardChart.vue';
 import ChartLoadError from './ChartLoadError.vue';
@@ -47,7 +47,9 @@ export default defineComponent({
   }),
   computed: {
     chartData() {
-      const format = (value: number) => fyo.format(value ?? 0, 'Currency');
+      const format = skipMissing((value: number) =>
+        fyo.format(value, 'Currency')
+      );
       return {
         // A month is a profit or a loss, so it fills one of the two series.
         rows: this.data.map(({ yearmonth, balance }) =>

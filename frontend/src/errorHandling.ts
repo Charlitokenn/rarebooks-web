@@ -3,6 +3,7 @@ import type { FrappeDoc } from 'src/frappe/document';
 import { BaseError, ConflictError, ValidationError } from 'fyo/utils/errors';
 import { captureError } from 'src/utils/analytics';
 import { showDialog } from 'src/utils/interactive';
+import { isConnectionFailure } from 'src/web/api';
 import { fyo } from './initFyo';
 import { getErrorMessage } from './utils';
 import type { DialogOptions, ToastOptions } from './utils/types';
@@ -33,7 +34,9 @@ export async function handleError(
 
   if (notifyUser) {
     const toast: ToastOptions = {
-      message: error.name ?? t`Error`,
+      message: isConnectionFailure(error)
+        ? t`No connection`
+        : (error.name ?? t`Error`),
       type: 'error',
     };
     const { showToast } = await import('src/utils/interactive');

@@ -3,8 +3,10 @@ import { test } from 'node:test';
 import { getBooksMeta } from './helpers/doctypes.mjs';
 import { stubFrappe } from './helpers/frappe.mjs';
 import {
+  cancelDocWithPrompt,
   deleteDocWithPrompt,
   dialog,
+  errors,
   frappeModels,
   loadFrappeDocTypes,
   newFrappeDoc,
@@ -108,3 +110,40 @@ test('deleting an account group offers to keep the group', () => {
   assert.equal(keepLabel(1), 'Keep Group');
   assert.equal(keepLabel(0), 'Keep Account');
 });
+
+// The server refuses to delete or cancel a record others link to, as with a
+// payment method a POS shift used. The reason shows in its own dialog; nothing
+// may throw past it, or the refusal reaches PostHog as an unhandled rejection.
+for (const [verb, prompt] of [
+  ['delete', deleteDocWithPrompt],
+  ['cancel', cancelDocWithPrompt],
+]) {
+  test(`a refused ${verb} explains itself once and ends as not done`, async () => {
+    const asked = [];
+    const shown = [];
+    dialog.danger = (args) => asked.push(args);
+    dialog.confirm = (args) =>
+      (asked.length ? shown : asked).push(args) && { close() {} };
+    const doc = {
+      ...makeDoc(),
+      name: 'Cash',
+      schemaName: 'PaymentMethod',
+      async [verb]() {
+        throw new errors.LinkValidationError('Linked with a shift', false);
+      },
+    };
+
+    const result = prompt(doc);
+    const confirm = asked[0].onConfirm ?? asked[0].actions[0].onClick;
+    const confirmed = confirm();
+    while (!shown.length) {
+      await new Promise((resolve) => setTimeout(resolve));
+    }
+    assert.equal(shown[0].title, 'Link validation error');
+    await shown[0].actions[0].onClick();
+
+    await confirmed;
+    assert.equal(await result, false);
+    assert.equal(shown.length, 1);
+  });
+}

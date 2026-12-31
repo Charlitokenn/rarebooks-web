@@ -14,8 +14,9 @@ await build({
   absWorkingDir: frontend,
   stdin: {
     contents: `
-      export { commonDocSubmit, deleteDocWithPrompt, getActionsForDoc, getFieldsGroupedByTabAndSection } from './src/utils/ui';
+      export { cancelDocWithPrompt, commonDocSubmit, deleteDocWithPrompt, getActionsForDoc, getFieldsGroupedByTabAndSection } from './src/utils/ui';
       export { dialog, toast } from 'frappe-ui';
+      export * as errors from './fyo/utils/errors';
       export { FrappeDoc, setPreviewScheduler } from './src/frappe/document';
       export { registerFrappeModels } from './src/frappe/doctypes';
       export { newFrappeDoc } from './src/frappe/documents';
@@ -75,11 +76,13 @@ await build({
 });
 globalThis.history = { state: null };
 export const {
+  cancelDocWithPrompt,
   commonDocSubmit,
   deleteDocWithPrompt,
   getActionsForDoc,
   dialog,
   toast,
+  errors,
   FrappeDoc,
   setPreviewScheduler,
   registerFrappeModels,
