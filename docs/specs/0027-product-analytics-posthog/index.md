@@ -3,6 +3,8 @@
 **Date**: 2026-11-28
 **Status**: In Progress
 
+> **Amended by [spec 0053](../0053-tanzania-monthly-plan/index.md) (2026-12-31, Tanzania monthly plan).** Once 0053 is built: `subscription_lapsed` counts a Lipa Namba site on day 8 after `paid_until`, not day 3, and `payment_confirmed` carries `months`.
+
 ## Summary
 
 This spec adds PostHog (a product analytics service) to the `/books` app and the billing control site, and joins both to the PostHog setup the marketing site already has (spec 0022). The `/books` app sends screen views and a few named usage events. The control site sends the business lifecycle: sign up, trial, checkout, payment, lapse and removal. No email, person's name or record name ever leaves a shop: a person is a keyed hash, and a shop is identified only by its public site address. Shops can turn analytics off, self hosted installs never send anything, and every piece stays off until its key is configured.

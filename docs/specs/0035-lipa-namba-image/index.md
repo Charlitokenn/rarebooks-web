@@ -4,6 +4,8 @@
 **Status**: Accepted
 **Supersedes**: [0034](../0034-lipa-namba-fallback/index.md)
 
+> **Amended by [spec 0053](../0053-tanzania-monthly-plan/index.md) (2026-12-31, Tanzania monthly plan).** Once 0053 is built: Lipa Namba becomes the normal way to pay, not a fallback. The panel always shows on a payable Tanzanian site with a plan choice, `image_amount` goes, and Confirm takes a period, months and a reason for a different amount.
+
 ## Summary
 
 When a Tanzanian site can't use ClickPesa, the Subscription page now shows your Lipa Namba payment image (the M-Pesa QR card) instead of typed details and a transaction ID form. You swap the image, number and WhatsApp number at any time on the control site, in a new Books Lipa Namba Settings page. Each customer site keeps its own copy, so the image still shows when the control site is down. After paying, the customer taps one full width "Send payment confirmation" button that opens the support chat and sends their M-Pesa message there (amended 2026-12-09: the WhatsApp button is hidden, and the separate support card is hidden while the panel shows). A Billing Manager records and confirms the payment in desk, through the same checked path as before.

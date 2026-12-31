@@ -3,6 +3,8 @@
 **Date**: 2026-11-12 (updated 2026-11-18: fail closed without a trial start, pull limits, "Renews on" date)
 **Status**: Accepted
 
+> **Amended by [spec 0053](../0053-tanzania-monthly-plan/index.md) (2026-12-31, Tanzania monthly plan).** Once 0053 is built: Tanzanian sites offer Lipa Namba, monthly and yearly, in place of ClickPesa yearly. A monthly Lipa Namba site gets its renew notice 7 days ahead, not 14.
+
 Decision history: [rationale.md](rationale.md).
 
 ## Summary

@@ -3,6 +3,8 @@
 **Date**: 2026-11-18
 **Status**: In Progress
 
+> **Amended by [spec 0053](../0053-tanzania-monthly-plan/index.md) (2026-12-31, Tanzania monthly plan).** Once 0053 is built: ClickPesa (provider module, webhook, checkout and reconcile jobs) is removed. TZS plans are Lipa Namba, monthly or yearly, a site can have its own prices, and one rule works out every TZS paid period. PayPal stays as written here.
+
 > **Amended by [spec 0010](../0010-frappe-cloud-hosting/index.md) (2026-11-20, hosting on Frappe Cloud).** Registration (AC-1, `bench books-register-site`, `register_site`) and secret rotation (AC-15, `secret_rotated`) now go through the Frappe Cloud API from the control site, `hosting_bench` and `books_runner_secrets` are gone, and the host isolation parts of AC-22 and task 19 become a separate Frappe Cloud bench group (0010 AC-14). AC-1's "a repeat returns the same secret" no longer applies. Rate limits are per site only (0010 AC-17); the per bench limits go with the bench, and the Follow-up item on rotating `books_runner_secrets` is void. The signature failure alert of AC-22, and every billing rule, still hold.
 
 > **Amended by [spec 0012](../0012-custom-domains-registration/index.md) (2026-11-21, custom domains).** AC-5's `return_url` host may be the host of the row's `site_url` or the row's `site` (its `.frappe.cloud` name), since a site serves both addresses after its domain switch.

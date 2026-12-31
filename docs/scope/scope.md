@@ -65,6 +65,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 50 | POS tab on phones | Slice 27 | done |
 | 51 | POS discounts | Slice 28 | done |
 | 52 | Items sold notifications | Slice 29 | in-progress |
+| 53 | Tanzania monthly plan | Slice 30 | in-progress |
 
 ## Already built
 
@@ -920,8 +921,27 @@ code in `frappe_books/notifications/items_sold.py`, `frappe_books/notifications/
 - [ ] Review it (fresh model): `/check review items sold notifications`
 - [ ] Document it: `/document items sold notifications`
 
+## Slice 30: Tanzania monthly plan
+
+### 53. Tanzania monthly plan · in-progress
+Tanzanian shops pay by M-Pesa Lipa Namba, by the month (TZS 40,000) or by the year (TZS 400,000). You change either price for every shop or for one shop on the control site. ClickPesa is removed from all three repos.
+**Done when:** a Tanzanian shop picks a plan on its Subscription page and sees its own price beside the Lipa Namba; you confirm a payment for 1 to 11 months or a year and the right days are added; a price changed for one shop or for all shows up without a release; owners get an email before and after a payment runs out; a shop with a payment waiting is never removed; the marketing site leads with the monthly price; and nothing in the three repos names ClickPesa outside docs, changelog and patches.
+spec [0053](../specs/0053-tanzania-monthly-plan/index.md)
+- [x] Design it (spec): `/architect tanzania monthly plan`
+- [ ] Build it: `/develop tanzania monthly plan`
+  - [ ] One monthly payment end to end: plans, prices per shop, the paid period, the plan choice on the Subscription page (AC-1 to AC-8, AC-10 to AC-12, AC-18, AC-21)
+  - [ ] The rules around it: a different amount with a reason, the 7 day notice, both reminder emails, no removal while a payment waits (AC-9, AC-13 to AC-16)
+  - [ ] ClickPesa out of the control site and the customer site, with its general tests ported first (AC-7, AC-17 to AC-19)
+  - [ ] The marketing site and Swahili (AC-17, AC-20, AC-21)
+  - [ ] The release in order: the new payment image, control site, customer sites, reminder emails on, marketing site, old keys removed (AC-1, AC-4, AC-18)
+- [ ] Verify it: `/check verify tanzania monthly plan`
+- [ ] Test it: `/test tanzania monthly plan`
+- [ ] Review it (fresh model): `/check review tanzania monthly plan`
+- [ ] Document it: `/document tanzania monthly plan`
+
 ## Deferred
 
+- Tanzania monthly plan: a payment gateway once confirming by hand takes too long, a "How to pay" docs page in `rarebooks-site`, and removing the retired `report_lipa_namba` endpoint (from spec 0053)
 - POS: refresh the settings when the POS opens, so an installed phone app follows a change made on another device (from spec 0050)
 - POS discounts: a manager's approval above the maximum, an agreed final price the cashier types, and holding rate changes to the maximum too (from spec 0050)
 - Online store: mobile money paid straight into the shop's own provider account and confirmed automatically, and card payments (from the slice 25 scope)

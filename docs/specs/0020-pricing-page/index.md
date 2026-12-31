@@ -3,6 +3,8 @@
 **Date**: 2026-11-25
 **Status**: In Progress
 
+> **Amended by [spec 0053](../0053-tanzania-monthly-plan/index.md) (2026-12-31, Tanzania monthly plan).** Once 0053 is built: The Tanzania version shows a Monthly card and a Yearly card at the new prices, and no longer names ClickPesa.
+
 Scope: feature 19 (Slice 10, Marketing site redesign) · Beta. Code lives in the `rarebooks-site` repo. Builds on spec 0017 (the `mk` design system), spec 0018 (MkNav and MkFooter) and spec 0019 (the homepage, its copy helpers and its pricing teaser).
 
 ## Summary
