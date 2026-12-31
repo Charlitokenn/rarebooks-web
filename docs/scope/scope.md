@@ -926,13 +926,13 @@ code in `frappe_books/notifications/items_sold.py`, `frappe_books/notifications/
 ### 53. Tanzania monthly plan · in-progress
 Tanzanian shops pay by M-Pesa Lipa Namba, by the month (TZS 40,000) or by the year (TZS 400,000). You change either price for every shop or for one shop on the control site. ClickPesa is removed from all three repos.
 **Done when:** a Tanzanian shop picks a plan on its Subscription page and sees its own price beside the Lipa Namba; you confirm a payment for 1 to 11 months or a year and the right days are added; a price changed for one shop or for all shows up without a release; owners get an email before and after a payment runs out; a shop with a payment waiting is never removed; the marketing site leads with the monthly price; and nothing in the three repos names ClickPesa outside docs, changelog and patches.
-spec [0053](../specs/0053-tanzania-monthly-plan/index.md)
+spec [0053](../specs/0053-tanzania-monthly-plan/index.md) · code in `frappe_books/subscription/`, `frontend/src/pages/Subscription/`, `rarebooks_control/billing.py`, `rarebooks_control/pricing.py` and `rarebooks_control/reminders.py` in `rarebooks_control`, and `src/constants/` in `rarebooks-site`
 - [x] Design it (spec): `/architect tanzania monthly plan`
 - [ ] Build it: `/develop tanzania monthly plan`
-  - [ ] One monthly payment end to end: plans, prices per shop, the paid period, the plan choice on the Subscription page (AC-1 to AC-8, AC-10 to AC-12, AC-18, AC-21)
-  - [ ] The rules around it: a different amount with a reason, the 7 day notice, both reminder emails, no removal while a payment waits (AC-9, AC-13 to AC-16)
-  - [ ] ClickPesa out of the control site and the customer site, with its general tests ported first (AC-7, AC-17 to AC-19)
-  - [ ] The marketing site and Swahili (AC-17, AC-20, AC-21)
+  - [x] One monthly payment end to end: plans, prices per shop, the paid period, the plan choice on the Subscription page (AC-1 to AC-8, AC-10 to AC-12, AC-18, AC-21)
+  - [x] The rules around it: a different amount with a reason, the 7 day notice, both reminder emails, no removal while a payment waits (AC-9, AC-13 to AC-16)
+  - [x] ClickPesa out of the control site and the customer site, with its general tests ported first (AC-7, AC-17 to AC-19)
+  - [x] The marketing site and Swahili (AC-17, AC-20, AC-21)
   - [ ] The release in order: the new payment image, control site, customer sites, reminder emails on, marketing site, old keys removed (AC-1, AC-4, AC-18)
 - [ ] Verify it: `/check verify tanzania monthly plan`
 - [ ] Test it: `/test tanzania monthly plan`
