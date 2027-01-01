@@ -5,6 +5,7 @@ import io
 import json
 import os
 import zipfile
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
@@ -56,6 +57,18 @@ def site_call(method: str, values: dict | None = None, secret: bytes = TEST_SECR
 	)
 
 
+@contextmanager
+def site_host(host_name):
+	"""The site's `host_name`, in this thread and in the request's, which reads the site's config again."""
+	conf = {"host_name": host_name}
+	get_conf = frappe.get_site_config
+	with (
+		patch.dict(frappe.local.conf, conf),
+		patch("frappe.get_site_config", lambda *a, **k: frappe._dict(get_conf(*a, **k), **conf)),
+	):
+		yield
+
+
 def signed_json(response, secret: bytes = TEST_SECRET) -> dict:
 	"""The answer's JSON, after checking it is signed with `secret` and has no `message` wrapper."""
 	data = response.get_data()
@@ -78,7 +91,7 @@ class IntegrationTestRemoteCalls(SubscriptionTestMixin, IntegrationTestCase):
 
 	def test_a_signed_ping_gets_a_signed_answer_that_echoes_issued_at(self):
 		# covers: AC-2, AC-11
-		with patch.dict(frappe.local.conf, {"host_name": None}):
+		with site_host(None):
 			body, response = site_call("control_ping")
 		self.assertEqual(response.status_code, 200)
 		answer = signed_json(response)
@@ -88,19 +101,19 @@ class IntegrationTestRemoteCalls(SubscriptionTestMixin, IntegrationTestCase):
 
 	def test_the_ping_reports_the_address_the_site_reads_as_its_host(self):
 		# covers: spec 0014 AC-23 (the control site waits for it before Ready)
-		with patch.dict(frappe.local.conf, {"host_name": "https://acme.rarebooks.cc"}):
+		with site_host("https://acme.rarebooks.cc"):
 			answer = signed_json(site_call("control_ping")[1])
 		self.assertEqual(answer["host"], "https://acme.rarebooks.cc")
 
 	def test_the_ping_reports_no_host_while_the_site_still_reads_its_pool_name(self):
 		# covers: spec 0014 AC-23
-		with patch.dict(frappe.local.conf, {"host_name": f"https://{frappe.local.site}"}):
+		with site_host(f"https://{frappe.local.site}"):
 			answer = signed_json(site_call("control_ping")[1])
 		self.assertIsNone(answer["host"])
 
 	def test_an_unsigned_ping_gets_a_401_that_does_not_reveal_the_host(self):
 		# covers: AC-2 (the host is shown only to the control site)
-		with patch.dict(frappe.local.conf, {"host_name": "https://acme.rarebooks.cc"}):
+		with site_host("https://acme.rarebooks.cc"):
 			body, response = site_call("control_ping", secret=b"not-the-secret-0123456789abcdef0123456789")
 		self.assertEqual(response.status_code, 401)
 		self.assertEqual(signed_json(response), {"issued_at": body["issued_at"]})
