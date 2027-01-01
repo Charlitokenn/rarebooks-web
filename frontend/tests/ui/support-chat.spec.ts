@@ -79,6 +79,13 @@ async function serveStub(page: Page, body = STUB_TAWK) {
   );
 }
 
+/** The logout is answered by the test, so the session stays signed in and Frappe's real /login would send it back to /books. */
+async function serveLogin(page: Page) {
+  await page.route(/\/login$/, (route: Route) =>
+    route.fulfill({ contentType: 'text/html', body: '<h1>Login</h1>' })
+  );
+}
+
 async function open(page: Page, path = '/books') {
   await page.goto(path);
   await waitForBooks(page);
@@ -239,6 +246,7 @@ test('signing out ends the tawk.to session before the Frappe logout (AC-9)', asy
     callsAtLogout = await tawkCalls(page);
     await route.fulfill({ json: { message: null } });
   });
+  await serveLogin(page);
   await openAppMenu(page);
   await page.getByRole('menuitem', { name: 'Log out' }).click();
   await page.waitForURL(/\/login/);
@@ -263,6 +271,7 @@ test('a tawk.to logout that never answers still signs out (AC-9)', async ({
   await page.route('**/api/method/logout', (route) =>
     route.fulfill({ json: { message: null } })
   );
+  await serveLogin(page);
   await openAppMenu(page);
   await page.getByRole('menuitem', { name: 'Log out' }).click();
   await page.waitForURL(/\/login/, { timeout: 10_000 });
@@ -305,9 +314,23 @@ test.describe('on a phone', () => {
       await open(page, path);
       await expect(bubble(page)).toHaveCount(0);
 
+      // The phone POS has Back in place of the menu, so its user opens the chat on the dashboard.
+      if (path === '/books/pos') {
+        await open(page);
+      }
       await pickChat(page, true);
       await expect.poll(() => tawkCalls(page)).toContainEqual(['maximize']);
       await page.evaluate(() => (window as ChatWindow).Tawk_API?.minimize?.());
+      if (path === '/books/pos') {
+        // Move within the app, as a link would, so the loaded chat stays on the page.
+        await page.evaluate(() => {
+          history.pushState({}, '', '/books/pos');
+          dispatchEvent(new PopStateEvent('popstate'));
+        });
+        await expect(page.getByPlaceholder('Search items')).toBeAttached();
+        await expect(page).toHaveURL(/\/books\/pos/);
+      }
+      await expect(bubble(page)).toHaveCount(1);
       await expect(bubble(page)).toBeHidden();
     });
   }
@@ -316,6 +339,8 @@ test.describe('on a phone', () => {
 test('a locked site still chats, from the banner, with phase locked (AC-6)', async ({
   page,
 }) => {
+  // The web server reads a config switch up to a minute later.
+  test.setTimeout(150_000);
   await serveStub(page);
   await open(page);
   await setPhase(page, 'locked');
@@ -337,6 +362,8 @@ test('a locked site still chats, from the banner, with phase locked (AC-6)', asy
 test('with the keys off there is no entry and no tawk.to request (AC-1)', async ({
   page,
 }) => {
+  // The web server reads a config switch up to a minute later.
+  test.setTimeout(240_000);
   await benchExecute('frappe_books.tests.subscription.unlock_self_hosted_site');
   await waitForPhase(page, 'unmanaged');
   await benchExecute('frappe_books.tests.support_chat.turn_chat_off');
