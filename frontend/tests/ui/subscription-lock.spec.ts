@@ -133,6 +133,11 @@ for (const layout of LAYOUTS) {
       await open(page, '/books');
       await banner(page).getByRole('button', { name: 'Subscribe' }).click();
       await expect(page).toHaveURL(/\/books\/subscription$/);
+      // On the page it opens, the button would do nothing.
+      await expect(banner(page)).toBeVisible();
+      await expect(
+        banner(page).getByRole('button', { name: 'Subscribe' })
+      ).toHaveCount(0);
       await expect(page.getByTestId('trial-days-left')).toHaveText('0');
     });
 
@@ -199,9 +204,11 @@ for (const layout of LAYOUTS) {
 
       if (isPhone) {
         await open(page, `/books/edit/Party/${encodeURIComponent(party)}`);
-        const taxId = page.getByRole('textbox', { name: 'Tax ID' });
-        await taxId.fill(`LOCK-${Date.now()}`);
-        await taxId.press('Tab');
+        // A field every country shows; an Indian company has no Tax ID.
+        await page.getByText('Contacts', { exact: true }).click();
+        const email = page.getByRole('textbox', { name: 'Email' });
+        await email.fill(`lock-${Date.now()}@books.test`);
+        await email.press('Tab');
         await page
           .locator('footer')
           .getByRole('button', { name: 'Save', exact: true })
@@ -228,6 +235,11 @@ for (const layout of LAYOUTS) {
 
       await banner(page).getByRole('button', { name: 'Subscribe' }).click();
       await expect(page).toHaveURL(/\/books\/subscription$/);
+      // On the page it opens, the button would do nothing.
+      await expect(banner(page)).toBeVisible();
+      await expect(
+        banner(page).getByRole('button', { name: 'Subscribe' })
+      ).toHaveCount(0);
       await expect(
         page.getByRole('heading', { name: 'Read only' })
       ).toBeVisible();

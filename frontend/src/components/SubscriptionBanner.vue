@@ -17,12 +17,12 @@
     />
     <p class="min-w-0 flex-1">{{ banner.message }}</p>
     <FrappeButton
-      v-if="banner.canSubscribe"
+      v-if="banner.canSubscribe && !onSubscriptionPage"
       variant="solid"
       :label="t`Subscribe`"
       @click="router.push(SUBSCRIPTION_ROUTE)"
     />
-    <p v-else class="text-ink-gray-7">
+    <p v-if="!banner.canSubscribe" class="text-ink-gray-7">
       {{ t`Ask your administrator to subscribe.` }}
     </p>
     <FrappeButton
@@ -53,9 +53,12 @@ import {
 } from 'src/utils/subscription';
 import { hasSupportChat, openSupportChat } from 'src/utils/supportChat';
 import { computed, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 
 const router = useRouter();
+const route = useRoute();
+// The button only opens this page, so here it would do nothing.
+const onSubscriptionPage = computed(() => route.path === SUBSCRIPTION_ROUTE);
 // Set once at startup from the boot, so it needs no reactivity.
 const canChat = hasSupportChat();
 const dismissedOn = ref(getDismissedOn());
