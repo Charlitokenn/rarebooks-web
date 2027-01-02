@@ -934,7 +934,7 @@ spec [0053](../specs/0053-tanzania-monthly-plan/index.md) · code in `frappe_boo
   - [x] ClickPesa out of the control site and the customer site, with its general tests ported first (AC-7, AC-17 to AC-19)
   - [x] The marketing site and Swahili (AC-17, AC-20, AC-21)
   - [ ] The release in order: the new payment image, control site, customer sites, reminder emails on, marketing site, old keys removed (AC-1, AC-4, AC-18)
-- [ ] Verify it: `/check verify tanzania monthly plan`
+- [x] Verify it: `/check verify tanzania monthly plan`
 - [ ] Test it: `/test tanzania monthly plan`
 - [ ] Review it (fresh model): `/check review tanzania monthly plan`
 - [ ] Document it: `/document tanzania monthly plan`
